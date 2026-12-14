@@ -153,8 +153,7 @@ class L10nFa extends L10n {
   String get transportCpu => 'پردازنده';
 
   @override
-  String get transportCpuHint =>
-      'سهمی از مهلت پردازش صدا که موتور مصرف می‌کند. با راه افتادن موتور در مرحلهٔ ۱ فعال می‌شود.';
+  String get transportCpuHint => 'سهمی از مهلت پردازش صدا که موتور مصرف می‌کند. بالای ۱۰۰٪ صدا قطع می‌شود.';
 
   @override
   String get transportMemory => 'حافظه';
@@ -221,9 +220,6 @@ class L10nFa extends L10n {
 
   @override
   String get settingsDigitsLatin => 'لاتین';
-
-  @override
-  String get settingsAudioLater => 'انتخاب کارت صدا همراه با موتور صدا در مرحلهٔ ۱ اضافه می‌شود.';
 
   @override
   String get settingsNarrationLater => 'اتصال به VoiceStudio در مرحلهٔ ۷ اضافه می‌شود.';
@@ -301,4 +297,468 @@ class L10nFa extends L10n {
 
   @override
   String get langPersian => 'فارسی';
+
+  @override
+  String get menuNewProject => 'پروژهٔ جدید';
+
+  @override
+  String get menuUndo => 'واگرد';
+
+  @override
+  String get menuRedo => 'از نو';
+
+  @override
+  String menuUndoWhat(String what) {
+    return 'واگرد: $what';
+  }
+
+  @override
+  String menuRedoWhat(String what) {
+    return 'از نو: $what';
+  }
+
+  @override
+  String get dialogOk => 'تأیید';
+
+  @override
+  String get dialogCancel => 'انصراف';
+
+  @override
+  String get transportMasterMeterHint => 'سطح خروجی مستر (پیک، RMS و نگه‌داشت پیک).';
+
+  @override
+  String get audioDevice => 'دستگاه خروجی';
+
+  @override
+  String get audioDeviceHint => 'کارت صدا یا خروجی‌ای که موتور از آن پخش می‌کند (WASAPI).';
+
+  @override
+  String get audioSystemDefault => 'پیش‌فرض سیستم';
+
+  @override
+  String get audioBufferSize => 'اندازهٔ بافر';
+
+  @override
+  String get audioBufferSizeHint => 'بافر کوچک‌تر تأخیر را کم می‌کند ولی پردازنده را بیشتر درگیر می‌کند.';
+
+  @override
+  String get audioBufferDefault => 'پیش‌فرض';
+
+  @override
+  String get audioStatus => 'وضعیت';
+
+  @override
+  String get audioStarting => 'در حال راه‌اندازی…';
+
+  @override
+  String get audioEngineMissing => 'موتور صدا بارگذاری نشده';
+
+  @override
+  String audioRunning(String device, String rate, String latency) {
+    return '$device · $rate هرتز · $latency';
+  }
+
+  @override
+  String get audioStopped => 'متوقف';
+
+  @override
+  String get audioRestart => 'راه‌اندازی دوباره';
+
+  @override
+  String get audioStart => 'شروع';
+
+  @override
+  String audioError(String error) {
+    return 'خطای دستگاه: $error';
+  }
+
+  @override
+  String patternName(int n) {
+    return 'الگو $n';
+  }
+
+  @override
+  String patternCopyName(String name) {
+    return '$name (کپی)';
+  }
+
+  @override
+  String channelCopyName(String name) {
+    return '$name (کپی)';
+  }
+
+  @override
+  String get histSteps => 'ویرایش گام‌ها';
+
+  @override
+  String get histStepGraph => 'ویرایش مقدار گام‌ها';
+
+  @override
+  String get histChannelParam => 'تغییر تنظیمات کانال';
+
+  @override
+  String get histRenameChannel => 'تغییر نام کانال';
+
+  @override
+  String get histChannelColor => 'تغییر رنگ کانال';
+
+  @override
+  String get histChannelGroup => 'تغییر گروه کانال';
+
+  @override
+  String get histChannelSample => 'تغییر نمونهٔ صدا';
+
+  @override
+  String get histAddChannel => 'افزودن کانال';
+
+  @override
+  String get histCloneChannel => 'همسان‌سازی کانال';
+
+  @override
+  String get histDeleteChannel => 'حذف کانال';
+
+  @override
+  String get histMoveChannel => 'جابه‌جایی کانال';
+
+  @override
+  String get histFill => 'پر کردن گام‌ها';
+
+  @override
+  String get histClear => 'پاک کردن گام‌ها';
+
+  @override
+  String get histShift => 'جابه‌جایی گام‌ها';
+
+  @override
+  String get histAddPattern => 'افزودن الگو';
+
+  @override
+  String get histClonePattern => 'همسان‌سازی الگو';
+
+  @override
+  String get histDeletePattern => 'حذف الگو';
+
+  @override
+  String get histRenamePattern => 'تغییر نام الگو';
+
+  @override
+  String get histPatternLength => 'تغییر طول الگو';
+
+  @override
+  String get histSwing => 'تغییر سوئینگ';
+
+  @override
+  String get soundKick => 'کیک';
+
+  @override
+  String get soundKickPunch => 'کیک ضربه‌ای';
+
+  @override
+  String get soundSnare => 'اسنیر';
+
+  @override
+  String get soundClap => 'کلپ';
+
+  @override
+  String get soundRim => 'ریم';
+
+  @override
+  String get soundHatClosed => 'های‌هت بسته';
+
+  @override
+  String get soundHatOpen => 'های‌هت باز';
+
+  @override
+  String get soundShaker => 'شیکر';
+
+  @override
+  String get soundTomLow => 'تام بم';
+
+  @override
+  String get soundTomMid => 'تام میانی';
+
+  @override
+  String get soundTomHigh => 'تام زیر';
+
+  @override
+  String get soundCowbell => 'کاوبل';
+
+  @override
+  String get soundCrash => 'کرش';
+
+  @override
+  String get soundSubBass => 'ساب‌بیس';
+
+  @override
+  String get soundPluck => 'پلاک';
+
+  @override
+  String get rackEmpty => 'هنوز کانالی نیست. با «+ کانال» یکی اضافه کنید.';
+
+  @override
+  String get rackPatternHint => 'الگوی فعلی. رک کانال همین الگو را ویرایش و پخش می‌کند.';
+
+  @override
+  String get rackPrevPattern => 'الگوی قبلی';
+
+  @override
+  String get rackNextPattern => 'الگوی بعدی';
+
+  @override
+  String get rackAddPattern => 'الگوی جدید';
+
+  @override
+  String get rackPatternMenu => 'گزینه‌های الگو';
+
+  @override
+  String get rackRenamePattern => 'تغییر نام الگو…';
+
+  @override
+  String get rackClonePattern => 'همسان‌سازی الگو';
+
+  @override
+  String get rackDeletePattern => 'حذف الگو';
+
+  @override
+  String get rackSteps => 'گام';
+
+  @override
+  String get rackStepsHint => 'طول الگو بر حسب گام شانزدهم (اسکرول یا − / +).';
+
+  @override
+  String get rackSwing => 'سوئینگ';
+
+  @override
+  String get rackSwingHint => 'هر شانزدهمِ دوم را برای حس شافل عقب می‌اندازد.';
+
+  @override
+  String get rackGraphVelocity => 'قدرت';
+
+  @override
+  String get rackGraphPan => 'پن';
+
+  @override
+  String get rackGraphPitch => 'زیر و بمی';
+
+  @override
+  String get rackGraphHint => 'نمودار گام را باز می‌کند تا قدرت، پن یا زیر و بمی هر گام را بکشید.';
+
+  @override
+  String get rackGroupAll => 'همهٔ کانال‌ها';
+
+  @override
+  String get rackGroupHint => 'فقط کانال‌های یک گروه را نشان می‌دهد.';
+
+  @override
+  String get rackAddChannel => 'کانال';
+
+  @override
+  String get rackAddChannelHint => 'افزودن کانال با صدای داخلی یا فایل صوتی.';
+
+  @override
+  String get rackLoadFile => 'بارگذاری فایل صوتی…';
+
+  @override
+  String get rackBuiltinSounds => 'صداهای داخلی';
+
+  @override
+  String get rackMuteHint => 'کلیک برای بی‌صدا کردن، کلیک راست برای تک‌نوازی.';
+
+  @override
+  String get rackPanHint => 'پن کانال. بکشید، Shift برای دقت بیشتر، دوبار کلیک برای وسط.';
+
+  @override
+  String get rackVolumeHint => 'حجم صدای کانال. بکشید، Shift برای دقت بیشتر، دوبار کلیک برای بازنشانی.';
+
+  @override
+  String get rackInsertHint => 'اینسرت میکسری که کانال به آن می‌رود. بکشید یا اسکرول کنید؛ — یعنی مستر.';
+
+  @override
+  String get rackNameHint =>
+      'فشار دهید تا بشنوید و انتخاب شود. Ctrl+کلیک به انتخاب می‌افزاید، دوبار کلیک تنظیمات، کلیک راست گزینه‌ها.';
+
+  @override
+  String get rackStepsGridHint => 'کلیک برای روشن/خاموش کردن گام، کشیدن برای نقاشی، کشیدن با کلیک راست برای پاک کردن.';
+
+  @override
+  String rackLoadFailed(String file, String error) {
+    return 'بارگذاری «$file» ممکن نشد: $error';
+  }
+
+  @override
+  String get chSettings => 'تنظیمات کانال…';
+
+  @override
+  String get chRename => 'تغییر نام…';
+
+  @override
+  String get chColor => 'رنگ';
+
+  @override
+  String get chGroup => 'گروه';
+
+  @override
+  String get chGroupNone => 'بدون گروه';
+
+  @override
+  String get chGroupNew => 'گروه جدید…';
+
+  @override
+  String get chFill => 'پر کردن گام‌ها';
+
+  @override
+  String get chShiftLeft => 'جابه‌جایی گام‌ها به چپ';
+
+  @override
+  String get chShiftRight => 'جابه‌جایی گام‌ها به راست';
+
+  @override
+  String get chClear => 'پاک کردن گام‌ها';
+
+  @override
+  String get chReplaceSample => 'جایگزینی نمونه';
+
+  @override
+  String get chAddAfter => 'افزودن کانال زیر این';
+
+  @override
+  String get chClone => 'همسان‌سازی';
+
+  @override
+  String get chMoveUp => 'بالا بردن';
+
+  @override
+  String get chMoveDown => 'پایین بردن';
+
+  @override
+  String get chDelete => 'حذف';
+
+  @override
+  String chColorN(int n) {
+    return 'رنگ $n';
+  }
+
+  @override
+  String chFillEvery(int n) {
+    return 'هر $n گام';
+  }
+
+  @override
+  String chDeleteN(int n) {
+    return 'حذف $n کانال';
+  }
+
+  @override
+  String chSettingsTitle(String name) {
+    return '$name — کانال';
+  }
+
+  @override
+  String get csSample => 'نمونهٔ صدا';
+
+  @override
+  String get csPlayback => 'پخش و پوش';
+
+  @override
+  String get csFilter => 'فیلتر';
+
+  @override
+  String get csMix => 'میکس';
+
+  @override
+  String get csOneShot => 'یک‌ضرب';
+
+  @override
+  String get csOneShotHint => 'کل نمونه را مستقل از طول نت پخش می‌کند (درام).';
+
+  @override
+  String get csLoop => 'حلقه';
+
+  @override
+  String get csLoopHint => 'تا وقتی نت نگه داشته شده، نمونه تکرار می‌شود.';
+
+  @override
+  String get csReverse => 'وارونه';
+
+  @override
+  String get csRootKey => 'نت پایه';
+
+  @override
+  String get csRootKeyHint => 'نتی که نمونه در آن با زیر و بمی اصلی پخش می‌شود.';
+
+  @override
+  String get csPitch => 'زیر و بمی';
+
+  @override
+  String get csAttack => 'حمله';
+
+  @override
+  String get csDecay => 'افت';
+
+  @override
+  String get csSustain => 'نگه‌داشت';
+
+  @override
+  String get csRelease => 'رهایی';
+
+  @override
+  String get csCutoff => 'فرکانس قطع';
+
+  @override
+  String get csResonance => 'رزونانس';
+
+  @override
+  String get csVolume => 'حجم';
+
+  @override
+  String get csPan => 'پن';
+
+  @override
+  String get csInsert => 'اینسرت';
+
+  @override
+  String get csNoSample => 'بدون نمونه';
+
+  @override
+  String get filterOff => 'خاموش';
+
+  @override
+  String get filterLp => 'پایین‌گذر';
+
+  @override
+  String get filterHp => 'بالاگذر';
+
+  @override
+  String get filterBp => 'میان‌گذر';
+
+  @override
+  String get filterNotch => 'ناچ';
+
+  @override
+  String get graphVelocity => 'قدرت';
+
+  @override
+  String get graphPan => 'پن';
+
+  @override
+  String get graphPitch => 'زیر و بمی';
+
+  @override
+  String get graphHint => 'روی ستون‌ها بکشید تا مقدار بدهید.';
+
+  @override
+  String csMissing(String id) {
+    return 'نمونه پیدا نشد: $id';
+  }
+
+  @override
+  String csSampleInfo(String rate, String channels, String seconds) {
+    return '$rate هرتز · $channels کانال · $seconds ثانیه';
+  }
+
+  @override
+  String get hintAudioOff => 'صدا خاموش است — تنظیمات';
+
+  @override
+  String get hintAudioStatus => 'موتور صدا و دستگاه خروجی. برای تنظیمات صدا کلیک کنید.';
 }

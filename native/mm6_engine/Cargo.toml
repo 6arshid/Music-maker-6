@@ -10,7 +10,12 @@ edition = "2021"
 crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
+anyhow = "1.0.105"
+cpal = "0.18.2"
 flutter_rust_bridge = "=2.12.0"
+hound = "3.5.1"
+rtrb = "0.4.1"
+symphonia = { version = "0.6.1", default-features = false, features = ["wav", "pcm", "mp3", "flac", "vorbis", "ogg", "isomp4", "aac", "adpcm"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
@@ -24,3 +29,6 @@ debug = false
 [profile.dev]
 # DSP code is unusable unoptimized; keep dev builds reasonably fast at runtime.
 opt-level = 1
+
+[dev-dependencies]
+approx = "0.7.0"

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -7,21 +10,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/settings/app_settings.dart';
 import 'design/icon.dart';
+import 'engine/audio_device.dart';
 import 'engine/engine_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerBundledLicenses();
   final results = await Future.wait([SharedPreferences.getInstance(), RustEngineApi.load(), precacheMm6Icons()]);
-  runApp(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(results[0] as SharedPreferences),
-        engineApiProvider.overrideWithValue(results[1] as EngineApi),
-      ],
-      child: const Mm6App(),
-    ),
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(results[0] as SharedPreferences),
+      engineApiProvider.overrideWithValue(results[1] as EngineApi),
+    ],
   );
+  // Open the saved audio device in the background; the UI shows the status.
+  unawaited(container.read(audioDeviceProvider.notifier).startSaved());
+  runApp(UncontrolledProviderScope(container: container, child: const Mm6App()));
 }
 
 /// Licences of bundled assets and native code that the Dart package
@@ -34,6 +38,13 @@ void registerBundledLicenses() {
       ('IBM Plex Mono (font)', 'assets/fonts/plex_mono/OFL.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([pkg], await rootBundle.loadString(path));
+    }
+    // Rust crates linked into the audio engine (tool/collect_rust_licenses.py).
+    final crates = jsonDecode(await rootBundle.loadString('assets/licenses/rust_crates.json')) as List<Object?>;
+    for (final e in crates.cast<Map<String, Object?>>()) {
+      yield LicenseEntryWithLineBreaks([
+        for (final c in (e['crates']! as List).cast<String>()) '${c.split(' ').first} (Rust)',
+      ], e['text']! as String);
     }
   });
 }

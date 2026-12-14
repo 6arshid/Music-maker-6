@@ -4,7 +4,16 @@
 //! locks, performs I/O or logs. See CLAUDE.md at the repository root.
 
 pub mod api;
+pub mod controller;
+pub mod device;
+pub mod drumkit;
+pub mod dsp;
+pub mod engine;
 mod frb_generated;
+pub mod render;
+pub mod sample;
+pub mod song;
+pub mod telemetry;
 
 /// Timeline resolution: ticks per quarter note.
 pub const PPQ: u32 = 960;

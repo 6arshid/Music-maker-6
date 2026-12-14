@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../engine/engine_api.dart';
+
 enum TimeFormat { barsBeats, minutesSeconds }
 
-/// Transport settings owned by the UI. Stage 1 forwards every change to the
-/// audio engine; until then nothing plays (see docs/PROGRESS.md).
+/// Transport settings owned by the UI. Every change is forwarded to the
+/// audio engine; the play position comes back through telemetry.
 @immutable
 class TransportState {
   const TransportState({
@@ -17,7 +19,6 @@ class TransportState {
     this.metronome = false,
     this.countIn = false,
     this.loop = true,
-    this.positionTicks = 0,
     this.timeFormat = TimeFormat.barsBeats,
   });
 
@@ -30,7 +31,6 @@ class TransportState {
   final bool metronome;
   final bool countIn;
   final bool loop;
-  final int positionTicks;
   final TimeFormat timeFormat;
 
   static const minTempo = 20.0;
@@ -49,7 +49,6 @@ class TransportState {
     bool? metronome,
     bool? countIn,
     bool? loop,
-    int? positionTicks,
     TimeFormat? timeFormat,
   }) => TransportState(
     playing: playing ?? this.playing,
@@ -61,7 +60,6 @@ class TransportState {
     metronome: metronome ?? this.metronome,
     countIn: countIn ?? this.countIn,
     loop: loop ?? this.loop,
-    positionTicks: positionTicks ?? this.positionTicks,
     timeFormat: timeFormat ?? this.timeFormat,
   );
 
@@ -87,8 +85,8 @@ class TransportState {
     return '${m.toString().padLeft(2, '0')}:${whole.toString().padLeft(2, '0')}.${ms.toString().padLeft(3, '0')}';
   }
 
-  String get positionText =>
-      timeFormat == TimeFormat.barsBeats ? formatBarsBeats(positionTicks) : formatMinutesSeconds(positionTicks);
+  String positionText(int ticks) =>
+      timeFormat == TimeFormat.barsBeats ? formatBarsBeats(ticks) : formatMinutesSeconds(ticks);
 
   /// Tempo readout with three decimals, e.g. "130.000".
   String get tempoText => tempo.toStringAsFixed(3).padLeft(7, ' ');
@@ -99,22 +97,63 @@ final transportProvider = NotifierProvider<TransportNotifier, TransportState>(Tr
 class TransportNotifier extends Notifier<TransportState> {
   final tapTempo = TapTempo();
 
+  EngineApi get _engine => ref.read(engineApiProvider);
+
   @override
-  TransportState build() => const TransportState();
+  TransportState build() {
+    final s = const TransportState();
+    final e = ref.read(engineApiProvider);
+    e.setTempo(s.tempo);
+    e.setSignature(s.beatsPerBar, s.beatUnit);
+    return s;
+  }
 
-  void togglePlay() => state = state.copyWith(playing: !state.playing);
+  /// Play button: play / pause (keeps the position).
+  void togglePlay() {
+    if (state.playing) {
+      _engine.pause();
+    } else {
+      _engine.play();
+    }
+    state = state.copyWith(playing: !state.playing);
+  }
 
-  void stop() => state = state.copyWith(playing: false, recording: false, positionTicks: 0);
+  /// Space bar: play from the start / stop and rewind.
+  void togglePlayStop() => state.playing ? stop() : togglePlay();
 
-  void toggleRecord() => state = state.copyWith(recording: !state.recording);
+  void stop() {
+    _engine.stop();
+    if (state.recording) _engine.setRecordArmed(false);
+    state = state.copyWith(playing: false, recording: false);
+  }
 
-  void setSongMode(bool song) => state = state.copyWith(songMode: song);
+  void toggleRecord() {
+    _engine.setRecordArmed(!state.recording);
+    state = state.copyWith(recording: !state.recording);
+  }
 
-  void setTempo(double bpm) => state = state.copyWith(tempo: (bpm * 1000).round().clamp(20000, 400000) / 1000);
+  void setSongMode(bool song) {
+    if (song == state.songMode) return;
+    _engine.setSongMode(song);
+    state = state.copyWith(songMode: song);
+  }
 
-  void toggleMetronome() => state = state.copyWith(metronome: !state.metronome);
+  void setTempo(double bpm) {
+    final t = (bpm * 1000).round().clamp(20000, 400000) / 1000;
+    if (t == state.tempo) return;
+    _engine.setTempo(t);
+    state = state.copyWith(tempo: t);
+  }
 
-  void toggleCountIn() => state = state.copyWith(countIn: !state.countIn);
+  void toggleMetronome() {
+    _engine.setMetronome(!state.metronome);
+    state = state.copyWith(metronome: !state.metronome);
+  }
+
+  void toggleCountIn() {
+    _engine.setCountIn(!state.countIn);
+    state = state.copyWith(countIn: !state.countIn);
+  }
 
   void toggleLoop() => state = state.copyWith(loop: !state.loop);
 
@@ -123,11 +162,16 @@ class TransportNotifier extends Notifier<TransportState> {
   );
 
   /// Cycles 1..16 beats per bar.
-  void cycleBeatsPerBar() => state = state.copyWith(beatsPerBar: state.beatsPerBar % 16 + 1);
+  void cycleBeatsPerBar() => _setSignature(state.beatsPerBar % 16 + 1, state.beatUnit);
 
   void cycleBeatUnit() {
     const units = TransportState.allowedBeatUnits;
-    state = state.copyWith(beatUnit: units[(units.indexOf(state.beatUnit) + 1) % units.length]);
+    _setSignature(state.beatsPerBar, units[(units.indexOf(state.beatUnit) + 1) % units.length]);
+  }
+
+  void _setSignature(int beats, int unit) {
+    _engine.setSignature(beats, unit);
+    state = state.copyWith(beatsPerBar: beats, beatUnit: unit);
   }
 
   /// Registers a tap; applies the tempo once at least two taps are in.

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/app/app.dart';
 import 'package:music_maker_6/core/settings/app_settings.dart';
@@ -51,13 +52,16 @@ Future<SharedPreferences> testPrefs({String lang = 'en', String theme = 'dark'})
 }
 
 /// The full app with deterministic fakes for platform/native services.
-Widget testApp(SharedPreferences prefs, {Widget? home, EngineApi engine = const FakeEngineApi()}) => ProviderScope(
+Widget testApp(SharedPreferences prefs, {Widget? home, EngineApi? engine, List<Override> extraOverrides = const []}) =>
+    ProviderScope(
       overrides: [
+        ...extraOverrides,
         sharedPreferencesProvider.overrideWithValue(prefs),
-        engineApiProvider.overrideWithValue(engine),
+        engineApiProvider.overrideWithValue(engine ?? FakeEngineApi()),
         memoryUsageProvider.overrideWith((ref) => Stream.value(312 * 1024 * 1024)),
         packageInfoProvider.overrideWith(
-          (ref) async => PackageInfo(appName: 'Music Maker 6', packageName: 'music_maker_6', version: '1.0.0', buildNumber: '1'),
+          (ref) async =>
+              PackageInfo(appName: 'Music Maker 6', packageName: 'music_maker_6', version: '1.0.0', buildNumber: '1'),
         ),
       ],
       child: home == null ? const Mm6App() : Mm6App(home: home),

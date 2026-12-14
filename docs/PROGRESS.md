@@ -4,8 +4,8 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 
 | Stage | Status |
 |---|---|
-| 0 — Setup, design system, shell | **done — awaiting design approval** |
-| 1 — Engine core, Channel Rack, step sequencer | not started |
+| 0 — Setup, design system, shell | done (design approved) |
+| 1 — Engine core, Channel Rack, step sequencer | **done** |
 | 2 — Piano roll, synths, MIDI | not started |
 | 3 — Playlist, song mode, audio clips | not started |
 | 4 — Mixer, effects, routing, sidechain | not started |
@@ -14,6 +14,54 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 7 — VoiceStudio narration | not started |
 | 8 — Polish, installer | not started |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 1 — 2026-12-14
+
+### Built
+- **Real-time engine** (`native/mm6_engine/src/engine.rs`): runs inside the cpal callback with no allocation, lock, I/O or logging. Commands arrive over an `rtrb` lock-free queue; a whole new song is handed over as a `Box` and the old one leaves through a garbage queue so memory is never freed on the audio thread. 256-frame internal blocks; notes start at their **exact sample** (voice start offset inside the block).
+- **Transport:** play / pause / stop, tempo, time signature, pattern loop with in-block wrap, song mode (advances; arrangement playback comes with the playlist in stage 3), **metronome** (accented downbeat), **count-in** (one bar before recording when record is armed).
+- **Sampler voices** (256-voice pool, oldest-voice fade-out above 224 so a slot is always free): 4-point Hermite interpolation, pitch (root key + transpose), one-shot / loop / reverse, ADSR with minimum attack 0.8 ms and release 4 ms, a 64-frame fade at abrupt sample ends, state-variable filter (LP/HP/BP/notch, cutoff, resonance), smoothed gain/pan (no zipper noise).
+- **Mixing:** every channel feeds one of 32 inserts or the master (insert number per channel); per-bus smoothed volume/pan/mute, peak + RMS metering of all 33 buses.
+- **Default sounds synthesized by the engine** (no third-party samples): kick, kick punch, snare, clap, rim, closed/open hat, shaker, three toms, cowbell, crash, sub bass, pluck, two metronome clicks. All normalized to −6 dBFS with a short fade-in/out.
+- **Sample loading:** WAV, FLAC, MP3, OGG/Vorbis, AAC/M4A via symphonia (decoded off the audio thread, cached in a sample bank). Waveform peaks are computed in Rust.
+- **Audio device:** WASAPI output through cpal; device list, system-default fallback, buffer size choice (default/64…2048), live status (device, rate, latency) and device errors. Choices persist; the saved device opens at start-up.
+- **Telemetry at ~60 Hz** over a flutter_rust_bridge stream: play position, playing/count-in, DSP load, active voices, meters. Dart side: peak hold (1.5 s, then 20 dB/s fall) and smooth peak release.
+- **Project model** (`lib/model/`) — the single source of truth: channels (name, sample, colour, group, all sampler parameters), patterns (named, 1–64 steps in the rack, notes per channel), swing. JSON round-trip ready for project files (stage 6).
+- **Undo / redo** for every edit (Edit menu with the action name, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z). A knob drag or a paint stroke is one undo step. Pattern selection is navigation, not an edit.
+- **Engine sync:** parameter-only edits (knobs, mute, solo, insert) take a fast per-channel path; structural edits (steps, channels, samples) send the project, which the engine swaps in atomically.
+- **Channel Rack** (always LTR, also in Persian): per channel a mute LED (right-click = solo), pan and volume knobs, insert number (drag/scroll), name button (press = audition + select, Ctrl-click = multi-select, double-click = settings, right-click = menu), and a 16th-note step grid (click toggles, drag paints, right-drag erases; playing step highlighted). Toolbar: add channel (built-in sound or audio file), pattern selector / previous / next / new / rename / clone / delete, length stepper, swing knob, step graph lanes (velocity / pan / pitch per step, drawn with the mouse), group filter. Channel menu: settings, rename, colour, group, fill every 1/2/4/8, shift left/right, clear, replace sample, insert channel below, clone, move up/down, delete (all selected channels).
+- **Channel settings window:** sample (file path, waveform, info, load file / built-in), one-shot / loop / reverse, root key, pitch ±24 st, ADSR, filter type / cutoff / resonance, volume / pan / insert — all live and undoable.
+- **Transport bar** now drives the engine: the time readout follows the engine position, CPU shows real DSP load, a stereo master meter sits next to it. Hint bar shows engine + device state (click → audio settings).
+- **Licences:** all 76 Rust crates linked into the engine are collected by `tool/collect_rust_licenses.py` (from `cargo metadata`, Windows target, normal dependencies) into `assets/licenses/rust_crates.json` and shown on the licences page. The script fails if any crate has no permissive option (GPL/AGPL/LGPL). Result: MIT / Apache-2.0 / BSD / Zlib / MPL-2.0 (symphonia) / Unlicense-or-MIT / Unicode-DFS (together with MIT/Apache). New Dart dependency: `file_picker` (MIT).
+
+### How to try
+- Run `build\windows\x64\runner\Release\music_maker_6.exe` (or `flutter run -d windows`). Sound plays through the system default output; change it in Options → Settings → Audio.
+- In the Channel Rack click a few steps on Kick / Clap / Hat / Snare and press Space (or the play button). Drag across steps to paint, right-drag to erase, Ctrl+Z to undo.
+- Turn on the metronome, change tempo (drag the BPM display), raise Swing.
+- Press a channel name to hear it; double-click it for the sampler settings; right-click for the channel menu. "+ Channel → Load audio file…" loads your own WAV/MP3/FLAC/OGG.
+- VEL / PAN / PITCH open the step graph for the selected channel.
+
+### Not functional yet (later stages)
+- Piano roll, synthesizers, MIDI input (stage 2); playlist / song arrangement and audio clips (stage 3) — Song mode advances the clock but has nothing to play yet; mixer UI and effects (stage 4; the engine already routes channels to inserts); recording (stage 5; Record arms the count-in only); saving projects (stage 6).
+
+### Deviations from the spec (and why)
+1. **Channel Rack length capped at 64 steps** in the rack UI (the model and engine accept longer patterns). Longer patterns are edited in the piano roll (stage 2).
+2. **Built-in sounds at −6 dBFS** instead of full scale, so a default beat keeps headroom on the master (a test renders a beat and checks it does not clip).
+3. **Steps play at the sample's original pitch** (channel root key C4 = key 60, like hardware samplers); pitched built-ins (sub bass C2) report their musical root in the sample info for the piano roll.
+4. **Permissive licences beyond the spec list:** ISC/Unicode/Unlicense/0BSD/CC0/BSL are accepted by the licence script — all permissive, none copyleft; currently only Unicode-DFS (together with MIT/Apache) and Unlicense-or-MIT occur.
+5. **WASAPI buffer:** in shared mode the device may raise a requested buffer to its minimum (e.g. 256 → 444 frames on the test machine); the status line shows the real value.
+6. Release builds intermittently fail once with MSB8066 right after Rust changes and succeed on the immediate re-run (seen in stages 0 and 1; cargokit/MSBuild timing). Not a code error.
+
+### Verification (stage 1 gate)
+- `cargo test`: 33 passed — filter response (LP/HP/BP), resonance and stability, ADSR shape and click-free release, Hermite interpolation, smoothing, decode round trip, kit sounds (finite, normalized, start and end silent), **onset sample accuracy** (tick 960 at 120 BPM / 48 kHz → frame 24000 exactly), swing offset, pattern wrap, click-free note start/end and stop, mute/solo, count-in, preview note-on/off, no NaN under extreme parameters, voice-pool bound, metronome on every beat, **integration: drum pattern → offline render → 32-bit WAV → read back → RMS > 0.01 and peak < 1.0**, telemetry peaks, controller mirror. `cargo clippy --all-targets`: clean.
+- Real device (ignored test, run manually): default output (Realtek, 44.1 kHz) played a kick/hat pattern with metronome: master peak 0.70, DSP load 9.5 %, transport advanced 2919 ticks in ~1.5 s at 120 BPM (expected ≈ 2880).
+- `flutter analyze`: no issues. `flutter test`: 88 passed (history/merging, project edits and JSON, engine sync fast path vs full sync, meter ballistics, transport → engine forwarding, Channel Rack widget tests: toggle, paint stroke + Ctrl+Z, right-drag erase, audition, mute/solo, step graph, load file, licences, updated goldens).
+- `flutter build windows --release`: succeeded; release exe starts, loads `mm6_engine.dll` and opens the WASAPI session (`AudioSes.dll`).
+
+### Next: stage 2
+Piano roll (draw/erase/select/move/resize, velocity lane, snap/quantize, scale & chord stamps, ghost notes, strum/arpeggiate/humanize, zoom), own synthesizers (subtractive 3-osc with unison, FM, drum machine), SF2 player, MIDI input (midir), computer keyboard as a piano.
 
 ---
 
@@ -54,7 +102,7 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 3. **Readout windows stay dark in the light theme** (like a lit display set into a pale console).
 4. **Detachable panels:** panels float inside the main window for now. True separate OS windows need Flutter's desktop multi-window API, which is not production-ready; revisit in stage 8.
 5. **Icons:** 65 instead of ~40 (more panels/tools need them).
-6. **Licences page:** fonts are registered manually. Licences of Rust crates are not on the page yet — they will be collected automatically (from `cargo metadata`) in stage 1, when the real audio dependencies are added.
+6. **Licences page:** fonts are registered manually; Rust crate licences were added in stage 1.
 7. **Tests run serially** (`dart_test.yaml`): with parallel test isolates on this Windows machine, a test file intermittently failed to load and the run hung; root cause not identified. Serial runs are stable (52 tests, ~10 s).
 
 ### Verification (stage 0 gate)

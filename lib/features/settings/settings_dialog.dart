@@ -6,8 +6,10 @@ import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
+import '../../design/dropdown.dart';
 import '../../design/hint.dart';
 import '../../design/icon.dart';
+import '../../engine/audio_device.dart';
 import '../../l10n/app_localizations.dart';
 
 Future<void> showMm6SettingsDialog(BuildContext context) => showMm6Dialog(context, (_) => const SettingsDialog());
@@ -68,12 +70,108 @@ class SettingsDialog extends ConsumerWidget {
               child: _ScaleStepper(settings: s, notifier: n),
             ),
             SettingsSection(number: 3, title: l.settingsSectionAudio),
-            _Note(l.settingsAudioLater),
+            const AudioSettings(),
             SettingsSection(number: 4, title: l.settingsSectionNarration),
             _Note(l.settingsNarrationLater),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Output device, buffer size and live status.
+class AudioSettings extends ConsumerStatefulWidget {
+  const AudioSettings({super.key});
+
+  @override
+  ConsumerState<AudioSettings> createState() => _AudioSettingsState();
+}
+
+class _AudioSettingsState extends ConsumerState<AudioSettings> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(audioDeviceProvider.notifier).refreshDevices());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final c = context.colors;
+    final s = ref.watch(settingsProvider);
+    final a = ref.watch(audioDeviceProvider);
+    final n = ref.read(audioDeviceProvider.notifier);
+    final st = a.status;
+    final latency = a.bufferLatencyMs;
+    final statusText = a.busy
+        ? l.audioStarting
+        : st == null
+        ? l.audioEngineMissing
+        : st.running
+        ? l.audioRunning(
+            st.deviceName ?? '',
+            s.uiDigits('${st.sampleRate}'),
+            latency == null ? l.audioBufferDefault : s.uiDigits('${latency.toStringAsFixed(1)} ms'),
+          )
+        : l.audioStopped;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsRow(
+          label: l.audioDevice,
+          hint: l.audioDeviceHint,
+          child: Mm6Dropdown<String?>(
+            width: 280,
+            value: a.deviceId,
+            options: [(null, l.audioSystemDefault), for (final d in a.devices) (d.id, d.name)],
+            onChanged: a.busy ? null : n.selectDevice,
+          ),
+        ),
+        SettingsRow(
+          label: l.audioBufferSize,
+          hint: l.audioBufferSizeHint,
+          child: Mm6Dropdown<int?>(
+            width: 160,
+            mono: true,
+            value: a.bufferSize,
+            options: [for (final b in bufferSizeOptions) (b, b == null ? l.audioBufferDefault : s.uiDigits('$b'))],
+            onChanged: a.busy ? null : n.selectBufferSize,
+          ),
+        ),
+        SettingsRow(
+          label: l.audioStatus,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: a.running ? c.meterLow : c.text3,
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+              const SizedBox(width: Sp.x2),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Text(
+                  statusText,
+                  style: context.type.sm.copyWith(color: c.text2),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: Sp.x2),
+              Mm6Button(
+                label: a.running ? l.audioRestart : l.audioStart,
+                dense: true,
+                onPressed: a.busy || st == null ? null : n.restart,
+              ),
+            ],
+          ),
+        ),
+        if (st?.error != null) _Note(l.audioError(st!.error!)),
+      ],
     );
   }
 }

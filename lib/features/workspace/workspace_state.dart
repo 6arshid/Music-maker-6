@@ -29,7 +29,7 @@ class WorkspaceState {
     this.maximized,
     this.floating = const {},
     this.browserWidth = 240,
-    this.rackFraction = 0.42,
+    this.rackFraction = 0.58,
     this.mixerHeight = 260,
   });
 

@@ -152,8 +152,7 @@ class L10nEn extends L10n {
   String get transportCpu => 'CPU';
 
   @override
-  String get transportCpuHint =>
-      'Share of the audio deadline the engine uses. Available once the engine runs (stage 1).';
+  String get transportCpuHint => 'Share of the audio deadline the engine uses. Above 100% the sound drops out.';
 
   @override
   String get transportMemory => 'MEM';
@@ -221,9 +220,6 @@ class L10nEn extends L10n {
 
   @override
   String get settingsDigitsLatin => 'Latin';
-
-  @override
-  String get settingsAudioLater => 'Audio device selection arrives with the engine in stage 1.';
 
   @override
   String get settingsNarrationLater => 'VoiceStudio integration arrives in stage 7.';
@@ -301,4 +297,468 @@ class L10nEn extends L10n {
 
   @override
   String get langPersian => 'فارسی';
+
+  @override
+  String get menuNewProject => 'New project';
+
+  @override
+  String get menuUndo => 'Undo';
+
+  @override
+  String get menuRedo => 'Redo';
+
+  @override
+  String menuUndoWhat(String what) {
+    return 'Undo $what';
+  }
+
+  @override
+  String menuRedoWhat(String what) {
+    return 'Redo $what';
+  }
+
+  @override
+  String get dialogOk => 'OK';
+
+  @override
+  String get dialogCancel => 'Cancel';
+
+  @override
+  String get transportMasterMeterHint => 'Master output level (peak, RMS and peak hold).';
+
+  @override
+  String get audioDevice => 'Output device';
+
+  @override
+  String get audioDeviceHint => 'Sound card or output the engine plays through (WASAPI).';
+
+  @override
+  String get audioSystemDefault => 'System default';
+
+  @override
+  String get audioBufferSize => 'Buffer size';
+
+  @override
+  String get audioBufferSizeHint => 'Smaller buffers lower latency but need more CPU headroom.';
+
+  @override
+  String get audioBufferDefault => 'Default';
+
+  @override
+  String get audioStatus => 'Status';
+
+  @override
+  String get audioStarting => 'Starting…';
+
+  @override
+  String get audioEngineMissing => 'Audio engine not loaded';
+
+  @override
+  String audioRunning(String device, String rate, String latency) {
+    return '$device · $rate Hz · $latency';
+  }
+
+  @override
+  String get audioStopped => 'Stopped';
+
+  @override
+  String get audioRestart => 'Restart';
+
+  @override
+  String get audioStart => 'Start';
+
+  @override
+  String audioError(String error) {
+    return 'Device error: $error';
+  }
+
+  @override
+  String patternName(int n) {
+    return 'Pattern $n';
+  }
+
+  @override
+  String patternCopyName(String name) {
+    return '$name copy';
+  }
+
+  @override
+  String channelCopyName(String name) {
+    return '$name copy';
+  }
+
+  @override
+  String get histSteps => 'Edit steps';
+
+  @override
+  String get histStepGraph => 'Edit step values';
+
+  @override
+  String get histChannelParam => 'Change channel settings';
+
+  @override
+  String get histRenameChannel => 'Rename channel';
+
+  @override
+  String get histChannelColor => 'Change channel color';
+
+  @override
+  String get histChannelGroup => 'Change channel group';
+
+  @override
+  String get histChannelSample => 'Change sample';
+
+  @override
+  String get histAddChannel => 'Add channel';
+
+  @override
+  String get histCloneChannel => 'Clone channel';
+
+  @override
+  String get histDeleteChannel => 'Delete channel';
+
+  @override
+  String get histMoveChannel => 'Move channel';
+
+  @override
+  String get histFill => 'Fill steps';
+
+  @override
+  String get histClear => 'Clear steps';
+
+  @override
+  String get histShift => 'Shift steps';
+
+  @override
+  String get histAddPattern => 'Add pattern';
+
+  @override
+  String get histClonePattern => 'Clone pattern';
+
+  @override
+  String get histDeletePattern => 'Delete pattern';
+
+  @override
+  String get histRenamePattern => 'Rename pattern';
+
+  @override
+  String get histPatternLength => 'Change pattern length';
+
+  @override
+  String get histSwing => 'Change swing';
+
+  @override
+  String get soundKick => 'Kick';
+
+  @override
+  String get soundKickPunch => 'Kick Punch';
+
+  @override
+  String get soundSnare => 'Snare';
+
+  @override
+  String get soundClap => 'Clap';
+
+  @override
+  String get soundRim => 'Rim';
+
+  @override
+  String get soundHatClosed => 'Hat Closed';
+
+  @override
+  String get soundHatOpen => 'Hat Open';
+
+  @override
+  String get soundShaker => 'Shaker';
+
+  @override
+  String get soundTomLow => 'Tom Low';
+
+  @override
+  String get soundTomMid => 'Tom Mid';
+
+  @override
+  String get soundTomHigh => 'Tom High';
+
+  @override
+  String get soundCowbell => 'Cowbell';
+
+  @override
+  String get soundCrash => 'Crash';
+
+  @override
+  String get soundSubBass => 'Sub Bass';
+
+  @override
+  String get soundPluck => 'Pluck';
+
+  @override
+  String get rackEmpty => 'No channels yet. Add one with “+ Channel”.';
+
+  @override
+  String get rackPatternHint => 'Current pattern. The Channel Rack edits and plays this pattern.';
+
+  @override
+  String get rackPrevPattern => 'Previous pattern';
+
+  @override
+  String get rackNextPattern => 'Next pattern';
+
+  @override
+  String get rackAddPattern => 'New pattern';
+
+  @override
+  String get rackPatternMenu => 'Pattern options';
+
+  @override
+  String get rackRenamePattern => 'Rename pattern…';
+
+  @override
+  String get rackClonePattern => 'Clone pattern';
+
+  @override
+  String get rackDeletePattern => 'Delete pattern';
+
+  @override
+  String get rackSteps => 'Steps';
+
+  @override
+  String get rackStepsHint => 'Pattern length in 16th-note steps (scroll or use − / +).';
+
+  @override
+  String get rackSwing => 'Swing';
+
+  @override
+  String get rackSwingHint => 'Delays every second 16th for a shuffled groove.';
+
+  @override
+  String get rackGraphVelocity => 'VEL';
+
+  @override
+  String get rackGraphPan => 'PAN';
+
+  @override
+  String get rackGraphPitch => 'PITCH';
+
+  @override
+  String get rackGraphHint => 'Open the step graph to draw velocity, pan or pitch per step.';
+
+  @override
+  String get rackGroupAll => 'All channels';
+
+  @override
+  String get rackGroupHint => 'Show only the channels of one group.';
+
+  @override
+  String get rackAddChannel => 'Channel';
+
+  @override
+  String get rackAddChannelHint => 'Add a channel with a built-in sound or an audio file.';
+
+  @override
+  String get rackLoadFile => 'Load audio file…';
+
+  @override
+  String get rackBuiltinSounds => 'Built-in sounds';
+
+  @override
+  String get rackMuteHint => 'Click to mute, right-click to solo.';
+
+  @override
+  String get rackPanHint => 'Channel pan. Drag, Shift for fine, double-click to center.';
+
+  @override
+  String get rackVolumeHint => 'Channel volume. Drag, Shift for fine, double-click to reset.';
+
+  @override
+  String get rackInsertHint => 'Mixer insert this channel feeds. Drag or scroll; — is the master.';
+
+  @override
+  String get rackNameHint =>
+      'Press to hear and select. Ctrl-click adds to the selection, double-click opens settings, right-click for options.';
+
+  @override
+  String get rackStepsGridHint => 'Click to toggle a step, drag to paint, right-drag to erase.';
+
+  @override
+  String rackLoadFailed(String file, String error) {
+    return 'Could not load “$file”: $error';
+  }
+
+  @override
+  String get chSettings => 'Channel settings…';
+
+  @override
+  String get chRename => 'Rename…';
+
+  @override
+  String get chColor => 'Color';
+
+  @override
+  String get chGroup => 'Group';
+
+  @override
+  String get chGroupNone => 'No group';
+
+  @override
+  String get chGroupNew => 'New group…';
+
+  @override
+  String get chFill => 'Fill steps';
+
+  @override
+  String get chShiftLeft => 'Shift steps left';
+
+  @override
+  String get chShiftRight => 'Shift steps right';
+
+  @override
+  String get chClear => 'Clear steps';
+
+  @override
+  String get chReplaceSample => 'Replace sample';
+
+  @override
+  String get chAddAfter => 'Insert channel below';
+
+  @override
+  String get chClone => 'Clone';
+
+  @override
+  String get chMoveUp => 'Move up';
+
+  @override
+  String get chMoveDown => 'Move down';
+
+  @override
+  String get chDelete => 'Delete';
+
+  @override
+  String chColorN(int n) {
+    return 'Color $n';
+  }
+
+  @override
+  String chFillEvery(int n) {
+    return 'Every $n steps';
+  }
+
+  @override
+  String chDeleteN(int n) {
+    return 'Delete $n channels';
+  }
+
+  @override
+  String chSettingsTitle(String name) {
+    return '$name — channel';
+  }
+
+  @override
+  String get csSample => 'Sample';
+
+  @override
+  String get csPlayback => 'Playback & envelope';
+
+  @override
+  String get csFilter => 'Filter';
+
+  @override
+  String get csMix => 'Mix';
+
+  @override
+  String get csOneShot => 'One-shot';
+
+  @override
+  String get csOneShotHint => 'Play the whole sample regardless of note length (drums).';
+
+  @override
+  String get csLoop => 'Loop';
+
+  @override
+  String get csLoopHint => 'Loop the sample while the note is held.';
+
+  @override
+  String get csReverse => 'Reverse';
+
+  @override
+  String get csRootKey => 'Root key';
+
+  @override
+  String get csRootKeyHint => 'The key at which the sample plays at its original pitch.';
+
+  @override
+  String get csPitch => 'Pitch';
+
+  @override
+  String get csAttack => 'Attack';
+
+  @override
+  String get csDecay => 'Decay';
+
+  @override
+  String get csSustain => 'Sustain';
+
+  @override
+  String get csRelease => 'Release';
+
+  @override
+  String get csCutoff => 'Cutoff';
+
+  @override
+  String get csResonance => 'Resonance';
+
+  @override
+  String get csVolume => 'Volume';
+
+  @override
+  String get csPan => 'Pan';
+
+  @override
+  String get csInsert => 'Insert';
+
+  @override
+  String get csNoSample => 'No sample';
+
+  @override
+  String get filterOff => 'Off';
+
+  @override
+  String get filterLp => 'LP';
+
+  @override
+  String get filterHp => 'HP';
+
+  @override
+  String get filterBp => 'BP';
+
+  @override
+  String get filterNotch => 'Notch';
+
+  @override
+  String get graphVelocity => 'Velocity';
+
+  @override
+  String get graphPan => 'Pan';
+
+  @override
+  String get graphPitch => 'Pitch';
+
+  @override
+  String get graphHint => 'Drag across the bars to draw values.';
+
+  @override
+  String csMissing(String id) {
+    return 'Sample not found: $id';
+  }
+
+  @override
+  String csSampleInfo(String rate, String channels, String seconds) {
+    return '$rate Hz · $channels ch · $seconds s';
+  }
+
+  @override
+  String get hintAudioOff => 'Audio off — open settings';
+
+  @override
+  String get hintAudioStatus => 'Audio engine and output device. Click to open audio settings.';
 }

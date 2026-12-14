@@ -29,7 +29,10 @@ void main() {
             type: MaterialType.transparency,
             child: Align(
               alignment: Alignment.topCenter,
-              child: RepaintBoundary(key: key, child: GrainBackground(child: DesignBoard())),
+              child: RepaintBoundary(
+                key: key,
+                child: GrainBackground(child: DesignBoard()),
+              ),
             ),
           ),
         ),
@@ -49,7 +52,10 @@ void main() {
       await prepareAssets(tester);
       await tester.pumpWidget(testApp(await testPrefs(lang: lang, theme: theme)));
       await settleSvgs(tester);
-      await expectLater(find.byType(Directionality).first, matchesGoldenFile('../../docs/design/shell_${theme}_$lang.png'));
+      await expectLater(
+        find.byType(Directionality).first,
+        matchesGoldenFile('../../docs/design/shell_${theme}_$lang.png'),
+      );
     });
   }
 

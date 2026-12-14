@@ -3,7 +3,11 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/audio.dart';
 import 'api/engine.dart';
+import 'api/project.dart';
+import 'api/samples.dart';
+import 'api/transport.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -22,16 +26,118 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   });
 
   @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  RustStreamSink<TelemetryFrame> dco_decode_StreamSink_telemetry_frame_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
+
+  @protected
+  AudioDevice dco_decode_audio_device(dynamic raw);
+
+  @protected
+  AudioStatus dco_decode_audio_status(dynamic raw);
+
+  @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
+  ChannelParamsDto dco_decode_box_autoadd_channel_params_dto(dynamic raw);
+
+  @protected
+  ProjectSync dco_decode_box_autoadd_project_sync(dynamic raw);
+
+  @protected
+  SampleInfo dco_decode_box_autoadd_sample_info(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  ChannelNotes dco_decode_channel_notes(dynamic raw);
+
+  @protected
+  ChannelParamsDto dco_decode_channel_params_dto(dynamic raw);
+
+  @protected
+  ChannelSync dco_decode_channel_sync(dynamic raw);
 
   @protected
   EngineInfo dco_decode_engine_info(dynamic raw);
 
   @protected
+  double dco_decode_f_32(dynamic raw);
+
+  @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
+  InsertSync dco_decode_insert_sync(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AudioDevice> dco_decode_list_audio_device(dynamic raw);
+
+  @protected
+  List<ChannelNotes> dco_decode_list_channel_notes(dynamic raw);
+
+  @protected
+  List<ChannelSync> dco_decode_list_channel_sync(dynamic raw);
+
+  @protected
+  List<InsertSync> dco_decode_list_insert_sync(dynamic raw);
+
+  @protected
+  List<NoteSync> dco_decode_list_note_sync(dynamic raw);
+
+  @protected
+  List<PatternSync> dco_decode_list_pattern_sync(dynamic raw);
+
+  @protected
+  Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<SampleInfo> dco_decode_list_sample_info(dynamic raw);
+
+  @protected
+  NoteSync dco_decode_note_sync(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  SampleInfo? dco_decode_opt_box_autoadd_sample_info(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  PatternSync dco_decode_pattern_sync(dynamic raw);
+
+  @protected
+  ProjectSync dco_decode_project_sync(dynamic raw);
+
+  @protected
+  SampleInfo dco_decode_sample_info(dynamic raw);
+
+  @protected
+  TelemetryFrame dco_decode_telemetry_frame(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
+
+  @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -40,16 +146,118 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<TelemetryFrame> sse_decode_StreamSink_telemetry_frame_Sse(SseDeserializer deserializer);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AudioDevice sse_decode_audio_device(SseDeserializer deserializer);
+
+  @protected
+  AudioStatus sse_decode_audio_status(SseDeserializer deserializer);
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  ChannelParamsDto sse_decode_box_autoadd_channel_params_dto(SseDeserializer deserializer);
+
+  @protected
+  ProjectSync sse_decode_box_autoadd_project_sync(SseDeserializer deserializer);
+
+  @protected
+  SampleInfo sse_decode_box_autoadd_sample_info(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  ChannelNotes sse_decode_channel_notes(SseDeserializer deserializer);
+
+  @protected
+  ChannelParamsDto sse_decode_channel_params_dto(SseDeserializer deserializer);
+
+  @protected
+  ChannelSync sse_decode_channel_sync(SseDeserializer deserializer);
 
   @protected
   EngineInfo sse_decode_engine_info(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  InsertSync sse_decode_insert_sync(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AudioDevice> sse_decode_list_audio_device(SseDeserializer deserializer);
+
+  @protected
+  List<ChannelNotes> sse_decode_list_channel_notes(SseDeserializer deserializer);
+
+  @protected
+  List<ChannelSync> sse_decode_list_channel_sync(SseDeserializer deserializer);
+
+  @protected
+  List<InsertSync> sse_decode_list_insert_sync(SseDeserializer deserializer);
+
+  @protected
+  List<NoteSync> sse_decode_list_note_sync(SseDeserializer deserializer);
+
+  @protected
+  List<PatternSync> sse_decode_list_pattern_sync(SseDeserializer deserializer);
+
+  @protected
+  Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<SampleInfo> sse_decode_list_sample_info(SseDeserializer deserializer);
+
+  @protected
+  NoteSync sse_decode_note_sync(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  SampleInfo? sse_decode_opt_box_autoadd_sample_info(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  PatternSync sse_decode_pattern_sync(SseDeserializer deserializer);
+
+  @protected
+  ProjectSync sse_decode_project_sync(SseDeserializer deserializer);
+
+  @protected
+  SampleInfo sse_decode_sample_info(SseDeserializer deserializer);
+
+  @protected
+  TelemetryFrame sse_decode_telemetry_frame(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -61,19 +269,118 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
+  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_telemetry_frame_Sse(RustStreamSink<TelemetryFrame> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_audio_device(AudioDevice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_status(AudioStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_channel_params_dto(ChannelParamsDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_project_sync(ProjectSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_sample_info(SampleInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_channel_notes(ChannelNotes self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_channel_params_dto(ChannelParamsDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_channel_sync(ChannelSync self, SseSerializer serializer);
+
+  @protected
   void sse_encode_engine_info(EngineInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_insert_sync(InsertSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_audio_device(List<AudioDevice> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_channel_notes(List<ChannelNotes> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_channel_sync(List<ChannelSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_insert_sync(List<InsertSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_note_sync(List<NoteSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_pattern_sync(List<PatternSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_sample_info(List<SampleInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_note_sync(NoteSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_sample_info(SampleInfo? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pattern_sync(PatternSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_project_sync(ProjectSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sample_info(SampleInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_telemetry_frame(TelemetryFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
@@ -83,9 +390,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
 }
 
 // Section: wire_class

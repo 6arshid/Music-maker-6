@@ -3,7 +3,11 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/audio.dart';
 import 'api/engine.dart';
+import 'api/project.dart';
+import 'api/samples.dart';
+import 'api/transport.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -65,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 1282949114;
+  int get rustContentHash => -747980865;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'mm6_engine',
@@ -76,9 +80,70 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  void crateApiProjectAllNotesOff();
+
+  Future<List<AudioDevice>> crateApiAudioAudioDevices();
+
+  Future<AudioStatus> crateApiAudioAudioStart({String? deviceId, int? bufferSize});
+
+  AudioStatus crateApiAudioAudioStatus();
+
+  Future<AudioStatus> crateApiAudioAudioStop();
+
+  List<SampleInfo> crateApiSamplesBuiltinSounds();
+
   EngineInfo crateApiEngineEngineInfo();
 
   Future<void> crateApiEngineInitApp();
+
+  Future<SampleInfo> crateApiSamplesLoadSample({required String path});
+
+  int crateApiAudioMeterBusCount();
+
+  void crateApiProjectNoteOff({required int channelId, required int key});
+
+  void crateApiProjectNoteOn({required int channelId, required int key, required double velocity});
+
+  SampleInfo? crateApiSamplesSampleInfo({required String id});
+
+  Future<Float32List> crateApiSamplesSamplePeaks({required String id, required int buckets});
+
+  bool crateApiProjectSetChannelParams({required int channelId, required ChannelParamsDto params});
+
+  void crateApiProjectSetCurrentPattern({required int index});
+
+  void crateApiProjectSetInsertParams({
+    required int index,
+    required double volume,
+    required double pan,
+    required bool mute,
+  });
+
+  void crateApiProjectSetSwing({required double swing});
+
+  Future<List<String>> crateApiProjectSyncProject({required ProjectSync project});
+
+  Stream<TelemetryFrame> crateApiAudioTelemetryStream();
+
+  void crateApiTransportTransportPause();
+
+  void crateApiTransportTransportPlay();
+
+  void crateApiTransportTransportSetCountIn({required bool on_});
+
+  void crateApiTransportTransportSetMetronome({required bool on_});
+
+  void crateApiTransportTransportSetPosition({required double ticks});
+
+  void crateApiTransportTransportSetRecordArmed({required bool on_});
+
+  void crateApiTransportTransportSetSignature({required int numerator, required int denominator});
+
+  void crateApiTransportTransportSetSongMode({required bool on_});
+
+  void crateApiTransportTransportSetTempo({required double bpm});
+
+  void crateApiTransportTransportStop();
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -90,12 +155,126 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  EngineInfo crateApiEngineEngineInfo() {
+  void crateApiProjectAllNotesOff() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiProjectAllNotesOffConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectAllNotesOffConstMeta =>
+      const TaskConstMeta(debugName: "all_notes_off", argNames: []);
+
+  @override
+  Future<List<AudioDevice>> crateApiAudioAudioDevices() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_audio_device, decodeErrorData: null),
+        constMeta: kCrateApiAudioAudioDevicesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAudioAudioDevicesConstMeta =>
+      const TaskConstMeta(debugName: "audio_devices", argNames: []);
+
+  @override
+  Future<AudioStatus> crateApiAudioAudioStart({String? deviceId, int? bufferSize}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(deviceId, serializer);
+          sse_encode_opt_box_autoadd_u_32(bufferSize, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_audio_status, decodeErrorData: null),
+        constMeta: kCrateApiAudioAudioStartConstMeta,
+        argValues: [deviceId, bufferSize],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAudioAudioStartConstMeta =>
+      const TaskConstMeta(debugName: "audio_start", argNames: ["deviceId", "bufferSize"]);
+
+  @override
+  AudioStatus crateApiAudioAudioStatus() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_audio_status, decodeErrorData: null),
+        constMeta: kCrateApiAudioAudioStatusConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAudioAudioStatusConstMeta => const TaskConstMeta(debugName: "audio_status", argNames: []);
+
+  @override
+  Future<AudioStatus> crateApiAudioAudioStop() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_audio_status, decodeErrorData: null),
+        constMeta: kCrateApiAudioAudioStopConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAudioAudioStopConstMeta => const TaskConstMeta(debugName: "audio_stop", argNames: []);
+
+  @override
+  List<SampleInfo> crateApiSamplesBuiltinSounds() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_sample_info, decodeErrorData: null),
+        constMeta: kCrateApiSamplesBuiltinSoundsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSamplesBuiltinSoundsConstMeta =>
+      const TaskConstMeta(debugName: "builtin_sounds", argNames: []);
+
+  @override
+  EngineInfo crateApiEngineEngineInfo() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_engine_info, decodeErrorData: null),
         constMeta: kCrateApiEngineEngineInfoConstMeta,
@@ -113,7 +292,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiEngineInitAppConstMeta,
@@ -125,10 +304,584 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiEngineInitAppConstMeta => const TaskConstMeta(debugName: "init_app", argNames: []);
 
+  @override
+  Future<SampleInfo> crateApiSamplesLoadSample({required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_sample_info, decodeErrorData: sse_decode_AnyhowException),
+        constMeta: kCrateApiSamplesLoadSampleConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSamplesLoadSampleConstMeta =>
+      const TaskConstMeta(debugName: "load_sample", argNames: ["path"]);
+
+  @override
+  int crateApiAudioMeterBusCount() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_u_32, decodeErrorData: null),
+        constMeta: kCrateApiAudioMeterBusCountConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAudioMeterBusCountConstMeta =>
+      const TaskConstMeta(debugName: "meter_bus_count", argNames: []);
+
+  @override
+  void crateApiProjectNoteOff({required int channelId, required int key}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(channelId, serializer);
+          sse_encode_u_8(key, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiProjectNoteOffConstMeta,
+        argValues: [channelId, key],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectNoteOffConstMeta =>
+      const TaskConstMeta(debugName: "note_off", argNames: ["channelId", "key"]);
+
+  @override
+  void crateApiProjectNoteOn({required int channelId, required int key, required double velocity}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(channelId, serializer);
+          sse_encode_u_8(key, serializer);
+          sse_encode_f_32(velocity, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiProjectNoteOnConstMeta,
+        argValues: [channelId, key, velocity],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectNoteOnConstMeta =>
+      const TaskConstMeta(debugName: "note_on", argNames: ["channelId", "key", "velocity"]);
+
+  @override
+  SampleInfo? crateApiSamplesSampleInfo({required String id}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_opt_box_autoadd_sample_info, decodeErrorData: null),
+        constMeta: kCrateApiSamplesSampleInfoConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSamplesSampleInfoConstMeta =>
+      const TaskConstMeta(debugName: "sample_info", argNames: ["id"]);
+
+  @override
+  Future<Float32List> crateApiSamplesSamplePeaks({required String id, required int buckets}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_u_32(buckets, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_prim_f_32_strict, decodeErrorData: null),
+        constMeta: kCrateApiSamplesSamplePeaksConstMeta,
+        argValues: [id, buckets],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSamplesSamplePeaksConstMeta =>
+      const TaskConstMeta(debugName: "sample_peaks", argNames: ["id", "buckets"]);
+
+  @override
+  bool crateApiProjectSetChannelParams({required int channelId, required ChannelParamsDto params}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(channelId, serializer);
+          sse_encode_box_autoadd_channel_params_dto(params, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
+        constMeta: kCrateApiProjectSetChannelParamsConstMeta,
+        argValues: [channelId, params],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectSetChannelParamsConstMeta =>
+      const TaskConstMeta(debugName: "set_channel_params", argNames: ["channelId", "params"]);
+
+  @override
+  void crateApiProjectSetCurrentPattern({required int index}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(index, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiProjectSetCurrentPatternConstMeta,
+        argValues: [index],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectSetCurrentPatternConstMeta =>
+      const TaskConstMeta(debugName: "set_current_pattern", argNames: ["index"]);
+
+  @override
+  void crateApiProjectSetInsertParams({
+    required int index,
+    required double volume,
+    required double pan,
+    required bool mute,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(index, serializer);
+          sse_encode_f_32(volume, serializer);
+          sse_encode_f_32(pan, serializer);
+          sse_encode_bool(mute, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiProjectSetInsertParamsConstMeta,
+        argValues: [index, volume, pan, mute],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectSetInsertParamsConstMeta =>
+      const TaskConstMeta(debugName: "set_insert_params", argNames: ["index", "volume", "pan", "mute"]);
+
+  @override
+  void crateApiProjectSetSwing({required double swing}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_f_32(swing, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiProjectSetSwingConstMeta,
+        argValues: [swing],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectSetSwingConstMeta =>
+      const TaskConstMeta(debugName: "set_swing", argNames: ["swing"]);
+
+  @override
+  Future<List<String>> crateApiProjectSyncProject({required ProjectSync project}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_project_sync(project, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_String, decodeErrorData: null),
+        constMeta: kCrateApiProjectSyncProjectConstMeta,
+        argValues: [project],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectSyncProjectConstMeta =>
+      const TaskConstMeta(debugName: "sync_project", argNames: ["project"]);
+
+  @override
+  Stream<TelemetryFrame> crateApiAudioTelemetryStream() {
+    final sink = RustStreamSink<TelemetryFrame>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_telemetry_frame_Sse(sink, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20, port: port_);
+          },
+          codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+          constMeta: kCrateApiAudioTelemetryStreamConstMeta,
+          argValues: [sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiAudioTelemetryStreamConstMeta =>
+      const TaskConstMeta(debugName: "telemetry_stream", argNames: ["sink"]);
+
+  @override
+  void crateApiTransportTransportPause() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportPauseConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportPauseConstMeta =>
+      const TaskConstMeta(debugName: "transport_pause", argNames: []);
+
+  @override
+  void crateApiTransportTransportPlay() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportPlayConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportPlayConstMeta =>
+      const TaskConstMeta(debugName: "transport_play", argNames: []);
+
+  @override
+  void crateApiTransportTransportSetCountIn({required bool on_}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(on_, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportSetCountInConstMeta,
+        argValues: [on_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportSetCountInConstMeta =>
+      const TaskConstMeta(debugName: "transport_set_count_in", argNames: ["on_"]);
+
+  @override
+  void crateApiTransportTransportSetMetronome({required bool on_}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(on_, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportSetMetronomeConstMeta,
+        argValues: [on_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportSetMetronomeConstMeta =>
+      const TaskConstMeta(debugName: "transport_set_metronome", argNames: ["on_"]);
+
+  @override
+  void crateApiTransportTransportSetPosition({required double ticks}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_f_64(ticks, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportSetPositionConstMeta,
+        argValues: [ticks],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportSetPositionConstMeta =>
+      const TaskConstMeta(debugName: "transport_set_position", argNames: ["ticks"]);
+
+  @override
+  void crateApiTransportTransportSetRecordArmed({required bool on_}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(on_, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportSetRecordArmedConstMeta,
+        argValues: [on_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportSetRecordArmedConstMeta =>
+      const TaskConstMeta(debugName: "transport_set_record_armed", argNames: ["on_"]);
+
+  @override
+  void crateApiTransportTransportSetSignature({required int numerator, required int denominator}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(numerator, serializer);
+          sse_encode_u_32(denominator, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportSetSignatureConstMeta,
+        argValues: [numerator, denominator],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportSetSignatureConstMeta =>
+      const TaskConstMeta(debugName: "transport_set_signature", argNames: ["numerator", "denominator"]);
+
+  @override
+  void crateApiTransportTransportSetSongMode({required bool on_}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(on_, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportSetSongModeConstMeta,
+        argValues: [on_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportSetSongModeConstMeta =>
+      const TaskConstMeta(debugName: "transport_set_song_mode", argNames: ["on_"]);
+
+  @override
+  void crateApiTransportTransportSetTempo({required double bpm}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_f_64(bpm, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportSetTempoConstMeta,
+        argValues: [bpm],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportSetTempoConstMeta =>
+      const TaskConstMeta(debugName: "transport_set_tempo", argNames: ["bpm"]);
+
+  @override
+  void crateApiTransportTransportStop() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiTransportTransportStopConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTransportTransportStopConstMeta =>
+      const TaskConstMeta(debugName: "transport_stop", argNames: []);
+
+  @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AnyhowException(raw as String);
+  }
+
+  @protected
+  RustStreamSink<TelemetryFrame> dco_decode_StreamSink_telemetry_frame_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
   @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
+  }
+
+  @protected
+  AudioDevice dco_decode_audio_device(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AudioDevice(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      isDefault: dco_decode_bool(arr[2]),
+      defaultSampleRate: dco_decode_u_32(arr[3]),
+      channels: dco_decode_u_16(arr[4]),
+      bufferMin: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      bufferMax: dco_decode_opt_box_autoadd_u_32(arr[6]),
+    );
+  }
+
+  @protected
+  AudioStatus dco_decode_audio_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AudioStatus(
+      running: dco_decode_bool(arr[0]),
+      deviceId: dco_decode_opt_String(arr[1]),
+      deviceName: dco_decode_opt_String(arr[2]),
+      sampleRate: dco_decode_u_32(arr[3]),
+      channels: dco_decode_u_16(arr[4]),
+      bufferSize: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      error: dco_decode_opt_String(arr[6]),
+    );
+  }
+
+  @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  ChannelParamsDto dco_decode_box_autoadd_channel_params_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_channel_params_dto(raw);
+  }
+
+  @protected
+  ProjectSync dco_decode_box_autoadd_project_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_project_sync(raw);
+  }
+
+  @protected
+  SampleInfo dco_decode_box_autoadd_sample_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sample_info(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  ChannelNotes dco_decode_channel_notes(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ChannelNotes(channelId: dco_decode_u_32(arr[0]), notes: dco_decode_list_note_sync(arr[1]));
+  }
+
+  @protected
+  ChannelParamsDto dco_decode_channel_params_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 17) throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    return ChannelParamsDto(
+      volume: dco_decode_f_32(arr[0]),
+      pan: dco_decode_f_32(arr[1]),
+      mute: dco_decode_bool(arr[2]),
+      solo: dco_decode_bool(arr[3]),
+      pitch: dco_decode_f_32(arr[4]),
+      rootKey: dco_decode_u_8(arr[5]),
+      oneShot: dco_decode_bool(arr[6]),
+      looped: dco_decode_bool(arr[7]),
+      reverse: dco_decode_bool(arr[8]),
+      attack: dco_decode_f_32(arr[9]),
+      decay: dco_decode_f_32(arr[10]),
+      sustain: dco_decode_f_32(arr[11]),
+      release: dco_decode_f_32(arr[12]),
+      filter: dco_decode_u_8(arr[13]),
+      cutoff: dco_decode_f_32(arr[14]),
+      resonance: dco_decode_f_32(arr[15]),
+      insert: dco_decode_u_32(arr[16]),
+    );
+  }
+
+  @protected
+  ChannelSync dco_decode_channel_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ChannelSync(
+      id: dco_decode_u_32(arr[0]),
+      sampleId: dco_decode_opt_String(arr[1]),
+      params: dco_decode_channel_params_dto(arr[2]),
+    );
   }
 
   @protected
@@ -144,15 +897,188 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double dco_decode_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  InsertSync dco_decode_insert_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return InsertSync(volume: dco_decode_f_32(arr[0]), pan: dco_decode_f_32(arr[1]), mute: dco_decode_bool(arr[2]));
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<AudioDevice> dco_decode_list_audio_device(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_audio_device).toList();
+  }
+
+  @protected
+  List<ChannelNotes> dco_decode_list_channel_notes(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_channel_notes).toList();
+  }
+
+  @protected
+  List<ChannelSync> dco_decode_list_channel_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_channel_sync).toList();
+  }
+
+  @protected
+  List<InsertSync> dco_decode_list_insert_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_insert_sync).toList();
+  }
+
+  @protected
+  List<NoteSync> dco_decode_list_note_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_note_sync).toList();
+  }
+
+  @protected
+  List<PatternSync> dco_decode_list_pattern_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_pattern_sync).toList();
+  }
+
+  @protected
+  Float32List dco_decode_list_prim_f_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Float32List;
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
   }
 
   @protected
+  List<SampleInfo> dco_decode_list_sample_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_sample_info).toList();
+  }
+
+  @protected
+  NoteSync dco_decode_note_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return NoteSync(
+      start: dco_decode_u_64(arr[0]),
+      length: dco_decode_u_64(arr[1]),
+      key: dco_decode_u_8(arr[2]),
+      velocity: dco_decode_f_32(arr[3]),
+      pan: dco_decode_f_32(arr[4]),
+    );
+  }
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  SampleInfo? dco_decode_opt_box_autoadd_sample_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_sample_info(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  PatternSync dco_decode_pattern_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return PatternSync(lengthTicks: dco_decode_u_64(arr[0]), channelNotes: dco_decode_list_channel_notes(arr[1]));
+  }
+
+  @protected
+  ProjectSync dco_decode_project_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ProjectSync(
+      channels: dco_decode_list_channel_sync(arr[0]),
+      patterns: dco_decode_list_pattern_sync(arr[1]),
+      currentPattern: dco_decode_u_32(arr[2]),
+      swing: dco_decode_f_32(arr[3]),
+      inserts: dco_decode_list_insert_sync(arr[4]),
+    );
+  }
+
+  @protected
+  SampleInfo dco_decode_sample_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return SampleInfo(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      sampleRate: dco_decode_u_32(arr[2]),
+      channels: dco_decode_u_32(arr[3]),
+      frames: dco_decode_u_64(arr[4]),
+      durationSecs: dco_decode_f_64(arr[5]),
+      rootKey: dco_decode_u_8(arr[6]),
+      builtin: dco_decode_bool(arr[7]),
+    );
+  }
+
+  @protected
+  TelemetryFrame dco_decode_telemetry_frame(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return TelemetryFrame(
+      positionTicks: dco_decode_f_64(arr[0]),
+      playing: dco_decode_bool(arr[1]),
+      countIn: dco_decode_bool(arr[2]),
+      cpuLoad: dco_decode_f_32(arr[3]),
+      voices: dco_decode_u_32(arr[4]),
+      meters: dco_decode_list_prim_f_32_strict(arr[5]),
+      deviceError: dco_decode_opt_String(arr[6]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
   }
 
   @protected
@@ -168,10 +1094,153 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_String(deserializer);
+    return AnyhowException(inner);
+  }
+
+  @protected
+  RustStreamSink<TelemetryFrame> sse_decode_StreamSink_telemetry_frame_Sse(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  AudioDevice sse_decode_audio_device(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_isDefault = sse_decode_bool(deserializer);
+    var var_defaultSampleRate = sse_decode_u_32(deserializer);
+    var var_channels = sse_decode_u_16(deserializer);
+    var var_bufferMin = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_bufferMax = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return AudioDevice(
+      id: var_id,
+      name: var_name,
+      isDefault: var_isDefault,
+      defaultSampleRate: var_defaultSampleRate,
+      channels: var_channels,
+      bufferMin: var_bufferMin,
+      bufferMax: var_bufferMax,
+    );
+  }
+
+  @protected
+  AudioStatus sse_decode_audio_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_running = sse_decode_bool(deserializer);
+    var var_deviceId = sse_decode_opt_String(deserializer);
+    var var_deviceName = sse_decode_opt_String(deserializer);
+    var var_sampleRate = sse_decode_u_32(deserializer);
+    var var_channels = sse_decode_u_16(deserializer);
+    var var_bufferSize = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_error = sse_decode_opt_String(deserializer);
+    return AudioStatus(
+      running: var_running,
+      deviceId: var_deviceId,
+      deviceName: var_deviceName,
+      sampleRate: var_sampleRate,
+      channels: var_channels,
+      bufferSize: var_bufferSize,
+      error: var_error,
+    );
+  }
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
+  ChannelParamsDto sse_decode_box_autoadd_channel_params_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_channel_params_dto(deserializer));
+  }
+
+  @protected
+  ProjectSync sse_decode_box_autoadd_project_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_project_sync(deserializer));
+  }
+
+  @protected
+  SampleInfo sse_decode_box_autoadd_sample_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_sample_info(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  ChannelNotes sse_decode_channel_notes(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_channelId = sse_decode_u_32(deserializer);
+    var var_notes = sse_decode_list_note_sync(deserializer);
+    return ChannelNotes(channelId: var_channelId, notes: var_notes);
+  }
+
+  @protected
+  ChannelParamsDto sse_decode_channel_params_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_volume = sse_decode_f_32(deserializer);
+    var var_pan = sse_decode_f_32(deserializer);
+    var var_mute = sse_decode_bool(deserializer);
+    var var_solo = sse_decode_bool(deserializer);
+    var var_pitch = sse_decode_f_32(deserializer);
+    var var_rootKey = sse_decode_u_8(deserializer);
+    var var_oneShot = sse_decode_bool(deserializer);
+    var var_looped = sse_decode_bool(deserializer);
+    var var_reverse = sse_decode_bool(deserializer);
+    var var_attack = sse_decode_f_32(deserializer);
+    var var_decay = sse_decode_f_32(deserializer);
+    var var_sustain = sse_decode_f_32(deserializer);
+    var var_release = sse_decode_f_32(deserializer);
+    var var_filter = sse_decode_u_8(deserializer);
+    var var_cutoff = sse_decode_f_32(deserializer);
+    var var_resonance = sse_decode_f_32(deserializer);
+    var var_insert = sse_decode_u_32(deserializer);
+    return ChannelParamsDto(
+      volume: var_volume,
+      pan: var_pan,
+      mute: var_mute,
+      solo: var_solo,
+      pitch: var_pitch,
+      rootKey: var_rootKey,
+      oneShot: var_oneShot,
+      looped: var_looped,
+      reverse: var_reverse,
+      attack: var_attack,
+      decay: var_decay,
+      sustain: var_sustain,
+      release: var_release,
+      filter: var_filter,
+      cutoff: var_cutoff,
+      resonance: var_resonance,
+      insert: var_insert,
+    );
+  }
+
+  @protected
+  ChannelSync sse_decode_channel_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_32(deserializer);
+    var var_sampleId = sse_decode_opt_String(deserializer);
+    var var_params = sse_decode_channel_params_dto(deserializer);
+    return ChannelSync(id: var_id, sampleId: var_sampleId, params: var_params);
   }
 
   @protected
@@ -184,6 +1253,118 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double sse_decode_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat32();
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  InsertSync sse_decode_insert_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_volume = sse_decode_f_32(deserializer);
+    var var_pan = sse_decode_f_32(deserializer);
+    var var_mute = sse_decode_bool(deserializer);
+    return InsertSync(volume: var_volume, pan: var_pan, mute: var_mute);
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AudioDevice> sse_decode_list_audio_device(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AudioDevice>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_audio_device(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ChannelNotes> sse_decode_list_channel_notes(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ChannelNotes>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_channel_notes(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ChannelSync> sse_decode_list_channel_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ChannelSync>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_channel_sync(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<InsertSync> sse_decode_list_insert_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <InsertSync>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_insert_sync(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<NoteSync> sse_decode_list_note_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <NoteSync>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_note_sync(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PatternSync> sse_decode_list_pattern_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PatternSync>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_pattern_sync(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getFloat32List(len_);
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -191,9 +1372,146 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<SampleInfo> sse_decode_list_sample_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SampleInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_sample_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  NoteSync sse_decode_note_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_start = sse_decode_u_64(deserializer);
+    var var_length = sse_decode_u_64(deserializer);
+    var var_key = sse_decode_u_8(deserializer);
+    var var_velocity = sse_decode_f_32(deserializer);
+    var var_pan = sse_decode_f_32(deserializer);
+    return NoteSync(start: var_start, length: var_length, key: var_key, velocity: var_velocity, pan: var_pan);
+  }
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SampleInfo? sse_decode_opt_box_autoadd_sample_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_sample_info(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PatternSync sse_decode_pattern_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_lengthTicks = sse_decode_u_64(deserializer);
+    var var_channelNotes = sse_decode_list_channel_notes(deserializer);
+    return PatternSync(lengthTicks: var_lengthTicks, channelNotes: var_channelNotes);
+  }
+
+  @protected
+  ProjectSync sse_decode_project_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_channels = sse_decode_list_channel_sync(deserializer);
+    var var_patterns = sse_decode_list_pattern_sync(deserializer);
+    var var_currentPattern = sse_decode_u_32(deserializer);
+    var var_swing = sse_decode_f_32(deserializer);
+    var var_inserts = sse_decode_list_insert_sync(deserializer);
+    return ProjectSync(
+      channels: var_channels,
+      patterns: var_patterns,
+      currentPattern: var_currentPattern,
+      swing: var_swing,
+      inserts: var_inserts,
+    );
+  }
+
+  @protected
+  SampleInfo sse_decode_sample_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_sampleRate = sse_decode_u_32(deserializer);
+    var var_channels = sse_decode_u_32(deserializer);
+    var var_frames = sse_decode_u_64(deserializer);
+    var var_durationSecs = sse_decode_f_64(deserializer);
+    var var_rootKey = sse_decode_u_8(deserializer);
+    var var_builtin = sse_decode_bool(deserializer);
+    return SampleInfo(
+      id: var_id,
+      name: var_name,
+      sampleRate: var_sampleRate,
+      channels: var_channels,
+      frames: var_frames,
+      durationSecs: var_durationSecs,
+      rootKey: var_rootKey,
+      builtin: var_builtin,
+    );
+  }
+
+  @protected
+  TelemetryFrame sse_decode_telemetry_frame(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_positionTicks = sse_decode_f_64(deserializer);
+    var var_playing = sse_decode_bool(deserializer);
+    var var_countIn = sse_decode_bool(deserializer);
+    var var_cpuLoad = sse_decode_f_32(deserializer);
+    var var_voices = sse_decode_u_32(deserializer);
+    var var_meters = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_deviceError = sse_decode_opt_String(deserializer);
+    return TelemetryFrame(
+      positionTicks: var_positionTicks,
+      playing: var_playing,
+      countIn: var_countIn,
+      cpuLoad: var_cpuLoad,
+      voices: var_voices,
+      meters: var_meters,
+      deviceError: var_deviceError,
+    );
+  }
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint16();
+  }
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint32();
+  }
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
   }
 
   @protected
@@ -214,15 +1532,117 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
+  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
+    sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_StreamSink_telemetry_frame_Sse(RustStreamSink<TelemetryFrame> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(decodeSuccessData: sse_decode_telemetry_frame, decodeErrorData: sse_decode_AnyhowException),
+      ),
+      serializer,
+    );
   }
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
+  }
+
+  @protected
+  void sse_encode_audio_device(AudioDevice self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_bool(self.isDefault, serializer);
+    sse_encode_u_32(self.defaultSampleRate, serializer);
+    sse_encode_u_16(self.channels, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.bufferMin, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.bufferMax, serializer);
+  }
+
+  @protected
+  void sse_encode_audio_status(AudioStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.running, serializer);
+    sse_encode_opt_String(self.deviceId, serializer);
+    sse_encode_opt_String(self.deviceName, serializer);
+    sse_encode_u_32(self.sampleRate, serializer);
+    sse_encode_u_16(self.channels, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.bufferSize, serializer);
+    sse_encode_opt_String(self.error, serializer);
+  }
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_channel_params_dto(ChannelParamsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_channel_params_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_project_sync(ProjectSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_project_sync(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_sample_info(SampleInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_sample_info(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_channel_notes(ChannelNotes self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.channelId, serializer);
+    sse_encode_list_note_sync(self.notes, serializer);
+  }
+
+  @protected
+  void sse_encode_channel_params_dto(ChannelParamsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.volume, serializer);
+    sse_encode_f_32(self.pan, serializer);
+    sse_encode_bool(self.mute, serializer);
+    sse_encode_bool(self.solo, serializer);
+    sse_encode_f_32(self.pitch, serializer);
+    sse_encode_u_8(self.rootKey, serializer);
+    sse_encode_bool(self.oneShot, serializer);
+    sse_encode_bool(self.looped, serializer);
+    sse_encode_bool(self.reverse, serializer);
+    sse_encode_f_32(self.attack, serializer);
+    sse_encode_f_32(self.decay, serializer);
+    sse_encode_f_32(self.sustain, serializer);
+    sse_encode_f_32(self.release, serializer);
+    sse_encode_u_8(self.filter, serializer);
+    sse_encode_f_32(self.cutoff, serializer);
+    sse_encode_f_32(self.resonance, serializer);
+    sse_encode_u_32(self.insert, serializer);
+  }
+
+  @protected
+  void sse_encode_channel_sync(ChannelSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.id, serializer);
+    sse_encode_opt_String(self.sampleId, serializer);
+    sse_encode_channel_params_dto(self.params, serializer);
   }
 
   @protected
@@ -234,6 +1654,96 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_f_32(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat32(self);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_insert_sync(InsertSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.volume, serializer);
+    sse_encode_f_32(self.pan, serializer);
+    sse_encode_bool(self.mute, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_audio_device(List<AudioDevice> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_audio_device(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_channel_notes(List<ChannelNotes> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_channel_notes(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_channel_sync(List<ChannelSync> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_channel_sync(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_insert_sync(List<InsertSync> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_insert_sync(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_note_sync(List<NoteSync> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_note_sync(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_pattern_sync(List<PatternSync> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_pattern_sync(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putFloat32List(self);
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -241,9 +1751,112 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_sample_info(List<SampleInfo> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_sample_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_note_sync(NoteSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.start, serializer);
+    sse_encode_u_64(self.length, serializer);
+    sse_encode_u_8(self.key, serializer);
+    sse_encode_f_32(self.velocity, serializer);
+    sse_encode_f_32(self.pan, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_sample_info(SampleInfo? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_sample_info(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_pattern_sync(PatternSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.lengthTicks, serializer);
+    sse_encode_list_channel_notes(self.channelNotes, serializer);
+  }
+
+  @protected
+  void sse_encode_project_sync(ProjectSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_channel_sync(self.channels, serializer);
+    sse_encode_list_pattern_sync(self.patterns, serializer);
+    sse_encode_u_32(self.currentPattern, serializer);
+    sse_encode_f_32(self.swing, serializer);
+    sse_encode_list_insert_sync(self.inserts, serializer);
+  }
+
+  @protected
+  void sse_encode_sample_info(SampleInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_u_32(self.sampleRate, serializer);
+    sse_encode_u_32(self.channels, serializer);
+    sse_encode_u_64(self.frames, serializer);
+    sse_encode_f_64(self.durationSecs, serializer);
+    sse_encode_u_8(self.rootKey, serializer);
+    sse_encode_bool(self.builtin, serializer);
+  }
+
+  @protected
+  void sse_encode_telemetry_frame(TelemetryFrame self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.positionTicks, serializer);
+    sse_encode_bool(self.playing, serializer);
+    sse_encode_bool(self.countIn, serializer);
+    sse_encode_f_32(self.cpuLoad, serializer);
+    sse_encode_u_32(self.voices, serializer);
+    sse_encode_list_prim_f_32_strict(self.meters, serializer);
+    sse_encode_opt_String(self.deviceError, serializer);
+  }
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint16(self);
+  }
+
+  @protected
   void sse_encode_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint32(self);
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
   }
 
   @protected
@@ -261,11 +1874,5 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
-  }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
   }
 }

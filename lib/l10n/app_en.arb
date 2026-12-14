@@ -1,7 +1,6 @@
 {
   "@@locale": "en",
   "appTitle": "Music Maker 6",
-
   "menuFile": "File",
   "menuEdit": "Edit",
   "menuView": "View",
@@ -12,22 +11,35 @@
   "menuDesignBoard": "Design board (debug)",
   "menuExit": "Exit",
   "menuResetLayout": "Reset panel layout",
-
   "panelChannelRack": "Channel Rack",
   "panelPianoRoll": "Piano Roll",
   "panelPlaylist": "Playlist",
   "panelMixer": "Mixer",
   "panelBrowser": "Browser",
   "panelBuiltInStage": "This editor is built in stage {stage} of the roadmap.",
-  "@panelBuiltInStage": {"placeholders": {"stage": {"type": "String"}}},
+  "@panelBuiltInStage": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
   "panelMaximize": "Maximize",
   "panelRestore": "Restore",
   "panelFloat": "Float as window",
   "panelDock": "Dock back",
   "panelClose": "Close panel",
   "panelToggleHint": "Show or hide the {panel} ({key})",
-  "@panelToggleHint": {"placeholders": {"panel": {"type": "String"}, "key": {"type": "String"}}},
-
+  "@panelToggleHint": {
+    "placeholders": {
+      "panel": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
   "transportPlay": "Play",
   "transportStop": "Stop",
   "transportRecord": "Record",
@@ -51,14 +63,12 @@
   "transportLoop": "Loop",
   "transportLoopHint": "Loop the selected range.",
   "transportCpu": "CPU",
-  "transportCpuHint": "Share of the audio deadline the engine uses. Available once the engine runs (stage 1).",
+  "transportCpuHint": "Share of the audio deadline the engine uses. Above 100% the sound drops out.",
   "transportMemory": "MEM",
   "transportMemoryHint": "Memory used by Music Maker 6.",
   "transportThemeHint": "Switch between dark and light theme.",
   "transportSettingsHint": "Open settings.",
-
   "hintIdle": "Point at any control to see what it does.",
-
   "settingsTitle": "Settings",
   "settingsSectionGeneral": "General",
   "settingsSectionAppearance": "Appearance",
@@ -76,25 +86,40 @@
   "settingsDisplayDigitsHint": "Persian interface only: show transport and time readouts with Persian or Latin digits.",
   "settingsDigitsPersian": "Persian",
   "settingsDigitsLatin": "Latin",
-  "settingsAudioLater": "Audio device selection arrives with the engine in stage 1.",
   "settingsNarrationLater": "VoiceStudio integration arrives in stage 7.",
   "settingsClose": "Close",
-
   "aboutTitle": "About",
   "aboutVersion": "Version {version}",
-  "@aboutVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "aboutDeveloper": "Developer",
   "aboutEmail": "Email",
   "aboutWebsite": "Website",
   "aboutEngine": "Audio engine",
   "aboutEngineValue": "{name} {version} · {ppq} PPQ",
-  "@aboutEngineValue": {"placeholders": {"name": {"type": "String"}, "version": {"type": "String"}, "ppq": {"type": "String"}}},
+  "@aboutEngineValue": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "ppq": {
+        "type": "String"
+      }
+    }
+  },
   "aboutEngineUnavailable": "Not loaded",
   "aboutLicenses": "Open-source licenses",
   "aboutVoiceStudioCredit": "Narration can use VoiceStudio, a separate open-source project by its own authors. Music Maker 6 is not affiliated with or endorsed by it.",
   "aboutVoiceStudioLink": "VoiceStudio on GitHub",
   "aboutCopyright": "© 2026 6arshid. All rights reserved.",
-
   "boardTitle": "Design board",
   "boardColors": "Colour tokens",
   "boardType": "Typography",
@@ -103,7 +128,264 @@
   "boardMeters": "Meters and displays",
   "boardPalette": "Channel palette",
   "boardSample": "Tempo, mixer and pattern",
-
   "langEnglish": "English",
-  "langPersian": "فارسی"
+  "langPersian": "فارسی",
+  "menuNewProject": "New project",
+  "menuUndo": "Undo",
+  "menuRedo": "Redo",
+  "menuUndoWhat": "Undo {what}",
+  "@menuUndoWhat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "menuRedoWhat": "Redo {what}",
+  "@menuRedoWhat": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "dialogOk": "OK",
+  "dialogCancel": "Cancel",
+  "transportMasterMeterHint": "Master output level (peak, RMS and peak hold).",
+  "audioDevice": "Output device",
+  "audioDeviceHint": "Sound card or output the engine plays through (WASAPI).",
+  "audioSystemDefault": "System default",
+  "audioBufferSize": "Buffer size",
+  "audioBufferSizeHint": "Smaller buffers lower latency but need more CPU headroom.",
+  "audioBufferDefault": "Default",
+  "audioStatus": "Status",
+  "audioStarting": "Starting…",
+  "audioEngineMissing": "Audio engine not loaded",
+  "audioRunning": "{device} · {rate} Hz · {latency}",
+  "@audioRunning": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "latency": {
+        "type": "String"
+      }
+    }
+  },
+  "audioStopped": "Stopped",
+  "audioRestart": "Restart",
+  "audioStart": "Start",
+  "audioError": "Device error: {error}",
+  "@audioError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "patternName": "Pattern {n}",
+  "@patternName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "patternCopyName": "{name} copy",
+  "@patternCopyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelCopyName": "{name} copy",
+  "@channelCopyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "histSteps": "Edit steps",
+  "histStepGraph": "Edit step values",
+  "histChannelParam": "Change channel settings",
+  "histRenameChannel": "Rename channel",
+  "histChannelColor": "Change channel color",
+  "histChannelGroup": "Change channel group",
+  "histChannelSample": "Change sample",
+  "histAddChannel": "Add channel",
+  "histCloneChannel": "Clone channel",
+  "histDeleteChannel": "Delete channel",
+  "histMoveChannel": "Move channel",
+  "histFill": "Fill steps",
+  "histClear": "Clear steps",
+  "histShift": "Shift steps",
+  "histAddPattern": "Add pattern",
+  "histClonePattern": "Clone pattern",
+  "histDeletePattern": "Delete pattern",
+  "histRenamePattern": "Rename pattern",
+  "histPatternLength": "Change pattern length",
+  "histSwing": "Change swing",
+  "soundKick": "Kick",
+  "soundKickPunch": "Kick Punch",
+  "soundSnare": "Snare",
+  "soundClap": "Clap",
+  "soundRim": "Rim",
+  "soundHatClosed": "Hat Closed",
+  "soundHatOpen": "Hat Open",
+  "soundShaker": "Shaker",
+  "soundTomLow": "Tom Low",
+  "soundTomMid": "Tom Mid",
+  "soundTomHigh": "Tom High",
+  "soundCowbell": "Cowbell",
+  "soundCrash": "Crash",
+  "soundSubBass": "Sub Bass",
+  "soundPluck": "Pluck",
+  "rackEmpty": "No channels yet. Add one with “+ Channel”.",
+  "rackPatternHint": "Current pattern. The Channel Rack edits and plays this pattern.",
+  "rackPrevPattern": "Previous pattern",
+  "rackNextPattern": "Next pattern",
+  "rackAddPattern": "New pattern",
+  "rackPatternMenu": "Pattern options",
+  "rackRenamePattern": "Rename pattern…",
+  "rackClonePattern": "Clone pattern",
+  "rackDeletePattern": "Delete pattern",
+  "rackSteps": "Steps",
+  "rackStepsHint": "Pattern length in 16th-note steps (scroll or use − / +).",
+  "rackSwing": "Swing",
+  "rackSwingHint": "Delays every second 16th for a shuffled groove.",
+  "rackGraphVelocity": "VEL",
+  "rackGraphPan": "PAN",
+  "rackGraphPitch": "PITCH",
+  "rackGraphHint": "Open the step graph to draw velocity, pan or pitch per step.",
+  "rackGroupAll": "All channels",
+  "rackGroupHint": "Show only the channels of one group.",
+  "rackAddChannel": "Channel",
+  "rackAddChannelHint": "Add a channel with a built-in sound or an audio file.",
+  "rackLoadFile": "Load audio file…",
+  "rackBuiltinSounds": "Built-in sounds",
+  "rackMuteHint": "Click to mute, right-click to solo.",
+  "rackPanHint": "Channel pan. Drag, Shift for fine, double-click to center.",
+  "rackVolumeHint": "Channel volume. Drag, Shift for fine, double-click to reset.",
+  "rackInsertHint": "Mixer insert this channel feeds. Drag or scroll; — is the master.",
+  "rackNameHint": "Press to hear and select. Ctrl-click adds to the selection, double-click opens settings, right-click for options.",
+  "rackStepsGridHint": "Click to toggle a step, drag to paint, right-drag to erase.",
+  "rackLoadFailed": "Could not load “{file}”: {error}",
+  "@rackLoadFailed": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chSettings": "Channel settings…",
+  "chRename": "Rename…",
+  "chColor": "Color",
+  "chGroup": "Group",
+  "chGroupNone": "No group",
+  "chGroupNew": "New group…",
+  "chFill": "Fill steps",
+  "chShiftLeft": "Shift steps left",
+  "chShiftRight": "Shift steps right",
+  "chClear": "Clear steps",
+  "chReplaceSample": "Replace sample",
+  "chAddAfter": "Insert channel below",
+  "chClone": "Clone",
+  "chMoveUp": "Move up",
+  "chMoveDown": "Move down",
+  "chDelete": "Delete",
+  "chColorN": "Color {n}",
+  "@chColorN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chFillEvery": "Every {n} steps",
+  "@chFillEvery": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chDeleteN": "Delete {n} channels",
+  "@chDeleteN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chSettingsTitle": "{name} — channel",
+  "@chSettingsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "csSample": "Sample",
+  "csPlayback": "Playback & envelope",
+  "csFilter": "Filter",
+  "csMix": "Mix",
+  "csOneShot": "One-shot",
+  "csOneShotHint": "Play the whole sample regardless of note length (drums).",
+  "csLoop": "Loop",
+  "csLoopHint": "Loop the sample while the note is held.",
+  "csReverse": "Reverse",
+  "csRootKey": "Root key",
+  "csRootKeyHint": "The key at which the sample plays at its original pitch.",
+  "csPitch": "Pitch",
+  "csAttack": "Attack",
+  "csDecay": "Decay",
+  "csSustain": "Sustain",
+  "csRelease": "Release",
+  "csCutoff": "Cutoff",
+  "csResonance": "Resonance",
+  "csVolume": "Volume",
+  "csPan": "Pan",
+  "csInsert": "Insert",
+  "csNoSample": "No sample",
+  "filterOff": "Off",
+  "filterLp": "LP",
+  "filterHp": "HP",
+  "filterBp": "BP",
+  "filterNotch": "Notch",
+  "graphVelocity": "Velocity",
+  "graphPan": "Pan",
+  "graphPitch": "Pitch",
+  "graphHint": "Drag across the bars to draw values.",
+  "csMissing": "Sample not found: {id}",
+  "@csMissing": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "csSampleInfo": "{rate} Hz · {channels} ch · {seconds} s",
+  "@csSampleInfo": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "channels": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "hintAudioOff": "Audio off — open settings",
+  "hintAudioStatus": "Audio engine and output device. Click to open audio settings."
 }

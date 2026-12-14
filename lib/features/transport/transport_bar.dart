@@ -13,8 +13,11 @@ import '../../design/buttons.dart';
 import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../design/logo.dart';
+import '../../design/meter.dart';
 import '../../design/seven_segment.dart';
+import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
+import '../../model/project_notifier.dart';
 import '../about/about_dialog.dart';
 import '../design_board/design_board.dart';
 import '../settings/settings_dialog.dart';
@@ -130,6 +133,8 @@ class TransportBar extends ConsumerWidget {
             minWidth: 32,
           ),
           const Spacer(),
+          const _MasterMeter(),
+          const SizedBox(width: Sp.x3),
           const _StatsReadout(),
           const _Divider(),
           const _ThemeToggle(),
@@ -214,6 +219,7 @@ class _TimeReadout extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final l = L10n.of(context);
     final caption = state.timeFormat == TimeFormat.barsBeats ? 'BAR:BEAT:TICK' : 'MIN:SEC';
+    final ticks = ref.watch(playheadProvider).floor();
     return Hint(
       message: l.transportTimeHint,
       child: MouseRegion(
@@ -223,7 +229,7 @@ class _TimeReadout extends ConsumerWidget {
           child: DisplayWindow(
             caption: caption,
             minWidth: 132,
-            child: SegmentDisplay(s.displayDigits(state.positionText), digitHeight: 18),
+            child: RepaintBoundary(child: SegmentDisplay(s.displayDigits(state.positionText(ticks)), digitHeight: 18)),
           ),
         ),
       ),
@@ -362,6 +368,21 @@ class _StatsReadout extends ConsumerWidget {
   }
 }
 
+/// Compact stereo master meter fed by engine telemetry.
+class _MasterMeter extends ConsumerWidget {
+  const _MasterMeter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final readings = ref.watch(masterMeterProvider);
+    return Hint(
+      message: l.transportMasterMeterHint,
+      child: RepaintBoundary(child: LedMeter(channels: readings, segments: 14, width: 10, height: 36)),
+    );
+  }
+}
+
 class _ThemeToggle extends ConsumerWidget {
   const _ThemeToggle();
 
@@ -389,6 +410,9 @@ class _AppMenu extends ConsumerWidget {
     final l = L10n.of(context);
     final ws = ref.watch(workspaceProvider);
     final wn = ref.read(workspaceProvider.notifier);
+    final pn = ref.read(projectProvider.notifier);
+    // Rebuild when the project changes so undo/redo labels stay current.
+    ref.watch(projectProvider);
     final c = context.colors;
     Widget check(bool on) =>
         SizedBox(width: 16, child: on ? Mm6Icon(Mm6Icons.check, size: 14, color: c.accentText) : null);
@@ -396,6 +420,7 @@ class _AppMenu extends ConsumerWidget {
       children: [
         SubmenuButton(
           menuChildren: [
+            MenuItemButton(onPressed: pn.newProject, child: Text(l.menuNewProject)),
             MenuItemButton(
               shortcut: const SingleActivator(LogicalKeyboardKey.f4, alt: true),
               onPressed: () => exit(0),
@@ -403,6 +428,21 @@ class _AppMenu extends ConsumerWidget {
             ),
           ],
           child: Text(l.menuFile),
+        ),
+        SubmenuButton(
+          menuChildren: [
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.keyZ, control: true),
+              onPressed: pn.history.canUndo ? pn.undo : null,
+              child: Text(pn.history.undoLabel == null ? l.menuUndo : l.menuUndoWhat(pn.history.undoLabel!)),
+            ),
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.keyY, control: true),
+              onPressed: pn.history.canRedo ? pn.redo : null,
+              child: Text(pn.history.redoLabel == null ? l.menuRedo : l.menuRedoWhat(pn.history.redoLabel!)),
+            ),
+          ],
+          child: Text(l.menuEdit),
         ),
         SubmenuButton(
           menuChildren: [

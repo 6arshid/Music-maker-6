@@ -371,7 +371,7 @@ abstract class L10n {
   /// No description provided for @transportCpuHint.
   ///
   /// In en, this message translates to:
-  /// **'Share of the audio deadline the engine uses. Available once the engine runs (stage 1).'**
+  /// **'Share of the audio deadline the engine uses. Above 100% the sound drops out.'**
   String get transportCpuHint;
 
   /// No description provided for @transportMemory.
@@ -505,12 +505,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Latin'**
   String get settingsDigitsLatin;
-
-  /// No description provided for @settingsAudioLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio device selection arrives with the engine in stage 1.'**
-  String get settingsAudioLater;
 
   /// No description provided for @settingsNarrationLater.
   ///
@@ -655,6 +649,876 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'فارسی'**
   String get langPersian;
+
+  /// No description provided for @menuNewProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get menuNewProject;
+
+  /// No description provided for @menuUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get menuUndo;
+
+  /// No description provided for @menuRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get menuRedo;
+
+  /// No description provided for @menuUndoWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo {what}'**
+  String menuUndoWhat(String what);
+
+  /// No description provided for @menuRedoWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo {what}'**
+  String menuRedoWhat(String what);
+
+  /// No description provided for @dialogOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get dialogOk;
+
+  /// No description provided for @dialogCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get dialogCancel;
+
+  /// No description provided for @transportMasterMeterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Master output level (peak, RMS and peak hold).'**
+  String get transportMasterMeterHint;
+
+  /// No description provided for @audioDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Output device'**
+  String get audioDevice;
+
+  /// No description provided for @audioDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound card or output the engine plays through (WASAPI).'**
+  String get audioDeviceHint;
+
+  /// No description provided for @audioSystemDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get audioSystemDefault;
+
+  /// No description provided for @audioBufferSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffer size'**
+  String get audioBufferSize;
+
+  /// No description provided for @audioBufferSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller buffers lower latency but need more CPU headroom.'**
+  String get audioBufferSizeHint;
+
+  /// No description provided for @audioBufferDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get audioBufferDefault;
+
+  /// No description provided for @audioStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get audioStatus;
+
+  /// No description provided for @audioStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get audioStarting;
+
+  /// No description provided for @audioEngineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio engine not loaded'**
+  String get audioEngineMissing;
+
+  /// No description provided for @audioRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} · {rate} Hz · {latency}'**
+  String audioRunning(String device, String rate, String latency);
+
+  /// No description provided for @audioStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get audioStopped;
+
+  /// No description provided for @audioRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get audioRestart;
+
+  /// No description provided for @audioStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get audioStart;
+
+  /// No description provided for @audioError.
+  ///
+  /// In en, this message translates to:
+  /// **'Device error: {error}'**
+  String audioError(String error);
+
+  /// No description provided for @patternName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern {n}'**
+  String patternName(int n);
+
+  /// No description provided for @patternCopyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String patternCopyName(String name);
+
+  /// No description provided for @channelCopyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String channelCopyName(String name);
+
+  /// No description provided for @histSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit steps'**
+  String get histSteps;
+
+  /// No description provided for @histStepGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit step values'**
+  String get histStepGraph;
+
+  /// No description provided for @histChannelParam.
+  ///
+  /// In en, this message translates to:
+  /// **'Change channel settings'**
+  String get histChannelParam;
+
+  /// No description provided for @histRenameChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename channel'**
+  String get histRenameChannel;
+
+  /// No description provided for @histChannelColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Change channel color'**
+  String get histChannelColor;
+
+  /// No description provided for @histChannelGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Change channel group'**
+  String get histChannelGroup;
+
+  /// No description provided for @histChannelSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Change sample'**
+  String get histChannelSample;
+
+  /// No description provided for @histAddChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add channel'**
+  String get histAddChannel;
+
+  /// No description provided for @histCloneChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Clone channel'**
+  String get histCloneChannel;
+
+  /// No description provided for @histDeleteChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete channel'**
+  String get histDeleteChannel;
+
+  /// No description provided for @histMoveChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Move channel'**
+  String get histMoveChannel;
+
+  /// No description provided for @histFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill steps'**
+  String get histFill;
+
+  /// No description provided for @histClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear steps'**
+  String get histClear;
+
+  /// No description provided for @histShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift steps'**
+  String get histShift;
+
+  /// No description provided for @histAddPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Add pattern'**
+  String get histAddPattern;
+
+  /// No description provided for @histClonePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Clone pattern'**
+  String get histClonePattern;
+
+  /// No description provided for @histDeletePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete pattern'**
+  String get histDeletePattern;
+
+  /// No description provided for @histRenamePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename pattern'**
+  String get histRenamePattern;
+
+  /// No description provided for @histPatternLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Change pattern length'**
+  String get histPatternLength;
+
+  /// No description provided for @histSwing.
+  ///
+  /// In en, this message translates to:
+  /// **'Change swing'**
+  String get histSwing;
+
+  /// No description provided for @soundKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Kick'**
+  String get soundKick;
+
+  /// No description provided for @soundKickPunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Kick Punch'**
+  String get soundKickPunch;
+
+  /// No description provided for @soundSnare.
+  ///
+  /// In en, this message translates to:
+  /// **'Snare'**
+  String get soundSnare;
+
+  /// No description provided for @soundClap.
+  ///
+  /// In en, this message translates to:
+  /// **'Clap'**
+  String get soundClap;
+
+  /// No description provided for @soundRim.
+  ///
+  /// In en, this message translates to:
+  /// **'Rim'**
+  String get soundRim;
+
+  /// No description provided for @soundHatClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat Closed'**
+  String get soundHatClosed;
+
+  /// No description provided for @soundHatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Hat Open'**
+  String get soundHatOpen;
+
+  /// No description provided for @soundShaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaker'**
+  String get soundShaker;
+
+  /// No description provided for @soundTomLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tom Low'**
+  String get soundTomLow;
+
+  /// No description provided for @soundTomMid.
+  ///
+  /// In en, this message translates to:
+  /// **'Tom Mid'**
+  String get soundTomMid;
+
+  /// No description provided for @soundTomHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Tom High'**
+  String get soundTomHigh;
+
+  /// No description provided for @soundCowbell.
+  ///
+  /// In en, this message translates to:
+  /// **'Cowbell'**
+  String get soundCowbell;
+
+  /// No description provided for @soundCrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash'**
+  String get soundCrash;
+
+  /// No description provided for @soundSubBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub Bass'**
+  String get soundSubBass;
+
+  /// No description provided for @soundPluck.
+  ///
+  /// In en, this message translates to:
+  /// **'Pluck'**
+  String get soundPluck;
+
+  /// No description provided for @rackEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels yet. Add one with “+ Channel”.'**
+  String get rackEmpty;
+
+  /// No description provided for @rackPatternHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Current pattern. The Channel Rack edits and plays this pattern.'**
+  String get rackPatternHint;
+
+  /// No description provided for @rackPrevPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous pattern'**
+  String get rackPrevPattern;
+
+  /// No description provided for @rackNextPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Next pattern'**
+  String get rackNextPattern;
+
+  /// No description provided for @rackAddPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'New pattern'**
+  String get rackAddPattern;
+
+  /// No description provided for @rackPatternMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern options'**
+  String get rackPatternMenu;
+
+  /// No description provided for @rackRenamePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename pattern…'**
+  String get rackRenamePattern;
+
+  /// No description provided for @rackClonePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Clone pattern'**
+  String get rackClonePattern;
+
+  /// No description provided for @rackDeletePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete pattern'**
+  String get rackDeletePattern;
+
+  /// No description provided for @rackSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get rackSteps;
+
+  /// No description provided for @rackStepsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern length in 16th-note steps (scroll or use − / +).'**
+  String get rackStepsHint;
+
+  /// No description provided for @rackSwing.
+  ///
+  /// In en, this message translates to:
+  /// **'Swing'**
+  String get rackSwing;
+
+  /// No description provided for @rackSwingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delays every second 16th for a shuffled groove.'**
+  String get rackSwingHint;
+
+  /// No description provided for @rackGraphVelocity.
+  ///
+  /// In en, this message translates to:
+  /// **'VEL'**
+  String get rackGraphVelocity;
+
+  /// No description provided for @rackGraphPan.
+  ///
+  /// In en, this message translates to:
+  /// **'PAN'**
+  String get rackGraphPan;
+
+  /// No description provided for @rackGraphPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'PITCH'**
+  String get rackGraphPitch;
+
+  /// No description provided for @rackGraphHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the step graph to draw velocity, pan or pitch per step.'**
+  String get rackGraphHint;
+
+  /// No description provided for @rackGroupAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All channels'**
+  String get rackGroupAll;
+
+  /// No description provided for @rackGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only the channels of one group.'**
+  String get rackGroupHint;
+
+  /// No description provided for @rackAddChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get rackAddChannel;
+
+  /// No description provided for @rackAddChannelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel with a built-in sound or an audio file.'**
+  String get rackAddChannelHint;
+
+  /// No description provided for @rackLoadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Load audio file…'**
+  String get rackLoadFile;
+
+  /// No description provided for @rackBuiltinSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in sounds'**
+  String get rackBuiltinSounds;
+
+  /// No description provided for @rackMuteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to mute, right-click to solo.'**
+  String get rackMuteHint;
+
+  /// No description provided for @rackPanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel pan. Drag, Shift for fine, double-click to center.'**
+  String get rackPanHint;
+
+  /// No description provided for @rackVolumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel volume. Drag, Shift for fine, double-click to reset.'**
+  String get rackVolumeHint;
+
+  /// No description provided for @rackInsertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixer insert this channel feeds. Drag or scroll; — is the master.'**
+  String get rackInsertHint;
+
+  /// No description provided for @rackNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press to hear and select. Ctrl-click adds to the selection, double-click opens settings, right-click for options.'**
+  String get rackNameHint;
+
+  /// No description provided for @rackStepsGridHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to toggle a step, drag to paint, right-drag to erase.'**
+  String get rackStepsGridHint;
+
+  /// No description provided for @rackLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load “{file}”: {error}'**
+  String rackLoadFailed(String file, String error);
+
+  /// No description provided for @chSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel settings…'**
+  String get chSettings;
+
+  /// No description provided for @chRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename…'**
+  String get chRename;
+
+  /// No description provided for @chColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get chColor;
+
+  /// No description provided for @chGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get chGroup;
+
+  /// No description provided for @chGroupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No group'**
+  String get chGroupNone;
+
+  /// No description provided for @chGroupNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New group…'**
+  String get chGroupNew;
+
+  /// No description provided for @chFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill steps'**
+  String get chFill;
+
+  /// No description provided for @chShiftLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift steps left'**
+  String get chShiftLeft;
+
+  /// No description provided for @chShiftRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift steps right'**
+  String get chShiftRight;
+
+  /// No description provided for @chClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear steps'**
+  String get chClear;
+
+  /// No description provided for @chReplaceSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace sample'**
+  String get chReplaceSample;
+
+  /// No description provided for @chAddAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert channel below'**
+  String get chAddAfter;
+
+  /// No description provided for @chClone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clone'**
+  String get chClone;
+
+  /// No description provided for @chMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get chMoveUp;
+
+  /// No description provided for @chMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get chMoveDown;
+
+  /// No description provided for @chDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chDelete;
+
+  /// No description provided for @chColorN.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {n}'**
+  String chColorN(int n);
+
+  /// No description provided for @chFillEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {n} steps'**
+  String chFillEvery(int n);
+
+  /// No description provided for @chDeleteN.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {n} channels'**
+  String chDeleteN(int n);
+
+  /// No description provided for @chSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — channel'**
+  String chSettingsTitle(String name);
+
+  /// No description provided for @csSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample'**
+  String get csSample;
+
+  /// No description provided for @csPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback & envelope'**
+  String get csPlayback;
+
+  /// No description provided for @csFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get csFilter;
+
+  /// No description provided for @csMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix'**
+  String get csMix;
+
+  /// No description provided for @csOneShot.
+  ///
+  /// In en, this message translates to:
+  /// **'One-shot'**
+  String get csOneShot;
+
+  /// No description provided for @csOneShotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the whole sample regardless of note length (drums).'**
+  String get csOneShotHint;
+
+  /// No description provided for @csLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop'**
+  String get csLoop;
+
+  /// No description provided for @csLoopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop the sample while the note is held.'**
+  String get csLoopHint;
+
+  /// No description provided for @csReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get csReverse;
+
+  /// No description provided for @csRootKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Root key'**
+  String get csRootKey;
+
+  /// No description provided for @csRootKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The key at which the sample plays at its original pitch.'**
+  String get csRootKeyHint;
+
+  /// No description provided for @csPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch'**
+  String get csPitch;
+
+  /// No description provided for @csAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get csAttack;
+
+  /// No description provided for @csDecay.
+  ///
+  /// In en, this message translates to:
+  /// **'Decay'**
+  String get csDecay;
+
+  /// No description provided for @csSustain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sustain'**
+  String get csSustain;
+
+  /// No description provided for @csRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get csRelease;
+
+  /// No description provided for @csCutoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Cutoff'**
+  String get csCutoff;
+
+  /// No description provided for @csResonance.
+  ///
+  /// In en, this message translates to:
+  /// **'Resonance'**
+  String get csResonance;
+
+  /// No description provided for @csVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get csVolume;
+
+  /// No description provided for @csPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan'**
+  String get csPan;
+
+  /// No description provided for @csInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get csInsert;
+
+  /// No description provided for @csNoSample.
+  ///
+  /// In en, this message translates to:
+  /// **'No sample'**
+  String get csNoSample;
+
+  /// No description provided for @filterOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get filterOff;
+
+  /// No description provided for @filterLp.
+  ///
+  /// In en, this message translates to:
+  /// **'LP'**
+  String get filterLp;
+
+  /// No description provided for @filterHp.
+  ///
+  /// In en, this message translates to:
+  /// **'HP'**
+  String get filterHp;
+
+  /// No description provided for @filterBp.
+  ///
+  /// In en, this message translates to:
+  /// **'BP'**
+  String get filterBp;
+
+  /// No description provided for @filterNotch.
+  ///
+  /// In en, this message translates to:
+  /// **'Notch'**
+  String get filterNotch;
+
+  /// No description provided for @graphVelocity.
+  ///
+  /// In en, this message translates to:
+  /// **'Velocity'**
+  String get graphVelocity;
+
+  /// No description provided for @graphPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan'**
+  String get graphPan;
+
+  /// No description provided for @graphPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch'**
+  String get graphPitch;
+
+  /// No description provided for @graphHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag across the bars to draw values.'**
+  String get graphHint;
+
+  /// No description provided for @csMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample not found: {id}'**
+  String csMissing(String id);
+
+  /// No description provided for @csSampleInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} Hz · {channels} ch · {seconds} s'**
+  String csSampleInfo(String rate, String channels, String seconds);
+
+  /// No description provided for @hintAudioOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio off — open settings'**
+  String get hintAudioOff;
+
+  /// No description provided for @hintAudioStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio engine and output device. Click to open audio settings.'**
+  String get hintAudioStatus;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

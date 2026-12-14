@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/transport/transport_state.dart';
 
 void main() {
@@ -72,5 +73,55 @@ void main() {
     expect(c.read(transportProvider).beatsPerBar, 16);
     n.cycleBeatsPerBar();
     expect(c.read(transportProvider).beatsPerBar, 1);
+  });
+
+  group('engine forwarding', () {
+    late FakeEngineApi engine;
+    late ProviderContainer c;
+    setUp(() {
+      engine = FakeEngineApi();
+      c = ProviderContainer(overrides: [engineApiProvider.overrideWithValue(engine)]);
+    });
+    tearDown(() => c.dispose());
+
+    test('initial tempo and signature reach the engine', () {
+      c.read(transportProvider);
+      expect(engine.calls, containsAll(['tempo:130.0', 'signature:4/4']));
+    });
+
+    test('play / pause / stop and Space semantics', () {
+      final n = c.read(transportProvider.notifier);
+      n.togglePlay();
+      expect(c.read(transportProvider).playing, isTrue);
+      n.togglePlay();
+      expect(engine.calls.where((x) => x == 'play' || x == 'pause'), ['play', 'pause']);
+      n.togglePlayStop();
+      n.togglePlayStop();
+      expect(engine.calls.last, 'stop');
+      expect(c.read(transportProvider).playing, isFalse);
+    });
+
+    test('toggles and tempo are forwarded once per change', () {
+      final n = c.read(transportProvider.notifier);
+      engine.calls.clear();
+      n.toggleMetronome();
+      n.toggleCountIn();
+      n.toggleRecord();
+      n.setSongMode(true);
+      n.setSongMode(true);
+      n.setTempo(140);
+      n.setTempo(140);
+      n.cycleBeatUnit();
+      expect(engine.calls, [
+        'metronome:true',
+        'countIn:true',
+        'recordArmed:true',
+        'songMode:true',
+        'tempo:140.0',
+        'signature:4/8',
+      ]);
+      n.stop();
+      expect(engine.calls.sublist(engine.calls.length - 2), ['stop', 'recordArmed:false']);
+    });
   });
 }

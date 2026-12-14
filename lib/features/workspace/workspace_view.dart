@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../channel_rack/channel_rack.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -348,14 +349,15 @@ class _GripPainter extends CustomPainter {
   bool shouldRepaint(_GripPainter old) => old.color != color;
 }
 
-/// Panel contents. Each editor is implemented in its roadmap stage; until
-/// then the panel says so plainly instead of showing fake content.
+/// Panel contents. Editors not built yet say so plainly (with their
+/// roadmap stage) instead of showing fake content.
 class PanelBody extends ConsumerWidget {
   const PanelBody({super.key, required this.id});
   final PanelId id;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (id == PanelId.channelRack) return const ChannelRack();
     final c = context.colors;
     final l = L10n.of(context);
     final s = ref.watch(settingsProvider);

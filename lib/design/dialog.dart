@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Material, MaterialType;
+import 'package:flutter/material.dart' show InputDecoration, Material, MaterialType, OutlineInputBorder, TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -132,3 +132,114 @@ class _Mm6LinkState extends State<Mm6Link> {
     );
   }
 }
+
+/// Single-line text field in the console style.
+class Mm6TextField extends StatelessWidget {
+  const Mm6TextField({super.key, required this.controller, this.autofocus = false, this.onSubmitted, this.width});
+
+  final TextEditingController controller;
+  final bool autofocus;
+  final ValueChanged<String>? onSubmitted;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: Radii.controlBr,
+      borderSide: BorderSide(color: color),
+    );
+    return SizedBox(
+      width: width,
+      child: TextField(
+        controller: controller,
+        autofocus: autofocus,
+        onSubmitted: onSubmitted,
+        cursorColor: c.accent,
+        cursorWidth: 1.5,
+        style: context.type.body.copyWith(color: c.text1),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: c.bg,
+          contentPadding: const EdgeInsets.symmetric(horizontal: Sp.x2, vertical: Sp.x2),
+          enabledBorder: border(c.hairline),
+          focusedBorder: border(c.accent),
+          border: border(c.hairline),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks for one line of text (rename, new group…). Returns null on cancel.
+Future<String?> showTextInputDialog(
+  BuildContext context, {
+  required String title,
+  required String initial,
+  required String okLabel,
+  required String cancelLabel,
+}) {
+  final controller = TextEditingController(text: initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
+  return showMm6Dialog<String>(
+    context,
+    (ctx) => Mm6Dialog(
+      title: title,
+      closeLabel: cancelLabel,
+      width: 380,
+      child: Padding(
+        padding: const EdgeInsets.all(Sp.x4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Mm6TextField(controller: controller, autofocus: true, onSubmitted: (v) => Navigator.of(ctx).pop(v)),
+            const SizedBox(height: Sp.x3),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Mm6Button(label: cancelLabel, onPressed: () => Navigator.of(ctx).pop()),
+                const SizedBox(width: Sp.x2),
+                Mm6Button(
+                  label: okLabel,
+                  selected: true,
+                  tone: Mm6ButtonTone.accent,
+                  onPressed: () => Navigator.of(ctx).pop(controller.text),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  ).whenComplete(controller.dispose);
+}
+
+/// A plain message with one button.
+Future<void> showMessageDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String okLabel,
+}) => showMm6Dialog<void>(
+  context,
+  (ctx) => Mm6Dialog(
+    title: title,
+    closeLabel: okLabel,
+    width: 440,
+    child: Padding(
+      padding: const EdgeInsets.all(Sp.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(message, style: ctx.type.body.copyWith(color: ctx.colors.text1)),
+          const SizedBox(height: Sp.x4),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Mm6Button(label: okLabel, onPressed: () => Navigator.of(ctx).pop()),
+          ),
+        ],
+      ),
+    ),
+  ),
+);

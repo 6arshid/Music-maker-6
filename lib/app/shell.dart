@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/settings/app_settings.dart';
 import '../core/theme/theme.dart';
 import '../design/grain.dart';
+import '../engine/engine_sync.dart';
 import '../features/settings/settings_dialog.dart';
 import '../features/transport/transport_bar.dart';
 import '../features/transport/transport_state.dart';
 import '../features/workspace/hint_bar.dart';
 import '../features/workspace/workspace_state.dart';
 import '../features/workspace/workspace_view.dart';
+import '../model/project_notifier.dart';
 
 /// Main window: transport on top, workspace, hint bar at the bottom.
 class Shell extends ConsumerWidget {
@@ -19,13 +21,19 @@ class Shell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The engine follows the project for the whole lifetime of the shell.
+    ref.watch(engineSyncProvider);
+    final pn = ref.read(projectProvider.notifier);
     final ws = ref.read(workspaceProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);
     double scale() => ref.read(settingsProvider).uiScale;
     return CallbackShortcuts(
       bindings: {
         for (final p in PanelId.values) SingleActivator(p.key): () => ws.toggle(p),
-        const SingleActivator(LogicalKeyboardKey.space): ref.read(transportProvider.notifier).togglePlay,
+        const SingleActivator(LogicalKeyboardKey.space): ref.read(transportProvider.notifier).togglePlayStop,
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): pn.undo,
+        const SingleActivator(LogicalKeyboardKey.keyY, control: true): pn.redo,
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): pn.redo,
         const SingleActivator(LogicalKeyboardKey.comma, control: true): () => showMm6SettingsDialog(context),
         const SingleActivator(LogicalKeyboardKey.equal, control: true): () => settings.setUiScale(scale() + 0.05),
         const SingleActivator(LogicalKeyboardKey.minus, control: true): () => settings.setUiScale(scale() - 0.05),

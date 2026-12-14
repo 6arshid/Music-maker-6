@@ -81,6 +81,7 @@ class Mm6Knob extends StatefulWidget {
     this.size = 36,
     this.bipolar = false,
     this.label,
+    this.showLabel = true,
     this.valueText,
     this.hint,
     this.color,
@@ -95,6 +96,9 @@ class Mm6Knob extends StatefulWidget {
   /// Arc grows from 12 o'clock (pan, detune) instead of from the minimum.
   final bool bipolar;
   final String? label;
+
+  /// false = the label is only used for the hint and screen readers.
+  final bool showLabel;
 
   /// Formats the value for screen readers and the hint bar.
   final String Function(double)? valueText;
@@ -176,7 +180,7 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
     final hintText = [if (widget.label != null) widget.label!, text, if (widget.hint != null) widget.hint!].join(' · ');
     knob = Hint(message: hintText, child: knob);
 
-    if (widget.label == null) return knob;
+    if (widget.label == null || !widget.showLabel) return knob;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/hint.dart';
+import '../../engine/audio_device.dart';
 import '../../engine/engine_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../settings/settings_dialog.dart';
 
 /// Bottom bar: explains whatever control is under the pointer.
 class HintBar extends ConsumerWidget {
@@ -19,6 +21,14 @@ class HintBar extends ConsumerWidget {
     final hint = ref.watch(hintProvider);
     final s = ref.watch(settingsProvider);
     final engine = ref.watch(engineApiProvider).info;
+    final audio = ref.watch(audioDeviceProvider);
+    final status = audio.status;
+    final ok = engine != null && audio.running;
+    final statusText = engine == null
+        ? l.aboutEngineUnavailable
+        : audio.running && status != null
+        ? 'ENGINE ${engine.version} · ${(status.sampleRate / 1000).toStringAsFixed(1)} kHz'
+        : l.hintAudioOff;
 
     return Container(
       height: 26,
@@ -34,10 +44,8 @@ class HintBar extends ConsumerWidget {
           Expanded(
             child: AnimatedSwitcher(
               duration: Motion.fast,
-              layoutBuilder: (current, previous) => Stack(
-                alignment: AlignmentDirectional.centerStart,
-                children: [...previous, ?current],
-              ),
+              layoutBuilder: (current, previous) =>
+                  Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
               child: Text(
                 hint ?? l.hintIdle,
                 key: ValueKey(hint),
@@ -49,11 +57,21 @@ class HintBar extends ConsumerWidget {
           ),
           Text(s.uiDigits('${(s.uiScale * 100).round()}%'), style: t.mono(10).copyWith(color: c.text3)),
           const SizedBox(width: Sp.x3),
-          Container(width: 6, height: 6, color: engine == null ? c.record : c.meterLow),
-          const SizedBox(width: Sp.x1 + 2),
-          Text(
-            engine == null ? l.aboutEngineUnavailable : 'ENGINE ${engine.version}',
-            style: t.mono(10).copyWith(color: c.text3),
+          Hint(
+            message: l.hintAudioStatus,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => showMm6SettingsDialog(context),
+                child: Row(
+                  children: [
+                    Container(width: 6, height: 6, color: ok ? c.meterLow : c.record),
+                    const SizedBox(width: Sp.x1 + 2),
+                    Text(s.uiDigits(statusText), style: t.mono(10).copyWith(color: ok ? c.text3 : c.recordText)),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
