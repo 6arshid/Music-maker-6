@@ -1,0 +1,29 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # cargokit's build tool is a separate package resolved at build time.
+    - rust_builder/**
+    # Generated code.
+    - lib/src/rust/**
+    - lib/l10n/app_localizations*.dart
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    - prefer_single_quotes
+    - prefer_const_constructors
+    - prefer_final_locals
+    - avoid_print
+    - unawaited_futures
+
+formatter:
+  page_width: 120

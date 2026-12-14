@@ -1,0 +1,72 @@
+name: music_maker_6
+description: "Music Maker 6 - digital audio workstation"
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  flutter_riverpod: ^3.5.0
+  intl: ^0.20.3
+  shared_preferences: ^2.5.6
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
+  flutter_svg: ^2.6.0
+  flutter_localizations:
+    sdk: flutter
+  mm6_engine:
+    path: rust_builder
+  flutter_rust_bridge: 2.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  # Material is used only as the base framework (license page, text editing).
+  # The app never uses Material icons, AppBar or ripple; see CLAUDE.md.
+  uses-material-design: true
+  generate: true
+
+  assets:
+    - assets/fonts/estedad/OFL.txt
+    - assets/fonts/plex_condensed/OFL.txt
+    - assets/fonts/plex_mono/OFL.txt
+    - assets/icons/
+
+  fonts:
+    - family: Estedad
+      fonts:
+        - asset: assets/fonts/estedad/Estedad-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/estedad/Estedad-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/estedad/Estedad-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/estedad/Estedad-Bold.ttf
+          weight: 700
+    - family: PlexCondensed
+      fonts:
+        - asset: assets/fonts/plex_condensed/IBMPlexSansCondensed-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/plex_condensed/IBMPlexSansCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/plex_condensed/IBMPlexSansCondensed-SemiBold.ttf
+          weight: 600
+    - family: PlexMono
+      fonts:
+        - asset: assets/fonts/plex_mono/IBMPlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/plex_mono/IBMPlexMono-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/plex_mono/IBMPlexMono-SemiBold.ttf
+          weight: 600

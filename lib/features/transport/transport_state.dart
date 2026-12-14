@@ -1,0 +1,161 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+enum TimeFormat { barsBeats, minutesSeconds }
+
+/// Transport settings owned by the UI. Stage 1 forwards every change to the
+/// audio engine; until then nothing plays (see docs/PROGRESS.md).
+@immutable
+class TransportState {
+  const TransportState({
+    this.playing = false,
+    this.recording = false,
+    this.songMode = false,
+    this.tempo = 130,
+    this.beatsPerBar = 4,
+    this.beatUnit = 4,
+    this.metronome = false,
+    this.countIn = false,
+    this.loop = true,
+    this.positionTicks = 0,
+    this.timeFormat = TimeFormat.barsBeats,
+  });
+
+  final bool playing;
+  final bool recording;
+  final bool songMode;
+  final double tempo;
+  final int beatsPerBar;
+  final int beatUnit;
+  final bool metronome;
+  final bool countIn;
+  final bool loop;
+  final int positionTicks;
+  final TimeFormat timeFormat;
+
+  static const minTempo = 20.0;
+  static const maxTempo = 400.0;
+  static const defaultTempo = 130.0;
+  static const ppq = 960;
+  static const allowedBeatUnits = [2, 4, 8, 16];
+
+  TransportState copyWith({
+    bool? playing,
+    bool? recording,
+    bool? songMode,
+    double? tempo,
+    int? beatsPerBar,
+    int? beatUnit,
+    bool? metronome,
+    bool? countIn,
+    bool? loop,
+    int? positionTicks,
+    TimeFormat? timeFormat,
+  }) => TransportState(
+    playing: playing ?? this.playing,
+    recording: recording ?? this.recording,
+    songMode: songMode ?? this.songMode,
+    tempo: tempo ?? this.tempo,
+    beatsPerBar: beatsPerBar ?? this.beatsPerBar,
+    beatUnit: beatUnit ?? this.beatUnit,
+    metronome: metronome ?? this.metronome,
+    countIn: countIn ?? this.countIn,
+    loop: loop ?? this.loop,
+    positionTicks: positionTicks ?? this.positionTicks,
+    timeFormat: timeFormat ?? this.timeFormat,
+  );
+
+  /// Ticks per beat of the time signature (a beat is 1/beatUnit note).
+  int get ticksPerBeat => ppq * 4 ~/ beatUnit;
+
+  /// "001:01:000" — bar:beat:tick, 1-based bar and beat.
+  String formatBarsBeats(int ticks) {
+    final perBar = ticksPerBeat * beatsPerBar;
+    final bar = ticks ~/ perBar + 1;
+    final beat = (ticks % perBar) ~/ ticksPerBeat + 1;
+    final tick = ticks % ticksPerBeat;
+    return '${bar.toString().padLeft(3, '0')}:${beat.toString().padLeft(2, '0')}:${tick.toString().padLeft(3, '0')}';
+  }
+
+  /// "00:00.000" — minutes:seconds.millis at a constant tempo.
+  String formatMinutesSeconds(int ticks) {
+    final seconds = ticks / ppq * 60 / tempo;
+    final m = seconds ~/ 60;
+    final s = seconds - m * 60;
+    final whole = s.floor();
+    final ms = ((s - whole) * 1000).floor();
+    return '${m.toString().padLeft(2, '0')}:${whole.toString().padLeft(2, '0')}.${ms.toString().padLeft(3, '0')}';
+  }
+
+  String get positionText =>
+      timeFormat == TimeFormat.barsBeats ? formatBarsBeats(positionTicks) : formatMinutesSeconds(positionTicks);
+
+  /// Tempo readout with three decimals, e.g. "130.000".
+  String get tempoText => tempo.toStringAsFixed(3).padLeft(7, ' ');
+}
+
+final transportProvider = NotifierProvider<TransportNotifier, TransportState>(TransportNotifier.new);
+
+class TransportNotifier extends Notifier<TransportState> {
+  final tapTempo = TapTempo();
+
+  @override
+  TransportState build() => const TransportState();
+
+  void togglePlay() => state = state.copyWith(playing: !state.playing);
+
+  void stop() => state = state.copyWith(playing: false, recording: false, positionTicks: 0);
+
+  void toggleRecord() => state = state.copyWith(recording: !state.recording);
+
+  void setSongMode(bool song) => state = state.copyWith(songMode: song);
+
+  void setTempo(double bpm) => state = state.copyWith(tempo: (bpm * 1000).round().clamp(20000, 400000) / 1000);
+
+  void toggleMetronome() => state = state.copyWith(metronome: !state.metronome);
+
+  void toggleCountIn() => state = state.copyWith(countIn: !state.countIn);
+
+  void toggleLoop() => state = state.copyWith(loop: !state.loop);
+
+  void toggleTimeFormat() => state = state.copyWith(
+    timeFormat: state.timeFormat == TimeFormat.barsBeats ? TimeFormat.minutesSeconds : TimeFormat.barsBeats,
+  );
+
+  /// Cycles 1..16 beats per bar.
+  void cycleBeatsPerBar() => state = state.copyWith(beatsPerBar: state.beatsPerBar % 16 + 1);
+
+  void cycleBeatUnit() {
+    const units = TransportState.allowedBeatUnits;
+    state = state.copyWith(beatUnit: units[(units.indexOf(state.beatUnit) + 1) % units.length]);
+  }
+
+  /// Registers a tap; applies the tempo once at least two taps are in.
+  void tap([Duration? now]) {
+    final bpm = tapTempo.tap(now ?? Duration(microseconds: DateTime.now().microsecondsSinceEpoch));
+    if (bpm != null) setTempo(bpm);
+  }
+}
+
+/// Tap-tempo estimator: averages the intervals of recent taps; a pause
+/// longer than [resetAfter] starts a new measurement.
+class TapTempo {
+  TapTempo({this.resetAfter = const Duration(seconds: 2), this.window = 8});
+
+  final Duration resetAfter;
+  final int window;
+  final List<Duration> _taps = [];
+
+  /// Returns the BPM estimate (clamped to 20–400) or null if not enough taps.
+  double? tap(Duration timestamp) {
+    if (_taps.isNotEmpty && timestamp - _taps.last > resetAfter) _taps.clear();
+    _taps.add(timestamp);
+    if (_taps.length > window) _taps.removeAt(0);
+    if (_taps.length < 2) return null;
+    final span = (_taps.last - _taps.first).inMicroseconds / (_taps.length - 1);
+    if (span <= 0) return null;
+    return (60e6 / span).clamp(TransportState.minTempo, TransportState.maxTempo);
+  }
+
+  void reset() => _taps.clear();
+}

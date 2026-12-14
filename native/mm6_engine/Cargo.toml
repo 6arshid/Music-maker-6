@@ -1,0 +1,26 @@
+[package]
+name = "mm6_engine"
+version = "0.1.0"
+description = "Music Maker 6 audio engine"
+license = "MIT"
+publish = false
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.12.0"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false
+
+[profile.dev]
+# DSP code is unusable unoptimized; keep dev builds reasonably fast at runtime.
+opt-level = 1

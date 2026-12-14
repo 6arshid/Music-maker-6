@@ -1,0 +1,5 @@
+# Test files run one at a time: parallel flutter_tester instances on Windows
+# intermittently failed to load/hung here (see docs/PROGRESS.md). The suite
+# is small, so serial costs only seconds.
+concurrency: 1
+timeout: 2m

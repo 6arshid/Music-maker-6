@@ -1,0 +1,443 @@
+import 'dart:io' show exit;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart' show MenuBar, MenuItemButton, SubmenuButton, Theme;
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/settings/app_settings.dart';
+import '../../core/theme/theme.dart';
+import '../../design/buttons.dart';
+import '../../design/hint.dart';
+import '../../design/icon.dart';
+import '../../design/logo.dart';
+import '../../design/seven_segment.dart';
+import '../../l10n/app_localizations.dart';
+import '../about/about_dialog.dart';
+import '../design_board/design_board.dart';
+import '../settings/settings_dialog.dart';
+import '../workspace/workspace_state.dart';
+import '../workspace/workspace_view.dart' show panelTitle;
+import 'system_stats.dart';
+import 'transport_state.dart';
+
+/// Top bar: identity + menus, transport, readouts, quick toggles.
+class TransportBar extends ConsumerWidget {
+  const TransportBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final l = L10n.of(context);
+    final tr = ref.watch(transportProvider);
+    final tn = ref.read(transportProvider.notifier);
+
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(
+        color: c.surface1,
+        border: Border(bottom: BorderSide(color: c.hairline)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: Sp.x3),
+      child: Row(
+        children: [
+          const Logo6(size: 28),
+          const SizedBox(width: Sp.x2),
+          const _AppMenu(),
+          const _Divider(),
+          Mm6Segmented<bool>(
+            options: [(false, l.transportPattern), (true, l.transportSong)],
+            value: tr.songMode,
+            onChanged: tn.setSongMode,
+            height: 30,
+            hint: l.transportModeHint,
+          ),
+          const SizedBox(width: Sp.x2),
+          Mm6Button(
+            icon: tr.playing ? Mm6Icons.pause : Mm6Icons.play,
+            selected: tr.playing,
+            tone: Mm6ButtonTone.accent,
+            onPressed: tn.togglePlay,
+            hint: l.transportPlayHint,
+            semanticLabel: l.transportPlay,
+            height: 30,
+            minWidth: 34,
+          ),
+          const SizedBox(width: Sp.x1),
+          Mm6Button(
+            icon: Mm6Icons.stop,
+            onPressed: tn.stop,
+            hint: l.transportStopHint,
+            semanticLabel: l.transportStop,
+            height: 30,
+            minWidth: 34,
+          ),
+          const SizedBox(width: Sp.x1),
+          Mm6Button(
+            icon: Mm6Icons.record,
+            selected: tr.recording,
+            tone: Mm6ButtonTone.record,
+            onPressed: tn.toggleRecord,
+            hint: l.transportRecordHint,
+            semanticLabel: l.transportRecord,
+            height: 30,
+            minWidth: 34,
+          ),
+          const _Divider(),
+          _TimeReadout(state: tr),
+          const SizedBox(width: Sp.x2),
+          _TempoReadout(state: tr),
+          const SizedBox(width: Sp.x1),
+          Mm6Button(
+            label: l.transportTap,
+            onPressed: () => tn.tap(),
+            hint: l.transportTapHint,
+            height: 30,
+            dense: true,
+          ),
+          const SizedBox(width: Sp.x2),
+          _SignatureReadout(state: tr),
+          const _Divider(),
+          Mm6Button(
+            icon: Mm6Icons.metronome,
+            selected: tr.metronome,
+            onPressed: tn.toggleMetronome,
+            hint: l.transportMetronomeHint,
+            semanticLabel: l.transportMetronome,
+            height: 30,
+            minWidth: 32,
+          ),
+          const SizedBox(width: Sp.x1),
+          Mm6Button(
+            icon: Mm6Icons.countIn,
+            selected: tr.countIn,
+            onPressed: tn.toggleCountIn,
+            hint: l.transportCountInHint,
+            semanticLabel: l.transportCountIn,
+            height: 30,
+            minWidth: 32,
+          ),
+          const SizedBox(width: Sp.x1),
+          Mm6Button(
+            icon: Mm6Icons.loop,
+            selected: tr.loop,
+            onPressed: tn.toggleLoop,
+            hint: l.transportLoopHint,
+            semanticLabel: l.transportLoop,
+            height: 30,
+            minWidth: 32,
+          ),
+          const Spacer(),
+          const _StatsReadout(),
+          const _Divider(),
+          const _ThemeToggle(),
+          const SizedBox(width: Sp.x1),
+          Mm6Button(
+            icon: Mm6Icons.settings,
+            onPressed: () => openSettings(context),
+            hint: l.transportSettingsHint,
+            semanticLabel: l.settingsTitle,
+            height: 30,
+            minWidth: 32,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void openSettings(BuildContext context) => showMm6SettingsDialog(context);
+
+class _Divider extends StatelessWidget {
+  const _Divider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 32,
+    margin: const EdgeInsets.symmetric(horizontal: Sp.x3),
+    color: context.colors.hairline,
+  );
+}
+
+/// Dark display window with a tiny caption, like a lit readout set into
+/// the console. Always LTR: numbers read left-to-right.
+class DisplayWindow extends StatelessWidget {
+  const DisplayWindow({super.key, required this.caption, required this.child, this.minWidth = 0});
+
+  final String caption;
+  final Widget child;
+  final double minWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      constraints: BoxConstraints(minWidth: minWidth, minHeight: 40),
+      padding: const EdgeInsets.fromLTRB(Sp.x2, 3, Sp.x2, Sp.x1),
+      decoration: BoxDecoration(
+        color: c.displayBg,
+        borderRadius: Radii.controlBr,
+        border: Border.all(color: c.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            caption,
+            style: context.type
+                .mono(9, weight: FontWeight.w600)
+                .copyWith(
+                  // Readouts are always dark, in both themes.
+                  color: Mm6Colors.dark.text2,
+                  letterSpacing: 0.8,
+                  height: 1.1,
+                ),
+          ),
+          const SizedBox(height: 2),
+          Directionality(textDirection: TextDirection.ltr, child: child),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimeReadout extends ConsumerWidget {
+  const _TimeReadout({required this.state});
+  final TransportState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final l = L10n.of(context);
+    final caption = state.timeFormat == TimeFormat.barsBeats ? 'BAR:BEAT:TICK' : 'MIN:SEC';
+    return Hint(
+      message: l.transportTimeHint,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: ref.read(transportProvider.notifier).toggleTimeFormat,
+          child: DisplayWindow(
+            caption: caption,
+            minWidth: 132,
+            child: SegmentDisplay(s.displayDigits(state.positionText), digitHeight: 18),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TempoReadout extends ConsumerStatefulWidget {
+  const _TempoReadout({required this.state});
+  final TransportState state;
+
+  @override
+  ConsumerState<_TempoReadout> createState() => _TempoReadoutState();
+}
+
+class _TempoReadoutState extends ConsumerState<_TempoReadout> {
+  double _dragTempo = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(settingsProvider);
+    final l = L10n.of(context);
+    final tn = ref.read(transportProvider.notifier);
+    return Hint(
+      message: l.transportTempoHint,
+      child: Semantics(
+        slider: true,
+        label: l.transportTempo,
+        value: widget.state.tempo.toStringAsFixed(3),
+        increasedValue: (widget.state.tempo + 1).clamp(20.0, 400.0).toStringAsFixed(3),
+        decreasedValue: (widget.state.tempo - 1).clamp(20.0, 400.0).toStringAsFixed(3),
+        onIncrease: () => tn.setTempo(widget.state.tempo + 1),
+        onDecrease: () => tn.setTempo(widget.state.tempo - 1),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.resizeUpDown,
+          child: Listener(
+            onPointerSignal: (e) {
+              if (e is PointerScrollEvent) {
+                final step = isShiftHeld ? 0.01 : 1.0;
+                tn.setTempo(widget.state.tempo + (e.scrollDelta.dy < 0 ? step : -step));
+              }
+            },
+            child: GestureDetector(
+              onVerticalDragStart: (_) => _dragTempo = widget.state.tempo,
+              onVerticalDragUpdate: (d) {
+                _dragTempo -= d.delta.dy * (isShiftHeld ? 0.01 : 0.25);
+                tn.setTempo(_dragTempo);
+              },
+              onDoubleTap: () => tn.setTempo(TransportState.defaultTempo),
+              child: DisplayWindow(
+                caption: 'BPM',
+                minWidth: 96,
+                child: SegmentDisplay(s.displayDigits(widget.state.tempoText), digitHeight: 18),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SignatureReadout extends ConsumerWidget {
+  const _SignatureReadout({required this.state});
+  final TransportState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final l = L10n.of(context);
+    final tn = ref.read(transportProvider.notifier);
+    Widget num(int v, VoidCallback onTap) => MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SegmentDisplay(s.displayDigits(v.toString().padLeft(2, ' ')), digitHeight: 18),
+      ),
+    );
+    return Hint(
+      message: l.transportSignatureHint,
+      child: Semantics(
+        label: '${l.transportSignature} ${state.beatsPerBar}/${state.beatUnit}',
+        child: DisplayWindow(
+          caption: 'SIG',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              num(state.beatsPerBar, tn.cycleBeatsPerBar),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Text('/', style: context.type.mono(16).copyWith(color: context.colors.segmentOn, height: 1)),
+              ),
+              num(state.beatUnit, tn.cycleBeatUnit),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatsReadout extends ConsumerWidget {
+  const _StatsReadout();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final t = context.type;
+    final l = L10n.of(context);
+    final s = ref.watch(settingsProvider);
+    final mem = ref.watch(memoryUsageProvider).value;
+    final load = ref.watch(engineLoadProvider);
+    final memText = mem == null ? '—' : '${(mem / (1024 * 1024)).round()} MB';
+    final cpuText = load == null ? '—' : '${(load * 100).round()}%';
+    Widget row(String k, String v, String hint) => Hint(
+      message: hint,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 56,
+            child: Text(k, style: t.label.copyWith(color: c.text3, fontSize: 10)),
+          ),
+          Text(s.uiDigits(v), style: t.mono(11).copyWith(color: c.text2)),
+        ],
+      ),
+    );
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row(l.transportCpu, cpuText, l.transportCpuHint),
+        row(l.transportMemory, memText, l.transportMemoryHint),
+      ],
+    );
+  }
+}
+
+class _ThemeToggle extends ConsumerWidget {
+  const _ThemeToggle();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final b = Theme.of(context).brightness;
+    return Mm6Button(
+      icon: b == Brightness.dark ? Mm6Icons.sun : Mm6Icons.moon,
+      onPressed: () => ref.read(settingsProvider.notifier).toggleDarkLight(b),
+      hint: l.transportThemeHint,
+      semanticLabel: l.transportThemeHint,
+      height: 30,
+      minWidth: 32,
+    );
+  }
+}
+
+/// File / Edit / View / Options / Help.
+class _AppMenu extends ConsumerWidget {
+  const _AppMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final ws = ref.watch(workspaceProvider);
+    final wn = ref.read(workspaceProvider.notifier);
+    final c = context.colors;
+    Widget check(bool on) =>
+        SizedBox(width: 16, child: on ? Mm6Icon(Mm6Icons.check, size: 14, color: c.accentText) : null);
+    return MenuBar(
+      children: [
+        SubmenuButton(
+          menuChildren: [
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.f4, alt: true),
+              onPressed: () => exit(0),
+              child: Text(l.menuExit),
+            ),
+          ],
+          child: Text(l.menuFile),
+        ),
+        SubmenuButton(
+          menuChildren: [
+            for (final p in PanelId.values)
+              MenuItemButton(
+                leadingIcon: check(ws.isOpen(p)),
+                shortcut: SingleActivator(p.key),
+                onPressed: () => wn.toggle(p),
+                child: Text(panelTitle(l, p)),
+              ),
+            MenuItemButton(leadingIcon: check(false), onPressed: wn.reset, child: Text(l.menuResetLayout)),
+            if (kDebugMode)
+              MenuItemButton(
+                leadingIcon: check(false),
+                onPressed: () => Navigator.of(context).push(DesignBoardRoute()),
+                child: Text(l.menuDesignBoard),
+              ),
+          ],
+          child: Text(l.menuView),
+        ),
+        SubmenuButton(
+          menuChildren: [
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.comma, control: true),
+              onPressed: () => openSettings(context),
+              child: Text(l.menuSettings),
+            ),
+          ],
+          child: Text(l.menuOptions),
+        ),
+        SubmenuButton(
+          menuChildren: [MenuItemButton(onPressed: () => showMm6AboutDialog(context), child: Text(l.menuAbout))],
+          child: Text(l.menuHelp),
+        ),
+      ],
+    );
+  }
+}

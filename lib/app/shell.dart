@@ -1,0 +1,54 @@
+import 'package:flutter/material.dart' show Material, MaterialType;
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/settings/app_settings.dart';
+import '../core/theme/theme.dart';
+import '../design/grain.dart';
+import '../features/settings/settings_dialog.dart';
+import '../features/transport/transport_bar.dart';
+import '../features/transport/transport_state.dart';
+import '../features/workspace/hint_bar.dart';
+import '../features/workspace/workspace_state.dart';
+import '../features/workspace/workspace_view.dart';
+
+/// Main window: transport on top, workspace, hint bar at the bottom.
+class Shell extends ConsumerWidget {
+  const Shell({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ws = ref.read(workspaceProvider.notifier);
+    final settings = ref.read(settingsProvider.notifier);
+    double scale() => ref.read(settingsProvider).uiScale;
+    return CallbackShortcuts(
+      bindings: {
+        for (final p in PanelId.values) SingleActivator(p.key): () => ws.toggle(p),
+        const SingleActivator(LogicalKeyboardKey.space): ref.read(transportProvider.notifier).togglePlay,
+        const SingleActivator(LogicalKeyboardKey.comma, control: true): () => showMm6SettingsDialog(context),
+        const SingleActivator(LogicalKeyboardKey.equal, control: true): () => settings.setUiScale(scale() + 0.05),
+        const SingleActivator(LogicalKeyboardKey.minus, control: true): () => settings.setUiScale(scale() - 0.05),
+        const SingleActivator(LogicalKeyboardKey.digit0, control: true): () => settings.setUiScale(1.0),
+      },
+      child: const Focus(
+        autofocus: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: GrainBackground(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TransportBar(),
+                Expanded(
+                  child: Padding(padding: EdgeInsets.all(Sp.x1), child: WorkspaceView()),
+                ),
+                HintBar(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
