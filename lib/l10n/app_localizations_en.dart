@@ -1200,4 +1200,337 @@ class L10nEn extends L10n {
   String midiError(String error) {
     return 'MIDI error: $error';
   }
+
+  @override
+  String get histAddTrack => 'Add track';
+
+  @override
+  String get histDeleteTrack => 'Delete track';
+
+  @override
+  String get histRenameTrack => 'Rename track';
+
+  @override
+  String get histTrackColor => 'Change track color';
+
+  @override
+  String get histTrackSettings => 'Change track settings';
+
+  @override
+  String get histMoveTrack => 'Move track';
+
+  @override
+  String get histAddClips => 'Add clips';
+
+  @override
+  String get histPaintClips => 'Paint clips';
+
+  @override
+  String get histMoveClips => 'Move clips';
+
+  @override
+  String get histCopyClips => 'Copy clips';
+
+  @override
+  String get histResizeClips => 'Resize clips';
+
+  @override
+  String get histStretchClips => 'Stretch audio';
+
+  @override
+  String get histFadeClips => 'Change fades';
+
+  @override
+  String get histDeleteClips => 'Delete clips';
+
+  @override
+  String get histSplitClips => 'Split clips';
+
+  @override
+  String get histDuplicateClips => 'Duplicate clips';
+
+  @override
+  String get histMakeUnique => 'Make clip unique';
+
+  @override
+  String get histClipColor => 'Change clip color';
+
+  @override
+  String get histMuteClips => 'Mute clips';
+
+  @override
+  String get histClipSettings => 'Change clip settings';
+
+  @override
+  String get histAddMarker => 'Add marker';
+
+  @override
+  String get histRenameMarker => 'Rename marker';
+
+  @override
+  String get histMoveMarker => 'Move marker';
+
+  @override
+  String get histDeleteMarker => 'Delete marker';
+
+  @override
+  String get histLoopRange => 'Set loop range';
+
+  @override
+  String trackName(int n) {
+    return 'Track $n';
+  }
+
+  @override
+  String markerName(int n) {
+    return 'Marker $n';
+  }
+
+  @override
+  String get plToolDraw => 'Draw';
+
+  @override
+  String get plToolPaint => 'Paint';
+
+  @override
+  String get plToolSelect => 'Select';
+
+  @override
+  String get plToolSlice => 'Slice';
+
+  @override
+  String get plToolErase => 'Erase';
+
+  @override
+  String get plToolHint =>
+      'Draw: click places the source, drag moves (Shift copies), edges resize, Alt + right edge stretches audio. Paint: drag to repeat. Slice: click cuts. Right-click opens the clip menu.';
+
+  @override
+  String get plSnapHint => 'Grid for placing, moving and cutting clips.';
+
+  @override
+  String get plSourceHint => 'What a click on a track places: a pattern or an audio file.';
+
+  @override
+  String get plSourceNone => 'Nothing to place';
+
+  @override
+  String get plSourcePatterns => 'Patterns';
+
+  @override
+  String get plSourceAudio => 'Audio files';
+
+  @override
+  String get plImportAudio => 'Import audio file…';
+
+  @override
+  String get plAddTrack => 'Track';
+
+  @override
+  String get plAddTrackHint => 'Add a track at the bottom of the playlist.';
+
+  @override
+  String get plAddMarker => 'Marker';
+
+  @override
+  String get plAddMarkerHint => 'Add a marker at the play position.';
+
+  @override
+  String get plFollow => 'Follow';
+
+  @override
+  String get plFollowHint => 'Scroll the view with the play position.';
+
+  @override
+  String get plRulerHint =>
+      'Click: play from here in song mode. Drag: set the loop range. Right-click: markers and loop.';
+
+  @override
+  String get plClearLoop => 'Clear loop range';
+
+  @override
+  String get plLoopSelection => 'Loop the selected clips';
+
+  @override
+  String get plMarkerHere => 'Add marker here';
+
+  @override
+  String get plMarkerRename => 'Rename marker…';
+
+  @override
+  String get plMarkerDelete => 'Delete marker';
+
+  @override
+  String get plMarkerHint => 'Click to jump here, drag to move, double-click to rename, right-click for options.';
+
+  @override
+  String get plTrackMuteHint => 'Mute this track.';
+
+  @override
+  String get plTrackSoloHint => 'Solo this track (other tracks go silent).';
+
+  @override
+  String get plTrackHint => 'Double-click to rename, right-click for options.';
+
+  @override
+  String get plTrackRename => 'Rename track…';
+
+  @override
+  String get plTrackColor => 'Color';
+
+  @override
+  String get plTrackInsert => 'Mixer insert (audio clips)';
+
+  @override
+  String get plInsertMaster => 'Master';
+
+  @override
+  String plInsertN(String n) {
+    return 'Insert $n';
+  }
+
+  @override
+  String get plTrackAddBelow => 'Add track below';
+
+  @override
+  String get plTrackMoveUp => 'Move up';
+
+  @override
+  String get plTrackMoveDown => 'Move down';
+
+  @override
+  String get plTrackDelete => 'Delete track';
+
+  @override
+  String plTrackDeleteConfirm(String name, String count) {
+    return 'Delete “$name” and its $count clips?';
+  }
+
+  @override
+  String get plDelete => 'Delete';
+
+  @override
+  String get plClipProperties => 'Properties…';
+
+  @override
+  String get plClipOpenPattern => 'Edit pattern';
+
+  @override
+  String get plClipMakeUnique => 'Make unique';
+
+  @override
+  String get plClipMakeUniqueHint => 'Give this clip its own copy of the pattern.';
+
+  @override
+  String get plClipSplit => 'Split here';
+
+  @override
+  String get plClipMute => 'Mute';
+
+  @override
+  String get plClipUnmute => 'Unmute';
+
+  @override
+  String get plClipColor => 'Color';
+
+  @override
+  String get plClipTrackColor => 'Track color';
+
+  @override
+  String get plClipDuplicate => 'Duplicate';
+
+  @override
+  String get plClipDelete => 'Delete';
+
+  @override
+  String get plSelectAll => 'Select all';
+
+  @override
+  String get plEmpty => 'Choose a pattern or an audio file in the toolbar, then click a track to place it.';
+
+  @override
+  String get plAudioTitle => 'Audio clip';
+
+  @override
+  String get plAudioFile => 'File';
+
+  @override
+  String get plAudioMissing => 'The audio file is missing.';
+
+  @override
+  String get plAudioGain => 'Gain';
+
+  @override
+  String get plAudioFadeIn => 'Fade in';
+
+  @override
+  String get plAudioFadeOut => 'Fade out';
+
+  @override
+  String get plAudioPitch => 'Pitch';
+
+  @override
+  String get plAudioMode => 'Speed';
+
+  @override
+  String get plModeOff => 'Original';
+
+  @override
+  String get plModeResample => 'Varispeed';
+
+  @override
+  String get plModeStretch => 'Stretch';
+
+  @override
+  String get plModeHint =>
+      'Original: plays at the recorded speed; pitch changes keep the timing. Varispeed: speed and pitch change together. Stretch: the time ratio changes the length, not the pitch.';
+
+  @override
+  String get plAudioRatio => 'Time ratio';
+
+  @override
+  String get plAudioRatioHint =>
+      'How much longer the clip plays than the recording (2 = half speed). Alt-drag the clip’s right edge to set it by ear.';
+
+  @override
+  String get plAudioTempoLock => 'Follow tempo';
+
+  @override
+  String get plAudioTempoLockHint =>
+      'Stretches the clip when the project tempo changes. Enter the tempo the audio was recorded at.';
+
+  @override
+  String get plAudioSourceBpm => 'Recorded at';
+
+  @override
+  String get plAudioNaturalLength => 'Fit length';
+
+  @override
+  String get plAudioNaturalLengthHint => 'Sets the clip length to the rest of the recording.';
+
+  @override
+  String get plAudioReset => 'Reset';
+
+  @override
+  String get plAudioRendering => 'Preparing the stretched audio…';
+
+  @override
+  String plAudioInfo(String rate, String channels, String secs) {
+    return '$rate Hz · $channels ch · $secs s';
+  }
+
+  @override
+  String get plDone => 'Done';
+
+  @override
+  String get plUnitDb => 'dB';
+
+  @override
+  String get plUnitSemitones => 'st';
+
+  @override
+  String get plUnitMs => 'ms';
+
+  @override
+  String get plUnitBpm => 'BPM';
 }

@@ -8,12 +8,13 @@ import 'instruments.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `resolve_instrument`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These functions are ignored because they are not marked as `pub`: `apply_project`, `build_arrangement`, `finite_or`, `resolve_instrument`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Builds the engine song from a full project description. Unknown
 /// sample / SoundFont ids leave the channel silent and are returned so the
-/// UI can load or report the missing files.
+/// UI can load or report the missing files; `fx:…` ids are stretched
+/// variants to render with `prepare_audio_variant`.
 Future<List<String>> syncProject({required ProjectSync project}) =>
     RustLib.instance.api.crateApiProjectSyncProject(project: project);
 
@@ -37,6 +38,125 @@ void noteOff({required int channelId, required int key}) =>
     RustLib.instance.api.crateApiProjectNoteOff(channelId: channelId, key: key);
 
 void allNotesOff() => RustLib.instance.api.crateApiProjectAllNotesOff();
+
+class ArrangementSync {
+  final List<TrackSync> tracks;
+  final List<PatternClipSync> patternClips;
+  final List<AudioClipSync> audioClips;
+
+  /// Loop range in ticks; end ≤ start loops the whole song.
+  final int loopStart;
+  final int loopEnd;
+
+  const ArrangementSync({
+    required this.tracks,
+    required this.patternClips,
+    required this.audioClips,
+    required this.loopStart,
+    required this.loopEnd,
+  });
+
+  @override
+  int get hashCode =>
+      tracks.hashCode ^ patternClips.hashCode ^ audioClips.hashCode ^ loopStart.hashCode ^ loopEnd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ArrangementSync &&
+          runtimeType == other.runtimeType &&
+          tracks == other.tracks &&
+          patternClips == other.patternClips &&
+          audioClips == other.audioClips &&
+          loopStart == other.loopStart &&
+          loopEnd == other.loopEnd;
+}
+
+class AudioClipSync {
+  /// Stable clip id (keeps a playing clip going across syncs).
+  final int id;
+  final int track;
+  final int start;
+  final int length;
+
+  /// Bank id of the source audio (`file:…`).
+  final String sampleId;
+
+  /// Source seconds skipped at the clip start.
+  final double offsetSecs;
+
+  /// −60 or lower = silent.
+  final double gainDb;
+  final int fadeIn;
+  final int fadeOut;
+
+  /// Semitones, −24..24.
+  final double pitch;
+
+  /// 0 original speed, 1 tape (speed and pitch together), 2 stretch.
+  final int mode;
+
+  /// Timeline length ÷ source length, 0.25..4.
+  final double ratio;
+
+  /// Tempo of the recording; > 0 follows the project tempo.
+  final double sourceBpm;
+  final bool muted;
+
+  const AudioClipSync({
+    required this.id,
+    required this.track,
+    required this.start,
+    required this.length,
+    required this.sampleId,
+    required this.offsetSecs,
+    required this.gainDb,
+    required this.fadeIn,
+    required this.fadeOut,
+    required this.pitch,
+    required this.mode,
+    required this.ratio,
+    required this.sourceBpm,
+    required this.muted,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      track.hashCode ^
+      start.hashCode ^
+      length.hashCode ^
+      sampleId.hashCode ^
+      offsetSecs.hashCode ^
+      gainDb.hashCode ^
+      fadeIn.hashCode ^
+      fadeOut.hashCode ^
+      pitch.hashCode ^
+      mode.hashCode ^
+      ratio.hashCode ^
+      sourceBpm.hashCode ^
+      muted.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AudioClipSync &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          track == other.track &&
+          start == other.start &&
+          length == other.length &&
+          sampleId == other.sampleId &&
+          offsetSecs == other.offsetSecs &&
+          gainDb == other.gainDb &&
+          fadeIn == other.fadeIn &&
+          fadeOut == other.fadeOut &&
+          pitch == other.pitch &&
+          mode == other.mode &&
+          ratio == other.ratio &&
+          sourceBpm == other.sourceBpm &&
+          muted == other.muted;
+}
 
 class ChannelNotes {
   final int channelId;
@@ -218,6 +338,46 @@ class NoteSync {
           slide == other.slide;
 }
 
+/// Positions and lengths are in ticks (PPQ 960).
+class PatternClipSync {
+  /// Index into `ArrangementSync::tracks`.
+  final int track;
+  final int start;
+  final int length;
+
+  /// Index into `ProjectSync::patterns`.
+  final int pattern;
+
+  /// Pattern ticks skipped at the clip start.
+  final int offset;
+  final bool muted;
+
+  const PatternClipSync({
+    required this.track,
+    required this.start,
+    required this.length,
+    required this.pattern,
+    required this.offset,
+    required this.muted,
+  });
+
+  @override
+  int get hashCode =>
+      track.hashCode ^ start.hashCode ^ length.hashCode ^ pattern.hashCode ^ offset.hashCode ^ muted.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PatternClipSync &&
+          runtimeType == other.runtimeType &&
+          track == other.track &&
+          start == other.start &&
+          length == other.length &&
+          pattern == other.pattern &&
+          offset == other.offset &&
+          muted == other.muted;
+}
+
 class PatternSync {
   final BigInt lengthTicks;
   final List<ChannelNotes> channelNotes;
@@ -244,6 +404,7 @@ class ProjectSync {
 
   /// Up to 33 entries (0 = master); missing entries keep defaults.
   final List<InsertSync> inserts;
+  final ArrangementSync arrangement;
 
   const ProjectSync({
     required this.channels,
@@ -251,11 +412,17 @@ class ProjectSync {
     required this.currentPattern,
     required this.swing,
     required this.inserts,
+    required this.arrangement,
   });
 
   @override
   int get hashCode =>
-      channels.hashCode ^ patterns.hashCode ^ currentPattern.hashCode ^ swing.hashCode ^ inserts.hashCode;
+      channels.hashCode ^
+      patterns.hashCode ^
+      currentPattern.hashCode ^
+      swing.hashCode ^
+      inserts.hashCode ^
+      arrangement.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -266,5 +433,28 @@ class ProjectSync {
           patterns == other.patterns &&
           currentPattern == other.currentPattern &&
           swing == other.swing &&
-          inserts == other.inserts;
+          inserts == other.inserts &&
+          arrangement == other.arrangement;
+}
+
+class TrackSync {
+  final bool mute;
+  final bool solo;
+
+  /// Mixer insert for the track's audio clips (0 = master).
+  final int insert;
+
+  const TrackSync({required this.mute, required this.solo, required this.insert});
+
+  @override
+  int get hashCode => mute.hashCode ^ solo.hashCode ^ insert.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrackSync &&
+          runtimeType == other.runtimeType &&
+          mute == other.mute &&
+          solo == other.solo &&
+          insert == other.insert;
 }

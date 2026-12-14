@@ -2,7 +2,7 @@
 
 use crate::controller;
 use crate::drumkit;
-use crate::sample::Sample;
+use crate::sample::{Sample, PEAK_LEVELS};
 
 #[derive(Debug, Clone)]
 pub struct SampleInfo {
@@ -57,4 +57,24 @@ pub fn sample_info(id: String) -> Option<SampleInfo> {
 pub fn sample_peaks(id: String, buckets: u32) -> Vec<f32> {
     let s = controller::lock().sample(&id);
     s.map(|s| s.peaks(buckets as usize)).unwrap_or_default()
+}
+
+/// Frames summarized by one min/max pair at each waveform detail level,
+/// finest first (each level is 4× coarser).
+#[flutter_rust_bridge::frb(sync)]
+pub fn peak_level_sizes() -> Vec<u32> {
+    PEAK_LEVELS.iter().map(|&n| n as u32).collect()
+}
+
+/// One detail level of a sample's waveform: min/max pairs over all
+/// channels (2 values per `peak_level_sizes()[level]` frames). Empty if
+/// the sample or level is unknown.
+pub fn sample_peak_level(id: String, level: u32) -> Vec<f32> {
+    controller::peak_level(&id, level as usize)
+}
+
+/// Renders a time-stretched variant (an `fx:…` id reported missing by
+/// `sync_project`); the next project sync plays it.
+pub fn prepare_audio_variant(id: String) -> anyhow::Result<()> {
+    controller::render_variant(&id)
 }

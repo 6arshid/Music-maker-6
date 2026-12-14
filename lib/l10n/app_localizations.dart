@@ -2353,6 +2353,642 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'MIDI error: {error}'**
   String midiError(String error);
+
+  /// No description provided for @histAddTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Add track'**
+  String get histAddTrack;
+
+  /// No description provided for @histDeleteTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete track'**
+  String get histDeleteTrack;
+
+  /// No description provided for @histRenameTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename track'**
+  String get histRenameTrack;
+
+  /// No description provided for @histTrackColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Change track color'**
+  String get histTrackColor;
+
+  /// No description provided for @histTrackSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Change track settings'**
+  String get histTrackSettings;
+
+  /// No description provided for @histMoveTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Move track'**
+  String get histMoveTrack;
+
+  /// No description provided for @histAddClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Add clips'**
+  String get histAddClips;
+
+  /// No description provided for @histPaintClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint clips'**
+  String get histPaintClips;
+
+  /// No description provided for @histMoveClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Move clips'**
+  String get histMoveClips;
+
+  /// No description provided for @histCopyClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy clips'**
+  String get histCopyClips;
+
+  /// No description provided for @histResizeClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize clips'**
+  String get histResizeClips;
+
+  /// No description provided for @histStretchClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch audio'**
+  String get histStretchClips;
+
+  /// No description provided for @histFadeClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Change fades'**
+  String get histFadeClips;
+
+  /// No description provided for @histDeleteClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete clips'**
+  String get histDeleteClips;
+
+  /// No description provided for @histSplitClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Split clips'**
+  String get histSplitClips;
+
+  /// No description provided for @histDuplicateClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate clips'**
+  String get histDuplicateClips;
+
+  /// No description provided for @histMakeUnique.
+  ///
+  /// In en, this message translates to:
+  /// **'Make clip unique'**
+  String get histMakeUnique;
+
+  /// No description provided for @histClipColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Change clip color'**
+  String get histClipColor;
+
+  /// No description provided for @histMuteClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute clips'**
+  String get histMuteClips;
+
+  /// No description provided for @histClipSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Change clip settings'**
+  String get histClipSettings;
+
+  /// No description provided for @histAddMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add marker'**
+  String get histAddMarker;
+
+  /// No description provided for @histRenameMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename marker'**
+  String get histRenameMarker;
+
+  /// No description provided for @histMoveMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Move marker'**
+  String get histMoveMarker;
+
+  /// No description provided for @histDeleteMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete marker'**
+  String get histDeleteMarker;
+
+  /// No description provided for @histLoopRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Set loop range'**
+  String get histLoopRange;
+
+  /// No description provided for @trackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track {n}'**
+  String trackName(int n);
+
+  /// No description provided for @markerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Marker {n}'**
+  String markerName(int n);
+
+  /// No description provided for @plToolDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get plToolDraw;
+
+  /// No description provided for @plToolPaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint'**
+  String get plToolPaint;
+
+  /// No description provided for @plToolSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get plToolSelect;
+
+  /// No description provided for @plToolSlice.
+  ///
+  /// In en, this message translates to:
+  /// **'Slice'**
+  String get plToolSlice;
+
+  /// No description provided for @plToolErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get plToolErase;
+
+  /// No description provided for @plToolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw: click places the source, drag moves (Shift copies), edges resize, Alt + right edge stretches audio. Paint: drag to repeat. Slice: click cuts. Right-click opens the clip menu.'**
+  String get plToolHint;
+
+  /// No description provided for @plSnapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid for placing, moving and cutting clips.'**
+  String get plSnapHint;
+
+  /// No description provided for @plSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What a click on a track places: a pattern or an audio file.'**
+  String get plSourceHint;
+
+  /// No description provided for @plSourceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to place'**
+  String get plSourceNone;
+
+  /// No description provided for @plSourcePatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns'**
+  String get plSourcePatterns;
+
+  /// No description provided for @plSourceAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio files'**
+  String get plSourceAudio;
+
+  /// No description provided for @plImportAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Import audio file…'**
+  String get plImportAudio;
+
+  /// No description provided for @plAddTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track'**
+  String get plAddTrack;
+
+  /// No description provided for @plAddTrackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a track at the bottom of the playlist.'**
+  String get plAddTrackHint;
+
+  /// No description provided for @plAddMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Marker'**
+  String get plAddMarker;
+
+  /// No description provided for @plAddMarkerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a marker at the play position.'**
+  String get plAddMarkerHint;
+
+  /// No description provided for @plFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get plFollow;
+
+  /// No description provided for @plFollowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll the view with the play position.'**
+  String get plFollowHint;
+
+  /// No description provided for @plRulerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click: play from here in song mode. Drag: set the loop range. Right-click: markers and loop.'**
+  String get plRulerHint;
+
+  /// No description provided for @plClearLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear loop range'**
+  String get plClearLoop;
+
+  /// No description provided for @plLoopSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop the selected clips'**
+  String get plLoopSelection;
+
+  /// No description provided for @plMarkerHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Add marker here'**
+  String get plMarkerHere;
+
+  /// No description provided for @plMarkerRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename marker…'**
+  String get plMarkerRename;
+
+  /// No description provided for @plMarkerDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete marker'**
+  String get plMarkerDelete;
+
+  /// No description provided for @plMarkerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to jump here, drag to move, double-click to rename, right-click for options.'**
+  String get plMarkerHint;
+
+  /// No description provided for @plTrackMuteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute this track.'**
+  String get plTrackMuteHint;
+
+  /// No description provided for @plTrackSoloHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo this track (other tracks go silent).'**
+  String get plTrackSoloHint;
+
+  /// No description provided for @plTrackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-click to rename, right-click for options.'**
+  String get plTrackHint;
+
+  /// No description provided for @plTrackRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename track…'**
+  String get plTrackRename;
+
+  /// No description provided for @plTrackColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get plTrackColor;
+
+  /// No description provided for @plTrackInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixer insert (audio clips)'**
+  String get plTrackInsert;
+
+  /// No description provided for @plInsertMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Master'**
+  String get plInsertMaster;
+
+  /// No description provided for @plInsertN.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert {n}'**
+  String plInsertN(String n);
+
+  /// No description provided for @plTrackAddBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add track below'**
+  String get plTrackAddBelow;
+
+  /// No description provided for @plTrackMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get plTrackMoveUp;
+
+  /// No description provided for @plTrackMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get plTrackMoveDown;
+
+  /// No description provided for @plTrackDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete track'**
+  String get plTrackDelete;
+
+  /// No description provided for @plTrackDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}” and its {count} clips?'**
+  String plTrackDeleteConfirm(String name, String count);
+
+  /// No description provided for @plDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get plDelete;
+
+  /// No description provided for @plClipProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Properties…'**
+  String get plClipProperties;
+
+  /// No description provided for @plClipOpenPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit pattern'**
+  String get plClipOpenPattern;
+
+  /// No description provided for @plClipMakeUnique.
+  ///
+  /// In en, this message translates to:
+  /// **'Make unique'**
+  String get plClipMakeUnique;
+
+  /// No description provided for @plClipMakeUniqueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this clip its own copy of the pattern.'**
+  String get plClipMakeUniqueHint;
+
+  /// No description provided for @plClipSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split here'**
+  String get plClipSplit;
+
+  /// No description provided for @plClipMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get plClipMute;
+
+  /// No description provided for @plClipUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get plClipUnmute;
+
+  /// No description provided for @plClipColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get plClipColor;
+
+  /// No description provided for @plClipTrackColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Track color'**
+  String get plClipTrackColor;
+
+  /// No description provided for @plClipDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get plClipDuplicate;
+
+  /// No description provided for @plClipDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get plClipDelete;
+
+  /// No description provided for @plSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get plSelectAll;
+
+  /// No description provided for @plEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a pattern or an audio file in the toolbar, then click a track to place it.'**
+  String get plEmpty;
+
+  /// No description provided for @plAudioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio clip'**
+  String get plAudioTitle;
+
+  /// No description provided for @plAudioFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get plAudioFile;
+
+  /// No description provided for @plAudioMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio file is missing.'**
+  String get plAudioMissing;
+
+  /// No description provided for @plAudioGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain'**
+  String get plAudioGain;
+
+  /// No description provided for @plAudioFadeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade in'**
+  String get plAudioFadeIn;
+
+  /// No description provided for @plAudioFadeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade out'**
+  String get plAudioFadeOut;
+
+  /// No description provided for @plAudioPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch'**
+  String get plAudioPitch;
+
+  /// No description provided for @plAudioMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get plAudioMode;
+
+  /// No description provided for @plModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get plModeOff;
+
+  /// No description provided for @plModeResample.
+  ///
+  /// In en, this message translates to:
+  /// **'Varispeed'**
+  String get plModeResample;
+
+  /// No description provided for @plModeStretch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch'**
+  String get plModeStretch;
+
+  /// No description provided for @plModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Original: plays at the recorded speed; pitch changes keep the timing. Varispeed: speed and pitch change together. Stretch: the time ratio changes the length, not the pitch.'**
+  String get plModeHint;
+
+  /// No description provided for @plAudioRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Time ratio'**
+  String get plAudioRatio;
+
+  /// No description provided for @plAudioRatioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How much longer the clip plays than the recording (2 = half speed). Alt-drag the clip’s right edge to set it by ear.'**
+  String get plAudioRatioHint;
+
+  /// No description provided for @plAudioTempoLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow tempo'**
+  String get plAudioTempoLock;
+
+  /// No description provided for @plAudioTempoLockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretches the clip when the project tempo changes. Enter the tempo the audio was recorded at.'**
+  String get plAudioTempoLockHint;
+
+  /// No description provided for @plAudioSourceBpm.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded at'**
+  String get plAudioSourceBpm;
+
+  /// No description provided for @plAudioNaturalLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit length'**
+  String get plAudioNaturalLength;
+
+  /// No description provided for @plAudioNaturalLengthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets the clip length to the rest of the recording.'**
+  String get plAudioNaturalLengthHint;
+
+  /// No description provided for @plAudioReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get plAudioReset;
+
+  /// No description provided for @plAudioRendering.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the stretched audio…'**
+  String get plAudioRendering;
+
+  /// No description provided for @plAudioInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} Hz · {channels} ch · {secs} s'**
+  String plAudioInfo(String rate, String channels, String secs);
+
+  /// No description provided for @plDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get plDone;
+
+  /// No description provided for @plUnitDb.
+  ///
+  /// In en, this message translates to:
+  /// **'dB'**
+  String get plUnitDb;
+
+  /// No description provided for @plUnitSemitones.
+  ///
+  /// In en, this message translates to:
+  /// **'st'**
+  String get plUnitSemitones;
+
+  /// No description provided for @plUnitMs.
+  ///
+  /// In en, this message translates to:
+  /// **'ms'**
+  String get plUnitMs;
+
+  /// No description provided for @plUnitBpm.
+  ///
+  /// In en, this message translates to:
+  /// **'BPM'**
+  String get plUnitBpm;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../channel_rack/channel_rack.dart';
 import '../piano_roll/piano_roll.dart';
+import '../playlist/playlist.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -360,6 +361,7 @@ class PanelBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (id == PanelId.channelRack) return const ChannelRack();
     if (id == PanelId.pianoRoll) return const PianoRoll();
+    if (id == PanelId.playlist) return const Playlist();
     final c = context.colors;
     final l = L10n.of(context);
     final s = ref.watch(settingsProvider);

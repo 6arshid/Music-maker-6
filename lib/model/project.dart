@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 import '../engine/engine_api.dart';
+import 'arrangement.dart';
 import 'instrument.dart';
 
+export 'arrangement.dart';
 export 'instrument.dart';
 
 /// Ticks per quarter note (shared with the engine).
@@ -446,6 +448,7 @@ class Project {
     this.patterns = const [Pattern(id: 1, name: 'Pattern 1')],
     this.currentPattern = 0,
     this.swing = 0,
+    this.arrangement = const Arrangement(),
     this.nextId = 2,
   });
 
@@ -456,7 +459,10 @@ class Project {
   /// 0..1.
   final double swing;
 
-  /// Next unused id for channels and patterns.
+  /// The playlist (song mode).
+  final Arrangement arrangement;
+
+  /// Next unused id for channels, patterns, tracks, clips and markers.
   final int nextId;
 
   Pattern get pattern => patterns[currentPattern.clamp(0, patterns.length - 1)];
@@ -469,6 +475,15 @@ class Project {
   }
 
   int indexOfChannel(int id) => channels.indexWhere((c) => c.id == id);
+
+  Pattern? patternById(int id) {
+    for (final p in patterns) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  int indexOfPattern(int id) => patterns.indexWhere((p) => p.id == id);
 
   bool get anySolo => channels.any((c) => c.params.solo);
 
@@ -483,12 +498,14 @@ class Project {
     List<Pattern>? patterns,
     int? currentPattern,
     double? swing,
+    Arrangement? arrangement,
     int? nextId,
   }) => Project(
     channels: channels ?? this.channels,
     patterns: patterns ?? this.patterns,
     currentPattern: currentPattern ?? this.currentPattern,
     swing: swing ?? this.swing,
+    arrangement: arrangement ?? this.arrangement,
     nextId: nextId ?? this.nextId,
   );
 
@@ -517,6 +534,7 @@ class Project {
     currentPattern: currentPattern,
     swing: swing,
     inserts: const [],
+    arrangement: arrangement.toSync(patterns),
   );
 
   Map<String, Object?> toJson() => {
@@ -524,6 +542,7 @@ class Project {
     'patterns': [for (final p in patterns) p.toJson()],
     'currentPattern': currentPattern,
     'swing': swing,
+    'arrangement': arrangement.toJson(),
     'nextId': nextId,
   };
 
@@ -538,19 +557,29 @@ class Project {
       patterns: List.unmodifiable(patterns.isEmpty ? const [Pattern(id: 1, name: 'Pattern 1')] : patterns),
       currentPattern: (j['currentPattern'] as num?)?.toInt() ?? 0,
       swing: (j['swing'] as num?)?.toDouble() ?? 0,
+      arrangement: Arrangement.fromJson((j['arrangement'] as Map?)?.cast<String, Object?>()),
       nextId: (j['nextId'] as num?)?.toInt() ?? 1000,
     );
   }
 
-  /// A new project: four empty drum channels, like a blank drum machine.
-  static Project initial() => const Project(
-    channels: [
+  /// Tracks a new project starts with (more are added as needed).
+  static const initialTracks = 8;
+
+  /// A new project: four empty drum channels, like a blank drum machine,
+  /// and an empty playlist.
+  static Project initial() => Project(
+    channels: const [
       Channel(id: 1, name: 'Kick', sampleId: 'builtin:kick', color: 0),
       Channel(id: 2, name: 'Clap', sampleId: 'builtin:clap', color: 1),
       Channel(id: 3, name: 'Hat Closed', sampleId: 'builtin:hat_closed', color: 2),
       Channel(id: 4, name: 'Snare', sampleId: 'builtin:snare', color: 3),
     ],
-    patterns: [Pattern(id: 5, name: 'Pattern 1')],
-    nextId: 6,
+    patterns: const [Pattern(id: 5, name: 'Pattern 1')],
+    arrangement: Arrangement(
+      tracks: List.unmodifiable([
+        for (var i = 0; i < initialTracks; i++) Track(id: 6 + i, name: 'Track ${i + 1}', color: i % 8),
+      ]),
+    ),
+    nextId: 6 + initialTracks,
   );
 }

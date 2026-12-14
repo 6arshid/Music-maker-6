@@ -22,6 +22,21 @@ SampleInfo? sampleInfo({required String id}) => RustLib.instance.api.crateApiSam
 Future<Float32List> samplePeaks({required String id, required int buckets}) =>
     RustLib.instance.api.crateApiSamplesSamplePeaks(id: id, buckets: buckets);
 
+/// Frames summarized by one min/max pair at each waveform detail level,
+/// finest first (each level is 4× coarser).
+Uint32List peakLevelSizes() => RustLib.instance.api.crateApiSamplesPeakLevelSizes();
+
+/// One detail level of a sample's waveform: min/max pairs over all
+/// channels (2 values per `peak_level_sizes()[level]` frames). Empty if
+/// the sample or level is unknown.
+Future<Float32List> samplePeakLevel({required String id, required int level}) =>
+    RustLib.instance.api.crateApiSamplesSamplePeakLevel(id: id, level: level);
+
+/// Renders a time-stretched variant (an `fx:…` id reported missing by
+/// `sync_project`); the next project sync plays it.
+Future<void> prepareAudioVariant({required String id}) =>
+    RustLib.instance.api.crateApiSamplesPrepareAudioVariant(id: id);
+
 class SampleInfo {
   final String id;
   final String name;

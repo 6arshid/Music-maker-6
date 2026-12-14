@@ -1199,4 +1199,338 @@ class L10nFa extends L10n {
   String midiError(String error) {
     return 'خطای MIDI: $error';
   }
+
+  @override
+  String get histAddTrack => 'افزودن ترک';
+
+  @override
+  String get histDeleteTrack => 'حذف ترک';
+
+  @override
+  String get histRenameTrack => 'تغییر نام ترک';
+
+  @override
+  String get histTrackColor => 'تغییر رنگ ترک';
+
+  @override
+  String get histTrackSettings => 'تغییر تنظیمات ترک';
+
+  @override
+  String get histMoveTrack => 'جابه‌جایی ترک';
+
+  @override
+  String get histAddClips => 'افزودن کلیپ';
+
+  @override
+  String get histPaintClips => 'نقاشی کلیپ‌ها';
+
+  @override
+  String get histMoveClips => 'جابه‌جایی کلیپ‌ها';
+
+  @override
+  String get histCopyClips => 'کپی کلیپ‌ها';
+
+  @override
+  String get histResizeClips => 'تغییر طول کلیپ‌ها';
+
+  @override
+  String get histStretchClips => 'کشش زمانی صدا';
+
+  @override
+  String get histFadeClips => 'تغییر فید';
+
+  @override
+  String get histDeleteClips => 'حذف کلیپ‌ها';
+
+  @override
+  String get histSplitClips => 'برش کلیپ‌ها';
+
+  @override
+  String get histDuplicateClips => 'تکثیر کلیپ‌ها';
+
+  @override
+  String get histMakeUnique => 'یکتا کردن کلیپ';
+
+  @override
+  String get histClipColor => 'تغییر رنگ کلیپ';
+
+  @override
+  String get histMuteClips => 'بی‌صدا کردن کلیپ‌ها';
+
+  @override
+  String get histClipSettings => 'تغییر تنظیمات کلیپ';
+
+  @override
+  String get histAddMarker => 'افزودن نشانگر';
+
+  @override
+  String get histRenameMarker => 'تغییر نام نشانگر';
+
+  @override
+  String get histMoveMarker => 'جابه‌جایی نشانگر';
+
+  @override
+  String get histDeleteMarker => 'حذف نشانگر';
+
+  @override
+  String get histLoopRange => 'تعیین محدودهٔ حلقه';
+
+  @override
+  String trackName(int n) {
+    return 'ترک $n';
+  }
+
+  @override
+  String markerName(int n) {
+    return 'نشانگر $n';
+  }
+
+  @override
+  String get plToolDraw => 'رسم';
+
+  @override
+  String get plToolPaint => 'نقاشی';
+
+  @override
+  String get plToolSelect => 'انتخاب';
+
+  @override
+  String get plToolSlice => 'برش';
+
+  @override
+  String get plToolErase => 'پاک‌کن';
+
+  @override
+  String get plToolHint =>
+      'رسم: کلیک منبع را می‌گذارد، کشیدن جابه‌جا می‌کند (با Shift کپی)، لبه‌ها طول را تغییر می‌دهند، Alt + لبهٔ راست صدا را می‌کشد. نقاشی: با کشیدن تکرار می‌شود. برش: کلیک کلیپ را می‌بُرد. راست‌کلیک منوی کلیپ را باز می‌کند.';
+
+  @override
+  String get plSnapHint => 'شبکه برای گذاشتن، جابه‌جایی و برش کلیپ‌ها.';
+
+  @override
+  String get plSourceHint => 'چیزی که کلیک روی ترک می‌گذارد: یک الگو یا یک فایل صوتی.';
+
+  @override
+  String get plSourceNone => 'چیزی برای گذاشتن نیست';
+
+  @override
+  String get plSourcePatterns => 'الگوها';
+
+  @override
+  String get plSourceAudio => 'فایل‌های صوتی';
+
+  @override
+  String get plImportAudio => 'وارد کردن فایل صوتی…';
+
+  @override
+  String get plAddTrack => 'ترک';
+
+  @override
+  String get plAddTrackHint => 'افزودن یک ترک به پایین پلی‌لیست.';
+
+  @override
+  String get plAddMarker => 'نشانگر';
+
+  @override
+  String get plAddMarkerHint => 'افزودن نشانگر در موقعیت پخش.';
+
+  @override
+  String get plFollow => 'دنبال کردن';
+
+  @override
+  String get plFollowHint => 'نما همراه موقعیت پخش جابه‌جا شود.';
+
+  @override
+  String get plRulerHint =>
+      'کلیک: پخش از این نقطه در حالت آهنگ. کشیدن: تعیین محدودهٔ حلقه. راست‌کلیک: نشانگرها و حلقه.';
+
+  @override
+  String get plClearLoop => 'پاک کردن محدودهٔ حلقه';
+
+  @override
+  String get plLoopSelection => 'حلقه روی کلیپ‌های انتخاب‌شده';
+
+  @override
+  String get plMarkerHere => 'افزودن نشانگر در اینجا';
+
+  @override
+  String get plMarkerRename => 'تغییر نام نشانگر…';
+
+  @override
+  String get plMarkerDelete => 'حذف نشانگر';
+
+  @override
+  String get plMarkerHint =>
+      'کلیک برای پرش، کشیدن برای جابه‌جایی، دو بار کلیک برای تغییر نام، راست‌کلیک برای گزینه‌ها.';
+
+  @override
+  String get plTrackMuteHint => 'بی‌صدا کردن این ترک.';
+
+  @override
+  String get plTrackSoloHint => 'تک‌نوازی این ترک (ترک‌های دیگر بی‌صدا می‌شوند).';
+
+  @override
+  String get plTrackHint => 'دو بار کلیک برای تغییر نام، راست‌کلیک برای گزینه‌ها.';
+
+  @override
+  String get plTrackRename => 'تغییر نام ترک…';
+
+  @override
+  String get plTrackColor => 'رنگ';
+
+  @override
+  String get plTrackInsert => 'درگاه میکسر (کلیپ‌های صوتی)';
+
+  @override
+  String get plInsertMaster => 'مستر';
+
+  @override
+  String plInsertN(String n) {
+    return 'درگاه $n';
+  }
+
+  @override
+  String get plTrackAddBelow => 'افزودن ترک در زیر';
+
+  @override
+  String get plTrackMoveUp => 'انتقال به بالا';
+
+  @override
+  String get plTrackMoveDown => 'انتقال به پایین';
+
+  @override
+  String get plTrackDelete => 'حذف ترک';
+
+  @override
+  String plTrackDeleteConfirm(String name, String count) {
+    return '«$name» و $count کلیپ آن حذف شود؟';
+  }
+
+  @override
+  String get plDelete => 'حذف';
+
+  @override
+  String get plClipProperties => 'ویژگی‌ها…';
+
+  @override
+  String get plClipOpenPattern => 'ویرایش الگو';
+
+  @override
+  String get plClipMakeUnique => 'یکتا کردن';
+
+  @override
+  String get plClipMakeUniqueHint => 'این کلیپ نسخهٔ جداگانه‌ای از الگو می‌گیرد.';
+
+  @override
+  String get plClipSplit => 'برش در این نقطه';
+
+  @override
+  String get plClipMute => 'بی‌صدا';
+
+  @override
+  String get plClipUnmute => 'صدادار';
+
+  @override
+  String get plClipColor => 'رنگ';
+
+  @override
+  String get plClipTrackColor => 'رنگ ترک';
+
+  @override
+  String get plClipDuplicate => 'تکثیر';
+
+  @override
+  String get plClipDelete => 'حذف';
+
+  @override
+  String get plSelectAll => 'انتخاب همه';
+
+  @override
+  String get plEmpty => 'یک الگو یا فایل صوتی را در نوار ابزار انتخاب کنید، سپس برای گذاشتن آن روی یک ترک کلیک کنید.';
+
+  @override
+  String get plAudioTitle => 'کلیپ صوتی';
+
+  @override
+  String get plAudioFile => 'فایل';
+
+  @override
+  String get plAudioMissing => 'فایل صوتی پیدا نشد.';
+
+  @override
+  String get plAudioGain => 'بهره';
+
+  @override
+  String get plAudioFadeIn => 'فید ورود';
+
+  @override
+  String get plAudioFadeOut => 'فید خروج';
+
+  @override
+  String get plAudioPitch => 'زیر و بمی';
+
+  @override
+  String get plAudioMode => 'سرعت';
+
+  @override
+  String get plModeOff => 'اصلی';
+
+  @override
+  String get plModeResample => 'سرعت متغیر';
+
+  @override
+  String get plModeStretch => 'کشش زمانی';
+
+  @override
+  String get plModeHint =>
+      'اصلی: با سرعت ضبط پخش می‌شود و تغییر زیر و بمی زمان‌بندی را عوض نمی‌کند. سرعت متغیر: سرعت و زیر و بمی با هم تغییر می‌کنند. کشش زمانی: نسبت زمان طول را تغییر می‌دهد، نه زیر و بمی را.';
+
+  @override
+  String get plAudioRatio => 'نسبت زمان';
+
+  @override
+  String get plAudioRatioHint =>
+      'کلیپ چند برابر طول ضبط پخش شود (۲ = نصف سرعت). برای تنظیم با گوش، لبهٔ راست کلیپ را با Alt بکشید.';
+
+  @override
+  String get plAudioTempoLock => 'پیروی از تمپو';
+
+  @override
+  String get plAudioTempoLockHint =>
+      'با تغییر تمپوی پروژه کلیپ کشیده می‌شود. تمپویی را که صدا با آن ضبط شده وارد کنید.';
+
+  @override
+  String get plAudioSourceBpm => 'تمپوی ضبط';
+
+  @override
+  String get plAudioNaturalLength => 'طول کامل';
+
+  @override
+  String get plAudioNaturalLengthHint => 'طول کلیپ برابر باقی‌ماندهٔ ضبط می‌شود.';
+
+  @override
+  String get plAudioReset => 'بازنشانی';
+
+  @override
+  String get plAudioRendering => 'در حال آماده‌سازی صدای کشیده…';
+
+  @override
+  String plAudioInfo(String rate, String channels, String secs) {
+    return '$rate هرتز · $channels کانال · $secs ثانیه';
+  }
+
+  @override
+  String get plDone => 'تمام';
+
+  @override
+  String get plUnitDb => 'dB';
+
+  @override
+  String get plUnitSemitones => 'نیم‌پرده';
+
+  @override
+  String get plUnitMs => 'ms';
+
+  @override
+  String get plUnitBpm => 'BPM';
 }

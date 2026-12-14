@@ -23,6 +23,10 @@ void transportSetSignature({required int numerator, required int denominator}) =
 
 void transportSetSongMode({required bool on_}) => RustLib.instance.api.crateApiTransportTransportSetSongMode(on_: on_);
 
+/// Song mode: loop the loop range (or the whole song) instead of stopping
+/// at the end.
+void transportSetLoop({required bool on_}) => RustLib.instance.api.crateApiTransportTransportSetLoop(on_: on_);
+
 void transportSetMetronome({required bool on_}) =>
     RustLib.instance.api.crateApiTransportTransportSetMetronome(on_: on_);
 

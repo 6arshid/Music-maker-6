@@ -2,7 +2,7 @@
 //! sample bank, the audio device and the command producer. Everything here
 //! may allocate and lock; nothing here runs on the audio thread.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::Duration;
@@ -13,6 +13,7 @@ use rustysynth::SoundFont;
 
 use crate::device::{self, Output};
 use crate::drumkit;
+use crate::dsp::stretch;
 use crate::engine::{Command, Engine, Garbage, TransportSnapshot, BLOCK};
 use crate::instruments::sf2::{self, PresetInfo, Sf2Runtime};
 use crate::instruments::{Instrument, SynthChange};
@@ -22,6 +23,11 @@ use crate::telemetry::Telemetry;
 
 const COMMAND_CAPACITY: usize = 8192;
 const GARBAGE_CAPACITY: usize = 8192;
+/// Stretched variants kept after no clip uses them any more, so undo or
+/// dragging a setting back does not render again.
+const KEEP_UNUSED_VARIANTS: usize = 4;
+
+type Pyramid = Arc<Vec<Vec<f32>>>;
 
 pub struct Controller {
     pub song: Song,
@@ -33,6 +39,10 @@ pub struct Controller {
     /// running engine owns, so a resync only builds synthesizers for new
     /// channels and the engine moves the rest across.
     sf2_live: Vec<(u32, usize)>,
+    /// Waveform peak pyramids by sample id, built on first request.
+    peaks: HashMap<String, Pyramid>,
+    /// Stretched variants by last use, oldest first.
+    recent_variants: VecDeque<String>,
     pub telemetry: Arc<Telemetry>,
     tx: Option<Producer<Command>>,
     garbage: Option<Consumer<Garbage>>,
@@ -69,6 +79,8 @@ impl Controller {
             bank,
             fonts: HashMap::new(),
             sf2_live: Vec::new(),
+            peaks: HashMap::new(),
+            recent_variants: VecDeque::new(),
             telemetry: Arc::new(Telemetry::default()),
             tx: None,
             garbage: None,
@@ -205,6 +217,11 @@ impl Controller {
         self.send(Command::SetSongMode(on));
     }
 
+    pub fn set_loop(&mut self, on: bool) {
+        self.transport.looping = on;
+        self.send(Command::SetLoop(on));
+    }
+
     pub fn set_metronome(&mut self, on: bool) {
         self.transport.metronome = on;
         self.send(Command::SetMetronome(on));
@@ -305,6 +322,57 @@ impl Controller {
         self.fonts.get(id).cloned()
     }
 
+    // ---- stretched variants ---------------------------------------------
+
+    fn touch_variant(&mut self, id: &str) {
+        self.recent_variants.retain(|v| v != id);
+        self.recent_variants.push_back(id.to_owned());
+    }
+
+    /// What an audio clip of `source_id` plays when its settings need the
+    /// variant stretched by `factor`: (sample, the factor that sample has,
+    /// the variant to render if it is not ready). Until it is, the closest
+    /// variant at hand stands in: the timing is right, the pitch is off by
+    /// the factor difference. None if the source itself is unknown.
+    pub fn resolve_variant(&mut self, source_id: &str, factor: f64) -> Option<(Arc<Sample>, f64, Option<String>)> {
+        let source = self.sample(source_id)?;
+        let f = quantize_factor(factor);
+        if (f - 1.0).abs() < 1e-5 {
+            return Some((source, 1.0, None));
+        }
+        let id = variant_id(source_id, f);
+        if let Some(s) = self.bank.get(&id).cloned() {
+            self.touch_variant(&id);
+            return Some((s, f, None));
+        }
+        let mut best = (source, 1.0);
+        let mut best_d = f.ln().abs();
+        for (k, s) in &self.bank {
+            if let Some((vf, src)) = parse_variant_id(k) {
+                let d = (vf / f).ln().abs();
+                if src == source_id && d < best_d {
+                    best = (s.clone(), vf);
+                    best_d = d;
+                }
+            }
+        }
+        Some((best.0, best.1, Some(id)))
+    }
+
+    /// Drops stretched variants that no clip in `used` plays, except the
+    /// few used most recently.
+    pub fn retain_variants(&mut self, used: &HashSet<String>) {
+        let keep: HashSet<String> =
+            self.recent_variants.iter().rev().filter(|id| !used.contains(*id)).take(KEEP_UNUSED_VARIANTS).cloned().collect();
+        self.bank.retain(|id, _| !id.starts_with("fx:") || used.contains(id) || keep.contains(id));
+        let bank = &self.bank;
+        self.recent_variants.retain(|id| bank.contains_key(id));
+    }
+
+    pub fn variant_count(&self) -> usize {
+        self.bank.keys().filter(|k| k.starts_with("fx:")).count()
+    }
+
     // ---- telemetry ----------------------------------------------------
 
     pub fn snapshot(&self) -> TelemetrySnapshot {
@@ -336,6 +404,58 @@ pub fn load_sample_file(path: &str) -> anyhow::Result<Arc<Sample>> {
     }
     let decoded = sample::decode_file(p)?;
     Ok(lock().insert_sample(decoded))
+}
+
+/// Rounds a stretch factor to the precision of variant ids.
+pub fn quantize_factor(f: f64) -> f64 {
+    (f.clamp(stretch::MIN_FACTOR, stretch::MAX_FACTOR) * 1e5).round() / 1e5
+}
+
+/// Bank id of `source` stretched by `factor` (already quantized).
+pub fn variant_id(source: &str, factor: f64) -> String {
+    format!("fx:{factor:.5}:{source}")
+}
+
+/// (factor, source id) of a variant id.
+pub fn parse_variant_id(id: &str) -> Option<(f64, &str)> {
+    let (f, src) = id.strip_prefix("fx:")?.split_once(':')?;
+    let f: f64 = f.parse().ok()?;
+    (f.is_finite() && f > 0.0 && !src.is_empty()).then_some((f, src))
+}
+
+/// Renders the stretched variant `id` off the controller lock (it takes a
+/// moment for long files) and adds it to the bank.
+pub fn render_variant(id: &str) -> anyhow::Result<()> {
+    let (factor, source_id) = parse_variant_id(id).ok_or_else(|| anyhow::anyhow!("not a variant id: {id}"))?;
+    let source = {
+        let c = lock();
+        if c.bank.contains_key(id) {
+            return Ok(());
+        }
+        c.sample(source_id)
+    };
+    let source = source.ok_or_else(|| anyhow::anyhow!("unknown sample: {source_id}"))?;
+    let variant = stretch::stretch_sample(&source, factor, id.to_owned());
+    let mut c = lock();
+    c.bank.insert(id.to_owned(), Arc::new(variant));
+    c.touch_variant(id);
+    Ok(())
+}
+
+/// One level of a sample's waveform peak pyramid (see
+/// `sample::PEAK_LEVELS`); built off the lock on first use.
+pub fn peak_level(id: &str, level: usize) -> Vec<f32> {
+    let cached = lock().peaks.get(id).cloned();
+    let pyramid = match cached {
+        Some(p) => p,
+        None => {
+            let Some(s) = lock().sample(id) else { return Vec::new() };
+            let p: Pyramid = Arc::new(sample::peak_pyramid(&s));
+            lock().peaks.insert(id.to_owned(), p.clone());
+            p
+        }
+    };
+    pyramid.get(level).cloned().unwrap_or_default()
 }
 
 /// Id under which a SoundFont file is registered.
@@ -479,6 +599,65 @@ mod tests {
         second.channels[0].id = 4;
         build_sf2_runtimes(&mut second, 48_000, &live);
         assert!(matches!(&second.channels[0].instrument, Instrument::Sf2(i) if i.runtime.is_some()));
+    }
+
+    #[test]
+    fn variant_ids_round_trip() {
+        let id = variant_id("file:C:\\a b\\x.wav", quantize_factor(1.234_567_89));
+        assert_eq!(id, "fx:1.23457:file:C:\\a b\\x.wav");
+        assert_eq!(parse_variant_id(&id), Some((1.23457, "file:C:\\a b\\x.wav")));
+        assert_eq!(parse_variant_id("file:x"), None);
+        assert_eq!(parse_variant_id("fx:abc:file:x"), None);
+        assert_eq!(parse_variant_id("fx:-1:file:x"), None);
+        assert_eq!(quantize_factor(100.0), stretch::MAX_FACTOR);
+    }
+
+    fn tone(id: &str, secs: f32) -> Sample {
+        let n = (48_000.0 * secs) as usize;
+        let data = (0..n).map(|i| (i as f32 * 0.05).sin() * 0.5).collect();
+        Sample { id: id.into(), name: id.into(), sample_rate: 48_000, channels: vec![data] }
+    }
+
+    #[test]
+    fn variants_resolve_with_a_stand_in_until_rendered() {
+        let mut c = Controller::new();
+        c.insert_sample(tone("file:t", 0.5));
+        assert!(c.resolve_variant("file:nope", 2.0).is_none());
+        // Factor 1 plays the source.
+        let (s, f, need) = c.resolve_variant("file:t", 1.000_001).unwrap();
+        assert_eq!((s.id.as_str(), f, need), ("file:t", 1.0, None));
+        // Missing variant: the source stands in, the id is requested.
+        let (s, f, need) = c.resolve_variant("file:t", 2.0).unwrap();
+        assert_eq!((s.id.as_str(), f), ("file:t", 1.0));
+        let id = need.unwrap();
+        assert_eq!(id, "fx:2.00000:file:t");
+        // Rendered: the variant plays; a nearby factor uses it as stand-in.
+        let src = c.sample("file:t").unwrap();
+        c.insert_sample(stretch::stretch_sample(&src, 2.0, id.clone()));
+        let (s, f, need) = c.resolve_variant("file:t", 2.0).unwrap();
+        assert_eq!((s.id.as_str(), f, need), (id.as_str(), 2.0, None));
+        assert_eq!(s.frames(), 48_000);
+        let (s, f, need) = c.resolve_variant("file:t", 1.9).unwrap();
+        assert_eq!((s.id.as_str(), f), (id.as_str(), 2.0));
+        assert_eq!(need.as_deref(), Some("fx:1.90000:file:t"));
+    }
+
+    #[test]
+    fn unused_variants_are_evicted_beyond_a_few_recent_ones() {
+        let mut c = Controller::new();
+        c.insert_sample(tone("file:t", 0.1));
+        for i in 0..8 {
+            let id = variant_id("file:t", 1.0 + i as f64 / 10.0 + 0.05);
+            c.insert_sample(tone(&id, 0.1));
+            c.touch_variant(&id);
+        }
+        let used: HashSet<String> = [variant_id("file:t", 1.05)].into_iter().collect();
+        c.retain_variants(&used);
+        assert_eq!(c.variant_count(), 1 + KEEP_UNUSED_VARIANTS);
+        assert!(c.sample(&variant_id("file:t", 1.05)).is_some(), "used is kept");
+        assert!(c.sample(&variant_id("file:t", 1.75)).is_some(), "newest unused is kept");
+        assert!(c.sample(&variant_id("file:t", 1.15)).is_none(), "old unused is dropped");
+        assert!(c.sample("file:t").is_some(), "sources stay");
     }
 
     #[test]

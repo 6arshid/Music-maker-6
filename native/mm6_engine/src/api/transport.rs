@@ -37,6 +37,13 @@ pub fn transport_set_song_mode(on: bool) {
     controller::lock().set_song_mode(on);
 }
 
+/// Song mode: loop the loop range (or the whole song) instead of stopping
+/// at the end.
+#[flutter_rust_bridge::frb(sync)]
+pub fn transport_set_loop(on: bool) {
+    controller::lock().set_loop(on);
+}
+
 #[flutter_rust_bridge::frb(sync)]
 pub fn transport_set_metronome(on: bool) {
     controller::lock().set_metronome(on);

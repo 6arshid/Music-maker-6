@@ -62,6 +62,53 @@ impl Sample {
     }
 }
 
+/// Frames summarized by one min/max pair at each level of the waveform
+/// peak pyramid, finest first. Each level is 4× coarser than the one below,
+/// so a waveform at any zoom reads at most ~4 pairs per pixel.
+pub const PEAK_LEVELS: [usize; 5] = [32, 128, 512, 2048, 8192];
+
+/// Min/max pairs (interleaved lo, hi; over all channels) for every
+/// `PEAK_LEVELS` entry. Level 0 reads the audio once; each coarser level is
+/// built from the one below it.
+pub fn peak_pyramid(sample: &Sample) -> Vec<Vec<f32>> {
+    let n = sample.frames();
+    let first = PEAK_LEVELS[0];
+    let mut base = Vec::with_capacity(n.div_ceil(first) * 2);
+    let mut s = 0;
+    while s < n {
+        let e = (s + first).min(n);
+        let (mut lo, mut hi) = (0.0f32, 0.0f32);
+        for ch in &sample.channels {
+            for &v in &ch[s..e] {
+                lo = lo.min(v);
+                hi = hi.max(v);
+            }
+        }
+        base.push(lo);
+        base.push(hi);
+        s = e;
+    }
+    let mut levels = Vec::with_capacity(PEAK_LEVELS.len());
+    levels.push(base);
+    for w in PEAK_LEVELS.windows(2) {
+        let ratio = w[1] / w[0];
+        let prev = &levels[levels.len() - 1];
+        let pairs = prev.len() / 2;
+        let mut next = Vec::with_capacity(pairs.div_ceil(ratio) * 2);
+        for chunk in prev.chunks(ratio * 2) {
+            let (mut lo, mut hi) = (0.0f32, 0.0f32);
+            for p in chunk.as_chunks::<2>().0 {
+                lo = lo.min(p[0]);
+                hi = hi.max(p[1]);
+            }
+            next.push(lo);
+            next.push(hi);
+        }
+        levels.push(next);
+    }
+    levels
+}
+
 /// Decodes any format symphonia supports (WAV, FLAC, MP3, OGG/Vorbis,
 /// AAC/MP4) into planar f32. Channels beyond two are mixed down.
 pub fn decode_file(path: &Path) -> anyhow::Result<Sample> {
@@ -177,5 +224,32 @@ mod tests {
         let peaks = s.peaks(10);
         assert_eq!(peaks.len(), 20);
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn peak_pyramid_levels_agree_with_the_audio() {
+        // A ramp from −1 to 1 over 100 000 frames plus one spike.
+        let n = 100_000usize;
+        let mut left: Vec<f32> = (0..n).map(|i| -1.0 + 2.0 * i as f32 / (n - 1) as f32).collect();
+        left[70_000] = 1.5;
+        let right = vec![0.0; n];
+        let s = Sample { id: "r".into(), name: "r".into(), sample_rate: 48_000, channels: vec![left.clone(), right] };
+        let levels = peak_pyramid(&s);
+        assert_eq!(levels.len(), PEAK_LEVELS.len());
+        for (lvl, &size) in levels.iter().zip(PEAK_LEVELS.iter()) {
+            assert_eq!(lvl.len(), n.div_ceil(size) * 2, "level {size}");
+            // Every pair brackets the audio it summarizes (right is 0).
+            for (b, p) in lvl.as_chunks::<2>().0.iter().enumerate() {
+                let slice = &left[b * size..((b + 1) * size).min(n)];
+                let lo = slice.iter().copied().fold(0.0f32, f32::min);
+                let hi = slice.iter().copied().fold(0.0f32, f32::max);
+                assert_eq!((p[0], p[1]), (lo, hi), "level {size} pair {b}");
+            }
+        }
+        // The spike survives at the coarsest level.
+        let coarse = &levels[PEAK_LEVELS.len() - 1];
+        assert_eq!(coarse[(70_000 / 8192) * 2 + 1], 1.5);
+        let empty = Sample { id: "e".into(), name: "e".into(), sample_rate: 48_000, channels: vec![vec![]] };
+        assert!(peak_pyramid(&empty).iter().all(|l| l.is_empty()));
     }
 }

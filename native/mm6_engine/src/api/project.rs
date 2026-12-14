@@ -1,10 +1,16 @@
 //! Project synchronization. The Dart model is the source of truth; these
 //! calls mirror it into the engine.
 
+use std::collections::HashSet;
+
 use crate::api::instruments::InstrumentSync;
 use crate::controller::{self, Controller};
+use crate::dsp::db_to_gain;
 use crate::instruments::{Instrument, KitParams, KitPad, Sf2Instrument, KIT_PADS};
-use crate::song::{Channel, ChannelParams, InsertParams, Note, Pattern, Song};
+use crate::song::{
+    Arrangement, AudioClip, Channel, ChannelParams, InsertParams, Note, Pattern, PatternClip, Song, StretchMode, Track,
+    MAX_TIME_RATIO, MIN_TIME_RATIO,
+};
 
 #[derive(Debug, Clone, Copy)]
 pub struct ChannelParamsDto {
@@ -91,6 +97,64 @@ pub struct InsertSync {
     pub mute: bool,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct TrackSync {
+    pub mute: bool,
+    pub solo: bool,
+    /// Mixer insert for the track's audio clips (0 = master).
+    pub insert: u32,
+}
+
+/// Positions and lengths are in ticks (PPQ 960).
+#[derive(Debug, Clone, Copy)]
+pub struct PatternClipSync {
+    /// Index into `ArrangementSync::tracks`.
+    pub track: u32,
+    pub start: u32,
+    pub length: u32,
+    /// Index into `ProjectSync::patterns`.
+    pub pattern: u32,
+    /// Pattern ticks skipped at the clip start.
+    pub offset: u32,
+    pub muted: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct AudioClipSync {
+    /// Stable clip id (keeps a playing clip going across syncs).
+    pub id: u32,
+    pub track: u32,
+    pub start: u32,
+    pub length: u32,
+    /// Bank id of the source audio (`file:…`).
+    pub sample_id: String,
+    /// Source seconds skipped at the clip start.
+    pub offset_secs: f64,
+    /// −60 or lower = silent.
+    pub gain_db: f32,
+    pub fade_in: u32,
+    pub fade_out: u32,
+    /// Semitones, −24..24.
+    pub pitch: f32,
+    /// 0 original speed, 1 tape (speed and pitch together), 2 stretch.
+    pub mode: u8,
+    /// Timeline length ÷ source length, 0.25..4.
+    pub ratio: f64,
+    /// Tempo of the recording; > 0 follows the project tempo.
+    pub source_bpm: f64,
+    pub muted: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ArrangementSync {
+    pub tracks: Vec<TrackSync>,
+    pub pattern_clips: Vec<PatternClipSync>,
+    pub audio_clips: Vec<AudioClipSync>,
+    /// Loop range in ticks; end ≤ start loops the whole song.
+    pub loop_start: u32,
+    pub loop_end: u32,
+}
+
 #[derive(Debug, Clone)]
 pub struct ProjectSync {
     pub channels: Vec<ChannelSync>,
@@ -99,6 +163,7 @@ pub struct ProjectSync {
     pub swing: f32,
     /// Up to 33 entries (0 = master); missing entries keep defaults.
     pub inserts: Vec<InsertSync>,
+    pub arrangement: ArrangementSync,
 }
 
 fn resolve_instrument(c: &Controller, sync: &InstrumentSync, missing: &mut Vec<String>) -> Instrument {
@@ -146,15 +211,91 @@ fn resolve_instrument(c: &Controller, sync: &InstrumentSync, missing: &mut Vec<S
     }
 }
 
+fn finite_or(v: f64, fallback: f64) -> f64 {
+    if v.is_finite() {
+        v
+    } else {
+        fallback
+    }
+}
+
+/// Builds the playlist. Audio clips whose stretch / pitch settings need a
+/// variant that is not rendered yet play a stand-in and report the
+/// variant id (`fx:…`) in `missing`.
+fn build_arrangement(c: &mut Controller, sync: &ArrangementSync, missing: &mut Vec<String>) -> Arrangement {
+    let tempo = c.transport.tempo;
+    let mut arr = Arrangement {
+        tracks: sync.tracks.iter().map(|t| Track { mute: t.mute, solo: t.solo, insert: t.insert.min(32) }).collect(),
+        loop_start: sync.loop_start as u64,
+        loop_end: sync.loop_end as u64,
+        ..Default::default()
+    };
+    arr.pattern_clips = sync
+        .pattern_clips
+        .iter()
+        .map(|p| PatternClip {
+            track: p.track as usize,
+            start: p.start as u64,
+            length: p.length as u64,
+            pattern: p.pattern as usize,
+            offset: p.offset as u64,
+            muted: p.muted,
+        })
+        .collect();
+    let mut used = HashSet::new();
+    for d in &sync.audio_clips {
+        let mut clip = AudioClip {
+            id: d.id,
+            track: d.track as usize,
+            start: d.start as u64,
+            length: d.length as u64,
+            sample: None,
+            sample_factor: 1.0,
+            offset_secs: finite_or(d.offset_secs, 0.0).max(0.0),
+            gain: if d.gain_db <= -60.0 { 0.0 } else { db_to_gain(d.gain_db.min(24.0)) },
+            fade_in: d.fade_in as u64,
+            fade_out: d.fade_out as u64,
+            pitch: if d.pitch.is_finite() { d.pitch.clamp(-24.0, 24.0) } else { 0.0 },
+            mode: match d.mode {
+                1 => StretchMode::Resample,
+                2 => StretchMode::Stretch,
+                _ => StretchMode::Off,
+            },
+            ratio: finite_or(d.ratio, 1.0).clamp(MIN_TIME_RATIO, MAX_TIME_RATIO),
+            source_bpm: finite_or(d.source_bpm, 0.0).clamp(0.0, 999.0),
+            muted: d.muted,
+        };
+        let (factor, _) = clip.timing(tempo);
+        match c.resolve_variant(&d.sample_id, factor) {
+            Some((sample, f, need)) => {
+                if sample.id.starts_with("fx:") {
+                    used.insert(sample.id.clone());
+                }
+                clip.sample = Some(sample);
+                clip.sample_factor = f;
+                missing.extend(need);
+            }
+            None => missing.push(d.sample_id.clone()),
+        }
+        arr.audio_clips.push(clip);
+    }
+    c.retain_variants(&used);
+    arr
+}
+
 /// Builds the engine song from a full project description. Unknown
 /// sample / SoundFont ids leave the channel silent and are returned so the
-/// UI can load or report the missing files.
+/// UI can load or report the missing files; `fx:…` ids are stretched
+/// variants to render with `prepare_audio_variant`.
 pub fn sync_project(project: ProjectSync) -> Vec<String> {
-    let mut c = controller::lock();
+    apply_project(&mut controller::lock(), project)
+}
+
+fn apply_project(c: &mut Controller, project: ProjectSync) -> Vec<String> {
     let mut missing = Vec::new();
     let mut song = Song::default();
     for ch in &project.channels {
-        let instrument = resolve_instrument(&c, &ch.instrument, &mut missing);
+        let instrument = resolve_instrument(c, &ch.instrument, &mut missing);
         let sample = match instrument {
             Instrument::Sampler => ch.sample_id.as_deref().and_then(|id| {
                 let s = c.sample(id);
@@ -196,6 +337,7 @@ pub fn sync_project(project: ProjectSync) -> Vec<String> {
     for (i, ins) in project.inserts.iter().enumerate().take(song.inserts.len()) {
         song.inserts[i] = InsertParams { volume: ins.volume.clamp(0.0, 1.0), pan: ins.pan.clamp(-1.0, 1.0), mute: ins.mute };
     }
+    song.arrangement = build_arrangement(c, &project.arrangement, &mut missing);
     c.replace_song(song);
     missing.sort();
     missing.dedup();
@@ -238,4 +380,89 @@ pub fn note_off(channel_id: u32, key: u8) {
 #[flutter_rust_bridge::frb(sync)]
 pub fn all_notes_off() {
     controller::lock().all_notes_off();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sample::Sample;
+
+    fn tone(id: &str) -> Sample {
+        let data = (0..24_000).map(|i| (i as f32 * 0.05).sin() * 0.5).collect();
+        Sample { id: id.into(), name: id.into(), sample_rate: 48_000, channels: vec![data] }
+    }
+
+    fn clip(id: u32, mode: u8, ratio: f64) -> AudioClipSync {
+        AudioClipSync {
+            id,
+            track: 0,
+            start: 960,
+            length: 1920,
+            sample_id: "file:t".into(),
+            offset_secs: 0.0,
+            gain_db: -6.0,
+            fade_in: 0,
+            fade_out: 0,
+            pitch: 0.0,
+            mode,
+            ratio,
+            source_bpm: 0.0,
+            muted: false,
+        }
+    }
+
+    fn project(clips: Vec<AudioClipSync>) -> ProjectSync {
+        ProjectSync {
+            channels: vec![],
+            patterns: vec![PatternSync { length_ticks: 3840, channel_notes: vec![] }],
+            current_pattern: 0,
+            swing: 0.0,
+            inserts: vec![],
+            arrangement: ArrangementSync {
+                tracks: vec![TrackSync { mute: false, solo: false, insert: 0 }],
+                pattern_clips: vec![PatternClipSync { track: 0, start: 0, length: 3840, pattern: 0, offset: 0, muted: false }],
+                audio_clips: clips,
+                loop_start: 0,
+                loop_end: 0,
+            },
+        }
+    }
+
+    #[test]
+    fn arrangement_reaches_the_engine_song() {
+        let mut c = Controller::new();
+        c.insert_sample(tone("file:t"));
+        let missing = apply_project(&mut c, project(vec![clip(4, 0, 1.0)]));
+        assert!(missing.is_empty(), "{missing:?}");
+        let arr = &c.song.arrangement;
+        assert_eq!(arr.pattern_clips.len(), 1);
+        assert_eq!(arr.audio_clips.len(), 1);
+        let a = &arr.audio_clips[0];
+        assert_eq!((a.id, a.start, a.length), (4, 960, 1920));
+        assert!((a.gain - 0.501).abs() < 1e-3);
+        assert_eq!(arr.end, 3840);
+    }
+
+    #[test]
+    fn stretched_clips_ask_for_their_variant_and_use_it_once_rendered() {
+        let mut c = Controller::new();
+        c.insert_sample(tone("file:t"));
+        let missing = apply_project(&mut c, project(vec![clip(1, 2, 2.0)]));
+        assert_eq!(missing, vec!["fx:2.00000:file:t".to_string()]);
+        assert_eq!(c.song.arrangement.audio_clips[0].sample_factor, 1.0, "source stands in");
+        let src = c.sample("file:t").unwrap();
+        c.insert_sample(crate::dsp::stretch::stretch_sample(&src, 2.0, missing[0].clone()));
+        assert!(apply_project(&mut c, project(vec![clip(1, 2, 2.0)])).is_empty());
+        assert_eq!(c.song.arrangement.audio_clips[0].sample_factor, 2.0);
+        // Tape mode never needs a variant.
+        assert!(apply_project(&mut c, project(vec![clip(1, 1, 3.0)])).is_empty());
+    }
+
+    #[test]
+    fn unknown_audio_is_reported() {
+        let mut c = Controller::new();
+        let missing = apply_project(&mut c, project(vec![clip(1, 0, 1.0)]));
+        assert_eq!(missing, vec!["file:t".to_string()]);
+        assert!(c.song.arrangement.audio_clips[0].sample.is_none());
+    }
 }

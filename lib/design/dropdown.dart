@@ -157,15 +157,20 @@ class Mm6ContextMenu extends StatefulWidget {
 
 class _Mm6ContextMenuState extends State<Mm6ContextMenu> {
   final _controller = MenuController();
+  List<Mm6MenuEntry> _entries = const [];
 
-  void _open(Offset local) => _controller.open(position: local);
+  /// Entries are built when the menu opens, so they show the current state.
+  void _open(Offset local) {
+    setState(() => _entries = widget.entries());
+    _controller.open(position: local);
+  }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
     return MenuAnchor(
       controller: _controller,
-      menuChildren: buildMenuEntries(context, widget.entries()),
+      menuChildren: buildMenuEntries(context, _entries),
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onSecondaryTapUp: (d) => _open(d.localPosition),
@@ -177,7 +182,7 @@ class _Mm6ContextMenuState extends State<Mm6ContextMenu> {
 }
 
 /// A button that opens a menu on click (toolbar "more" / "add" buttons).
-class Mm6MenuButton extends StatelessWidget {
+class Mm6MenuButton extends StatefulWidget {
   const Mm6MenuButton({
     super.key,
     required this.entries,
@@ -198,17 +203,36 @@ class Mm6MenuButton extends StatelessWidget {
   final double minWidth;
 
   @override
+  State<Mm6MenuButton> createState() => _Mm6MenuButtonState();
+}
+
+class _Mm6MenuButtonState extends State<Mm6MenuButton> {
+  final _controller = MenuController();
+  List<Mm6MenuEntry> _entries = const [];
+
+  /// Entries are built when the menu opens, so they show the current state.
+  void _toggle() {
+    if (_controller.isOpen) {
+      _controller.close();
+      return;
+    }
+    setState(() => _entries = widget.entries());
+    _controller.open();
+  }
+
+  @override
   Widget build(BuildContext context) => MenuAnchor(
-    menuChildren: buildMenuEntries(context, entries()),
+    controller: _controller,
+    menuChildren: buildMenuEntries(context, _entries),
     builder: (context, controller, _) => Mm6Button(
-      icon: icon,
-      label: label,
-      hint: hint,
-      semanticLabel: semanticLabel ?? label,
-      height: height,
-      minWidth: minWidth,
+      icon: widget.icon,
+      label: widget.label,
+      hint: widget.hint,
+      semanticLabel: widget.semanticLabel ?? widget.label,
+      height: widget.height,
+      minWidth: widget.minWidth,
       dense: true,
-      onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+      onPressed: _toggle,
     ),
   );
 }

@@ -602,5 +602,155 @@
         "type": "String"
       }
     }
-  }
+  },
+  "histAddTrack": "Add track",
+  "histDeleteTrack": "Delete track",
+  "histRenameTrack": "Rename track",
+  "histTrackColor": "Change track color",
+  "histTrackSettings": "Change track settings",
+  "histMoveTrack": "Move track",
+  "histAddClips": "Add clips",
+  "histPaintClips": "Paint clips",
+  "histMoveClips": "Move clips",
+  "histCopyClips": "Copy clips",
+  "histResizeClips": "Resize clips",
+  "histStretchClips": "Stretch audio",
+  "histFadeClips": "Change fades",
+  "histDeleteClips": "Delete clips",
+  "histSplitClips": "Split clips",
+  "histDuplicateClips": "Duplicate clips",
+  "histMakeUnique": "Make clip unique",
+  "histClipColor": "Change clip color",
+  "histMuteClips": "Mute clips",
+  "histClipSettings": "Change clip settings",
+  "histAddMarker": "Add marker",
+  "histRenameMarker": "Rename marker",
+  "histMoveMarker": "Move marker",
+  "histDeleteMarker": "Delete marker",
+  "histLoopRange": "Set loop range",
+  "trackName": "Track {n}",
+  "@trackName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "markerName": "Marker {n}",
+  "@markerName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "plToolDraw": "Draw",
+  "plToolPaint": "Paint",
+  "plToolSelect": "Select",
+  "plToolSlice": "Slice",
+  "plToolErase": "Erase",
+  "plToolHint": "Draw: click places the source, drag moves (Shift copies), edges resize, Alt + right edge stretches audio. Paint: drag to repeat. Slice: click cuts. Right-click opens the clip menu.",
+  "plSnapHint": "Grid for placing, moving and cutting clips.",
+  "plSourceHint": "What a click on a track places: a pattern or an audio file.",
+  "plSourceNone": "Nothing to place",
+  "plSourcePatterns": "Patterns",
+  "plSourceAudio": "Audio files",
+  "plImportAudio": "Import audio file…",
+  "plAddTrack": "Track",
+  "plAddTrackHint": "Add a track at the bottom of the playlist.",
+  "plAddMarker": "Marker",
+  "plAddMarkerHint": "Add a marker at the play position.",
+  "plFollow": "Follow",
+  "plFollowHint": "Scroll the view with the play position.",
+  "plRulerHint": "Click: play from here in song mode. Drag: set the loop range. Right-click: markers and loop.",
+  "plClearLoop": "Clear loop range",
+  "plLoopSelection": "Loop the selected clips",
+  "plMarkerHere": "Add marker here",
+  "plMarkerRename": "Rename marker…",
+  "plMarkerDelete": "Delete marker",
+  "plMarkerHint": "Click to jump here, drag to move, double-click to rename, right-click for options.",
+  "plTrackMuteHint": "Mute this track.",
+  "plTrackSoloHint": "Solo this track (other tracks go silent).",
+  "plTrackHint": "Double-click to rename, right-click for options.",
+  "plTrackRename": "Rename track…",
+  "plTrackColor": "Color",
+  "plTrackInsert": "Mixer insert (audio clips)",
+  "plInsertMaster": "Master",
+  "plInsertN": "Insert {n}",
+  "@plInsertN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "plTrackAddBelow": "Add track below",
+  "plTrackMoveUp": "Move up",
+  "plTrackMoveDown": "Move down",
+  "plTrackDelete": "Delete track",
+  "plTrackDeleteConfirm": "Delete “{name}” and its {count} clips?",
+  "@plTrackDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "plDelete": "Delete",
+  "plClipProperties": "Properties…",
+  "plClipOpenPattern": "Edit pattern",
+  "plClipMakeUnique": "Make unique",
+  "plClipMakeUniqueHint": "Give this clip its own copy of the pattern.",
+  "plClipSplit": "Split here",
+  "plClipMute": "Mute",
+  "plClipUnmute": "Unmute",
+  "plClipColor": "Color",
+  "plClipTrackColor": "Track color",
+  "plClipDuplicate": "Duplicate",
+  "plClipDelete": "Delete",
+  "plSelectAll": "Select all",
+  "plEmpty": "Choose a pattern or an audio file in the toolbar, then click a track to place it.",
+  "plAudioTitle": "Audio clip",
+  "plAudioFile": "File",
+  "plAudioMissing": "The audio file is missing.",
+  "plAudioGain": "Gain",
+  "plAudioFadeIn": "Fade in",
+  "plAudioFadeOut": "Fade out",
+  "plAudioPitch": "Pitch",
+  "plAudioMode": "Speed",
+  "plModeOff": "Original",
+  "plModeResample": "Varispeed",
+  "plModeStretch": "Stretch",
+  "plModeHint": "Original: plays at the recorded speed; pitch changes keep the timing. Varispeed: speed and pitch change together. Stretch: the time ratio changes the length, not the pitch.",
+  "plAudioRatio": "Time ratio",
+  "plAudioRatioHint": "How much longer the clip plays than the recording (2 = half speed). Alt-drag the clip’s right edge to set it by ear.",
+  "plAudioTempoLock": "Follow tempo",
+  "plAudioTempoLockHint": "Stretches the clip when the project tempo changes. Enter the tempo the audio was recorded at.",
+  "plAudioSourceBpm": "Recorded at",
+  "plAudioNaturalLength": "Fit length",
+  "plAudioNaturalLengthHint": "Sets the clip length to the rest of the recording.",
+  "plAudioReset": "Reset",
+  "plAudioRendering": "Preparing the stretched audio…",
+  "plAudioInfo": "{rate} Hz · {channels} ch · {secs} s",
+  "@plAudioInfo": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "channels": {
+        "type": "String"
+      },
+      "secs": {
+        "type": "String"
+      }
+    }
+  },
+  "plDone": "Done",
+  "plUnitDb": "dB",
+  "plUnitSemitones": "st",
+  "plUnitMs": "ms",
+  "plUnitBpm": "BPM"
 }

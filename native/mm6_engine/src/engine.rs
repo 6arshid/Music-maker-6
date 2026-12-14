@@ -26,6 +26,9 @@ use crate::song::{ChannelParams, InsertParams, Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
 use crate::PPQ;
 
+mod clips;
+use clips::{ClipVoice, MAX_CLIP_VOICES};
+
 /// Internal processing block (scheduling resolution is still per sample:
 /// voices start at an exact frame offset inside a block).
 pub const BLOCK: usize = 256;
@@ -53,6 +56,9 @@ pub enum Command {
     SetTempo(f64),
     SetSignature(u32, u32),
     SetSongMode(bool),
+    /// Song mode: loop the loop range (or the whole song) instead of
+    /// stopping at the end.
+    SetLoop(bool),
     SetMetronome(bool),
     SetCountIn(bool),
     SetRecordArmed(bool),
@@ -79,6 +85,7 @@ pub struct TransportSnapshot {
     pub numerator: u32,
     pub denominator: u32,
     pub song_mode: bool,
+    pub looping: bool,
     pub metronome: bool,
     pub count_in: bool,
     pub record_armed: bool,
@@ -93,6 +100,7 @@ impl Default for TransportSnapshot {
             numerator: 4,
             denominator: 4,
             song_mode: false,
+            looping: true,
             metronome: false,
             count_in: false,
             record_armed: false,
@@ -225,6 +233,12 @@ pub struct Engine {
     voice_counter: u64,
     any_solo: bool,
 
+    /// Song mode: audio clip voices, and flags for the next block: start
+    /// the clips under the playhead / stop at the song end.
+    clip_voices: Vec<ClipVoice>,
+    enter_pending: bool,
+    stop_pending: bool,
+
     clicks: [Click; 2],
     click_hi: Option<Arc<Sample>>,
     click_lo: Option<Arc<Sample>>,
@@ -295,6 +309,9 @@ impl Engine {
             voices: (0..MAX_VOICES).map(|_| Voice::idle(sr)).collect(),
             voice_counter: 0,
             any_solo,
+            clip_voices: (0..MAX_CLIP_VOICES).map(|_| ClipVoice::idle(sr)).collect(),
+            enter_pending: false,
+            stop_pending: false,
             clicks: [mk_click(), mk_click()],
             click_hi,
             click_lo,
@@ -378,6 +395,8 @@ impl Engine {
 
     fn start_playback(&mut self) {
         self.t.playing = true;
+        self.enter_pending = self.t.song_mode;
+        self.stop_pending = false;
         if self.t.record_armed && self.t.count_in {
             self.count_in_total = self.bar_ticks();
             self.count_in_left = self.count_in_total;
@@ -405,6 +424,16 @@ impl Engine {
                 v.kill(sr);
             }
         }
+        self.release_clip_voices_at(0);
+    }
+
+    /// Playback reached the end of the song (loop off): back to the start.
+    fn finish_song(&mut self) {
+        self.stop_pending = false;
+        self.t.playing = false;
+        self.t.position = 0.0;
+        self.count_in_left = 0.0;
+        self.release_song_voices();
     }
 
     /// Moves SoundFont synthesizers from the outgoing song to channels of
@@ -463,6 +492,7 @@ impl Engine {
                     self.insert_gain_l[i].set_target(l);
                     self.insert_gain_r[i].set_target(r);
                 }
+                self.rebind_clip_voices();
                 push_garbage(&mut self.garbage, Garbage::Song(old));
             }
             Command::Play => {
@@ -473,22 +503,26 @@ impl Engine {
             Command::Pause => {
                 self.t.playing = false;
                 self.count_in_left = 0.0;
+                self.stop_pending = false;
                 self.release_song_voices();
             }
             Command::Stop => {
                 self.t.playing = false;
                 self.count_in_left = 0.0;
+                self.stop_pending = false;
                 self.t.position = 0.0;
                 self.release_song_voices();
             }
             Command::SetPosition(p) => {
-                self.t.position = p.max(0.0);
+                self.t.position = if p.is_finite() { p.max(0.0) } else { 0.0 };
                 if !self.t.song_mode {
                     let len = self.pattern_len();
                     self.t.position %= len;
                 }
+                self.stop_pending = false;
                 if self.t.playing {
                     self.release_song_voices();
+                    self.enter_pending = self.t.song_mode;
                 }
             }
             Command::SetTempo(bpm) => self.t.tempo = bpm.clamp(10.0, 999.0),
@@ -500,9 +534,12 @@ impl Engine {
                 if self.t.song_mode != on {
                     self.t.song_mode = on;
                     self.t.position = 0.0;
+                    self.stop_pending = false;
                     self.release_song_voices();
+                    self.enter_pending = on && self.t.playing;
                 }
             }
+            Command::SetLoop(on) => self.t.looping = on,
             Command::SetMetronome(on) => self.t.metronome = on,
             Command::SetCountIn(on) => self.t.count_in = on,
             Command::SetRecordArmed(on) => self.t.record_armed = on,
@@ -753,10 +790,11 @@ impl Engine {
         v.gain_r.snap(gr);
     }
 
-    /// Schedules notes of the current pattern whose (swung) start lies in
-    /// [a, b) ticks; `frame0` is the block frame where tick `a` falls.
-    fn schedule_range(&mut self, a: f64, b: f64, frame0: f64, tpf: f64, n: usize) {
-        let pat = self.song.current_pattern;
+    /// Schedules notes of pattern `pat` whose (swung) start lies in [a, b)
+    /// pattern ticks; `frame0` is the block frame where tick `a` falls.
+    /// Notes are cut at pattern tick `limit` (the end of a playlist clip).
+    #[allow(clippy::too_many_arguments)]
+    fn schedule_notes(&mut self, pat: usize, a: f64, b: f64, frame0: f64, tpf: f64, n: usize, limit: f64) {
         let n_channels = self.song.channels.len();
         let swing_max = crate::song::MAX_SWING_TICKS;
         for ch in 0..n_channels {
@@ -784,7 +822,11 @@ impl Engine {
                 if frame >= n {
                     continue;
                 }
-                let gate = ((note.length as f64 / tpf).round() as u64).max(1);
+                let ticks = (note.length as f64).min(limit - s);
+                if ticks <= 0.0 {
+                    continue;
+                }
+                let gate = ((ticks / tpf).round() as u64).max(1);
                 if note.slide && self.slide_channel(ch, note.key, gate as f32) {
                     continue;
                 }
@@ -878,6 +920,9 @@ impl Engine {
         for v in &self.voices {
             active += v.active as u32;
         }
+        for v in &self.clip_voices {
+            active += v.is_active() as u32;
+        }
         self.telemetry.set_voices(active);
     }
 
@@ -889,6 +934,9 @@ impl Engine {
         }
 
         // 1. Transport + scheduling.
+        if self.t.playing && self.stop_pending {
+            self.finish_song();
+        }
         if self.t.playing {
             let tpf = self.ticks_per_frame();
             let span = n as f64 * tpf;
@@ -913,6 +961,7 @@ impl Engine {
         // 2. Voices, then the SoundFont synthesizers they drive.
         self.render_voices(n);
         self.render_sf2(n);
+        self.render_clip_voices(n);
 
         // 3. Metronome into master.
         for c in self.clicks.iter_mut() {
@@ -982,29 +1031,26 @@ impl Engine {
         let a = self.t.position;
         let b = a + span;
         if self.t.song_mode {
-            // Arrangement playback arrives with the playlist (stage 3).
-            if self.t.metronome {
-                self.schedule_clicks(a, b, frame0, tpf, n, false);
-            }
-            self.t.position = b;
+            self.advance_song(span, frame0, tpf, n);
             return;
         }
+        let pat = self.song.current_pattern;
         let len = self.pattern_len().max(1.0);
         if b < len {
-            self.schedule_range(a, b, frame0, tpf, n);
+            self.schedule_notes(pat, a, b, frame0, tpf, n, f64::INFINITY);
             if self.t.metronome {
                 self.schedule_clicks(a, b, frame0, tpf, n, false);
             }
             self.t.position = b;
         } else {
             // Wrap inside this block: [a, len) then [0, b - len).
-            self.schedule_range(a, len, frame0, tpf, n);
+            self.schedule_notes(pat, a, len, frame0, tpf, n, f64::INFINITY);
             if self.t.metronome {
                 self.schedule_clicks(a, len, frame0, tpf, n, false);
             }
             let wrap_frame = frame0 + (len - a) / tpf;
             let rest = (b - len) % len;
-            self.schedule_range(0.0, rest, wrap_frame, tpf, n);
+            self.schedule_notes(pat, 0.0, rest, wrap_frame, tpf, n, f64::INFINITY);
             if self.t.metronome {
                 self.schedule_clicks(0.0, rest, wrap_frame, tpf, n, false);
             }

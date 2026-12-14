@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../engine/engine_api.dart';
+import '../../engine/engine_sync.dart';
 
 enum TimeFormat { barsBeats, minutesSeconds }
 
@@ -105,6 +106,14 @@ class TransportNotifier extends Notifier<TransportState> {
     final e = ref.read(engineApiProvider);
     e.setTempo(s.tempo);
     e.setSignature(s.beatsPerBar, s.beatUnit);
+    e.setLoop(s.loop);
+    // The engine stops by itself at the end of the song (loop off).
+    ref.listen<bool>(enginePlayingProvider, (prev, next) {
+      if (prev == true && !next && state.playing) {
+        if (state.recording) _engine.setRecordArmed(false);
+        state = state.copyWith(playing: false, recording: false);
+      }
+    });
     return s;
   }
 
@@ -155,7 +164,19 @@ class TransportNotifier extends Notifier<TransportState> {
     state = state.copyWith(countIn: !state.countIn);
   }
 
-  void toggleLoop() => state = state.copyWith(loop: !state.loop);
+  /// Song mode: loop the loop range (or the whole song), or stop at the
+  /// end.
+  void toggleLoop() {
+    _engine.setLoop(!state.loop);
+    state = state.copyWith(loop: !state.loop);
+  }
+
+  /// Sets the play position and switches to song mode (clicks on the
+  /// playlist ruler).
+  void locateSong(int ticks) {
+    setSongMode(true);
+    _engine.setPosition(ticks.toDouble());
+  }
 
   void toggleTimeFormat() => state = state.copyWith(
     timeFormat: state.timeFormat == TimeFormat.barsBeats ? TimeFormat.minutesSeconds : TimeFormat.barsBeats,

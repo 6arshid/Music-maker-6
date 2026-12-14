@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/design/meter.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/engine/engine_sync.dart';
+import 'package:music_maker_6/features/transport/transport_state.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 
@@ -26,7 +28,8 @@ void main() {
   tearDown(() => c.dispose());
 
   test('the first read sends the full project', () {
-    expect(engine.calls, ['sync']);
+    // The transport also sends its tempo, signature and loop state.
+    expect(engine.calls.where((x) => x == 'sync'), hasLength(1));
     expect(engine.lastSync!.channels.length, 4);
   });
 
@@ -109,6 +112,108 @@ void main() {
     await pumpEventQueue();
     expect(engine.calls.where((x) => x == 'font:C:/gone.sf2').length, 1);
     expect(c.read(missingSamplesProvider), ['sf2:C:/gone.sf2']);
+  });
+
+  group('playlist', () {
+    Clip audio(String sampleId, {double pitch = 0, StretchMode mode = StretchMode.off, double bpm = 0}) => Clip(
+      id: 0,
+      trackId: 0,
+      kind: ClipKind.audio,
+      start: 0,
+      length: ppq * 4,
+      sampleId: sampleId,
+      pitch: pitch,
+      mode: mode,
+      sourceBpm: bpm,
+    );
+
+    test('clips and tracks resync the whole project with the arrangement', () {
+      final pn = c.read(projectProvider.notifier);
+      engine.calls.clear();
+      final pid = c.read(projectProvider).pattern.id;
+      final id = pn
+          .addClips(
+            [Clip(id: 0, trackId: 0, kind: ClipKind.pattern, start: ppq * 4, length: ppq * 4, patternId: pid)],
+            [2],
+          )
+          .single;
+      expect(engine.calls, ['sync']);
+      final s = engine.lastSync!.arrangement;
+      expect(s.tracks, hasLength(8));
+      expect((s.patternClips.single.track, s.patternClips.single.start), (2, ppq * 4));
+      pn.toggleTrackMute(c.read(projectProvider).arrangement.tracks[2].id);
+      expect(engine.lastSync!.arrangement.tracks[2].mute, isTrue);
+      pn.setLoopRange(0, ppq * 8);
+      expect(engine.lastSync!.arrangement.loopEnd, ppq * 8);
+      pn.deleteClips([id]);
+      expect(engine.lastSync!.arrangement.patternClips, isEmpty);
+    });
+
+    test('a pitched clip in stretch mode gets its stretched copy rendered, then resyncs', () async {
+      final pn = c.read(projectProvider.notifier);
+      engine.variantGate = Completer<void>();
+      pn.addClips([audio('builtin:crash', pitch: 12, mode: StretchMode.stretch)], [0]);
+      await pumpEventQueue();
+      expect(engine.calls.where((x) => x.startsWith('prepare:')), isEmpty, reason: 'waits for the settings to settle');
+      await Future<void>.delayed(EngineSync.renderDelay + const Duration(milliseconds: 60));
+      const variant = 'fx:2.00000:builtin:crash';
+      expect(engine.calls, contains('prepare:$variant'));
+      expect(c.read(renderingAudioProvider), {variant});
+      expect(rendersAudio(c.read(renderingAudioProvider), 'builtin:crash'), isTrue);
+      engine.calls.clear();
+      engine.variantGate!.complete();
+      await pumpEventQueue();
+      expect(c.read(renderingAudioProvider), isEmpty);
+      expect(engine.calls, ['sync'], reason: 'the new copy is picked up');
+    });
+
+    test('a failed render is not retried and the clip keeps its stand-in', () async {
+      final pn = c.read(projectProvider.notifier);
+      engine.failVariants = true;
+      final id = pn.addClips([audio('builtin:crash', pitch: 5)], [0]).single;
+      await Future<void>.delayed(EngineSync.renderDelay + const Duration(milliseconds: 60));
+      expect(engine.calls.where((x) => x.startsWith('prepare:')), hasLength(1));
+      expect(c.read(renderingAudioProvider), isEmpty);
+      pn.setClip(id, (x) => x.copyWith(gainDb: -3));
+      await Future<void>.delayed(EngineSync.renderDelay + const Duration(milliseconds: 60));
+      expect(engine.calls.where((x) => x.startsWith('prepare:')), hasLength(1));
+    });
+
+    test('a dragged setting renders once, for its final value', () async {
+      final pn = c.read(projectProvider.notifier);
+      final id = pn.addClips([audio('builtin:crash', mode: StretchMode.stretch)], [0]).single;
+      for (var st = 1; st <= 6; st++) {
+        pn.setClip(id, (x) => x.copyWith(pitch: st.toDouble()), mergeKey: 'drag');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await Future<void>.delayed(EngineSync.renderDelay + const Duration(milliseconds: 60));
+      final prepared = engine.calls.where((x) => x.startsWith('prepare:')).toList();
+      expect(prepared, hasLength(1));
+      expect(prepared.single, startsWith('prepare:fx:1.41421:'), reason: '6 semitones');
+    });
+
+    test('tempo changes re-render tempo-locked stretched clips after a pause', () async {
+      final pn = c.read(projectProvider.notifier);
+      pn.addClips([audio('builtin:crash', mode: StretchMode.stretch, bpm: 130)], [0]);
+      await Future<void>.delayed(EngineSync.renderDelay + const Duration(milliseconds: 60));
+      expect(engine.calls.where((x) => x.startsWith('prepare:')), isEmpty, reason: 'same tempo: no stretch');
+      engine.calls.clear();
+      final t = c.read(transportProvider.notifier);
+      t.setTempo(120);
+      t.setTempo(65);
+      await Future<void>.delayed(EngineSync.tempoDelay + const Duration(milliseconds: 60));
+      expect(engine.calls.where((x) => x == 'sync'), hasLength(1));
+      await Future<void>.delayed(EngineSync.renderDelay + const Duration(milliseconds: 60));
+      expect(engine.calls, contains('prepare:fx:2.00000:builtin:crash'));
+    });
+
+    test('unknown audio files are loaded once and reported when missing', () async {
+      final pn = c.read(projectProvider.notifier);
+      pn.addClips([audio('file:C:/takes/vox.wav')], [0]);
+      await pumpEventQueue();
+      expect(engine.calls, containsAllInOrder(['sync', 'load:C:/takes/vox.wav', 'sync']));
+      expect(c.read(missingSamplesProvider), isEmpty);
+    });
   });
 
   test('meter bank holds peaks and falls back slowly', () {

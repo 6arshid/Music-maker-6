@@ -4,6 +4,7 @@
 pub mod adsr;
 pub mod interp;
 pub mod smooth;
+pub mod stretch;
 pub mod svf;
 
 /// Linear gain → decibels (−∞ guarded at −120 dB).

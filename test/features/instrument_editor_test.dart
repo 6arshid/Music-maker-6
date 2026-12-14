@@ -24,12 +24,13 @@ void main() {
     addTearDown(tester.view.reset);
     engine = FakeEngineApi();
     await prepareAssets(tester);
-    const id = 6; // the first id after the default project
+    // The first id after the default project (channels, pattern, tracks).
+    final id = Project.initial().nextId;
     await tester.pumpWidget(
       testApp(
         await testPrefs(lang: lang),
         engine: engine,
-        home: const SingleChildScrollView(child: InstrumentEditorDialog(channelId: id)),
+        home: SingleChildScrollView(child: InstrumentEditorDialog(channelId: id)),
       ),
     );
     c = ProviderScope.containerOf(tester.element(find.byType(InstrumentEditorDialog)));

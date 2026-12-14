@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,18 @@ import '../src/rust/frb_generated.dart';
 
 export '../src/rust/api/audio.dart' show AudioDevice, AudioStatus, TelemetryFrame;
 export '../src/rust/api/project.dart'
-    show ChannelNotes, ChannelParamsDto, ChannelSync, InsertSync, NoteSync, PatternSync, ProjectSync;
+    show
+        ArrangementSync,
+        AudioClipSync,
+        ChannelNotes,
+        ChannelParamsDto,
+        ChannelSync,
+        InsertSync,
+        NoteSync,
+        PatternClipSync,
+        PatternSync,
+        ProjectSync,
+        TrackSync;
 export '../src/rust/api/samples.dart' show SampleInfo;
 export '../src/rust/api/instruments.dart'
     show
@@ -62,6 +74,10 @@ abstract interface class EngineApi {
   void setTempo(double bpm);
   void setSignature(int numerator, int denominator);
   void setSongMode(bool on);
+
+  /// Song mode: loop the loop range (or the whole song) instead of
+  /// stopping at the end.
+  void setLoop(bool on);
   void setMetronome(bool on);
   void setCountIn(bool on);
   void setRecordArmed(bool on);
@@ -80,6 +96,16 @@ abstract interface class EngineApi {
   Future<samples.SampleInfo> loadSample(String path);
   samples.SampleInfo? sampleInfo(String id);
   Future<Float32List> samplePeaks(String id, int buckets);
+
+  /// Frames per min/max pair of each waveform detail level, finest first.
+  List<int> peakLevelSizes();
+
+  /// One waveform detail level (min/max pairs); empty if unknown.
+  Future<Float32List> samplePeakLevel(String id, int level);
+
+  /// Renders a time-stretched variant (`fx:…`) that a sync reported
+  /// missing; the next sync plays it.
+  Future<void> prepareAudioVariant(String id);
 
   // Instruments (fast path; false = the engine needs a full sync).
   bool setTrioParams(int channelId, inst.TrioDto params);
@@ -152,6 +178,8 @@ class RustEngineApi implements EngineApi {
   @override
   void setSongMode(bool on) => transport.transportSetSongMode(on_: on);
   @override
+  void setLoop(bool on) => transport.transportSetLoop(on_: on);
+  @override
   void setMetronome(bool on) => transport.transportSetMetronome(on_: on);
   @override
   void setCountIn(bool on) => transport.transportSetCountIn(on_: on);
@@ -183,6 +211,12 @@ class RustEngineApi implements EngineApi {
   samples.SampleInfo? sampleInfo(String id) => samples.sampleInfo(id: id);
   @override
   Future<Float32List> samplePeaks(String id, int buckets) => samples.samplePeaks(id: id, buckets: buckets);
+  @override
+  List<int> peakLevelSizes() => _ok ? samples.peakLevelSizes().toList() : FakeEngineApi.peakLevels;
+  @override
+  Future<Float32List> samplePeakLevel(String id, int level) => samples.samplePeakLevel(id: id, level: level);
+  @override
+  Future<void> prepareAudioVariant(String id) => samples.prepareAudioVariant(id: id);
 
   @override
   bool setTrioParams(int channelId, inst.TrioDto params) => inst.setTrioParams(channelId: channelId, params: params);
@@ -324,11 +358,19 @@ class FakeEngineApi implements EngineApi {
   @override
   void setPosition(double ticks) => calls.add('position:$ticks');
   @override
-  void setTempo(double bpm) => calls.add('tempo:$bpm');
+  void setTempo(double bpm) {
+    calls.add('tempo:$bpm');
+    tempo = bpm;
+  }
+
+  /// Last tempo set (stretched variants depend on it).
+  double tempo = 130;
   @override
   void setSignature(int numerator, int denominator) => calls.add('signature:$numerator/$denominator');
   @override
   void setSongMode(bool on) => calls.add('songMode:$on');
+  @override
+  void setLoop(bool on) => calls.add('loop:$on');
   @override
   void setMetronome(bool on) => calls.add('metronome:$on');
   @override
@@ -340,11 +382,74 @@ class FakeEngineApi implements EngineApi {
   Future<List<String>> syncProject(project.ProjectSync sync) async {
     calls.add('sync');
     lastSync = sync;
-    // Like the real engine: SoundFonts must be loaded before a sync uses them.
+    // Like the real engine: SoundFonts and audio files must be loaded, and
+    // stretched variants rendered, before a sync plays them.
     return {
       for (final c in sync.channels)
         if (c.instrument.sf2 case final sf2? when !loadedFonts.contains(sf2.fontId)) sf2.fontId,
+      for (final a in sync.arrangement.audioClips)
+        if (sampleInfo(a.sampleId) == null)
+          a.sampleId
+        else if (variantId(a, tempo) case final v? when !preparedVariants.contains(v))
+          v,
     }.toList()..sort();
+  }
+
+  /// The `fx:…` variant an audio clip needs at [tempo] (null = the source
+  /// itself), computed like the engine does.
+  static String? variantId(project.AudioClipSync a, double tempo) {
+    final r = math.pow(2, a.pitch / 12).toDouble();
+    final lock = a.sourceBpm > 0 ? a.sourceBpm / tempo : 1.0;
+    final q = (a.ratio * lock).clamp(0.25, 4.0);
+    final f = switch (a.mode) {
+      1 => 1.0,
+      2 => q * r,
+      _ => r,
+    };
+    final quantized = (f.clamp(0.1, 10.0) * 1e5).round() / 1e5;
+    if ((quantized - 1).abs() < 1e-5) return null;
+    return 'fx:${quantized.toStringAsFixed(5)}:${a.sampleId}';
+  }
+
+  /// Variants rendered through [prepareAudioVariant].
+  final Set<String> preparedVariants = {};
+
+  /// Makes [prepareAudioVariant] fail.
+  bool failVariants = false;
+
+  /// Completes variant renders; null = at once.
+  Completer<void>? variantGate;
+
+  @override
+  Future<void> prepareAudioVariant(String id) async {
+    calls.add('prepare:$id');
+    final gate = variantGate;
+    if (gate != null) await gate.future;
+    if (failVariants) throw StateError('cannot render $id');
+    preparedVariants.add(id);
+  }
+
+  static const peakLevels = [32, 128, 512, 2048, 8192];
+
+  @override
+  List<int> peakLevelSizes() => peakLevels;
+
+  @override
+  Future<Float32List> samplePeakLevel(String id, int level) async {
+    calls.add('peaks:$id:$level');
+    final info = sampleInfo(id);
+    if (info == null || level < 0 || level >= peakLevels.length) return Float32List(0);
+    final per = peakLevels[level];
+    final pairs = (info.frames.toInt() + per - 1) ~/ per;
+    final out = Float32List(pairs * 2);
+    for (var i = 0; i < pairs; i++) {
+      // Hits every half second that decay, with some texture.
+      final t = i * per / info.sampleRate;
+      final env = 0.85 * math.exp(-(t % 0.5) / 0.12) * (0.75 + 0.25 * math.sin(t * 91).abs()) + 0.04;
+      out[i * 2] = -env;
+      out[i * 2 + 1] = env * 0.92;
+    }
+    return out;
   }
 
   /// SoundFont ids loaded through [loadSoundFont].
@@ -382,14 +487,17 @@ class FakeEngineApi implements EngineApi {
       name: name,
       sampleRate: 44100,
       channels: 2,
-      frames: BigInt.from(44100),
-      durationSecs: 1,
+      frames: BigInt.from((44100 * loadedSeconds).round()),
+      durationSecs: loadedSeconds,
       rootKey: 60,
       builtin: false,
     );
   }
 
   final Map<String, samples.SampleInfo> loaded = {};
+
+  /// Length of the files [loadSample] pretends to load.
+  double loadedSeconds = 1;
 
   final Map<int, Object> synthUpdates = {};
   final StreamController<midi.MidiEvent> midiController = StreamController.broadcast();

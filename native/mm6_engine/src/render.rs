@@ -96,6 +96,50 @@ mod tests {
     }
 
     #[test]
+    fn arrangement_renders_patterns_and_audio_clips() {
+        use crate::song::{AudioClip, PatternClip, StretchMode, Track};
+        let mut song = Song::default();
+        song.channels.push(Channel::sampler(1, ChannelParams::default(), Some(kit("builtin:kick"))));
+        song.patterns = vec![Pattern { length: STEP_TICKS * 16, notes: vec![steps(&[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0])] }];
+        song.arrangement.tracks = vec![Track::default(); 2];
+        // Bar 1: kicks only. Bar 2: kicks + a hat loop as an audio clip.
+        song.arrangement.pattern_clips = vec![PatternClip { track: 0, start: 0, length: 7680, pattern: 0, offset: 0, muted: false }];
+        let hat = kit("builtin:hat_open");
+        song.arrangement.audio_clips = vec![AudioClip {
+            id: 1,
+            track: 1,
+            start: 3840,
+            length: 3840,
+            sample: Some(hat),
+            sample_factor: 1.0,
+            offset_secs: 0.0,
+            gain: 1.0,
+            fade_in: 0,
+            fade_out: 240,
+            pitch: 0.0,
+            mode: StretchMode::Off,
+            ratio: 1.0,
+            source_bpm: 0.0,
+            muted: false,
+        }];
+        song.normalize();
+        let t = TransportSnapshot { tempo: 120.0, song_mode: true, looping: false, ..Default::default() };
+        // Two bars at 120 BPM = 4 s; render 5 s: the last second is silent
+        // because playback stops at the song end.
+        let audio = render_song(song, t, 48_000, 48_000 * 5, (None, None));
+        let rms = |from: usize, to: usize| {
+            let s = &audio[from * 2..to * 2];
+            (s.iter().map(|v| (v * v) as f64).sum::<f64>() / s.len() as f64).sqrt()
+        };
+        assert!(rms(0, 96_000) > 0.01);
+        assert!(rms(96_000, 192_000) > 0.01);
+        let hat_onset = audio[96_000 * 2..].iter().step_by(2).position(|v| v.abs() > 1e-3).unwrap();
+        assert!(hat_onset < 50, "the hat clip starts with bar 2: {hat_onset}");
+        assert!(rms(194_000, 240_000) < 1e-6, "stopped at the end");
+        assert!(audio.iter().all(|v| v.is_finite() && v.abs() < 1.0));
+    }
+
+    #[test]
     fn metronome_clicks_on_every_beat() {
         let song = Song::default();
         let t = TransportSnapshot { tempo: 120.0, metronome: true, ..Default::default() };

@@ -6,14 +6,61 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 |---|---|
 | 0 — Setup, design system, shell | done (design approved) |
 | 1 — Engine core, Channel Rack, step sequencer | done |
-| 2 — Piano roll, synths, MIDI | **done** |
-| 3 — Playlist, song mode, audio clips | not started |
+| 2 — Piano roll, synths, MIDI | done |
+| 3 — Playlist, song mode, audio clips | **done** |
 | 4 — Mixer, effects, routing, sidechain | not started |
 | 5 — Automation, audio recording | not started |
 | 6 — Project files, undo/redo, browser, export | not started |
 | 7 — VoiceStudio narration | not started |
 | 8 — Polish, installer | not started |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 3 — 2026-12-15
+
+### Built
+- **Song mode in the engine** (`native/mm6_engine/src/engine/clips.rs`, `song.rs`): the playlist arrangement (tracks, pattern clips, audio clips, loop range) is part of the song the engine swaps in atomically.
+  - Pattern clips loop their pattern for the clip's length; notes are cut at the clip end and at each loop end. Trimmed clips start inside the pattern (clip offset).
+  - Audio clips play from 256 preallocated clip voices: sample-accurate start, offset into the file, gain, sine fade in/out with a short anti-click ramp at every edge, routing to the track's mixer insert. Starting playback, seeking or looping into the middle of a clip starts it at the right spot with a ramp.
+  - Editing a playing clip (move, trim, settings) keeps it playing and crossfades to the new version; untouched clips are not disturbed by a resync.
+  - Loop: the loop range when set, else the whole song rounded to bars. With loop off the song stops by itself at its end (the transport follows).
+  - Track mute / solo (exclusive) and clip mute; muted voices keep running silently, so unmuting is instant.
+- **Time-stretch and pitch-shift for audio clips:** three speed modes per clip — Original (pitch changes keep the timing), Varispeed (speed and pitch together, resampled live) and Stretch (time ratio changes the length, not the pitch). Stretched copies are rendered off the audio thread by our own phase vocoder with phase locking and transient detection (`dsp/stretch.rs`, FFT by `realfft`, MIT/Apache). Clips can follow the project tempo (recorded BPM).
+- **Waveform peaks** come from a multi-level min/max pyramid computed in Rust (32 / 128 / 512 / 2048 / 8192 frames per pair); the playlist fetches only the level that fits the zoom and caches it.
+- **Playlist** (F5; always left-to-right):
+  - Tools: draw, paint, select, slice, erase. Snap: bar / beat (follow the time signature) … 1/32, triplets, off.
+  - Click places the source (the current pattern or an audio file chosen in the source menu; “Import audio file…” loads a file); a new audio clip gets the file's length. Clicking a clip makes it the source. The first clip of a song switches the transport to song mode.
+  - Drag moves clips across time and tracks (Shift copies; dragging below the last track adds tracks), the left edge trims, the right edge resizes, **Alt + right edge stretches audio**, the handles under an audio clip's name set fades. Paint repeats a clip along a drag; slice cuts every clip the vertical line crosses; erase deletes; marquee selection (select tool or Ctrl-drag).
+  - Clip menu: properties (audio), edit pattern, make unique, split here, mute/unmute, color, duplicate, delete. Double-click opens the pattern (piano roll for a one-channel pattern, else the channel rack) or the audio clip dialog.
+  - Keys: Delete, Esc, Ctrl+A, Ctrl+D (duplicate after the selection), arrows (move by the grid / by a track).
+  - Track headers: color, name (double-click renames), mute, solo, menu (rename, color, mixer insert, add below, move, delete with confirmation). New projects start with 8 tracks; there is no track limit.
+  - Ruler: click plays from there in song mode, drag sets the loop range, right-click adds markers / clears or sets the loop range; markers drag, rename (double-click) and delete.
+  - Clips show pattern previews (lanes per channel, or pitch for one-channel patterns, with repeat marks) and waveforms shaped by gain and fades; stretched audio that is still being prepared shows an accent strip; missing files are hatched.
+  - Follow scrolls the view with the play position; wheel scrolls, Shift+wheel scrolls sideways, Ctrl+wheel zooms time, Alt+wheel changes the track height, middle-drag pans. Only the visible region is painted.
+- **Audio clip dialog:** gain, fades, pitch, time ratio (knobs), speed mode, follow tempo + recorded BPM, fit length to the file, reset, file details, “preparing” status. Every edit is live and undoable.
+- Every playlist edit is a project edit with undo/redo; a drag is one undo step.
+
+### How to try
+1. Program a beat in the Channel Rack (pattern 1). Press **F5**: click a track in the playlist — the pattern is placed and the transport switches to SONG. Press Space.
+2. Add pattern 2 in the rack (the “+” next to the pattern selector), program something else, then place it on track 2. Use the source menu in the playlist toolbar to switch patterns.
+3. Source menu → “Import audio file…” → choose a WAV/FLAC/MP3; click a track to place it. Alt-drag its right edge to stretch it, drag the small handles under its name for fades, double-click it for pitch, speed mode and follow-tempo.
+4. Drag in the ruler to loop a section; right-click the ruler to add markers. Turn the transport's loop button off and the song stops at its end.
+
+### Deviations from the spec (and why)
+1. **Automation clips move to stage 5**, together with the automation system they belong to (curves, recording, “Create automation clip” on every knob). Their targets — mixer and effect parameters — arrive in stage 4; building the clip type now would have been a placeholder.
+2. **Time-stretch is rendered, not computed live.** Each stretch/pitch setting is rendered once in the background into a stretched copy (cached, unused copies evicted); while it renders the clip plays a resampled stand-in with the correct timing (only the pitch is off for a moment). This keeps the audio thread cheap and the quality high. The plan named `rubato`, but rubato is a resampler, not a time-stretcher, so the stretcher is our own phase vocoder.
+3. **A clip placed under the playhead while playing starts at its next start** (or after a seek or loop), not instantly in the middle; edited clips that are already playing continue with a crossfade.
+4. **Fades have one shape** (sine); fade curve shapes can follow with automation curves in stage 5.
+5. **The mixer insert of a track** routes its audio clips to the same insert buses the channels use; the mixer panel itself is built in stage 4.
+
+### Verification (stage 3 gate)
+- `cargo test`: 98 passed, 1 ignored (real device). New: pattern clips repeat and cut at the clip end, clip offset, audio clip onset and declicked edges, fades, mid-clip entry, loop range wrap (also entered inside a clip), whole-song bar loop, auto-stop, stretched variant speed, tempo lock, resync crossfade, moving a playing clip, stop fade, track mute/solo/clip mute, insert routing, offset and gain, 300 overlapping clips stay finite, arrangement validation; phase vocoder (pitch and level kept, hits land at the stretched times, chords survive, noise/silence finite, per-channel); peak pyramid levels match the audio; variant ids, stand-ins and eviction; arrangement sync, variant requests and missing audio; offline render of an arrangement with pattern and audio clips. `cargo clippy --all-targets`: clean.
+- `flutter analyze`: no issues. `flutter test`: 173 passed. New: clip timing mirrors the engine, trim/resize/stretch/split/duplicate tools, arrangement JSON and engine description, project edits (tracks past the end, merged drags, split/mute/color/delete, make unique, deleting a pattern or track removes its clips, track settings and exclusive solo, markers, loop range, audio clip settings, 2000 clips stay sorted), engine sync (arrangement resync, stretched copy rendered after a pause then resynced, failed render not retried, a dragged setting renders once, tempo change re-renders tempo-locked clips, unknown audio loaded once), playlist widget tests (placing on the grid + song mode, move across tracks, Shift-copy, tracks added below, trim/resize/Alt-stretch, fade handles, paint and marquee, slice/erase/keys, clip menu mute and make unique, double-click opens the pattern, ruler locate/loop/markers, track header mute/solo/rename/add, importing audio + dialog edits, follow, waveform level choice, 150 tracks × 3000 clips scroll), and layout goldens `docs/design/playlist_dark_en.png` / `playlist_light_fa.png`.
+- `flutter build windows --release`: succeeded; the release exe starts and stays running (≈ 425 MB private memory at start-up, see stage 2 note 5).
+
+### Next: stage 4
+Mixer (32 inserts + master, 10 effect slots each, sends, sidechain, routing), the effect set from the spec under our own names, EQ with spectrum, meters, scope and tuner.
 
 ---
 

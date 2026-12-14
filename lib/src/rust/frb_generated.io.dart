@@ -40,6 +40,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  ArrangementSync dco_decode_arrangement_sync(dynamic raw);
+
+  @protected
+  AudioClipSync dco_decode_audio_clip_sync(dynamic raw);
+
+  @protected
   AudioDevice dco_decode_audio_device(dynamic raw);
 
   @protected
@@ -112,6 +118,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<AudioClipSync> dco_decode_list_audio_clip_sync(dynamic raw);
+
+  @protected
   List<AudioDevice> dco_decode_list_audio_device(dynamic raw);
 
   @protected
@@ -142,10 +151,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<OscDto> dco_decode_list_osc_dto(dynamic raw);
 
   @protected
+  List<PatternClipSync> dco_decode_list_pattern_clip_sync(dynamic raw);
+
+  @protected
   List<PatternSync> dco_decode_list_pattern_sync(dynamic raw);
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -155,6 +170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Sf2PresetDto> dco_decode_list_sf_2_preset_dto(dynamic raw);
+
+  @protected
+  List<TrackSync> dco_decode_list_track_sync(dynamic raw);
 
   @protected
   MidiEvent dco_decode_midi_event(dynamic raw);
@@ -196,6 +214,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OscDto dco_decode_osc_dto(dynamic raw);
 
   @protected
+  PatternClipSync dco_decode_pattern_clip_sync(dynamic raw);
+
+  @protected
   PatternSync dco_decode_pattern_sync(dynamic raw);
 
   @protected
@@ -215,6 +236,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TelemetryFrame dco_decode_telemetry_frame(dynamic raw);
+
+  @protected
+  TrackSync dco_decode_track_sync(dynamic raw);
 
   @protected
   TrioDto dco_decode_trio_dto(dynamic raw);
@@ -245,6 +269,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  ArrangementSync sse_decode_arrangement_sync(SseDeserializer deserializer);
+
+  @protected
+  AudioClipSync sse_decode_audio_clip_sync(SseDeserializer deserializer);
 
   @protected
   AudioDevice sse_decode_audio_device(SseDeserializer deserializer);
@@ -319,6 +349,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<AudioClipSync> sse_decode_list_audio_clip_sync(SseDeserializer deserializer);
+
+  @protected
   List<AudioDevice> sse_decode_list_audio_device(SseDeserializer deserializer);
 
   @protected
@@ -349,10 +382,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<OscDto> sse_decode_list_osc_dto(SseDeserializer deserializer);
 
   @protected
+  List<PatternClipSync> sse_decode_list_pattern_clip_sync(SseDeserializer deserializer);
+
+  @protected
   List<PatternSync> sse_decode_list_pattern_sync(SseDeserializer deserializer);
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -362,6 +401,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Sf2PresetDto> sse_decode_list_sf_2_preset_dto(SseDeserializer deserializer);
+
+  @protected
+  List<TrackSync> sse_decode_list_track_sync(SseDeserializer deserializer);
 
   @protected
   MidiEvent sse_decode_midi_event(SseDeserializer deserializer);
@@ -403,6 +445,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OscDto sse_decode_osc_dto(SseDeserializer deserializer);
 
   @protected
+  PatternClipSync sse_decode_pattern_clip_sync(SseDeserializer deserializer);
+
+  @protected
   PatternSync sse_decode_pattern_sync(SseDeserializer deserializer);
 
   @protected
@@ -422,6 +467,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TelemetryFrame sse_decode_telemetry_frame(SseDeserializer deserializer);
+
+  @protected
+  TrackSync sse_decode_track_sync(SseDeserializer deserializer);
 
   @protected
   TrioDto sse_decode_trio_dto(SseDeserializer deserializer);
@@ -452,6 +500,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_arrangement_sync(ArrangementSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_clip_sync(AudioClipSync self, SseSerializer serializer);
 
   @protected
   void sse_encode_audio_device(AudioDevice self, SseSerializer serializer);
@@ -526,6 +580,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_audio_clip_sync(List<AudioClipSync> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_audio_device(List<AudioDevice> self, SseSerializer serializer);
 
   @protected
@@ -556,10 +613,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_osc_dto(List<OscDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_pattern_clip_sync(List<PatternClipSync> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_pattern_sync(List<PatternSync> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(Uint32List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
@@ -569,6 +632,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_sf_2_preset_dto(List<Sf2PresetDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_track_sync(List<TrackSync> self, SseSerializer serializer);
 
   @protected
   void sse_encode_midi_event(MidiEvent self, SseSerializer serializer);
@@ -610,6 +676,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_osc_dto(OscDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_pattern_clip_sync(PatternClipSync self, SseSerializer serializer);
+
+  @protected
   void sse_encode_pattern_sync(PatternSync self, SseSerializer serializer);
 
   @protected
@@ -629,6 +698,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_telemetry_frame(TelemetryFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_track_sync(TrackSync self, SseSerializer serializer);
 
   @protected
   void sse_encode_trio_dto(TrioDto self, SseSerializer serializer);

@@ -179,40 +179,76 @@ Future<String?> showTextInputDialog(
   required String initial,
   required String okLabel,
   required String cancelLabel,
-}) {
-  final controller = TextEditingController(text: initial)
-    ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
-  return showMm6Dialog<String>(
-    context,
-    (ctx) => Mm6Dialog(
-      title: title,
-      closeLabel: cancelLabel,
-      width: 380,
-      child: Padding(
-        padding: const EdgeInsets.all(Sp.x4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Mm6TextField(controller: controller, autofocus: true, onSubmitted: (v) => Navigator.of(ctx).pop(v)),
-            const SizedBox(height: Sp.x3),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Mm6Button(label: cancelLabel, onPressed: () => Navigator.of(ctx).pop()),
-                const SizedBox(width: Sp.x2),
-                Mm6Button(
-                  label: okLabel,
-                  selected: true,
-                  tone: Mm6ButtonTone.accent,
-                  onPressed: () => Navigator.of(ctx).pop(controller.text),
-                ),
-              ],
-            ),
-          ],
-        ),
+}) => showMm6Dialog<String>(
+  context,
+  (ctx) => _TextInputDialog(title: title, initial: initial, okLabel: okLabel, cancelLabel: cancelLabel),
+);
+
+/// Owns its text controller, so the field stays valid while the dialog
+/// fades out.
+class _TextInputDialog extends StatefulWidget {
+  const _TextInputDialog({
+    required this.title,
+    required this.initial,
+    required this.okLabel,
+    required this.cancelLabel,
+  });
+
+  final String title;
+  final String initial;
+  final String okLabel;
+  final String cancelLabel;
+
+  @override
+  State<_TextInputDialog> createState() => _TextInputDialogState();
+}
+
+class _TextInputDialogState extends State<_TextInputDialog> {
+  late final _controller = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
+  bool _done = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _close([String? value]) {
+    if (_done) return;
+    _done = true;
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) => Mm6Dialog(
+    title: widget.title,
+    closeLabel: widget.cancelLabel,
+    width: 380,
+    child: Padding(
+      padding: const EdgeInsets.all(Sp.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Mm6TextField(controller: _controller, autofocus: true, onSubmitted: _close),
+          const SizedBox(height: Sp.x3),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Mm6Button(label: widget.cancelLabel, onPressed: _close),
+              const SizedBox(width: Sp.x2),
+              Mm6Button(
+                label: widget.okLabel,
+                selected: true,
+                tone: Mm6ButtonTone.accent,
+                onPressed: () => _close(_controller.text),
+              ),
+            ],
+          ),
+        ],
       ),
     ),
-  ).whenComplete(controller.dispose);
+  );
 }
 
 /// A plain message with one button.
@@ -243,3 +279,45 @@ Future<void> showMessageDialog(
     ),
   ),
 );
+
+/// Asks before a destructive action. Resolves to true when confirmed.
+Future<bool> showConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String okLabel,
+  required String cancelLabel,
+}) async {
+  final ok = await showMm6Dialog<bool>(
+    context,
+    (ctx) => Mm6Dialog(
+      title: title,
+      closeLabel: cancelLabel,
+      width: 440,
+      child: Padding(
+        padding: const EdgeInsets.all(Sp.x4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(message, style: ctx.type.body.copyWith(color: ctx.colors.text1)),
+            const SizedBox(height: Sp.x4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Mm6Button(label: cancelLabel, onPressed: () => Navigator.of(ctx).pop(false)),
+                const SizedBox(width: Sp.x2),
+                Mm6Button(
+                  label: okLabel,
+                  selected: true,
+                  tone: Mm6ButtonTone.record,
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return ok ?? false;
+}
