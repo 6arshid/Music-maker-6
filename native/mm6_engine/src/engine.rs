@@ -1,5 +1,6 @@
 //! The real-time engine: transport, sample-accurate pattern scheduler,
-//! sampler voices, insert buses, metronome and metering.
+//! instrument voices (sampler, drum kit, subtractive, FM, SoundFont),
+//! insert buses, metronome and metering.
 //!
 //! Everything here runs on the audio thread. All buffers are allocated in
 //! `Engine::new`; `process` never allocates, locks, logs or performs I/O.
@@ -16,6 +17,10 @@ use crate::dsp::interp::hermite;
 use crate::dsp::smooth::Smoothed;
 use crate::dsp::svf::{FilterMode, Svf};
 use crate::dsp::{pan_gains, sanitize, volume_to_gain};
+use crate::instruments::orbit::OrbitVoice;
+use crate::instruments::sf2::Sf2Event;
+use crate::instruments::trio::{Glide, TrioVoice};
+use crate::instruments::{osc, Instrument, KitParams, OrbitParams, SynthChange, TrioParams};
 use crate::sample::Sample;
 use crate::song::{ChannelParams, InsertParams, Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
@@ -33,6 +38,10 @@ const PREVIEW_GATE: u64 = u64::MAX;
 const ONE_SHOT_GATE: u64 = u64::MAX - 1;
 /// Output frames over which a voice fades as it reaches the sample end.
 const END_FADE: f64 = 64.0;
+/// Control-rate chunk for pitch updates of sample voices.
+const PITCH_CHUNK: usize = 16;
+/// Release of a drum pad once its decay point is reached.
+const PAD_DECAY_RELEASE: f32 = 0.06;
 
 pub enum Command {
     ReplaceSong(Box<Song>),
@@ -50,6 +59,7 @@ pub enum Command {
     SetCurrentPattern(usize),
     SetSwing(f32),
     SetChannelParams { index: usize, params: ChannelParams },
+    SetSynth { index: usize, change: SynthChange },
     SetInsertParams { index: usize, params: InsertParams },
     NoteOn { channel: usize, key: u8, velocity: f32 },
     NoteOff { channel: usize, key: u8 },
@@ -90,8 +100,20 @@ impl Default for TransportSnapshot {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    Sample,
+    Kit,
+    Trio,
+    Orbit,
+    /// Bookkeeping only: tracks the gate of a note sent to the channel's
+    /// SoundFont synthesizer.
+    Sf2,
+}
+
 struct Voice {
     active: bool,
+    kind: Kind,
     sample: Option<Arc<Sample>>,
     channel_id: u32,
     channel: usize,
@@ -101,7 +123,12 @@ struct Voice {
     /// Frames to wait before the first output sample (sample accuracy).
     delay: usize,
     pos: f64,
-    step: f64,
+    /// Sample rate / engine rate.
+    rate: f64,
+    reverse: bool,
+    /// Kit pad index and the sample position where its decay fade starts.
+    pad: usize,
+    limit: f64,
     /// Frames left until note-off (PREVIEW_GATE = until NoteOff).
     gate: u64,
     env: Adsr,
@@ -109,6 +136,10 @@ struct Voice {
     filter_r: Svf,
     gain_l: Smoothed,
     gain_r: Smoothed,
+    /// Current pitch in keys (slides and portamento move it).
+    glide: Glide,
+    trio: TrioVoice,
+    orbit: OrbitVoice,
     /// Monotonic start counter for oldest-voice stealing.
     age: u64,
     preview: bool,
@@ -120,6 +151,7 @@ impl Voice {
     fn idle(sr: f32) -> Self {
         Self {
             active: false,
+            kind: Kind::Sample,
             sample: None,
             channel_id: 0,
             channel: 0,
@@ -128,16 +160,41 @@ impl Voice {
             note_pan: 0.0,
             delay: 0,
             pos: 0.0,
-            step: 1.0,
+            rate: 1.0,
+            reverse: false,
+            pad: 0,
+            limit: f64::INFINITY,
             gate: 0,
             env: Adsr::default(),
             filter_l: Svf::new(),
             filter_r: Svf::new(),
             gain_l: Smoothed::new(0.0, 0.004, sr),
             gain_r: Smoothed::new(0.0, 0.004, sr),
+            glide: Glide::default(),
+            trio: TrioVoice::default(),
+            orbit: OrbitVoice::default(),
             age: 0,
             preview: false,
             dying: false,
+        }
+    }
+
+    fn kill(&mut self, sr: f32) {
+        match self.kind {
+            Kind::Sample | Kind::Kit => self.env.kill(sr),
+            Kind::Trio => self.trio.kill(sr),
+            Kind::Orbit => self.orbit.kill(sr),
+            Kind::Sf2 => self.gate = 0,
+        }
+        self.dying = true;
+    }
+
+    fn released(&self) -> bool {
+        match self.kind {
+            Kind::Sample | Kind::Kit => self.env.is_releasing(),
+            Kind::Trio => self.trio.is_releasing(),
+            Kind::Orbit => self.orbit.is_releasing(),
+            Kind::Sf2 => self.gate == 0,
         }
     }
 }
@@ -175,6 +232,9 @@ pub struct Engine {
     /// Stereo bus buffers, [bus][frame].
     bus_l: Vec<[f32; BLOCK]>,
     bus_r: Vec<[f32; BLOCK]>,
+    /// Synth voice render buffers.
+    scratch_l: [f32; BLOCK],
+    scratch_r: [f32; BLOCK],
     insert_gain_l: Vec<Smoothed>,
     insert_gain_r: Vec<Smoothed>,
 
@@ -182,6 +242,29 @@ pub struct Engine {
     meter_sq: [[f64; 2]; NUM_INSERTS],
     meter_frames: usize,
     cpu: f32,
+}
+
+#[inline]
+fn audible(p: &ChannelParams, any_solo: bool) -> bool {
+    !p.mute && (!any_solo || p.solo)
+}
+
+#[inline]
+fn voice_targets(p: &ChannelParams, level: f32, pan: f32, audible: bool) -> (f32, f32) {
+    if !audible {
+        return (0.0, 0.0);
+    }
+    let g = volume_to_gain(p.volume) * level;
+    let (l, r) = pan_gains((p.pan + pan).clamp(-1.0, 1.0));
+    (g * l, g * r)
+}
+
+fn push_garbage(garbage: &mut Producer<Garbage>, g: Garbage) {
+    if let Err(rtrb::PushError::Full(g)) = garbage.push(g) {
+        // The housekeeping thread is stalled; leaking is better than
+        // freeing memory on the audio thread.
+        std::mem::forget(g);
+    }
 }
 
 impl Engine {
@@ -196,6 +279,7 @@ impl Engine {
         click_hi: Option<Arc<Sample>>,
         click_lo: Option<Arc<Sample>>,
     ) -> Self {
+        osc::warm_up();
         let sr = sample_rate as f32;
         let any_solo = song.any_solo();
         let mk_click = || Click { sample: None, pos: 0.0, step: 1.0, delay: 0, gain: 0.0, active: false };
@@ -216,6 +300,8 @@ impl Engine {
             click_lo,
             bus_l: vec![[0.0; BLOCK]; NUM_INSERTS],
             bus_r: vec![[0.0; BLOCK]; NUM_INSERTS],
+            scratch_l: [0.0; BLOCK],
+            scratch_r: [0.0; BLOCK],
             insert_gain_l: (0..NUM_INSERTS).map(|_| Smoothed::new(1.0, 0.01, sr)).collect(),
             insert_gain_r: (0..NUM_INSERTS).map(|_| Smoothed::new(1.0, 0.01, sr)).collect(),
             meter_peak: [[0.0; 2]; NUM_INSERTS],
@@ -224,6 +310,7 @@ impl Engine {
             cpu: 0.0,
         };
         e.snap_insert_gains();
+        e.snap_sf2_gains();
         if transport.playing {
             e.start_playback();
         }
@@ -276,11 +363,16 @@ impl Engine {
         }
     }
 
-    fn dispose(&mut self, g: Garbage) {
-        if let Err(rtrb::PushError::Full(g)) = self.garbage.push(g) {
-            // The housekeeping thread is stalled; leaking is better than
-            // freeing memory on the audio thread.
-            std::mem::forget(g);
+    fn snap_sf2_gains(&mut self) {
+        let any_solo = self.any_solo;
+        for ch in self.song.channels.iter_mut() {
+            let (tl, tr) = voice_targets(&ch.params, 1.0, 0.0, audible(&ch.params, any_solo));
+            if let Instrument::Sf2(inst) = &mut ch.instrument {
+                if let Some(rt) = inst.runtime.as_mut() {
+                    rt.gain_l.snap(tl);
+                    rt.gain_r.snap(tr);
+                }
+            }
         }
     }
 
@@ -298,21 +390,37 @@ impl Engine {
 
     fn release_song_voices(&mut self) {
         let sr = self.sr;
-        for i in 0..MAX_VOICES {
-            let v = &mut self.voices[i];
+        for v in self.voices.iter_mut() {
             if !v.active || v.preview {
                 continue;
             }
-            if v.delay > 0 {
+            if v.delay > 0 && v.kind != Kind::Sf2 {
                 // Not started yet: drop silently.
                 v.active = false;
                 v.delay = 0;
                 if let Some(s) = v.sample.take() {
-                    self.dispose(Garbage::Sample(s));
+                    push_garbage(&mut self.garbage, Garbage::Sample(s));
                 }
             } else {
-                v.env.kill(sr);
-                v.dying = true;
+                v.kill(sr);
+            }
+        }
+    }
+
+    /// Moves SoundFont synthesizers from the outgoing song to channels of
+    /// the incoming one with the same id and font (no audio-thread
+    /// allocation; the controller only builds synthesizers for new ones).
+    fn adopt_sf2_runtimes(new: &mut Song, old: &mut Song) {
+        for ch in new.channels.iter_mut() {
+            let Instrument::Sf2(inst) = &mut ch.instrument else { continue };
+            if inst.runtime.is_some() {
+                continue;
+            }
+            let Some(oc) = old.channels.iter_mut().find(|c| c.id == ch.id) else { continue };
+            if let Instrument::Sf2(oi) = &mut oc.instrument {
+                if Arc::ptr_eq(&oi.font, &inst.font) {
+                    inst.runtime = oi.runtime.take();
+                }
             }
         }
     }
@@ -320,15 +428,32 @@ impl Engine {
     fn handle(&mut self, cmd: Command) {
         match cmd {
             Command::ReplaceSong(song) => {
-                let old = std::mem::replace(&mut self.song, song);
+                let mut old = std::mem::replace(&mut self.song, song);
+                Self::adopt_sf2_runtimes(&mut self.song, &mut old);
                 self.any_solo = self.song.any_solo();
-                // Re-point voices at their channel's new index.
+                // Re-point voices at their channel's new index; voices whose
+                // channel is gone or changed instrument fade out.
                 for v in self.voices.iter_mut().filter(|v| v.active) {
-                    match self.song.channels.iter().position(|c| c.id == v.channel_id) {
-                        Some(i) => v.channel = i,
-                        None => {
-                            v.env.kill(self.sr);
-                            v.dying = true;
+                    let found = self.song.channels.iter().position(|c| c.id == v.channel_id);
+                    let same_kind = found.is_some_and(|i| {
+                        matches!(
+                            (&self.song.channels[i].instrument, v.kind),
+                            (Instrument::Sampler, Kind::Sample)
+                                | (Instrument::Kit(_), Kind::Kit)
+                                | (Instrument::Trio(_), Kind::Trio)
+                                | (Instrument::Orbit(_), Kind::Orbit)
+                                | (Instrument::Sf2(_), Kind::Sf2)
+                        )
+                    });
+                    match found {
+                        Some(i) if same_kind => v.channel = i,
+                        _ => {
+                            if v.kind == Kind::Sf2 {
+                                // Its synthesizer left with the old song.
+                                v.active = false;
+                            } else {
+                                v.kill(self.sr);
+                            }
                             v.channel = usize::MAX;
                         }
                     }
@@ -338,7 +463,7 @@ impl Engine {
                     self.insert_gain_l[i].set_target(l);
                     self.insert_gain_r[i].set_target(r);
                 }
-                self.dispose(Garbage::Song(old));
+                push_garbage(&mut self.garbage, Garbage::Song(old));
             }
             Command::Play => {
                 if !self.t.playing {
@@ -396,6 +521,11 @@ impl Engine {
                     self.any_solo = self.song.channels.iter().any(|c| c.params.solo);
                 }
             }
+            Command::SetSynth { index, change } => {
+                if let Some(c) = self.song.channels.get_mut(index) {
+                    c.instrument.apply(&change);
+                }
+            }
             Command::SetInsertParams { index, params } => {
                 if index < NUM_INSERTS {
                     self.song.inserts[index] = params;
@@ -419,8 +549,18 @@ impl Engine {
             Command::AllNotesOff => {
                 let sr = self.sr;
                 for v in self.voices.iter_mut().filter(|v| v.active) {
-                    v.env.kill(sr);
-                    v.dying = true;
+                    if v.kind == Kind::Sf2 {
+                        v.active = false;
+                    } else {
+                        v.kill(sr);
+                    }
+                }
+                for ch in self.song.channels.iter_mut() {
+                    if let Instrument::Sf2(inst) = &mut ch.instrument {
+                        if let Some(rt) = inst.runtime.as_mut() {
+                            rt.push(Sf2Event { frame: 0, kind: 2, key: 0, velocity: 0 });
+                        }
+                    }
                 }
             }
         }
@@ -428,88 +568,189 @@ impl Engine {
 
     #[inline]
     fn channel_audible(&self, idx: usize) -> bool {
-        let p = &self.song.channels[idx].params;
-        !p.mute && (!self.any_solo || p.solo)
+        audible(&self.song.channels[idx].params, self.any_solo)
     }
 
-    /// Starts a voice on `channel` `delay` frames into the current block.
-    #[allow(clippy::too_many_arguments)]
-    fn start_voice(&mut self, channel: usize, key: u8, velocity: f32, note_pan: f32, delay: usize, gate: u64, preview: bool) {
-        let Some(sample) = self.song.channels[channel].sample.clone() else {
-            return;
-        };
-        if sample.frames() == 0 {
-            return;
-        }
-        let params = self.song.channels[channel].params;
-        let channel_id = self.song.channels[channel].id;
-
-        // Soft limit: fade the oldest voice(s) so slots stay free.
+    /// Finds a free voice slot, fading the oldest voices beyond the soft
+    /// limit.
+    fn alloc_voice(&mut self) -> usize {
         let sounding = self.voices.iter().filter(|v| v.active && !v.dying).count();
         if sounding >= SOFT_VOICE_LIMIT {
-            if let Some(v) = self.voices.iter_mut().filter(|v| v.active && !v.dying).min_by_key(|v| v.age) {
-                v.env.kill(self.sr);
-                v.dying = true;
+            let sr = self.sr;
+            if let Some(v) = self.voices.iter_mut().filter(|v| v.active && !v.dying && v.kind != Kind::Sf2).min_by_key(|v| v.age) {
+                v.kill(sr);
             }
         }
-        let slot = match self.voices.iter().position(|v| !v.active) {
+        match self.voices.iter().position(|v| !v.active) {
             Some(s) => s,
             None => {
                 // Every slot busy (all fading): reuse the oldest. Rare.
                 let (i, _) = self.voices.iter().enumerate().min_by_key(|(_, v)| v.age).unwrap();
                 if let Some(s) = self.voices[i].sample.take() {
-                    self.dispose(Garbage::Sample(s));
+                    push_garbage(&mut self.garbage, Garbage::Sample(s));
                 }
                 i
             }
-        };
+        }
+    }
 
-        self.voice_counter += 1;
-        let semis = key as f64 - params.root_key as f64 + params.pitch as f64;
-        let rate = sample.sample_rate as f64 / self.sr as f64;
-        let step = rate * (semis / 12.0).exp2();
-        let frames = sample.frames() as f64;
-        let sr = self.sr;
-        let v = &mut self.voices[slot];
-        if let Some(old) = v.sample.replace(sample) {
-            // Same Arc the bank holds; dropping would only decrement, but
-            // route through the garbage queue to be safe.
-            if let Err(rtrb::PushError::Full(g)) = self.garbage.push(Garbage::Sample(old)) {
-                std::mem::forget(g);
+    /// Pitch (in keys) a new voice on `channel` starts from when
+    /// portamento is on: the most recent voice of that channel.
+    fn porta_from(&self, channel: usize) -> Option<f32> {
+        self.voices
+            .iter()
+            .filter(|v| v.active && !v.dying && v.channel == channel && v.kind != Kind::Sf2)
+            .max_by_key(|v| v.age)
+            .map(|v| v.glide.current)
+    }
+
+    /// Glides the sounding voices of `channel` to `key` over `frames`.
+    /// Returns false when nothing was sounding (the caller plays a note).
+    fn slide_channel(&mut self, channel: usize, key: u8, frames: f32) -> bool {
+        let mut any = false;
+        for v in self.voices.iter_mut() {
+            if v.active && !v.dying && !v.preview && v.channel == channel && v.kind != Kind::Sf2 && v.kind != Kind::Kit && !v.released() {
+                v.glide.glide_to(key as f32, frames);
+                any = true;
             }
         }
+        any
+    }
+
+    /// Starts a voice on `channel` `delay` frames into the current block.
+    #[allow(clippy::too_many_arguments)]
+    fn start_voice(&mut self, channel: usize, key: u8, velocity: f32, note_pan: f32, delay: usize, gate: u64, preview: bool) {
+        let sr = self.sr;
+        let params = self.song.channels[channel].params;
+        let channel_id = self.song.channels[channel].id;
+        let velocity = velocity.clamp(0.0, 1.0);
+        let porta = self.song.channels[channel].instrument.glide();
+        let porta_from = if porta > 0.0 { self.porta_from(channel) } else { None };
+
+        // What to play.
+        let channel_sample = self.song.channels[channel].sample.clone();
+        let mut sample: Option<Arc<Sample>> = None;
+        let mut pad = 0usize;
+        let mut pad_choke = 0u8;
+        let mut pad_decay = 1.0f32;
+        let kind = match &mut self.song.channels[channel].instrument {
+            Instrument::Sampler => {
+                sample = channel_sample;
+                Kind::Sample
+            }
+            Instrument::Kit(kit) => {
+                pad = KitParams::pad_for_key(key);
+                let p = &kit.pads[pad];
+                sample = p.sample.clone();
+                pad_choke = p.choke;
+                pad_decay = p.decay;
+                Kind::Kit
+            }
+            Instrument::Trio(_) => Kind::Trio,
+            Instrument::Orbit(_) => Kind::Orbit,
+            Instrument::Sf2(inst) => {
+                let Some(rt) = inst.runtime.as_mut() else { return };
+                rt.push(Sf2Event { frame: delay as u32, kind: 1, key, velocity: (velocity * 127.0).round().max(1.0) as u8 });
+                Kind::Sf2
+            }
+        };
+        if matches!(kind, Kind::Sample | Kind::Kit) {
+            match &sample {
+                Some(s) if s.frames() > 0 => {}
+                _ => return,
+            }
+        }
+
+        // Choke groups: a pad cuts the sounding pads of its group.
+        if kind == Kind::Kit && pad_choke > 0 {
+            if let Instrument::Kit(kit) = &self.song.channels[channel].instrument {
+                for v in self.voices.iter_mut() {
+                    if v.active && !v.dying && v.kind == Kind::Kit && v.channel == channel && kit.pads[v.pad].choke == pad_choke {
+                        v.kill(sr);
+                    }
+                }
+            }
+        }
+
+        let slot = self.alloc_voice();
+        self.voice_counter += 1;
+        let age = self.voice_counter;
+        let trio_params = match &self.song.channels[channel].instrument {
+            Instrument::Trio(p) => Some(*p),
+            _ => None,
+        };
+        let orbit_params = match &self.song.channels[channel].instrument {
+            Instrument::Orbit(p) => Some(*p),
+            _ => None,
+        };
+        let v = &mut self.voices[slot];
+        if let Some(old) = std::mem::replace(&mut v.sample, sample) {
+            push_garbage(&mut self.garbage, Garbage::Sample(old));
+        }
         v.active = true;
+        v.kind = kind;
         v.channel_id = channel_id;
         v.channel = channel;
         v.key = key;
-        v.velocity = velocity.clamp(0.0, 1.0);
+        v.velocity = velocity;
         v.note_pan = note_pan;
         v.delay = delay;
-        v.step = if params.reverse { -step } else { step };
-        v.pos = if params.reverse { frames - 1.0 } else { 0.0 };
-        v.gate = if params.one_shot { ONE_SHOT_GATE } else { gate };
-        v.env.set(params.attack, params.decay, params.sustain, params.release, sr);
-        v.env.trigger();
-        v.filter_l.reset();
-        v.filter_r.reset();
-        v.gain_l.snap(0.0);
-        v.gain_r.snap(0.0);
-        v.age = self.voice_counter;
+        v.age = age;
         v.preview = preview;
         v.dying = false;
-        let (gl, gr) = Self::voice_targets(&params, v.velocity, note_pan, true);
+        v.pad = pad;
+        v.limit = f64::INFINITY;
+        v.glide.set(key as f32);
+        if let Some(from) = porta_from {
+            if kind != Kind::Kit {
+                v.glide.set(from);
+                v.glide.glide_to(key as f32, porta * sr);
+            }
+        }
+        v.gate = gate;
+        match kind {
+            Kind::Sample | Kind::Kit => {
+                let s = v.sample.as_ref().expect("checked above");
+                let frames = s.frames() as f64;
+                v.rate = s.sample_rate as f64 / sr as f64;
+                v.reverse = kind == Kind::Sample && params.reverse;
+                v.pos = if v.reverse { frames - 1.0 } else { 0.0 };
+                if kind == Kind::Kit {
+                    v.gate = ONE_SHOT_GATE;
+                    v.env.set(0.0, 0.0, 1.0, PAD_DECAY_RELEASE, sr);
+                    if pad_decay < 1.0 {
+                        v.limit = frames * pad_decay.clamp(0.02, 1.0) as f64;
+                    }
+                } else {
+                    if params.one_shot {
+                        v.gate = ONE_SHOT_GATE;
+                    }
+                    v.env.set(params.attack, params.decay, params.sustain, params.release, sr);
+                }
+                v.env.trigger();
+                v.filter_l.reset();
+                v.filter_r.reset();
+            }
+            Kind::Trio => v.trio.start(&trio_params.unwrap_or_default(), sr, age as u32 ^ 0x9E37_79B9),
+            Kind::Orbit => v.orbit.start(&orbit_params.unwrap_or_default(), sr),
+            Kind::Sf2 => {}
+        }
+        let level = match kind {
+            Kind::Sample => velocity,
+            Kind::Kit => {
+                let p = match &self.song.channels[channel].instrument {
+                    Instrument::Kit(k) => (volume_to_gain(k.pads[pad].level), k.pads[pad].pan),
+                    _ => (1.0, 0.0),
+                };
+                v.note_pan = note_pan + p.1;
+                velocity * p.0
+            }
+            // Synths apply velocity themselves.
+            _ => 1.0,
+        };
+        let (gl, gr) = voice_targets(&params, level, v.note_pan, true);
         v.gain_l.snap(gl);
         v.gain_r.snap(gr);
-    }
-
-    #[inline]
-    fn voice_targets(p: &ChannelParams, velocity: f32, note_pan: f32, audible: bool) -> (f32, f32) {
-        if !audible {
-            return (0.0, 0.0);
-        }
-        let g = volume_to_gain(p.volume) * velocity;
-        let (l, r) = pan_gains((p.pan + note_pan).clamp(-1.0, 1.0));
-        (g * l, g * r)
     }
 
     /// Schedules notes of the current pattern whose (swung) start lies in
@@ -519,7 +760,7 @@ impl Engine {
         let n_channels = self.song.channels.len();
         let swing_max = crate::song::MAX_SWING_TICKS;
         for ch in 0..n_channels {
-            if !self.channel_audible(ch) || self.song.channels[ch].sample.is_none() {
+            if !self.channel_audible(ch) || !self.song.channels[ch].playable() {
                 continue;
             }
             let list_len = self.song.patterns[pat].notes.get(ch).map_or(0, |l| l.len());
@@ -544,6 +785,9 @@ impl Engine {
                     continue;
                 }
                 let gate = ((note.length as f64 / tpf).round() as u64).max(1);
+                if note.slide && self.slide_channel(ch, note.key, gate as f32) {
+                    continue;
+                }
                 self.start_voice(ch, note.key, note.velocity, note.pan, frame, gate, false);
             }
         }
@@ -567,9 +811,7 @@ impl Engine {
                     let rate = s.sample_rate as f64 / self.sr as f64;
                     let c = &mut self.clicks[slot];
                     if let Some(old) = c.sample.replace(s) {
-                        if let Err(rtrb::PushError::Full(g)) = self.garbage.push(Garbage::Sample(old)) {
-                            std::mem::forget(g);
-                        }
+                        push_garbage(&mut self.garbage, Garbage::Sample(old));
                     }
                     c.pos = 0.0;
                     c.step = rate;
@@ -668,8 +910,9 @@ impl Engine {
             }
         }
 
-        // 2. Voices.
+        // 2. Voices, then the SoundFont synthesizers they drive.
         self.render_voices(n);
+        self.render_sf2(n);
 
         // 3. Metronome into master.
         for c in self.clicks.iter_mut() {
@@ -771,85 +1014,225 @@ impl Engine {
 
     fn render_voices(&mut self, n: usize) {
         let sr = self.sr;
-        let n_channels = self.song.channels.len();
-        for vi in 0..MAX_VOICES {
-            if !self.voices[vi].active {
+        let any_solo = self.any_solo;
+        let Self { voices, song, bus_l, bus_r, scratch_l, scratch_r, garbage, .. } = self;
+        let n_channels = song.channels.len();
+        for v in voices.iter_mut() {
+            if !v.active {
                 continue;
             }
-            let ch = self.voices[vi].channel;
-            let (params, audible) = if ch < n_channels {
-                (self.song.channels[ch].params, self.channel_audible(ch))
-            } else {
-                (ChannelParams::default(), false)
-            };
+            let ch = v.channel;
+            let (params, aud) =
+                if ch < n_channels { (song.channels[ch].params, audible(&song.channels[ch].params, any_solo)) } else { (ChannelParams::default(), false) };
             let bus = (params.insert as usize).min(NUM_INSERTS - 1);
-            let v = &mut self.voices[vi];
-            let (tl, tr) = Self::voice_targets(&params, v.velocity, v.note_pan, audible);
-            v.gain_l.set_target(tl);
-            v.gain_r.set_target(tr);
-            let mode = FilterMode::from_u8(params.filter);
-            if mode != FilterMode::Off {
-                v.filter_l.set(mode, params.cutoff, params.resonance, sr);
-                v.filter_r.set(mode, params.cutoff, params.resonance, sr);
-            }
-            let Some(sample) = v.sample.as_ref() else {
-                v.active = false;
-                continue;
-            };
-            let left = sample.left();
-            let right = sample.right();
-            let len = left.len() as f64;
-            let looped = params.looped && !params.one_shot;
-
-            let mut i = v.delay.min(n);
-            v.delay -= i;
-            let mut finished = false;
-            while i < n {
-                if v.gate == 0 {
-                    if !v.env.is_releasing() {
-                        v.env.release();
-                    }
-                } else if v.gate < ONE_SHOT_GATE {
-                    v.gate -= 1;
-                }
-                // Sample bounds.
-                if v.pos < 0.0 || v.pos >= len {
-                    if looped && len > 1.0 {
-                        v.pos = v.pos.rem_euclid(len);
+            let finished = match v.kind {
+                Kind::Sf2 => {
+                    let start = v.delay.min(n);
+                    v.delay -= start;
+                    let off = if v.gate == 0 {
+                        Some(start)
+                    } else if v.gate < ONE_SHOT_GATE {
+                        let left = (n - start) as u64;
+                        if v.gate <= left {
+                            Some(start + v.gate as usize)
+                        } else {
+                            v.gate -= left;
+                            None
+                        }
                     } else {
-                        finished = true;
-                        break;
+                        None
+                    };
+                    match off {
+                        Some(f) => {
+                            if let Some(Instrument::Sf2(inst)) = song.channels.get_mut(ch).map(|c| &mut c.instrument) {
+                                if let Some(rt) = inst.runtime.as_mut() {
+                                    rt.push(Sf2Event { frame: f.min(n.saturating_sub(1)) as u32, kind: 0, key: v.key, velocity: 0 });
+                                }
+                            }
+                            true
+                        }
+                        None => false,
                     }
                 }
-                let e = v.env.next();
-                if v.env.is_idle() {
-                    finished = true;
-                    break;
+                Kind::Trio | Kind::Orbit => {
+                    let level = 1.0;
+                    let (tl, tr) = voice_targets(&params, level, v.note_pan, aud);
+                    v.gain_l.set_target(tl);
+                    v.gain_r.set_target(tr);
+                    let instrument = song.channels.get(ch).map(|c| &c.instrument);
+                    let tp = match instrument {
+                        Some(Instrument::Trio(p)) => *p,
+                        _ => TrioParams::default(),
+                    };
+                    let op = match instrument {
+                        Some(Instrument::Orbit(p)) => *p,
+                        _ => OrbitParams::default(),
+                    };
+                    let start = v.delay.min(n);
+                    v.delay -= start;
+                    let mut i = start;
+                    let mut done = false;
+                    while i < n {
+                        if v.gate == 0 && !v.released() {
+                            v.trio.release();
+                            v.orbit.release();
+                        }
+                        let counting = v.gate > 0 && v.gate < ONE_SHOT_GATE;
+                        let seg = if counting { (v.gate as usize).min(n - i) } else { n - i };
+                        let (l, r) = (&mut scratch_l[i..i + seg], &mut scratch_r[i..i + seg]);
+                        done = if v.kind == Kind::Trio {
+                            v.trio.render(&tp, &mut v.glide, v.velocity, sr, l, r)
+                        } else {
+                            v.orbit.render(&op, &mut v.glide, v.velocity, sr, l, r)
+                        };
+                        if counting {
+                            v.gate -= seg as u64;
+                        }
+                        i += seg;
+                        if done {
+                            break;
+                        }
+                    }
+                    for k in start..i {
+                        bus_l[bus][k] += scratch_l[k] * v.gain_l.next();
+                        bus_r[bus][k] += scratch_r[k] * v.gain_r.next();
+                    }
+                    done
                 }
-                let mut l = hermite(left, v.pos);
-                let mut r = if std::ptr::eq(left, right) { l } else { hermite(right, v.pos) };
-                if mode != FilterMode::Off {
-                    l = v.filter_l.process(l);
-                    r = v.filter_r.process(r);
+                Kind::Sample | Kind::Kit => {
+                    let (level, pad_tune) = match song.channels.get(ch).map(|c| &c.instrument) {
+                        Some(Instrument::Kit(k)) if v.kind == Kind::Kit => (v.velocity * volume_to_gain(k.pads[v.pad].level), k.pads[v.pad].tune),
+                        _ => (v.velocity, 0.0),
+                    };
+                    let (tl, tr) = voice_targets(&params, level, v.note_pan, aud);
+                    v.gain_l.set_target(tl);
+                    v.gain_r.set_target(tr);
+                    let mode = FilterMode::from_u8(params.filter);
+                    if mode != FilterMode::Off {
+                        v.filter_l.set(mode, params.cutoff, params.resonance, sr);
+                        v.filter_r.set(mode, params.cutoff, params.resonance, sr);
+                    }
+                    let Some(sample) = v.sample.as_ref() else {
+                        v.active = false;
+                        continue;
+                    };
+                    let left = sample.left();
+                    let right = sample.right();
+                    let len = left.len() as f64;
+                    let looped = v.kind == Kind::Sample && params.looped && !params.one_shot;
+                    let mut step = 0.0f64;
+
+                    let mut i = v.delay.min(n);
+                    v.delay -= i;
+                    let mut finished = false;
+                    let mut since_pitch = PITCH_CHUNK;
+                    while i < n {
+                        if since_pitch >= PITCH_CHUNK {
+                            since_pitch = 0;
+                            let key = v.glide.advance(PITCH_CHUNK);
+                            let semis = if v.kind == Kind::Kit {
+                                pad_tune as f64 + params.pitch as f64
+                            } else {
+                                key as f64 - params.root_key as f64 + params.pitch as f64
+                            };
+                            step = v.rate * (semis / 12.0).exp2();
+                            if v.reverse {
+                                step = -step;
+                            }
+                        }
+                        since_pitch += 1;
+                        if v.gate == 0 {
+                            if !v.env.is_releasing() {
+                                v.env.release();
+                            }
+                        } else if v.gate < ONE_SHOT_GATE {
+                            v.gate -= 1;
+                        }
+                        if v.pos >= v.limit && !v.env.is_releasing() {
+                            v.env.release();
+                        }
+                        // Sample bounds.
+                        if v.pos < 0.0 || v.pos >= len {
+                            if looped && len > 1.0 {
+                                v.pos = v.pos.rem_euclid(len);
+                            } else {
+                                finished = true;
+                                break;
+                            }
+                        }
+                        let e = v.env.next();
+                        if v.env.is_idle() {
+                            finished = true;
+                            break;
+                        }
+                        let mut l = hermite(left, v.pos);
+                        let mut r = if std::ptr::eq(left, right) { l } else { hermite(right, v.pos) };
+                        if mode != FilterMode::Off {
+                            l = v.filter_l.process(l);
+                            r = v.filter_r.process(r);
+                        }
+                        // Declick abrupt sample ends (user files cut mid-wave).
+                        let remain = if step > 0.0 { (len - v.pos) / step } else { v.pos / -step };
+                        let edge = if !looped && remain < END_FADE { (remain / END_FADE) as f32 } else { 1.0 };
+                        let gl = v.gain_l.next() * e * edge;
+                        let gr = v.gain_r.next() * e * edge;
+                        bus_l[bus][i] += l * gl;
+                        bus_r[bus][i] += r * gr;
+                        v.pos += step;
+                        i += 1;
+                    }
+                    finished
                 }
-                // Declick abrupt sample ends (user files cut mid-wave).
-                let remain = if v.step > 0.0 { (len - v.pos) / v.step } else { v.pos / -v.step };
-                let edge = if !looped && remain < END_FADE { (remain / END_FADE) as f32 } else { 1.0 };
-                let gl = v.gain_l.next() * e * edge;
-                let gr = v.gain_r.next() * e * edge;
-                self.bus_l[bus][i] += l * gl;
-                self.bus_r[bus][i] += r * gr;
-                v.pos += v.step;
-                i += 1;
-            }
+            };
             if finished {
                 v.active = false;
                 v.dying = false;
                 if let Some(s) = v.sample.take() {
-                    if let Err(rtrb::PushError::Full(g)) = self.garbage.push(Garbage::Sample(s)) {
-                        std::mem::forget(g);
-                    }
+                    push_garbage(garbage, Garbage::Sample(s));
                 }
+            }
+        }
+    }
+
+    /// Renders every SoundFont channel, applying its queued note events at
+    /// their frame offsets.
+    fn render_sf2(&mut self, n: usize) {
+        let any_solo = self.any_solo;
+        let Self { song, bus_l, bus_r, .. } = self;
+        for ch in song.channels.iter_mut() {
+            let (tl, tr) = voice_targets(&ch.params, 1.0, 0.0, audible(&ch.params, any_solo));
+            let bus = (ch.params.insert as usize).min(NUM_INSERTS - 1);
+            let Instrument::Sf2(inst) = &mut ch.instrument else { continue };
+            let (bank, preset) = (inst.bank, inst.preset);
+            let Some(rt) = inst.runtime.as_mut() else { continue };
+            rt.select(bank, preset);
+            rt.gain_l.set_target(tl);
+            rt.gain_r.set_target(tr);
+            // Order: all-off, off, on within a frame (allocation-free sort).
+            let count = rt.n_events;
+            rt.events[..count].sort_unstable_by_key(|e| (e.frame, [1u8, 2, 0][e.kind.min(2) as usize]));
+            let mut cur = 0usize;
+            for k in 0..count {
+                let e = rt.events[k];
+                let f = (e.frame as usize).min(n);
+                if f > cur {
+                    rt.synth.render(&mut rt.left[cur..f], &mut rt.right[cur..f]);
+                    cur = f;
+                }
+                let mc = rt.midi_ch;
+                match e.kind {
+                    0 => rt.synth.note_off(mc, e.key as i32),
+                    1 => rt.synth.note_on(mc, e.key as i32, e.velocity as i32),
+                    _ => rt.synth.note_off_all(true),
+                }
+            }
+            rt.n_events = 0;
+            if cur < n {
+                rt.synth.render(&mut rt.left[cur..n], &mut rt.right[cur..n]);
+            }
+            for i in 0..n {
+                bus_l[bus][i] += sanitize(rt.left[i] * rt.gain_l.next());
+                bus_r[bus][i] += sanitize(rt.right[i] * rt.gain_r.next());
             }
         }
     }
@@ -876,7 +1259,7 @@ mod tests {
 
     fn one_channel_song(notes: Vec<Note>, params: ChannelParams) -> Song {
         let mut s = Song::default();
-        s.channels.push(Channel { id: 1, params, sample: Some(impulse_sample()) });
+        s.channels.push(Channel::sampler(1, params, Some(impulse_sample())));
         s.patterns = vec![Pattern { length: STEP_TICKS * 16 * 2, notes: vec![notes] }];
         s.normalize();
         s
@@ -898,7 +1281,7 @@ mod tests {
     #[test]
     fn note_onset_is_sample_accurate() {
         // 120 BPM, PPQ 960, 48 kHz: tick 960 = 0.5 s = frame 24000.
-        let note = Note { start: 960, length: 240, key: 60, velocity: 1.0, pan: 0.0 };
+        let note = Note { start: 960, length: 240, key: 60, velocity: 1.0, pan: 0.0, slide: false };
         let song = one_channel_song(vec![note], ChannelParams { attack: 0.0, ..Default::default() });
         let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
         tx.push(Command::Play).ok();
@@ -908,7 +1291,7 @@ mod tests {
 
     #[test]
     fn swing_delays_offbeat_sixteenths() {
-        let note = Note { start: STEP_TICKS, length: 120, key: 60, velocity: 1.0, pan: 0.0 };
+        let note = Note { start: STEP_TICKS, length: 120, key: 60, velocity: 1.0, pan: 0.0, slide: false };
         let mut song = one_channel_song(vec![note], ChannelParams::default());
         song.swing = 0.5; // +80 ticks
         let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
@@ -920,7 +1303,7 @@ mod tests {
 
     #[test]
     fn pattern_wraps_and_retriggers() {
-        let note = Note { start: 0, length: 240, key: 60, velocity: 1.0, pan: 0.0 };
+        let note = Note { start: 0, length: 240, key: 60, velocity: 1.0, pan: 0.0, slide: false };
         let mut song = one_channel_song(vec![note], ChannelParams::default());
         song.patterns[0].length = 1920; // half a bar at 120 BPM = 48000 frames
         let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
@@ -936,7 +1319,7 @@ mod tests {
     #[test]
     fn note_start_and_end_are_click_free() {
         // A loud DC sample is the worst case for clicks.
-        let note = Note { start: 0, length: 480, key: 60, velocity: 1.0, pan: 0.0 };
+        let note = Note { start: 0, length: 480, key: 60, velocity: 1.0, pan: 0.0, slide: false };
         let params = ChannelParams { one_shot: false, ..Default::default() };
         let song = one_channel_song(vec![note], params);
         let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
@@ -949,7 +1332,7 @@ mod tests {
 
     #[test]
     fn stop_fades_out_without_click() {
-        let note = Note { start: 0, length: 9600, key: 60, velocity: 1.0, pan: 0.0 };
+        let note = Note { start: 0, length: 9600, key: 60, velocity: 1.0, pan: 0.0, slide: false };
         let mut long = vec![0.5f32; 48000];
         long[0] = 0.5;
         let mut s = one_channel_song(vec![note], ChannelParams { one_shot: false, ..Default::default() });
@@ -967,9 +1350,9 @@ mod tests {
 
     #[test]
     fn mute_and_solo_gate_channels() {
-        let note = Note { start: 0, length: 240, key: 60, velocity: 1.0, pan: 0.0 };
+        let note = Note { start: 0, length: 240, key: 60, velocity: 1.0, pan: 0.0, slide: false };
         let mut s = one_channel_song(vec![note], ChannelParams::default());
-        s.channels.push(Channel { id: 2, params: ChannelParams::default(), sample: Some(impulse_sample()) });
+        s.channels.push(Channel::sampler(2, ChannelParams::default(), Some(impulse_sample())));
         s.channels[1].params.solo = true;
         s.patterns[0].notes = vec![vec![note], vec![]];
         s.normalize();
@@ -1009,7 +1392,7 @@ mod tests {
 
     #[test]
     fn no_nan_with_extreme_parameters() {
-        let note = Note { start: 0, length: 60, key: 127, velocity: 1.0, pan: 1.0 };
+        let note = Note { start: 0, length: 60, key: 127, velocity: 1.0, pan: 1.0, slide: false };
         let params = ChannelParams {
             filter: 1,
             cutoff: 25.0,
@@ -1034,7 +1417,7 @@ mod tests {
         let mut notes = Vec::new();
         for i in 0..(STEP_TICKS * 32) {
             if i % 4 == 0 {
-                notes.push(Note { start: i, length: 1, key: 60, velocity: 0.3, pan: 0.0 });
+                notes.push(Note { start: i, length: 1, key: 60, velocity: 0.3, pan: 0.0, slide: false });
             }
         }
         let song = one_channel_song(notes, ChannelParams::default());
@@ -1043,5 +1426,217 @@ mod tests {
         let out = render(&mut e, 48000);
         assert!(e.active_voices() <= MAX_VOICES);
         assert!(out.iter().all(|x| x.is_finite()));
+    }
+
+    // ---- instruments --------------------------------------------------
+
+    use crate::instruments::sf2::{test_font, Sf2Runtime};
+    use crate::instruments::{Env, KitPad, OscParams, Sf2Instrument};
+
+    fn sine_trio() -> TrioParams {
+        let mut p = TrioParams { filter: 0, gain: 0.8, ..Default::default() };
+        p.osc = [OscParams::new(osc::WAVE_SINE, 0, 0, 0.0, 1.0), OscParams::new(0, 0, 0, 0.0, 0.0), OscParams::new(0, 0, 0, 0.0, 0.0)];
+        p.amp_env = Env::new(0.002, 0.0, 1.0, 0.01);
+        p
+    }
+
+    fn synth_song(instrument: Instrument, notes: Vec<Note>) -> Song {
+        let mut s = Song::default();
+        s.channels.push(Channel { id: 1, params: ChannelParams::default(), sample: None, instrument });
+        s.patterns = vec![Pattern { length: STEP_TICKS * 64, notes: vec![notes] }];
+        s.normalize();
+        s
+    }
+
+    fn crossings(out: &[f32], from: usize, to: usize) -> usize {
+        let l: Vec<f32> = out.iter().step_by(2).copied().collect();
+        l[from..to].windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count()
+    }
+
+    fn peak(out: &[f32], from: usize, to: usize) -> f32 {
+        out[2 * from..2 * to].iter().fold(0.0f32, |a, v| a.max(v.abs()))
+    }
+
+    #[test]
+    fn trio_channel_plays_its_note_and_releases() {
+        // Key 69 for 480 ticks = 12000 frames at 120 BPM.
+        let song = synth_song(Instrument::Trio(sine_trio()), vec![Note::new(0, 480, 69, 1.0)]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 24000);
+        assert_eq!(crossings(&out, 0, 12000), 110, "440 Hz for 0.25 s");
+        assert!(peak(&out, 2000, 11000) > 0.3);
+        assert!(peak(&out, 14000, 24000) < 1e-4, "released");
+        assert_eq!(e.active_voices(), 0);
+        let jump = out.iter().step_by(2).copied().collect::<Vec<_>>().windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
+        assert!(jump < 0.08, "click {jump}");
+    }
+
+    #[test]
+    fn orbit_channel_is_audible() {
+        let song = synth_song(Instrument::Orbit(OrbitParams::default()), vec![Note::new(0, 480, 57, 0.9)]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 30000);
+        assert!(peak(&out, 100, 10000) > 0.1);
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert!(peak(&out, 29000, 30000) < 1e-3);
+    }
+
+    #[test]
+    fn slide_note_glides_the_sounding_voice() {
+        let mut slide = Note::new(480, 480, 81, 1.0);
+        slide.slide = true;
+        let song = synth_song(Instrument::Trio(sine_trio()), vec![Note::new(0, 1920, 69, 1.0), slide]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 40000);
+        assert_eq!(e.active_voices(), 1, "a slide does not start a new voice");
+        let before = crossings(&out, 0, 12000);
+        let after = crossings(&out, 26000, 38000);
+        assert_eq!(before, 110);
+        assert!((219..=221).contains(&after), "an octave up after the glide: {after}");
+    }
+
+    #[test]
+    fn slide_without_a_sounding_note_plays_normally() {
+        let mut slide = Note::new(0, 480, 69, 1.0);
+        slide.slide = true;
+        let song = synth_song(Instrument::Trio(sine_trio()), vec![slide]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 6000);
+        assert!(peak(&out, 1000, 6000) > 0.3);
+    }
+
+    #[test]
+    fn portamento_glides_between_notes() {
+        let mut p = sine_trio();
+        p.glide = 0.1;
+        let song = synth_song(Instrument::Trio(p), vec![Note::new(0, 480, 57, 1.0), Note::new(480, 960, 69, 1.0)]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 36000);
+        // Second note settles at 440 Hz after 0.1 s of glide.
+        assert_eq!(crossings(&out, 24000, 36000), 110);
+    }
+
+    fn dc(len: usize, v: f32) -> Option<Arc<Sample>> {
+        Some(Arc::new(Sample { id: "dc".into(), name: "dc".into(), sample_rate: SR, channels: vec![vec![v; len]] }))
+    }
+
+    fn kit_with(pads: &[(usize, Option<Arc<Sample>>, u8)]) -> Instrument {
+        let mut kit = KitParams::default();
+        for (i, s, choke) in pads {
+            kit.pads[*i] = KitPad { sample: s.clone(), choke: *choke, ..Default::default() };
+        }
+        Instrument::Kit(Box::new(kit))
+    }
+
+    #[test]
+    fn kit_maps_keys_to_pads() {
+        let inst = kit_with(&[(0, dc(4000, 0.2), 0), (1, dc(4000, 0.4), 0)]);
+        let song = synth_song(inst, vec![Note::new(0, 240, 37, 1.0)]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 3000);
+        // Pad 2 (0.4) at its default level 0.8 = unity.
+        assert!((out[2 * 2000] - 0.4).abs() < 1e-3, "{}", out[2 * 2000]);
+    }
+
+    #[test]
+    fn kit_choke_group_cuts_the_open_hat() {
+        let inst = kit_with(&[(0, dc(48000, 0.5), 1), (1, dc(200, 0.1), 1)]);
+        let song = synth_song(inst, vec![Note::new(0, 240, 36, 1.0), Note::new(480, 240, 37, 1.0)]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 20000);
+        assert!(peak(&out, 5000, 11000) > 0.4, "open hat rings");
+        assert!(peak(&out, 12600, 20000) < 1e-4, "closed hat choked it");
+        let jump = out.iter().step_by(2).copied().collect::<Vec<_>>().windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
+        assert!(jump < 0.2, "choke must fade, not cut: {jump}");
+    }
+
+    #[test]
+    fn kit_pad_decay_shortens_the_sound() {
+        let mut kit = KitParams::default();
+        kit.pads[0] = KitPad { sample: dc(48000, 0.5), decay: 0.1, ..Default::default() };
+        let song = synth_song(Instrument::Kit(Box::new(kit)), vec![Note::new(0, 240, 36, 1.0)]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 12000);
+        assert!(peak(&out, 2000, 4000) > 0.4);
+        assert!(peak(&out, 9000, 12000) < 1e-4);
+    }
+
+    fn sf2_song(notes: Vec<Note>) -> Song {
+        let font = test_font::font();
+        let mut rt = Sf2Runtime::new(&font, SR, BLOCK).unwrap();
+        rt.select(0, 0);
+        let inst = Sf2Instrument { font, font_id: "sf2:test".into(), bank: 0, preset: 0, runtime: Some(Box::new(rt)) };
+        synth_song(Instrument::Sf2(Box::new(inst)), notes)
+    }
+
+    #[test]
+    fn soundfont_channel_plays_on_time_and_stops() {
+        let song = sf2_song(vec![Note::new(960, 240, 69, 1.0)]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 48000);
+        let onset = first_nonzero(&out).expect("sound");
+        assert!((24000..24000 + 64).contains(&onset), "onset {onset}");
+        assert!(peak(&out, 25000, 29000) > 0.05);
+        assert!(peak(&out, 40000, 48000) < 1e-3, "note released");
+        assert_eq!(e.active_voices(), 0);
+    }
+
+    #[test]
+    fn soundfont_synth_survives_a_resync() {
+        let song = sf2_song(vec![Note::new(0, 3840, 69, 1.0)]);
+        let mirror = song.clone();
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        tx.push(Command::Play).ok();
+        render(&mut e, 4800);
+        // The controller sends songs without a runtime for known channels.
+        tx.push(Command::ReplaceSong(Box::new(mirror))).ok();
+        let out = render(&mut e, 4800);
+        assert!(peak(&out, 0, 4800) > 0.05, "keeps sounding");
+        assert!(matches!(&e.song().channels[0].instrument, Instrument::Sf2(i) if i.runtime.is_some()));
+    }
+
+    #[test]
+    fn soundfont_preview_note_off() {
+        let song = sf2_song(vec![]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot::default());
+        tx.push(Command::NoteOn { channel: 0, key: 69, velocity: 1.0 }).ok();
+        let out = render(&mut e, 9600);
+        assert!(peak(&out, 4800, 9600) > 0.05);
+        tx.push(Command::NoteOff { channel: 0, key: 69 }).ok();
+        let out = render(&mut e, 9600);
+        assert!(peak(&out, 4800, 9600) < 1e-3);
+    }
+
+    #[test]
+    fn synth_fast_path_changes_sound_live() {
+        let song = synth_song(Instrument::Trio(sine_trio()), vec![]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot::default());
+        tx.push(Command::NoteOn { channel: 0, key: 69, velocity: 1.0 }).ok();
+        let loud = render(&mut e, 4800);
+        let quiet_params = TrioParams { gain: 0.1, ..sine_trio() };
+        tx.push(Command::SetSynth { index: 0, change: SynthChange::Trio(quiet_params) }).ok();
+        let quiet = render(&mut e, 4800);
+        assert!(peak(&quiet, 2400, 4800) < 0.3 * peak(&loud, 2400, 4800));
+    }
+
+    #[test]
+    fn instrument_change_fades_old_voices() {
+        let song = synth_song(Instrument::Trio(sine_trio()), vec![]);
+        let (mut e, mut tx, _g) = rig(song, TransportSnapshot::default());
+        tx.push(Command::NoteOn { channel: 0, key: 69, velocity: 1.0 }).ok();
+        render(&mut e, 4800);
+        tx.push(Command::ReplaceSong(Box::new(synth_song(Instrument::Orbit(OrbitParams::default()), vec![])))).ok();
+        let out = render(&mut e, 4800);
+        assert!(peak(&out, 1000, 4800) < 1e-4);
+        assert_eq!(e.active_voices(), 0);
     }
 }

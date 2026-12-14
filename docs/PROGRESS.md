@@ -5,8 +5,8 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | Stage | Status |
 |---|---|
 | 0 — Setup, design system, shell | done (design approved) |
-| 1 — Engine core, Channel Rack, step sequencer | **done** |
-| 2 — Piano roll, synths, MIDI | not started |
+| 1 — Engine core, Channel Rack, step sequencer | done |
+| 2 — Piano roll, synths, MIDI | **done** |
 | 3 — Playlist, song mode, audio clips | not started |
 | 4 — Mixer, effects, routing, sidechain | not started |
 | 5 — Automation, audio recording | not started |
@@ -14,6 +14,47 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 7 — VoiceStudio narration | not started |
 | 8 — Polish, installer | not started |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 2 — 2026-12-14
+
+### Built
+- **Instruments in the engine** (`native/mm6_engine/src/instruments/`), all synthesized by our own code, real-time safe (voice state preallocated, no allocation/locks in the callback):
+  - **Trio** — subtractive synth: 3 oscillators (sine/saw/square with pulse width/triangle/noise, PolyBLEP anti-aliasing, octave/semitone/fine), up to 8 unison voices with detune and stereo spread, multimode filter (LP/HP/BP/notch) with its own envelope, key tracking and drive compensation + soft limiter, amp envelope, 2 LFOs (sine/saw/square/triangle/S&H → pitch/cutoff/amp/pulse width), glide.
+  - **Orbit** — 4-operator FM synth, 8 algorithms, operator ratio/detune/level/envelope/velocity, feedback on operator 4, glide.
+  - **Kitbox** — 16-pad drum machine (keys C2–D#3): per-pad sound (built-in or file), tune, decay, level, pan, choke groups (open/closed hats choke by default).
+  - **SoundFont player** — any `.sf2` through `rustysynth` (MIT): preset browser incl. percussion banks (bank 128 → MIDI channel 10), font loaded once and shared, synth state kept across project resyncs.
+  - **Slide notes** (glide the sounding note to the new pitch over the slide note's length) and portamento for Trio/Orbit.
+- **Factory presets:** 10 Trio (Saw Lead, Wide Stack, Sub Bass, Acid Line, Soft Pad, Pluck, Square Lead, Brass, Noise Sweep, Init) and 7 Orbit (Electric Piano, Bell, FM Bass, Drawbar Organ, Brass Section, Glass Pad, Init); all our own patches.
+- **Instrument editor** (double-click a channel): hardware-style sections with knobs and segmented choices, preset menu, algorithm diagram for Orbit, 4×4 pads for Kitbox, preset list for SoundFonts, mix row (volume/pan/pitch/insert), on-screen keyboard. Knob moves take a fast path to the engine (no full resync) and merge into one undo step per drag.
+- **Piano roll** (F7 or channel menu → Piano roll; always left-to-right): draw / paint / select / erase tools, move and resize with snap (bar … 1/32 step, triplets, off), marquee and Shift/Ctrl selection, right-drag erase, velocity and pan lane (draw strokes), chord stamp (12 chord types), scale highlighting (11 scales), ghost notes of other channels, slide-note toggle, tools menu (quantize, quantize ends, humanize, strum up/down, arpeggiate up/down/up-down/random, legato, transpose ±1/±12, select all, duplicate), keyboard shortcuts (Delete, Esc, Ctrl+A/Q/D, arrows, Shift+arrows = octave), wheel scroll, Ctrl+wheel horizontal zoom, Alt+wheel vertical zoom, ruler click sets the position, key column auditions, playhead. Patterns grow by whole bars when notes go past the end.
+- **Channel Rack:** “+ Channel” offers Trio/Orbit (with preset submenus), Kitbox and SoundFont…; channels with melodies show a mini piano roll instead of step buttons (click opens the piano roll).
+- **Live input:** computer keyboard as piano (two rows = two octaves, `[` `]` change octave; physical keys, so it works with a Persian layout; disabled while typing in a text field), MIDI input via `midir` (Options → Settings → MIDI input; device remembered; sustain pedal, all-notes-off; notes are routed inside Rust straight to the selected channel for lowest latency). Input follows the selected rack channel.
+- **Recording:** with Record armed and the transport playing, played notes (keyboard, MIDI, on-screen keys) are written into the current pattern; each take is one undo step; notes still held at stop are closed at the stop position.
+
+### How to try
+1. “+ Channel” → Trio → Acid Line. Press **F7** (or channel menu → Piano roll), draw notes, play (Space).
+2. Turn on the typing-keys toggle in the piano-roll toolbar and play with Z…M / Q…P; `[` `]` change octave.
+3. Double-click the channel: change cutoff/resonance while the pattern plays; pick other presets.
+4. “+ Channel” → Kitbox: click the pads; draw drums in the piano roll (C2 = pad 1).
+5. “+ Channel” → SoundFont… → choose any `.sf2` (e.g. a GM font) → pick a preset.
+6. Options → Settings → MIDI input: choose your keyboard; arm Record in the transport bar and press Play to record.
+
+### Deviations from the spec (and why)
+1. **SoundFont note timing** is quantised to the SoundFont synth's 32-frame block (≤ 0.7 ms at 48 kHz); our own instruments and the sampler stay sample-accurate.
+2. **Slide time = length of the slide note** (no separate slide-time knob); this keeps slides editable in the piano roll.
+3. **The piano roll edits the selected rack channel** (one channel at a time, other channels as ghost notes), instead of a separate channel selector in the roll window; the toolbar has a target dropdown.
+4. **Release profile uses 4 codegen units** instead of 1: rustc 1.100 / LLVM crashes (`STATUS_ACCESS_VIOLATION`) when compiling the engine as one unit, with or without LTO. Thin LTO is kept.
+5. **Memory:** the release app uses ≈ 470 MB private memory at start-up on the test machine; the engine accounts for a small part (a voice is 576 bytes). To be profiled in stage 8.
+
+### Verification (stage 2 gate)
+- `cargo test`: 66 passed, 1 ignored (real device). New: Trio pitch accuracy, click-free release, unison stereo, extreme LFO bounded, glide; Orbit pure sine / FM harmonics / all algorithms finite and releasing; SoundFont from an in-memory test font (preset list, render, onset, stop, survives resync, preview note-off); slide and portamento; kit key mapping, choke, pad decay; synth fast path; instrument change fades; controller builds each SoundFont synth once; MIDI parsing. `cargo clippy --all-targets`: clean.
+- `flutter analyze`: no issues. `flutter test`: 129 passed. New: instrument model (knob mapping, clamping, DTOs, presets, JSON incl. slide notes, structure vs. knob changes), note tools (quantize/strength, humanize bounds, strum, arpeggiate, legato, chords, scales), engine sync (Trio/Orbit/kit fast paths, pad sound → resync, SoundFont auto-load then resync, failed font reported once), live input (typing keys, octave shift, retargeting + MIDI target, MIDI notes not sent twice, armed recording as one undo step, nothing recorded when not armed), piano roll widget tests (draw + audition, move, resize, right-click erase, transpose/octave/duplicate/delete keys, chord stamp, velocity lane stroke, key column audition), instrument editor (preset, knob drag + undo, Orbit, Kitbox pads + pad knob, SoundFont presets, layout without overflow in English and Persian).
+- `flutter build windows --release`: succeeded; release exe starts and stays running.
+
+### Next: stage 3
+Playlist and song mode: unlimited tracks, pattern / audio / automation clips, split, fades, markers, make unique, time-stretch and pitch-shift for audio clips, multi-level waveform peaks from Rust.
 
 ---
 

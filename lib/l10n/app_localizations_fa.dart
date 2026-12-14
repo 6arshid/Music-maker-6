@@ -761,4 +761,442 @@ class L10nFa extends L10n {
 
   @override
   String get hintAudioStatus => 'موتور صدا و دستگاه خروجی. برای تنظیمات صدا کلیک کنید.';
+
+  @override
+  String get chPianoRoll => 'پیانو رول';
+
+  @override
+  String get histInstrument => 'تغییر ساز';
+
+  @override
+  String get histNotes => 'ویرایش نت‌ها';
+
+  @override
+  String get histRecord => 'ضبط نت‌ها';
+
+  @override
+  String get instEdited => 'ویرایش‌شده';
+
+  @override
+  String get instSampler => 'سمپلر';
+
+  @override
+  String get instTrio => 'سینت Trio';
+
+  @override
+  String get instOrbit => 'سینت FM Orbit';
+
+  @override
+  String get instKit => 'درام Kitbox';
+
+  @override
+  String get instSoundFont => 'پخش‌کننده SoundFont';
+
+  @override
+  String get instSoundFontLoad => 'پخش‌کننده SoundFont…';
+
+  @override
+  String get instPreset => 'پیش‌تنظیم';
+
+  @override
+  String get instPresetHint => 'صداهای کارخانه. با چرخاندن هر پیچ، صدا مال شما می‌شود.';
+
+  @override
+  String get kitChoke => 'گروه قطع';
+
+  @override
+  String get kitChokeHint => 'پدهای یک گروه همدیگر را قطع می‌کنند (های‌هت بسته، باز را خاموش می‌کند).';
+
+  @override
+  String get kitChokeNone => 'هیچ';
+
+  @override
+  String get kitClearPad => 'خالی کردن پد';
+
+  @override
+  String get kitEmpty => 'خالی';
+
+  @override
+  String get kitSoundHint => 'صدای پد انتخاب‌شده.';
+
+  @override
+  String kitPad(String number, String key) {
+    return 'پد $number · $key';
+  }
+
+  @override
+  String get lfoOff => 'خاموش';
+
+  @override
+  String get lfoPitch => 'زیر و بمی';
+
+  @override
+  String get lfoCutoff => 'کات‌آف';
+
+  @override
+  String get lfoAmp => 'بلندی';
+
+  @override
+  String get lfoPan => 'پن';
+
+  @override
+  String get orbitAlgorithm => 'الگوریتم';
+
+  @override
+  String get orbitFeedback => 'فیدبک';
+
+  @override
+  String get orbitRatio => 'نسبت';
+
+  @override
+  String orbitCarrier(int n) {
+    return 'اپراتور $n · حامل';
+  }
+
+  @override
+  String orbitModulator(int n) {
+    return 'اپراتور $n · مدولاتور';
+  }
+
+  @override
+  String get paramAmount => 'مقدار';
+
+  @override
+  String get paramDetune => 'دیتیون';
+
+  @override
+  String get paramEnvAmount => 'مقدار پوش';
+
+  @override
+  String get paramFine => 'ریز';
+
+  @override
+  String get paramGain => 'گین';
+
+  @override
+  String get paramGlide => 'گلاید';
+
+  @override
+  String get paramKeyTrack => 'دنبال‌کردن کلید';
+
+  @override
+  String get paramLevel => 'سطح';
+
+  @override
+  String get paramOctave => 'اکتاو';
+
+  @override
+  String get paramPulseWidth => 'پهنای پالس';
+
+  @override
+  String get paramRate => 'سرعت';
+
+  @override
+  String get paramSemi => 'نیم‌پرده';
+
+  @override
+  String get paramSpread => 'پهنا';
+
+  @override
+  String get paramTune => 'کوک';
+
+  @override
+  String get paramVelocity => 'شدت';
+
+  @override
+  String get paramVoices => 'صداها';
+
+  @override
+  String trioOsc(int n) {
+    return 'اسیلاتور $n';
+  }
+
+  @override
+  String trioLfo(int n) {
+    return 'LFO $n';
+  }
+
+  @override
+  String get trioUnison => 'یونیسون';
+
+  @override
+  String get trioFilterEnv => 'پوش فیلتر';
+
+  @override
+  String get trioAmpEnv => 'پوش بلندی';
+
+  @override
+  String get trioOutput => 'خروجی';
+
+  @override
+  String get waveSine => 'سینوسی';
+
+  @override
+  String get waveSaw => 'اره‌ای';
+
+  @override
+  String get waveSquare => 'مربعی';
+
+  @override
+  String get waveTriangle => 'مثلثی';
+
+  @override
+  String get waveNoise => 'نویز';
+
+  @override
+  String get waveSampleHold => 'S&H';
+
+  @override
+  String get prNoChannel => 'برای نوشتن نت یک کانال اضافه کنید.';
+
+  @override
+  String get prTargetHint => 'کانالی که ویرایش می‌شود. MIDI و صفحه‌کلید هم همین را می‌نوازند.';
+
+  @override
+  String get prToolDraw => 'رسم';
+
+  @override
+  String get prToolPaint => 'نقاشی';
+
+  @override
+  String get prToolSelect => 'انتخاب';
+
+  @override
+  String get prToolErase => 'پاک‌کن';
+
+  @override
+  String get prToolHint =>
+      'رسم: کلیک اضافه می‌کند، کشیدن جابه‌جا می‌کند، لبهٔ راست طول را تغییر می‌دهد. راست‌کلیک حذف. Ctrl+کشیدن انتخاب.';
+
+  @override
+  String get prSnapHint => 'شبکهٔ چسبندگی برای رسم و جابه‌جایی نت‌ها.';
+
+  @override
+  String get prSlide => 'اسلاید';
+
+  @override
+  String get prSlideHint => 'نت‌های جدید صدای در حال پخش را به زیر و بمی خود می‌لغزانند.';
+
+  @override
+  String get prChordHint => 'مُهر آکورد: هر کلیک یک آکورد کامل می‌نویسد.';
+
+  @override
+  String get prChordOff => 'تک‌نت';
+
+  @override
+  String get prScaleHint => 'نت‌های یک گام را برجسته می‌کند.';
+
+  @override
+  String get prGhosts => 'سایه‌ها';
+
+  @override
+  String get prGhostsHint => 'نت‌های کانال‌های دیگر این الگو را کم‌رنگ نشان می‌دهد.';
+
+  @override
+  String get prTools => 'ابزارها';
+
+  @override
+  String get prToolsHint => 'روی نت‌های انتخاب‌شده (یا همه) کار می‌کند.';
+
+  @override
+  String get prZoomIn => 'بزرگ‌نمایی (Ctrl+چرخ)';
+
+  @override
+  String get prZoomOut => 'کوچک‌نمایی (Ctrl+چرخ)';
+
+  @override
+  String get prTypingKeys => 'صفحه‌کلید پیانو';
+
+  @override
+  String get prTypingKeysHint => 'نواختن کانال با صفحه‌کلید: ردیف Z تا M و Q تا U؛ [ و ] اکتاو را عوض می‌کنند.';
+
+  @override
+  String prOctave(int n) {
+    return 'اکتاو $n';
+  }
+
+  @override
+  String get prQuantize => 'کوانتایز';
+
+  @override
+  String get prQuantizeEnds => 'کوانتایز شروع و طول';
+
+  @override
+  String get prQuantizeHalf => 'کوانتایز ۵۰٪';
+
+  @override
+  String get prHumanize => 'انسانی‌سازی';
+
+  @override
+  String get prStrumUp => 'استروم رو به بالا';
+
+  @override
+  String get prStrumDown => 'استروم رو به پایین';
+
+  @override
+  String get prArpeggiate => 'آرپژ';
+
+  @override
+  String get prArpUp => 'بالارونده';
+
+  @override
+  String get prArpDown => 'پایین‌رونده';
+
+  @override
+  String get prArpUpDown => 'بالا و پایین';
+
+  @override
+  String get prArpRandom => 'تصادفی';
+
+  @override
+  String get prLegato => 'لگاتو';
+
+  @override
+  String get prOctaveUp => 'یک اکتاو بالا';
+
+  @override
+  String get prOctaveDown => 'یک اکتاو پایین';
+
+  @override
+  String get prTranspose => 'جابه‌جایی زیر و بمی';
+
+  @override
+  String get prToggleSlide => 'اسلاید روشن/خاموش';
+
+  @override
+  String get prSelectAll => 'انتخاب همه';
+
+  @override
+  String get prDeleteSelection => 'حذف انتخاب‌شده‌ها';
+
+  @override
+  String get prDeleteNotes => 'حذف نت‌ها';
+
+  @override
+  String get prDrawNotes => 'رسم نت';
+
+  @override
+  String get prMoveNotes => 'جابه‌جایی نت‌ها';
+
+  @override
+  String get prResizeNotes => 'تغییر طول نت‌ها';
+
+  @override
+  String get prDuplicate => 'تکثیر نت‌ها';
+
+  @override
+  String get prEditLane => 'ویرایش مقدار نت‌ها';
+
+  @override
+  String get prLaneVelocity => 'شدت';
+
+  @override
+  String get prLanePan => 'پن';
+
+  @override
+  String get rackMiniRollHint => 'نت‌های پیانو رول. برای ویرایش کلیک کنید.';
+
+  @override
+  String get scaleChromatic => 'بدون گام';
+
+  @override
+  String get scaleMajor => 'ماژور';
+
+  @override
+  String get scaleMinor => 'مینور';
+
+  @override
+  String get scaleHarmonicMinor => 'مینور هارمونیک';
+
+  @override
+  String get scaleDorian => 'دورین';
+
+  @override
+  String get scalePhrygian => 'فریژین';
+
+  @override
+  String get scaleLydian => 'لیدین';
+
+  @override
+  String get scaleMixolydian => 'میکسولیدین';
+
+  @override
+  String get scaleMajorPenta => 'پنتاتونیک ماژور';
+
+  @override
+  String get scaleMinorPenta => 'پنتاتونیک مینور';
+
+  @override
+  String get scaleBlues => 'بلوز';
+
+  @override
+  String get sfLoad => 'بارگذاری SoundFont…';
+
+  @override
+  String sfLoadFailed(String file, String error) {
+    return 'بارگذاری «$file» ممکن نشد: $error';
+  }
+
+  @override
+  String get sfNone => 'هیچ SoundFontی بارگذاری نشده';
+
+  @override
+  String sfPresets(String count) {
+    return 'پیش‌تنظیم‌ها ($count)';
+  }
+
+  @override
+  String get sfLicenseNote => 'فایل‌های SoundFont مال خود شماست؛ پیش از انتشار، مجوز هر فونت را بررسی کنید.';
+
+  @override
+  String get snapNone => 'بدون چسبندگی';
+
+  @override
+  String get snapBar => 'میزان';
+
+  @override
+  String get snapBeat => 'ضرب';
+
+  @override
+  String get snapHalfBeat => '۱/۲ ضرب';
+
+  @override
+  String get snapStep => 'گام';
+
+  @override
+  String get snapHalfStep => '۱/۲ گام';
+
+  @override
+  String get snapTripletBeat => '۱/۳ ضرب';
+
+  @override
+  String get snapTripletStep => '۱/۶ ضرب';
+
+  @override
+  String get midiInput => 'ورودی MIDI';
+
+  @override
+  String get midiInputHint => 'نت‌ها روی کانال انتخاب‌شده در رک نواخته و هنگام ضبط، ضبط می‌شوند.';
+
+  @override
+  String get midiNone => 'هیچ';
+
+  @override
+  String get midiRefresh => 'تازه‌سازی';
+
+  @override
+  String midiOpen(String name) {
+    return 'در حال دریافت از $name';
+  }
+
+  @override
+  String get midiClosed => 'ورودی باز نیست';
+
+  @override
+  String get midiNoDevices => 'دستگاه MIDI پیدا نشد';
+
+  @override
+  String midiError(String error) {
+    return 'خطای MIDI: $error';
+  }
 }

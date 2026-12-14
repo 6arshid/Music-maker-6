@@ -1519,6 +1519,840 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Audio engine and output device. Click to open audio settings.'**
   String get hintAudioStatus;
+
+  /// No description provided for @chPianoRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Piano roll'**
+  String get chPianoRoll;
+
+  /// No description provided for @histInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Change instrument'**
+  String get histInstrument;
+
+  /// No description provided for @histNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit notes'**
+  String get histNotes;
+
+  /// No description provided for @histRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record notes'**
+  String get histRecord;
+
+  /// No description provided for @instEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get instEdited;
+
+  /// No description provided for @instSampler.
+  ///
+  /// In en, this message translates to:
+  /// **'Sampler'**
+  String get instSampler;
+
+  /// No description provided for @instTrio.
+  ///
+  /// In en, this message translates to:
+  /// **'Trio synth'**
+  String get instTrio;
+
+  /// No description provided for @instOrbit.
+  ///
+  /// In en, this message translates to:
+  /// **'Orbit FM'**
+  String get instOrbit;
+
+  /// No description provided for @instKit.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitbox drums'**
+  String get instKit;
+
+  /// No description provided for @instSoundFont.
+  ///
+  /// In en, this message translates to:
+  /// **'SoundFont player'**
+  String get instSoundFont;
+
+  /// No description provided for @instSoundFontLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'SoundFont player…'**
+  String get instSoundFontLoad;
+
+  /// No description provided for @instPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get instPreset;
+
+  /// No description provided for @instPresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Factory sounds. Turning any knob makes the patch your own.'**
+  String get instPresetHint;
+
+  /// No description provided for @kitChoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Choke group'**
+  String get kitChoke;
+
+  /// No description provided for @kitChokeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pads in the same group cut each other (closed hat stops the open hat).'**
+  String get kitChokeHint;
+
+  /// No description provided for @kitChokeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get kitChokeNone;
+
+  /// No description provided for @kitClearPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty pad'**
+  String get kitClearPad;
+
+  /// No description provided for @kitEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get kitEmpty;
+
+  /// No description provided for @kitSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound of the selected pad.'**
+  String get kitSoundHint;
+
+  /// No description provided for @kitPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Pad {number} · {key}'**
+  String kitPad(String number, String key);
+
+  /// No description provided for @lfoOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get lfoOff;
+
+  /// No description provided for @lfoPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch'**
+  String get lfoPitch;
+
+  /// No description provided for @lfoCutoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Cutoff'**
+  String get lfoCutoff;
+
+  /// No description provided for @lfoAmp.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get lfoAmp;
+
+  /// No description provided for @lfoPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan'**
+  String get lfoPan;
+
+  /// No description provided for @orbitAlgorithm.
+  ///
+  /// In en, this message translates to:
+  /// **'Algorithm'**
+  String get orbitAlgorithm;
+
+  /// No description provided for @orbitFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get orbitFeedback;
+
+  /// No description provided for @orbitRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratio'**
+  String get orbitRatio;
+
+  /// No description provided for @orbitCarrier.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator {n} · carrier'**
+  String orbitCarrier(int n);
+
+  /// No description provided for @orbitModulator.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator {n} · modulator'**
+  String orbitModulator(int n);
+
+  /// No description provided for @paramAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get paramAmount;
+
+  /// No description provided for @paramDetune.
+  ///
+  /// In en, this message translates to:
+  /// **'Detune'**
+  String get paramDetune;
+
+  /// No description provided for @paramEnvAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Env amt'**
+  String get paramEnvAmount;
+
+  /// No description provided for @paramFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine'**
+  String get paramFine;
+
+  /// No description provided for @paramGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain'**
+  String get paramGain;
+
+  /// No description provided for @paramGlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Glide'**
+  String get paramGlide;
+
+  /// No description provided for @paramKeyTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Key track'**
+  String get paramKeyTrack;
+
+  /// No description provided for @paramLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get paramLevel;
+
+  /// No description provided for @paramOctave.
+  ///
+  /// In en, this message translates to:
+  /// **'Octave'**
+  String get paramOctave;
+
+  /// No description provided for @paramPulseWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse width'**
+  String get paramPulseWidth;
+
+  /// No description provided for @paramRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get paramRate;
+
+  /// No description provided for @paramSemi.
+  ///
+  /// In en, this message translates to:
+  /// **'Semi'**
+  String get paramSemi;
+
+  /// No description provided for @paramSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread'**
+  String get paramSpread;
+
+  /// No description provided for @paramTune.
+  ///
+  /// In en, this message translates to:
+  /// **'Tune'**
+  String get paramTune;
+
+  /// No description provided for @paramVelocity.
+  ///
+  /// In en, this message translates to:
+  /// **'Velocity'**
+  String get paramVelocity;
+
+  /// No description provided for @paramVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Voices'**
+  String get paramVoices;
+
+  /// No description provided for @trioOsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Oscillator {n}'**
+  String trioOsc(int n);
+
+  /// No description provided for @trioLfo.
+  ///
+  /// In en, this message translates to:
+  /// **'LFO {n}'**
+  String trioLfo(int n);
+
+  /// No description provided for @trioUnison.
+  ///
+  /// In en, this message translates to:
+  /// **'Unison'**
+  String get trioUnison;
+
+  /// No description provided for @trioFilterEnv.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter envelope'**
+  String get trioFilterEnv;
+
+  /// No description provided for @trioAmpEnv.
+  ///
+  /// In en, this message translates to:
+  /// **'Amp envelope'**
+  String get trioAmpEnv;
+
+  /// No description provided for @trioOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get trioOutput;
+
+  /// No description provided for @waveSine.
+  ///
+  /// In en, this message translates to:
+  /// **'Sine'**
+  String get waveSine;
+
+  /// No description provided for @waveSaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Saw'**
+  String get waveSaw;
+
+  /// No description provided for @waveSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get waveSquare;
+
+  /// No description provided for @waveTriangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get waveTriangle;
+
+  /// No description provided for @waveNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise'**
+  String get waveNoise;
+
+  /// No description provided for @waveSampleHold.
+  ///
+  /// In en, this message translates to:
+  /// **'S&H'**
+  String get waveSampleHold;
+
+  /// No description provided for @prNoChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel to write notes.'**
+  String get prNoChannel;
+
+  /// No description provided for @prTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel being edited. MIDI and computer keys play it too.'**
+  String get prTargetHint;
+
+  /// No description provided for @prToolDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get prToolDraw;
+
+  /// No description provided for @prToolPaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint'**
+  String get prToolPaint;
+
+  /// No description provided for @prToolSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get prToolSelect;
+
+  /// No description provided for @prToolErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get prToolErase;
+
+  /// No description provided for @prToolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw: click adds, drag moves, right edge resizes. Right-click deletes. Ctrl-drag selects.'**
+  String get prToolHint;
+
+  /// No description provided for @prSnapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid for drawing and moving notes.'**
+  String get prSnapHint;
+
+  /// No description provided for @prSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get prSlide;
+
+  /// No description provided for @prSlideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New notes glide the sounding note to their pitch instead of starting a new one.'**
+  String get prSlideHint;
+
+  /// No description provided for @prChordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord stamp: each click writes a whole chord.'**
+  String get prChordHint;
+
+  /// No description provided for @prChordOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Single'**
+  String get prChordOff;
+
+  /// No description provided for @prScaleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights the notes of a scale.'**
+  String get prScaleHint;
+
+  /// No description provided for @prGhosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghosts'**
+  String get prGhosts;
+
+  /// No description provided for @prGhostsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows other channels’ notes of this pattern faintly.'**
+  String get prGhostsHint;
+
+  /// No description provided for @prTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get prTools;
+
+  /// No description provided for @prToolsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Work on the selected notes (or all notes).'**
+  String get prToolsHint;
+
+  /// No description provided for @prZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in (Ctrl+wheel)'**
+  String get prZoomIn;
+
+  /// No description provided for @prZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out (Ctrl+wheel)'**
+  String get prZoomOut;
+
+  /// No description provided for @prTypingKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Typing keys'**
+  String get prTypingKeys;
+
+  /// No description provided for @prTypingKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the channel with the computer keyboard: Z–M and Q–U rows, [ and ] change octave.'**
+  String get prTypingKeysHint;
+
+  /// No description provided for @prOctave.
+  ///
+  /// In en, this message translates to:
+  /// **'Oct {n}'**
+  String prOctave(int n);
+
+  /// No description provided for @prQuantize.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantize'**
+  String get prQuantize;
+
+  /// No description provided for @prQuantizeEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantize starts and lengths'**
+  String get prQuantizeEnds;
+
+  /// No description provided for @prQuantizeHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantize 50%'**
+  String get prQuantizeHalf;
+
+  /// No description provided for @prHumanize.
+  ///
+  /// In en, this message translates to:
+  /// **'Humanize'**
+  String get prHumanize;
+
+  /// No description provided for @prStrumUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Strum up'**
+  String get prStrumUp;
+
+  /// No description provided for @prStrumDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Strum down'**
+  String get prStrumDown;
+
+  /// No description provided for @prArpeggiate.
+  ///
+  /// In en, this message translates to:
+  /// **'Arpeggiate'**
+  String get prArpeggiate;
+
+  /// No description provided for @prArpUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get prArpUp;
+
+  /// No description provided for @prArpDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get prArpDown;
+
+  /// No description provided for @prArpUpDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Up and down'**
+  String get prArpUpDown;
+
+  /// No description provided for @prArpRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get prArpRandom;
+
+  /// No description provided for @prLegato.
+  ///
+  /// In en, this message translates to:
+  /// **'Legato'**
+  String get prLegato;
+
+  /// No description provided for @prOctaveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Octave up'**
+  String get prOctaveUp;
+
+  /// No description provided for @prOctaveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Octave down'**
+  String get prOctaveDown;
+
+  /// No description provided for @prTranspose.
+  ///
+  /// In en, this message translates to:
+  /// **'Transpose notes'**
+  String get prTranspose;
+
+  /// No description provided for @prToggleSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle slide'**
+  String get prToggleSlide;
+
+  /// No description provided for @prSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get prSelectAll;
+
+  /// No description provided for @prDeleteSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected'**
+  String get prDeleteSelection;
+
+  /// No description provided for @prDeleteNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete notes'**
+  String get prDeleteNotes;
+
+  /// No description provided for @prDrawNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw notes'**
+  String get prDrawNotes;
+
+  /// No description provided for @prMoveNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Move notes'**
+  String get prMoveNotes;
+
+  /// No description provided for @prResizeNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize notes'**
+  String get prResizeNotes;
+
+  /// No description provided for @prDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate notes'**
+  String get prDuplicate;
+
+  /// No description provided for @prEditLane.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note values'**
+  String get prEditLane;
+
+  /// No description provided for @prLaneVelocity.
+  ///
+  /// In en, this message translates to:
+  /// **'Vel'**
+  String get prLaneVelocity;
+
+  /// No description provided for @prLanePan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan'**
+  String get prLanePan;
+
+  /// No description provided for @rackMiniRollHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes from the piano roll. Click to edit them.'**
+  String get rackMiniRollHint;
+
+  /// No description provided for @scaleChromatic.
+  ///
+  /// In en, this message translates to:
+  /// **'No scale'**
+  String get scaleChromatic;
+
+  /// No description provided for @scaleMajor.
+  ///
+  /// In en, this message translates to:
+  /// **'Major'**
+  String get scaleMajor;
+
+  /// No description provided for @scaleMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor'**
+  String get scaleMinor;
+
+  /// No description provided for @scaleHarmonicMinor.
+  ///
+  /// In en, this message translates to:
+  /// **'Harmonic minor'**
+  String get scaleHarmonicMinor;
+
+  /// No description provided for @scaleDorian.
+  ///
+  /// In en, this message translates to:
+  /// **'Dorian'**
+  String get scaleDorian;
+
+  /// No description provided for @scalePhrygian.
+  ///
+  /// In en, this message translates to:
+  /// **'Phrygian'**
+  String get scalePhrygian;
+
+  /// No description provided for @scaleLydian.
+  ///
+  /// In en, this message translates to:
+  /// **'Lydian'**
+  String get scaleLydian;
+
+  /// No description provided for @scaleMixolydian.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixolydian'**
+  String get scaleMixolydian;
+
+  /// No description provided for @scaleMajorPenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Major pentatonic'**
+  String get scaleMajorPenta;
+
+  /// No description provided for @scaleMinorPenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Minor pentatonic'**
+  String get scaleMinorPenta;
+
+  /// No description provided for @scaleBlues.
+  ///
+  /// In en, this message translates to:
+  /// **'Blues'**
+  String get scaleBlues;
+
+  /// No description provided for @sfLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load SoundFont…'**
+  String get sfLoad;
+
+  /// No description provided for @sfLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load “{file}”: {error}'**
+  String sfLoadFailed(String file, String error);
+
+  /// No description provided for @sfNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No SoundFont loaded'**
+  String get sfNone;
+
+  /// No description provided for @sfPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets ({count})'**
+  String sfPresets(String count);
+
+  /// No description provided for @sfLicenseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'SoundFonts are your own files; check each font’s license before publishing music made with it.'**
+  String get sfLicenseNote;
+
+  /// No description provided for @snapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No snap'**
+  String get snapNone;
+
+  /// No description provided for @snapBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get snapBar;
+
+  /// No description provided for @snapBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat'**
+  String get snapBeat;
+
+  /// No description provided for @snapHalfBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'1/2 beat'**
+  String get snapHalfBeat;
+
+  /// No description provided for @snapStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get snapStep;
+
+  /// No description provided for @snapHalfStep.
+  ///
+  /// In en, this message translates to:
+  /// **'1/2 step'**
+  String get snapHalfStep;
+
+  /// No description provided for @snapTripletBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'1/3 beat'**
+  String get snapTripletBeat;
+
+  /// No description provided for @snapTripletStep.
+  ///
+  /// In en, this message translates to:
+  /// **'1/6 beat'**
+  String get snapTripletStep;
+
+  /// No description provided for @midiInput.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI input'**
+  String get midiInput;
+
+  /// No description provided for @midiInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes play on the channel selected in the rack and record while recording.'**
+  String get midiInputHint;
+
+  /// No description provided for @midiNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get midiNone;
+
+  /// No description provided for @midiRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get midiRefresh;
+
+  /// No description provided for @midiOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to {name}'**
+  String midiOpen(String name);
+
+  /// No description provided for @midiClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'No input open'**
+  String get midiClosed;
+
+  /// No description provided for @midiNoDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'No MIDI devices found'**
+  String get midiNoDevices;
+
+  /// No description provided for @midiError.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI error: {error}'**
+  String midiError(String error);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

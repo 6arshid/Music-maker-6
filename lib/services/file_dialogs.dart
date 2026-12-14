@@ -14,3 +14,11 @@ final audioFilePickerProvider = Provider<AudioFilePicker>(
     return f?.path;
   },
 );
+
+/// Opens a native "open SoundFont" dialog (.sf2); null when cancelled.
+final soundFontPickerProvider = Provider<AudioFilePicker>(
+  (ref) => ({String? title}) async {
+    final f = await FilePicker.pickFile(dialogTitle: title, type: FileType.custom, allowedExtensions: const ['sf2']);
+    return f?.path;
+  },
+);

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../src/rust/api/audio.dart' as audio;
 import '../src/rust/api/engine.dart' as rust;
+import '../src/rust/api/instruments.dart' as inst;
+import '../src/rust/api/midi.dart' as midi;
 import '../src/rust/api/project.dart' as project;
 import '../src/rust/api/samples.dart' as samples;
 import '../src/rust/api/transport.dart' as transport;
@@ -14,6 +16,20 @@ export '../src/rust/api/audio.dart' show AudioDevice, AudioStatus, TelemetryFram
 export '../src/rust/api/project.dart'
     show ChannelNotes, ChannelParamsDto, ChannelSync, InsertSync, NoteSync, PatternSync, ProjectSync;
 export '../src/rust/api/samples.dart' show SampleInfo;
+export '../src/rust/api/instruments.dart'
+    show
+        EnvDto,
+        InstrumentSync,
+        KitPadDto,
+        LfoDto,
+        OpDto,
+        OrbitDto,
+        OscDto,
+        Sf2Dto,
+        Sf2PresetDto,
+        SoundFontInfo,
+        TrioDto;
+export '../src/rust/api/midi.dart' show MidiEvent, MidiPort;
 
 /// Facts about the native engine as the UI needs them.
 class EngineInfoData {
@@ -64,6 +80,26 @@ abstract interface class EngineApi {
   Future<samples.SampleInfo> loadSample(String path);
   samples.SampleInfo? sampleInfo(String id);
   Future<Float32List> samplePeaks(String id, int buckets);
+
+  // Instruments (fast path; false = the engine needs a full sync).
+  bool setTrioParams(int channelId, inst.TrioDto params);
+  bool setOrbitParams(int channelId, inst.OrbitDto params);
+  bool setKitPad(int channelId, int pad, inst.KitPadDto p);
+  bool setSf2Program(int channelId, int bank, int preset);
+  Future<inst.SoundFontInfo> loadSoundFont(String path);
+  List<inst.Sf2PresetDto> soundFontPresets(String fontId);
+
+  // MIDI input.
+  Future<List<midi.MidiPort>> midiInputs();
+
+  /// Opens a port; returns its display name.
+  Future<String> midiOpen(String portId);
+  Future<void> midiClose();
+  String? midiOpenPort();
+
+  /// Channel MIDI notes play on (null = UI only).
+  void midiSetTarget(int? channelId);
+  Stream<midi.MidiEvent> midiEvents();
 }
 
 class RustEngineApi implements EngineApi {
@@ -147,6 +183,45 @@ class RustEngineApi implements EngineApi {
   samples.SampleInfo? sampleInfo(String id) => samples.sampleInfo(id: id);
   @override
   Future<Float32List> samplePeaks(String id, int buckets) => samples.samplePeaks(id: id, buckets: buckets);
+
+  @override
+  bool setTrioParams(int channelId, inst.TrioDto params) => inst.setTrioParams(channelId: channelId, params: params);
+  @override
+  bool setOrbitParams(int channelId, inst.OrbitDto params) => inst.setOrbitParams(channelId: channelId, params: params);
+  @override
+  bool setKitPad(int channelId, int pad, inst.KitPadDto p) => inst.setKitPad(
+    channelId: channelId,
+    pad: pad,
+    tune: p.tune,
+    decay: p.decay,
+    level: p.level,
+    pan: p.pan,
+    choke: p.choke,
+  );
+  @override
+  bool setSf2Program(int channelId, int bank, int preset) =>
+      inst.setSf2Program(channelId: channelId, bank: bank, preset: preset);
+  @override
+  Future<inst.SoundFontInfo> loadSoundFont(String path) => inst.loadSoundfont(path: path);
+  @override
+  List<inst.Sf2PresetDto> soundFontPresets(String fontId) => inst.soundfontPresets(fontId: fontId);
+
+  @override
+  Future<List<midi.MidiPort>> midiInputs() => _ok ? midi.midiInputs() : Future.value(const []);
+  @override
+  Future<String> midiOpen(String portId) => midi.midiOpen(portId: portId);
+  @override
+  Future<void> midiClose() => _ok ? midi.midiClose() : Future.value();
+  @override
+  String? midiOpenPort() => _ok ? midi.midiOpenPort() : null;
+  @override
+  void midiSetTarget(int? channelId) {
+    if (_ok) midi.midiSetTarget(channelId: channelId);
+  }
+
+  Stream<midi.MidiEvent>? _midi;
+  @override
+  Stream<midi.MidiEvent> midiEvents() => _ok ? (_midi ??= midi.midiStream().asBroadcastStream()) : const Stream.empty();
 }
 
 /// In-memory engine for tests, the design board, and for running the UI
@@ -265,8 +340,18 @@ class FakeEngineApi implements EngineApi {
   Future<List<String>> syncProject(project.ProjectSync sync) async {
     calls.add('sync');
     lastSync = sync;
-    return const [];
+    // Like the real engine: SoundFonts must be loaded before a sync uses them.
+    return {
+      for (final c in sync.channels)
+        if (c.instrument.sf2 case final sf2? when !loadedFonts.contains(sf2.fontId)) sf2.fontId,
+    }.toList()..sort();
   }
+
+  /// SoundFont ids loaded through [loadSoundFont].
+  final Set<String> loadedFonts = {};
+
+  /// Makes [loadSoundFont] fail (a missing or broken file).
+  bool failFonts = false;
 
   @override
   bool setChannelParams(int channelId, project.ChannelParamsDto params) {
@@ -306,6 +391,19 @@ class FakeEngineApi implements EngineApi {
 
   final Map<String, samples.SampleInfo> loaded = {};
 
+  final Map<int, Object> synthUpdates = {};
+  final StreamController<midi.MidiEvent> midiController = StreamController.broadcast();
+  List<midi.MidiPort> midiPorts = const [midi.MidiPort(id: 'fake:midi', name: 'Test Keys')];
+  String? openMidiPort;
+  int? midiTarget;
+
+  /// Presets the fake SoundFont reports.
+  static const fakePresets = [
+    inst.Sf2PresetDto(bank: 0, preset: 0, name: 'Grand Piano'),
+    inst.Sf2PresetDto(bank: 0, preset: 33, name: 'Finger Bass'),
+    inst.Sf2PresetDto(bank: 128, preset: 0, name: 'Standard Kit'),
+  ];
+
   @override
   samples.SampleInfo? sampleInfo(String id) {
     for (final b in builtins) {
@@ -313,6 +411,75 @@ class FakeEngineApi implements EngineApi {
     }
     return loaded[id];
   }
+
+  @override
+  bool setTrioParams(int channelId, inst.TrioDto params) {
+    calls.add('trio:$channelId');
+    synthUpdates[channelId] = params;
+    return true;
+  }
+
+  @override
+  bool setOrbitParams(int channelId, inst.OrbitDto params) {
+    calls.add('orbit:$channelId');
+    synthUpdates[channelId] = params;
+    return true;
+  }
+
+  @override
+  bool setKitPad(int channelId, int pad, inst.KitPadDto p) {
+    calls.add('pad:$channelId:$pad');
+    synthUpdates[channelId] = p;
+    return true;
+  }
+
+  @override
+  bool setSf2Program(int channelId, int bank, int preset) {
+    calls.add('program:$channelId:$bank:$preset');
+    return true;
+  }
+
+  @override
+  Future<inst.SoundFontInfo> loadSoundFont(String path) async {
+    calls.add('font:$path');
+    if (failFonts) throw StateError('not a SoundFont: $path');
+    loadedFonts.add('sf2:$path');
+    return inst.SoundFontInfo(id: 'sf2:$path', presets: fakePresets);
+  }
+
+  @override
+  List<inst.Sf2PresetDto> soundFontPresets(String fontId) => fakePresets;
+
+  @override
+  Future<List<midi.MidiPort>> midiInputs() async => midiPorts;
+  @override
+  Future<String> midiOpen(String portId) async {
+    calls.add('midiOpen:$portId');
+    openMidiPort = portId;
+    return midiPorts
+        .firstWhere(
+          (p) => p.id == portId,
+          orElse: () => midi.MidiPort(id: portId, name: portId),
+        )
+        .name;
+  }
+
+  @override
+  Future<void> midiClose() async {
+    calls.add('midiClose');
+    openMidiPort = null;
+  }
+
+  @override
+  String? midiOpenPort() => openMidiPort;
+  @override
+  void midiSetTarget(int? channelId) {
+    midiTarget = channelId;
+    calls.add('midiTarget:$channelId');
+  }
+
+  @override
+  Stream<midi.MidiEvent> midiEvents() => midiController.stream;
 
   @override
   Future<Float32List> samplePeaks(String id, int buckets) async {

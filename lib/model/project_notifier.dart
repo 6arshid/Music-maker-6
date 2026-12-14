@@ -1,5 +1,6 @@
 import 'dart:ui' show Locale;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/digits.dart';
@@ -306,6 +307,67 @@ class ProjectNotifier extends Notifier<Project> {
         ]),
       ),
     );
+  }
+
+  /// Adds an instrument channel (Trio, Orbit, Kitbox, SoundFont) after
+  /// [after] or at the end; returns its id.
+  int addInstrumentChannel(Instrument instrument, String name, {int? after}) {
+    final id = state.nextId;
+    edit(_l.histAddChannel, (p) {
+      final ch = Channel(
+        id: id,
+        name: name,
+        color: p.channels.length % 8,
+        // Synths are played from the piano roll: no one-shot.
+        params: const ChannelParams(oneShot: false),
+        instrument: instrument,
+      );
+      final list = [...p.channels];
+      final at = after == null ? list.length : p.indexOfChannel(after) + 1;
+      list.insert(at.clamp(0, list.length), ch);
+      return p.copyWith(channels: List.unmodifiable(list), nextId: p.nextId + 1);
+    });
+    return id;
+  }
+
+  void setInstrument(int channelId, Instrument instrument, {Object? mergeKey, String? name}) =>
+      edit(_l.histInstrument, (p) {
+        final c = p.channelById(channelId);
+        if (c == null || (c.instrument == instrument && (name == null || name == c.name))) return p;
+        return p.updateChannel(channelId, (c) => c.copyWith(instrument: instrument, name: name));
+      }, mergeKey: mergeKey);
+
+  /// One synth knob. Drags pass a [mergeKey] so they are one undo step.
+  void setInstrumentValue(int channelId, String param, double value, {Object? mergeKey}) {
+    final c = state.channelById(channelId);
+    if (c == null) return;
+    setInstrument(channelId, c.instrument.withValue(param, value), mergeKey: mergeKey ?? 'inst:$param:$channelId');
+  }
+
+  void setKitPad(int channelId, int pad, KitPad value, {Object? mergeKey}) {
+    final c = state.channelById(channelId);
+    if (c == null) return;
+    setInstrument(channelId, c.instrument.withPad(pad, value), mergeKey: mergeKey);
+  }
+
+  // ---- notes (piano roll, recording) -----------------------------------
+
+  /// Replaces a channel's notes in the current pattern. The pattern grows
+  /// (whole bars) to hold notes that end past it.
+  void setNotes(int channelId, List<Note> notes, {String? label, Object? mergeKey}) => edit(label ?? _l.histNotes, (p) {
+    final pat = p.pattern;
+    if (listEquals(pat.notesOf(channelId), notes)) return p;
+    var steps = pat.steps;
+    final end = notes.fold<int>(0, (m, n) => n.end > m ? n.end : m);
+    if (end > pat.lengthTicks) steps = ((end + stepTicks * 16 - 1) ~/ (stepTicks * 16)) * 16;
+    return p.updatePattern((x) => x.withNotes(channelId, notes).copyWith(steps: steps.clamp(1, 512)));
+  }, mergeKey: mergeKey);
+
+  /// Adds recorded notes to the current pattern. A whole take shares
+  /// [mergeKey] and becomes one undo step.
+  void addRecordedNotes(int channelId, List<Note> notes, {Object? mergeKey}) {
+    if (notes.isEmpty) return;
+    setNotes(channelId, [...state.pattern.notesOf(channelId), ...notes], label: _l.histRecord, mergeKey: mergeKey);
   }
 
   void moveChannel(int channelId, int delta) => edit(_l.histMoveChannel, (p) {

@@ -1,7 +1,9 @@
 //! Project synchronization. The Dart model is the source of truth; these
 //! calls mirror it into the engine.
 
-use crate::controller;
+use crate::api::instruments::InstrumentSync;
+use crate::controller::{self, Controller};
+use crate::instruments::{Instrument, KitParams, KitPad, Sf2Instrument, KIT_PADS};
 use crate::song::{Channel, ChannelParams, InsertParams, Note, Pattern, Song};
 
 #[derive(Debug, Clone, Copy)]
@@ -56,6 +58,7 @@ pub struct ChannelSync {
     /// Bank id (`builtin:…` or `file:…`); None = empty channel.
     pub sample_id: Option<String>,
     pub params: ChannelParamsDto,
+    pub instrument: InstrumentSync,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -65,6 +68,8 @@ pub struct NoteSync {
     pub key: u8,
     pub velocity: f32,
     pub pan: f32,
+    /// Glide the sounding notes to this key instead of a new note.
+    pub slide: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -96,22 +101,71 @@ pub struct ProjectSync {
     pub inserts: Vec<InsertSync>,
 }
 
+fn resolve_instrument(c: &Controller, sync: &InstrumentSync, missing: &mut Vec<String>) -> Instrument {
+    let mut lookup = |id: &str| {
+        let s = c.sample(id);
+        if s.is_none() {
+            missing.push(id.to_owned());
+        }
+        s
+    };
+    match sync.kind {
+        1 => Instrument::Trio(sync.trio.as_ref().map(Into::into).unwrap_or_default()),
+        2 => Instrument::Orbit(sync.orbit.as_ref().map(Into::into).unwrap_or_default()),
+        3 => {
+            let mut kit = KitParams::default();
+            for (pad, d) in kit.pads.iter_mut().zip(sync.kit.iter().flatten()).take(KIT_PADS) {
+                *pad = KitPad {
+                    sample: d.sample_id.as_deref().and_then(&mut lookup),
+                    tune: d.tune.clamp(-24.0, 24.0),
+                    decay: d.decay.clamp(0.02, 1.0),
+                    level: d.level.clamp(0.0, 1.0),
+                    pan: d.pan.clamp(-1.0, 1.0),
+                    choke: d.choke.min(8),
+                };
+            }
+            Instrument::Kit(Box::new(kit))
+        }
+        4 => match sync.sf2.as_ref() {
+            Some(d) => match c.font(&d.font_id) {
+                Some(font) => Instrument::Sf2(Box::new(Sf2Instrument {
+                    font,
+                    font_id: d.font_id.clone(),
+                    bank: d.bank.clamp(0, 128),
+                    preset: d.preset.clamp(0, 127),
+                    runtime: None,
+                })),
+                None => {
+                    missing.push(d.font_id.clone());
+                    Instrument::Sampler
+                }
+            },
+            None => Instrument::Sampler,
+        },
+        _ => Instrument::Sampler,
+    }
+}
+
 /// Builds the engine song from a full project description. Unknown
-/// sample ids leave the channel silent and are returned so the UI can
-/// report missing files.
+/// sample / SoundFont ids leave the channel silent and are returned so the
+/// UI can load or report the missing files.
 pub fn sync_project(project: ProjectSync) -> Vec<String> {
     let mut c = controller::lock();
     let mut missing = Vec::new();
     let mut song = Song::default();
     for ch in &project.channels {
-        let sample = ch.sample_id.as_deref().and_then(|id| {
-            let s = c.sample(id);
-            if s.is_none() {
-                missing.push(id.to_owned());
-            }
-            s
-        });
-        song.channels.push(Channel { id: ch.id, params: ch.params.into(), sample });
+        let instrument = resolve_instrument(&c, &ch.instrument, &mut missing);
+        let sample = match instrument {
+            Instrument::Sampler => ch.sample_id.as_deref().and_then(|id| {
+                let s = c.sample(id);
+                if s.is_none() {
+                    missing.push(id.to_owned());
+                }
+                s
+            }),
+            _ => None,
+        };
+        song.channels.push(Channel { id: ch.id, params: ch.params.into(), sample, instrument });
     }
     song.patterns = project
         .patterns
@@ -129,6 +183,7 @@ pub fn sync_project(project: ProjectSync) -> Vec<String> {
                             key: n.key.min(127),
                             velocity: n.velocity.clamp(0.0, 1.0),
                             pan: n.pan.clamp(-1.0, 1.0),
+                            slide: n.slide,
                         })
                         .collect();
                 }
@@ -142,6 +197,8 @@ pub fn sync_project(project: ProjectSync) -> Vec<String> {
         song.inserts[i] = InsertParams { volume: ins.volume.clamp(0.0, 1.0), pan: ins.pan.clamp(-1.0, 1.0), mute: ins.mute };
     }
     c.replace_song(song);
+    missing.sort();
+    missing.dedup();
     missing
 }
 

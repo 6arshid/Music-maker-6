@@ -7,6 +7,7 @@ import '../core/settings/app_settings.dart';
 import '../core/theme/theme.dart';
 import '../design/grain.dart';
 import '../engine/engine_sync.dart';
+import '../engine/live_input.dart';
 import '../features/settings/settings_dialog.dart';
 import '../features/transport/transport_bar.dart';
 import '../features/transport/transport_state.dart';
@@ -23,6 +24,8 @@ class Shell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The engine follows the project for the whole lifetime of the shell.
     ref.watch(engineSyncProvider);
+    // MIDI, computer keyboard and recording follow the selected channel.
+    ref.watch(liveInputProvider);
     final pn = ref.read(projectProvider.notifier);
     final ws = ref.read(workspaceProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);

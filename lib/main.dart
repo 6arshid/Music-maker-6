@@ -11,6 +11,7 @@ import 'app/app.dart';
 import 'core/settings/app_settings.dart';
 import 'design/icon.dart';
 import 'engine/audio_device.dart';
+import 'engine/live_input.dart';
 import 'engine/engine_api.dart';
 
 Future<void> main() async {
@@ -25,6 +26,7 @@ Future<void> main() async {
   );
   // Open the saved audio device in the background; the UI shows the status.
   unawaited(container.read(audioDeviceProvider.notifier).startSaved());
+  unawaited(container.read(midiInputProvider.notifier).startSaved());
   runApp(UncontrolledProviderScope(container: container, child: const Mm6App()));
 }
 

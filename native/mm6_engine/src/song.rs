@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use crate::instruments::Instrument;
 use crate::sample::Sample;
 
 /// 0 = master, 1..=32 = insert tracks.
@@ -77,6 +78,15 @@ pub struct Note {
     pub velocity: f32,
     /// −1..1, added to the channel pan.
     pub pan: f32,
+    /// Slide note: glides the channel's sounding voices to `key` over the
+    /// note's length instead of starting a new voice.
+    pub slide: bool,
+}
+
+impl Note {
+    pub const fn new(start: u64, length: u64, key: u8, velocity: f32) -> Self {
+        Self { start, length, key, velocity, pan: 0.0, slide: false }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -84,6 +94,22 @@ pub struct Channel {
     pub id: u32,
     pub params: ChannelParams,
     pub sample: Option<Arc<Sample>>,
+    pub instrument: Instrument,
+}
+
+impl Channel {
+    pub fn sampler(id: u32, params: ChannelParams, sample: Option<Arc<Sample>>) -> Self {
+        Self { id, params, sample, instrument: Instrument::Sampler }
+    }
+
+    /// Whether notes on this channel can make sound at all.
+    pub fn playable(&self) -> bool {
+        match &self.instrument {
+            Instrument::Sampler => self.sample.is_some(),
+            Instrument::Kit(k) => k.pads.iter().any(|p| p.sample.is_some()),
+            _ => true,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]

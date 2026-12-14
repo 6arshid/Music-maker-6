@@ -6,6 +6,7 @@ import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/design/meter.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/engine/engine_sync.dart';
+import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 
 import '../helpers/test_app.dart';
@@ -65,6 +66,49 @@ void main() {
     pn.undo();
     expect(engine.calls, ['sync']);
     expect(engine.lastSync!.patterns.single.channelNotes, isEmpty);
+  });
+
+  test('synth knobs take the instrument fast path', () {
+    final pn = c.read(projectProvider.notifier);
+    final id = pn.addInstrumentChannel(Instrument.trio(), 'Trio');
+    engine.calls.clear();
+    pn.setInstrumentValue(id, 'cutoff', 800);
+    expect(engine.calls, ['trio:$id']);
+    expect((engine.synthUpdates[id]! as dynamic).cutoff, 800);
+    final o = pn.addInstrumentChannel(Instrument.orbit(), 'Orbit');
+    engine.calls.clear();
+    pn.setInstrumentValue(o, 'fb', 0.5);
+    expect(engine.calls, ['orbit:$o']);
+  });
+
+  test('kit pad knobs are fast, pad sounds resync', () {
+    final pn = c.read(projectProvider.notifier);
+    final id = pn.addInstrumentChannel(Instrument.kit(), 'Kit');
+    engine.calls.clear();
+    final pad = c.read(projectProvider).channelById(id)!.instrument.pads[2];
+    pn.setKitPad(id, 2, pad.copyWith(tune: 5));
+    expect(engine.calls, ['pad:$id:2']);
+    pn.setKitPad(id, 2, pad.copyWith(sampleId: 'builtin:rim'));
+    expect(engine.calls.last, 'sync');
+  });
+
+  test('a SoundFont the engine has not loaded is loaded once, then resynced', () async {
+    final pn = c.read(projectProvider.notifier);
+    final id = pn.addInstrumentChannel(Instrument.soundFont('C:/fonts/gm.sf2'), 'Piano');
+    await pumpEventQueue();
+    expect(engine.calls, containsAllInOrder(['sync', 'font:C:/fonts/gm.sf2', 'sync']));
+    expect(engine.calls.where((x) => x.startsWith('font:')).length, 1);
+    engine.calls.clear();
+    pn.setInstrument(id, c.read(projectProvider).channelById(id)!.instrument.copyWith(preset: 4));
+    expect(engine.calls, ['program:$id:0:4']);
+  });
+
+  test('a SoundFont that fails to load is reported, not retried forever', () async {
+    engine.failFonts = true;
+    c.read(projectProvider.notifier).addInstrumentChannel(Instrument.soundFont('C:/gone.sf2'), 'Gone');
+    await pumpEventQueue();
+    expect(engine.calls.where((x) => x == 'font:C:/gone.sf2').length, 1);
+    expect(c.read(missingSamplesProvider), ['sf2:C:/gone.sf2']);
   });
 
   test('meter bank holds peaks and falls back slowly', () {

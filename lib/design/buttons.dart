@@ -160,6 +160,7 @@ class Mm6Segmented<T> extends StatelessWidget {
     required this.onChanged,
     this.height = 26,
     this.hint,
+    this.dense = false,
   });
 
   final List<(T, String)> options;
@@ -167,6 +168,9 @@ class Mm6Segmented<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final double height;
   final String? hint;
+
+  /// Tighter segments for crowded panels (synth sections).
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +187,12 @@ class Mm6Segmented<T> extends StatelessWidget {
         children: [
           for (var i = 0; i < options.length; i++) ...[
             if (i > 0) Container(width: 1, color: c.hairline),
-            _Segment(label: options[i].$2, selected: options[i].$1 == value, onTap: () => onChanged(options[i].$1)),
+            _Segment(
+              label: options[i].$2,
+              selected: options[i].$1 == value,
+              dense: dense,
+              onTap: () => onChanged(options[i].$1),
+            ),
           ],
         ],
       ),
@@ -194,9 +203,10 @@ class Mm6Segmented<T> extends StatelessWidget {
 }
 
 class _Segment extends StatefulWidget {
-  const _Segment({required this.label, required this.selected, required this.onTap});
+  const _Segment({required this.label, required this.selected, required this.onTap, this.dense = false});
   final String label;
   final bool selected;
+  final bool dense;
   final VoidCallback onTap;
 
   @override
@@ -225,7 +235,7 @@ class _SegmentState extends State<_Segment> {
           onTap: widget.onTap,
           child: AnimatedContainer(
             duration: Motion.fast,
-            padding: const EdgeInsets.symmetric(horizontal: Sp.x3),
+            padding: EdgeInsets.symmetric(horizontal: widget.dense ? Sp.x2 : Sp.x3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: sel ? c.surface1 : (_hover ? c.surface3 : const Color(0x00000000)),
@@ -236,7 +246,7 @@ class _SegmentState extends State<_Segment> {
               children: [
                 Text(
                   widget.label,
-                  style: context.type.sm.copyWith(
+                  style: (widget.dense ? context.type.xs : context.type.sm).copyWith(
                     color: sel ? c.text1 : c.text2,
                     fontWeight: sel ? FontWeight.w600 : FontWeight.w400,
                   ),

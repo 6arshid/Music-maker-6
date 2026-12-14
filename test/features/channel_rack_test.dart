@@ -96,7 +96,9 @@ void main() {
     await pumpRack(tester);
     final g = await tester.startGesture(tester.getCenter(find.text('Clap')), kind: PointerDeviceKind.mouse);
     await tester.pump();
-    expect(engine.calls.last, 'noteOn:2:60');
+    expect(engine.calls, contains('noteOn:2:60'));
+    // Selecting the channel also points MIDI input at it.
+    expect(engine.calls, contains('midiTarget:2'));
     await g.up();
     await tester.pumpAndSettle();
     expect(engine.calls.last, 'noteOff:2:60');

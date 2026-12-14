@@ -9,6 +9,8 @@ pub mod device;
 pub mod drumkit;
 pub mod dsp;
 pub mod engine;
+pub mod instruments;
+pub mod midi;
 mod frb_generated;
 pub mod render;
 pub mod sample;

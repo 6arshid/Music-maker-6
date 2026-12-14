@@ -9,9 +9,13 @@ use std::time::Duration;
 
 use rtrb::{Consumer, Producer, RingBuffer};
 
+use rustysynth::SoundFont;
+
 use crate::device::{self, Output};
 use crate::drumkit;
-use crate::engine::{Command, Engine, Garbage, TransportSnapshot};
+use crate::engine::{Command, Engine, Garbage, TransportSnapshot, BLOCK};
+use crate::instruments::sf2::{self, PresetInfo, Sf2Runtime};
+use crate::instruments::{Instrument, SynthChange};
 use crate::sample::{self, Sample};
 use crate::song::{ChannelParams, InsertParams, Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
@@ -23,6 +27,12 @@ pub struct Controller {
     pub song: Song,
     pub transport: TransportSnapshot,
     pub bank: HashMap<String, Arc<Sample>>,
+    /// Loaded SoundFonts by id (`sf2:<path>`).
+    pub fonts: HashMap<String, Arc<SoundFont>>,
+    /// (channel id, font pointer) of every SoundFont synthesizer the
+    /// running engine owns, so a resync only builds synthesizers for new
+    /// channels and the engine moves the rest across.
+    sf2_live: Vec<(u32, usize)>,
     pub telemetry: Arc<Telemetry>,
     tx: Option<Producer<Command>>,
     garbage: Option<Consumer<Garbage>>,
@@ -57,6 +67,8 @@ impl Controller {
             song: Song::default(),
             transport: TransportSnapshot::default(),
             bank,
+            fonts: HashMap::new(),
+            sf2_live: Vec::new(),
             telemetry: Arc::new(Telemetry::default()),
             tx: None,
             garbage: None,
@@ -96,16 +108,20 @@ impl Controller {
         self.stop_device();
         let (tx, rx) = RingBuffer::new(COMMAND_CAPACITY);
         let (gtx, grx) = RingBuffer::new(GARBAGE_CAPACITY);
-        let song = Box::new(self.song.clone());
+        let mut song = Box::new(self.song.clone());
         let transport = self.transport;
         let telemetry = self.telemetry.clone();
         let hi = self.bank.get("builtin:metro_hi").cloned();
         let lo = self.bank.get("builtin:metro_lo").cloned();
+        let live = std::sync::Arc::new(Mutex::new(Vec::new()));
+        let live_out = live.clone();
         let result = device::open(device_id, buffer_size, move |sr| {
+            *live_out.lock().unwrap_or_else(|p| p.into_inner()) = build_sf2_runtimes(&mut song, sr, &[]);
             Engine::new(sr, song, transport, rx, gtx, telemetry, hi, lo)
         });
         match result {
             Ok(out) => {
+                self.sf2_live = std::mem::take(&mut *live.lock().unwrap_or_else(|p| p.into_inner()));
                 let info = out.info.clone();
                 self.output = Some(out);
                 self.tx = Some(tx);
@@ -126,6 +142,7 @@ impl Controller {
         // everything it owns) is freed here, off the audio thread.
         self.output = None;
         self.tx = None;
+        self.sf2_live.clear();
         self.drain_garbage();
         self.garbage = None;
         self.transport.playing = false;
@@ -208,7 +225,23 @@ impl Controller {
     pub fn replace_song(&mut self, mut song: Song) {
         song.normalize();
         self.song = song.clone();
+        if let Some(sr) = self.output.as_ref().map(|o| o.info.sample_rate) {
+            self.sf2_live = build_sf2_runtimes(&mut song, sr, &self.sf2_live);
+        }
         self.send(Command::ReplaceSong(Box::new(song)));
+    }
+
+    /// Instrument knob moves. Returns false when the channel is unknown or
+    /// plays a different instrument (caller should resync).
+    pub fn set_synth(&mut self, channel_id: u32, change: SynthChange) -> bool {
+        let Some(index) = self.song.channel_index(channel_id) else {
+            return false;
+        };
+        if !self.song.channels[index].instrument.apply(&change) {
+            return false;
+        }
+        self.send(Command::SetSynth { index, change });
+        true
     }
 
     pub fn set_current_pattern(&mut self, index: usize) {
@@ -268,6 +301,10 @@ impl Controller {
         arc
     }
 
+    pub fn font(&self, id: &str) -> Option<Arc<SoundFont>> {
+        self.fonts.get(id).cloned()
+    }
+
     // ---- telemetry ----------------------------------------------------
 
     pub fn snapshot(&self) -> TelemetrySnapshot {
@@ -299,6 +336,51 @@ pub fn load_sample_file(path: &str) -> anyhow::Result<Arc<Sample>> {
     }
     let decoded = sample::decode_file(p)?;
     Ok(lock().insert_sample(decoded))
+}
+
+/// Id under which a SoundFont file is registered.
+pub fn font_id(path: &str) -> String {
+    format!("sf2:{path}")
+}
+
+/// Loads a SoundFont off the controller lock (parsing large fonts takes a
+/// while) and registers it. Reuses an already-loaded font.
+pub fn load_soundfont_file(path: &str) -> anyhow::Result<(String, Arc<SoundFont>)> {
+    let id = font_id(path);
+    if let Some(f) = lock().font(&id) {
+        return Ok((id, f));
+    }
+    let font = sf2::load_font(path)?;
+    lock().fonts.insert(id.clone(), font.clone());
+    Ok((id, font))
+}
+
+pub fn soundfont_presets(id: &str) -> Vec<PresetInfo> {
+    lock().font(id).map(|f| sf2::presets(&f)).unwrap_or_default()
+}
+
+fn font_key(id: u32, font: &Arc<SoundFont>) -> (u32, usize) {
+    (id, Arc::as_ptr(font) as *const () as usize)
+}
+
+/// Gives every SoundFont channel that the engine does not already own a
+/// synthesizer for `sample_rate`. Returns the new live set.
+fn build_sf2_runtimes(song: &mut Song, sample_rate: u32, live: &[(u32, usize)]) -> Vec<(u32, usize)> {
+    let mut now = Vec::new();
+    for ch in song.channels.iter_mut() {
+        let Instrument::Sf2(inst) = &mut ch.instrument else { continue };
+        let key = font_key(ch.id, &inst.font);
+        if live.contains(&key) {
+            now.push(key);
+            continue;
+        }
+        if let Ok(mut rt) = Sf2Runtime::new(&inst.font, sample_rate, BLOCK) {
+            rt.select(inst.bank, inst.preset);
+            inst.runtime = Some(Box::new(rt));
+            now.push(key);
+        }
+    }
+    now
 }
 
 static CONTROLLER: OnceLock<Mutex<Controller>> = OnceLock::new();
@@ -360,7 +442,7 @@ mod tests {
     fn mirror_tracks_changes_without_a_device() {
         let mut c = Controller::new();
         let mut song = Song::default();
-        song.channels.push(Channel { id: 7, params: ChannelParams::default(), sample: c.sample("builtin:kick") });
+        song.channels.push(Channel::sampler(7, ChannelParams::default(), c.sample("builtin:kick")));
         c.replace_song(song);
         assert_eq!(c.song.patterns[0].notes.len(), 1, "normalize pads note lists");
         let p = ChannelParams { volume: 0.5, ..Default::default() };
@@ -375,6 +457,43 @@ mod tests {
         let snap = c.snapshot();
         assert!(!snap.playing);
         assert_eq!(snap.meters.len(), NUM_INSERTS * 4);
+    }
+
+    #[test]
+    fn soundfont_synths_are_built_once_per_channel() {
+        use crate::instruments::sf2::test_font;
+        use crate::instruments::Sf2Instrument;
+        let font = test_font::font();
+        let mut song = Song::default();
+        let inst = Sf2Instrument { font: font.clone(), font_id: "sf2:t".into(), bank: 0, preset: 0, runtime: None };
+        song.channels.push(Channel { id: 3, params: ChannelParams::default(), sample: None, instrument: Instrument::Sf2(Box::new(inst)) });
+        let mut first = song.clone();
+        let live = build_sf2_runtimes(&mut first, 48_000, &[]);
+        assert_eq!(live.len(), 1);
+        assert!(matches!(&first.channels[0].instrument, Instrument::Sf2(i) if i.runtime.is_some()));
+        // A resync of the same channel leaves the engine's synth in place.
+        let mut second = song.clone();
+        assert_eq!(build_sf2_runtimes(&mut second, 48_000, &live), live);
+        assert!(matches!(&second.channels[0].instrument, Instrument::Sf2(i) if i.runtime.is_none()));
+        // A new channel id gets its own synth.
+        second.channels[0].id = 4;
+        build_sf2_runtimes(&mut second, 48_000, &live);
+        assert!(matches!(&second.channels[0].instrument, Instrument::Sf2(i) if i.runtime.is_some()));
+    }
+
+    #[test]
+    fn synth_fast_path_rejects_kind_mismatch() {
+        use crate::instruments::TrioParams;
+        let mut c = Controller::new();
+        let mut song = Song::default();
+        song.channels.push(Channel::sampler(1, ChannelParams::default(), None));
+        song.channels.push(Channel { id: 2, params: ChannelParams::default(), sample: None, instrument: Instrument::Trio(TrioParams::default()) });
+        c.replace_song(song);
+        let change = SynthChange::Trio(TrioParams { gain: 0.3, ..Default::default() });
+        assert!(!c.set_synth(1, change));
+        assert!(c.set_synth(2, change));
+        assert!(!c.set_synth(9, change));
+        assert!(matches!(c.song.channels[1].instrument, Instrument::Trio(p) if p.gain == 0.3));
     }
 }
 
@@ -392,10 +511,10 @@ mod device_tests {
         let info = c.start(None, Some(256)).expect("open default output");
         println!("device: {} @ {} Hz, {} ch, buffer {:?}", info.name, info.sample_rate, info.channels, info.buffer_size);
         let mut song = Song::default();
-        song.channels.push(Channel { id: 1, params: ChannelParams::default(), sample: c.sample("builtin:kick") });
-        song.channels.push(Channel { id: 2, params: ChannelParams::default(), sample: c.sample("builtin:hat_closed") });
-        let kicks = (0..4).map(|i| Note { start: i * 4 * STEP_TICKS, length: STEP_TICKS, key: 60, velocity: 0.8, pan: 0.0 }).collect();
-        let hats = (0..8).map(|i| Note { start: (i * 2 + 1) * STEP_TICKS, length: STEP_TICKS, key: 60, velocity: 0.5, pan: 0.0 }).collect();
+        song.channels.push(Channel::sampler(1, ChannelParams::default(), c.sample("builtin:kick")));
+        song.channels.push(Channel::sampler(2, ChannelParams::default(), c.sample("builtin:hat_closed")));
+        let kicks = (0..4).map(|i| Note { start: i * 4 * STEP_TICKS, length: STEP_TICKS, key: 60, velocity: 0.8, pan: 0.0, slide: false }).collect();
+        let hats = (0..8).map(|i| Note { start: (i * 2 + 1) * STEP_TICKS, length: STEP_TICKS, key: 60, velocity: 0.5, pan: 0.0, slide: false }).collect();
         song.patterns = vec![Pattern { length: STEP_TICKS * 16, notes: vec![kicks, hats] }];
         c.replace_song(song);
         c.set_tempo(120.0);

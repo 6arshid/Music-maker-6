@@ -21,7 +21,9 @@ import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
 import '../transport/transport_state.dart';
-import 'channel_settings.dart';
+import '../instruments/instrument_editor.dart';
+import '../workspace/workspace_state.dart';
+import 'mini_roll.dart';
 import 'rack_state.dart';
 import 'step_graph.dart';
 
@@ -307,7 +309,42 @@ List<Mm6MenuEntry> _addChannelEntries(BuildContext context, WidgetRef ref, {int?
   final l = L10n.of(context);
   final engine = ref.read(engineApiProvider);
   final pn = ref.read(projectProvider.notifier);
+  void addInstrument(Instrument inst, String name) {
+    final id = pn.addInstrumentChannel(inst, name, after: after);
+    ref.read(rackViewProvider.notifier).select(id);
+  }
+
   return [
+    Mm6MenuEntry(
+      label: l.instTrio,
+      children: [
+        for (final p in trioPresets)
+          Mm6MenuEntry(
+            label: p.name,
+            onSelected: () => addInstrument(Instrument.trio(p.values, p.name), p.name == 'Init' ? l.instTrio : p.name),
+          ),
+      ],
+    ),
+    Mm6MenuEntry(
+      label: l.instOrbit,
+      children: [
+        for (final p in orbitPresets)
+          Mm6MenuEntry(
+            label: p.name,
+            onSelected: () =>
+                addInstrument(Instrument.orbit(p.values, p.name), p.name == 'Init' ? l.instOrbit : p.name),
+          ),
+      ],
+    ),
+    Mm6MenuEntry(label: l.instKit, onSelected: () => addInstrument(Instrument.kit(), l.instKit)),
+    Mm6MenuEntry(
+      label: l.instSoundFontLoad,
+      onSelected: () async {
+        final inst = await pickSoundFont(context, ref);
+        if (inst == null) return;
+        addInstrument(inst, inst.presetName.isEmpty ? l.instSoundFont : inst.presetName);
+      },
+    ),
     Mm6MenuEntry(
       label: l.rackLoadFile,
       onSelected: () async {
@@ -514,10 +551,16 @@ class ChannelRow extends ConsumerWidget {
               ],
             ),
           ),
-          Hint(
-            message: l.rackStepsGridHint,
-            child: StepRow(channel: channel, pattern: pattern, steps: steps, cellWidth: cellWidth, dim: !audible),
-          ),
+          if (isStepLike(pattern.notesOf(id)))
+            Hint(
+              message: l.rackStepsGridHint,
+              child: StepRow(channel: channel, pattern: pattern, steps: steps, cellWidth: cellWidth, dim: !audible),
+            )
+          else
+            Hint(
+              message: l.rackMiniRollHint,
+              child: MiniRoll(channel: channel, pattern: pattern, width: steps * cellWidth, dim: !audible),
+            ),
         ],
       ),
     );
@@ -701,7 +744,7 @@ class _ChannelNameButtonState extends ConsumerState<ChannelNameButton> {
             onPointerUp: (_) => _release(),
             onPointerCancel: (_) => _release(),
             child: GestureDetector(
-              onDoubleTap: () => showChannelSettings(context, ch.id),
+              onDoubleTap: () => showInstrumentEditor(context, ref, ch.id),
               child: Semantics(
                 button: true,
                 selected: widget.selected,
@@ -746,6 +789,12 @@ class _ChannelNameButtonState extends ConsumerState<ChannelNameButton> {
   }
 }
 
+/// Shows the piano roll for a channel (it edits the selected channel).
+void openPianoRoll(WidgetRef ref, int channelId) {
+  ref.read(rackViewProvider.notifier).select(channelId);
+  ref.read(workspaceProvider.notifier).activateTab(PanelId.pianoRoll);
+}
+
 /// Right-click menu of a channel.
 List<Mm6MenuEntry> channelMenuEntries(BuildContext context, WidgetRef ref, Channel ch) {
   final l = L10n.of(context);
@@ -759,7 +808,8 @@ List<Mm6MenuEntry> channelMenuEntries(BuildContext context, WidgetRef ref, Chann
   final view = ref.read(rackViewProvider);
   final targets = view.selected.contains(id) && view.selected.length > 1 ? view.selected : {id};
   return [
-    Mm6MenuEntry(label: l.chSettings, onSelected: () => showChannelSettings(context, id)),
+    Mm6MenuEntry(label: l.chSettings, onSelected: () => showInstrumentEditor(context, ref, id)),
+    Mm6MenuEntry(label: l.chPianoRoll, shortcut: 'F7', onSelected: () => openPianoRoll(ref, id)),
     Mm6MenuEntry(
       label: l.chRename,
       onSelected: () async {
@@ -816,25 +866,26 @@ List<Mm6MenuEntry> channelMenuEntries(BuildContext context, WidgetRef ref, Chann
     Mm6MenuEntry(label: l.chShiftLeft, onSelected: () => pn.shiftSteps(id, -1)),
     Mm6MenuEntry(label: l.chShiftRight, onSelected: () => pn.shiftSteps(id, 1)),
     Mm6MenuEntry(label: l.chClear, onSelected: () => pn.clearChannel(id)),
-    Mm6MenuEntry(
-      label: l.chReplaceSample,
-      children: [
-        Mm6MenuEntry(
-          label: l.rackLoadFile,
-          onSelected: () async {
-            final info = await pickAndLoadSample(context, ref);
-            if (info != null) pn.setChannelSample(id, sampleId: info.id, name: info.name, rootKey: 60);
-          },
-        ),
-        for (final b in engine.builtinSounds())
+    if (ch.isSampler)
+      Mm6MenuEntry(
+        label: l.chReplaceSample,
+        children: [
           Mm6MenuEntry(
-            label: builtinSoundName(l, b.id) ?? b.name,
-            checked: ch.sampleId == b.id,
-            onSelected: () =>
-                pn.setChannelSample(id, sampleId: b.id, name: builtinSoundName(l, b.id) ?? b.name, rootKey: 60),
+            label: l.rackLoadFile,
+            onSelected: () async {
+              final info = await pickAndLoadSample(context, ref);
+              if (info != null) pn.setChannelSample(id, sampleId: info.id, name: info.name, rootKey: 60);
+            },
           ),
-      ],
-    ),
+          for (final b in engine.builtinSounds())
+            Mm6MenuEntry(
+              label: builtinSoundName(l, b.id) ?? b.name,
+              checked: ch.sampleId == b.id,
+              onSelected: () =>
+                  pn.setChannelSample(id, sampleId: b.id, name: builtinSoundName(l, b.id) ?? b.name, rootKey: 60),
+            ),
+        ],
+      ),
     Mm6MenuEntry(
       label: l.chAddAfter,
       children: _addChannelEntries(context, ref, after: id),

@@ -10,6 +10,7 @@ import '../../design/dropdown.dart';
 import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../engine/audio_device.dart';
+import '../../engine/live_input.dart';
 import '../../l10n/app_localizations.dart';
 
 Future<void> showMm6SettingsDialog(BuildContext context) => showMm6Dialog(context, (_) => const SettingsDialog());
@@ -71,6 +72,7 @@ class SettingsDialog extends ConsumerWidget {
             ),
             SettingsSection(number: 3, title: l.settingsSectionAudio),
             const AudioSettings(),
+            const MidiSettings(),
             SettingsSection(number: 4, title: l.settingsSectionNarration),
             _Note(l.settingsNarrationLater),
           ],
@@ -81,6 +83,64 @@ class SettingsDialog extends ConsumerWidget {
 }
 
 /// Output device, buffer size and live status.
+/// MIDI input device. Notes play on the channel selected in the rack.
+class MidiSettings extends ConsumerStatefulWidget {
+  const MidiSettings({super.key});
+
+  @override
+  ConsumerState<MidiSettings> createState() => _MidiSettingsState();
+}
+
+class _MidiSettingsState extends ConsumerState<MidiSettings> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(midiInputProvider.notifier).refresh());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final c = context.colors;
+    final m = ref.watch(midiInputProvider);
+    final n = ref.read(midiInputProvider.notifier);
+    final status = m.error != null
+        ? l.midiError(m.error!)
+        : m.openName != null
+        ? l.midiOpen(m.openName!)
+        : (m.ports.isEmpty ? l.midiNoDevices : l.midiClosed);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsRow(
+          label: l.midiInput,
+          hint: l.midiInputHint,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Mm6Dropdown<String?>(
+                width: 240,
+                value: m.openId,
+                options: [(null, l.midiNone), for (final p in m.ports) (p.id, p.name)],
+                onChanged: n.select,
+              ),
+              const SizedBox(width: Sp.x1),
+              Mm6Button(label: l.midiRefresh, dense: true, onPressed: n.refresh),
+            ],
+          ),
+        ),
+        SettingsRow(
+          label: l.audioStatus,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: Text(status, style: context.type.sm.copyWith(color: m.error != null ? c.recordText : c.text2)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class AudioSettings extends ConsumerStatefulWidget {
   const AudioSettings({super.key});
 

@@ -761,4 +761,443 @@ class L10nEn extends L10n {
 
   @override
   String get hintAudioStatus => 'Audio engine and output device. Click to open audio settings.';
+
+  @override
+  String get chPianoRoll => 'Piano roll';
+
+  @override
+  String get histInstrument => 'Change instrument';
+
+  @override
+  String get histNotes => 'Edit notes';
+
+  @override
+  String get histRecord => 'Record notes';
+
+  @override
+  String get instEdited => 'Edited';
+
+  @override
+  String get instSampler => 'Sampler';
+
+  @override
+  String get instTrio => 'Trio synth';
+
+  @override
+  String get instOrbit => 'Orbit FM';
+
+  @override
+  String get instKit => 'Kitbox drums';
+
+  @override
+  String get instSoundFont => 'SoundFont player';
+
+  @override
+  String get instSoundFontLoad => 'SoundFont player…';
+
+  @override
+  String get instPreset => 'Preset';
+
+  @override
+  String get instPresetHint => 'Factory sounds. Turning any knob makes the patch your own.';
+
+  @override
+  String get kitChoke => 'Choke group';
+
+  @override
+  String get kitChokeHint => 'Pads in the same group cut each other (closed hat stops the open hat).';
+
+  @override
+  String get kitChokeNone => 'None';
+
+  @override
+  String get kitClearPad => 'Empty pad';
+
+  @override
+  String get kitEmpty => 'Empty';
+
+  @override
+  String get kitSoundHint => 'Sound of the selected pad.';
+
+  @override
+  String kitPad(String number, String key) {
+    return 'Pad $number · $key';
+  }
+
+  @override
+  String get lfoOff => 'Off';
+
+  @override
+  String get lfoPitch => 'Pitch';
+
+  @override
+  String get lfoCutoff => 'Cutoff';
+
+  @override
+  String get lfoAmp => 'Volume';
+
+  @override
+  String get lfoPan => 'Pan';
+
+  @override
+  String get orbitAlgorithm => 'Algorithm';
+
+  @override
+  String get orbitFeedback => 'Feedback';
+
+  @override
+  String get orbitRatio => 'Ratio';
+
+  @override
+  String orbitCarrier(int n) {
+    return 'Operator $n · carrier';
+  }
+
+  @override
+  String orbitModulator(int n) {
+    return 'Operator $n · modulator';
+  }
+
+  @override
+  String get paramAmount => 'Amount';
+
+  @override
+  String get paramDetune => 'Detune';
+
+  @override
+  String get paramEnvAmount => 'Env amt';
+
+  @override
+  String get paramFine => 'Fine';
+
+  @override
+  String get paramGain => 'Gain';
+
+  @override
+  String get paramGlide => 'Glide';
+
+  @override
+  String get paramKeyTrack => 'Key track';
+
+  @override
+  String get paramLevel => 'Level';
+
+  @override
+  String get paramOctave => 'Octave';
+
+  @override
+  String get paramPulseWidth => 'Pulse width';
+
+  @override
+  String get paramRate => 'Rate';
+
+  @override
+  String get paramSemi => 'Semi';
+
+  @override
+  String get paramSpread => 'Spread';
+
+  @override
+  String get paramTune => 'Tune';
+
+  @override
+  String get paramVelocity => 'Velocity';
+
+  @override
+  String get paramVoices => 'Voices';
+
+  @override
+  String trioOsc(int n) {
+    return 'Oscillator $n';
+  }
+
+  @override
+  String trioLfo(int n) {
+    return 'LFO $n';
+  }
+
+  @override
+  String get trioUnison => 'Unison';
+
+  @override
+  String get trioFilterEnv => 'Filter envelope';
+
+  @override
+  String get trioAmpEnv => 'Amp envelope';
+
+  @override
+  String get trioOutput => 'Output';
+
+  @override
+  String get waveSine => 'Sine';
+
+  @override
+  String get waveSaw => 'Saw';
+
+  @override
+  String get waveSquare => 'Square';
+
+  @override
+  String get waveTriangle => 'Triangle';
+
+  @override
+  String get waveNoise => 'Noise';
+
+  @override
+  String get waveSampleHold => 'S&H';
+
+  @override
+  String get prNoChannel => 'Add a channel to write notes.';
+
+  @override
+  String get prTargetHint => 'Channel being edited. MIDI and computer keys play it too.';
+
+  @override
+  String get prToolDraw => 'Draw';
+
+  @override
+  String get prToolPaint => 'Paint';
+
+  @override
+  String get prToolSelect => 'Select';
+
+  @override
+  String get prToolErase => 'Erase';
+
+  @override
+  String get prToolHint => 'Draw: click adds, drag moves, right edge resizes. Right-click deletes. Ctrl-drag selects.';
+
+  @override
+  String get prSnapHint => 'Grid for drawing and moving notes.';
+
+  @override
+  String get prSlide => 'Slide';
+
+  @override
+  String get prSlideHint => 'New notes glide the sounding note to their pitch instead of starting a new one.';
+
+  @override
+  String get prChordHint => 'Chord stamp: each click writes a whole chord.';
+
+  @override
+  String get prChordOff => 'Single';
+
+  @override
+  String get prScaleHint => 'Highlights the notes of a scale.';
+
+  @override
+  String get prGhosts => 'Ghosts';
+
+  @override
+  String get prGhostsHint => 'Shows other channels’ notes of this pattern faintly.';
+
+  @override
+  String get prTools => 'Tools';
+
+  @override
+  String get prToolsHint => 'Work on the selected notes (or all notes).';
+
+  @override
+  String get prZoomIn => 'Zoom in (Ctrl+wheel)';
+
+  @override
+  String get prZoomOut => 'Zoom out (Ctrl+wheel)';
+
+  @override
+  String get prTypingKeys => 'Typing keys';
+
+  @override
+  String get prTypingKeysHint =>
+      'Play the channel with the computer keyboard: Z–M and Q–U rows, [ and ] change octave.';
+
+  @override
+  String prOctave(int n) {
+    return 'Oct $n';
+  }
+
+  @override
+  String get prQuantize => 'Quantize';
+
+  @override
+  String get prQuantizeEnds => 'Quantize starts and lengths';
+
+  @override
+  String get prQuantizeHalf => 'Quantize 50%';
+
+  @override
+  String get prHumanize => 'Humanize';
+
+  @override
+  String get prStrumUp => 'Strum up';
+
+  @override
+  String get prStrumDown => 'Strum down';
+
+  @override
+  String get prArpeggiate => 'Arpeggiate';
+
+  @override
+  String get prArpUp => 'Up';
+
+  @override
+  String get prArpDown => 'Down';
+
+  @override
+  String get prArpUpDown => 'Up and down';
+
+  @override
+  String get prArpRandom => 'Random';
+
+  @override
+  String get prLegato => 'Legato';
+
+  @override
+  String get prOctaveUp => 'Octave up';
+
+  @override
+  String get prOctaveDown => 'Octave down';
+
+  @override
+  String get prTranspose => 'Transpose notes';
+
+  @override
+  String get prToggleSlide => 'Toggle slide';
+
+  @override
+  String get prSelectAll => 'Select all';
+
+  @override
+  String get prDeleteSelection => 'Delete selected';
+
+  @override
+  String get prDeleteNotes => 'Delete notes';
+
+  @override
+  String get prDrawNotes => 'Draw notes';
+
+  @override
+  String get prMoveNotes => 'Move notes';
+
+  @override
+  String get prResizeNotes => 'Resize notes';
+
+  @override
+  String get prDuplicate => 'Duplicate notes';
+
+  @override
+  String get prEditLane => 'Edit note values';
+
+  @override
+  String get prLaneVelocity => 'Vel';
+
+  @override
+  String get prLanePan => 'Pan';
+
+  @override
+  String get rackMiniRollHint => 'Notes from the piano roll. Click to edit them.';
+
+  @override
+  String get scaleChromatic => 'No scale';
+
+  @override
+  String get scaleMajor => 'Major';
+
+  @override
+  String get scaleMinor => 'Minor';
+
+  @override
+  String get scaleHarmonicMinor => 'Harmonic minor';
+
+  @override
+  String get scaleDorian => 'Dorian';
+
+  @override
+  String get scalePhrygian => 'Phrygian';
+
+  @override
+  String get scaleLydian => 'Lydian';
+
+  @override
+  String get scaleMixolydian => 'Mixolydian';
+
+  @override
+  String get scaleMajorPenta => 'Major pentatonic';
+
+  @override
+  String get scaleMinorPenta => 'Minor pentatonic';
+
+  @override
+  String get scaleBlues => 'Blues';
+
+  @override
+  String get sfLoad => 'Load SoundFont…';
+
+  @override
+  String sfLoadFailed(String file, String error) {
+    return 'Could not load “$file”: $error';
+  }
+
+  @override
+  String get sfNone => 'No SoundFont loaded';
+
+  @override
+  String sfPresets(String count) {
+    return 'Presets ($count)';
+  }
+
+  @override
+  String get sfLicenseNote =>
+      'SoundFonts are your own files; check each font’s license before publishing music made with it.';
+
+  @override
+  String get snapNone => 'No snap';
+
+  @override
+  String get snapBar => 'Bar';
+
+  @override
+  String get snapBeat => 'Beat';
+
+  @override
+  String get snapHalfBeat => '1/2 beat';
+
+  @override
+  String get snapStep => 'Step';
+
+  @override
+  String get snapHalfStep => '1/2 step';
+
+  @override
+  String get snapTripletBeat => '1/3 beat';
+
+  @override
+  String get snapTripletStep => '1/6 beat';
+
+  @override
+  String get midiInput => 'MIDI input';
+
+  @override
+  String get midiInputHint => 'Notes play on the channel selected in the rack and record while recording.';
+
+  @override
+  String get midiNone => 'None';
+
+  @override
+  String get midiRefresh => 'Refresh';
+
+  @override
+  String midiOpen(String name) {
+    return 'Listening to $name';
+  }
+
+  @override
+  String get midiClosed => 'No input open';
+
+  @override
+  String get midiNoDevices => 'No MIDI devices found';
+
+  @override
+  String midiError(String error) {
+    return 'MIDI error: $error';
+  }
 }

@@ -21,21 +21,51 @@ class EngineSync {
   final void Function(List<String>)? onMissing;
   int fullSyncs = 0;
 
+  /// Files the engine reported missing that were already loaded once (so
+  /// a file that fails to load is not retried on every sync).
+  final Set<String> _attempted = {};
+  Project? _latest;
+
   void update(Project? prev, Project next) {
+    _latest = next;
     if (prev == null || !_sameStructure(prev, next)) {
       _full(next);
       return;
     }
     for (var i = 0; i < next.channels.length; i++) {
-      final a = prev.channels[i].params;
-      final b = next.channels[i].params;
-      if (a != b && !engine.setChannelParams(next.channels[i].id, b.toDto())) {
+      final a = prev.channels[i];
+      final b = next.channels[i];
+      if (a.params != b.params && !engine.setChannelParams(b.id, b.params.toDto())) {
+        _full(next);
+        return;
+      }
+      if (a.instrument != b.instrument && !_instrumentFast(a.instrument, b)) {
         _full(next);
         return;
       }
     }
     if (prev.currentPattern != next.currentPattern) engine.setCurrentPattern(next.currentPattern);
     if (prev.swing != next.swing) engine.setSwing(next.swing);
+  }
+
+  /// Sends an instrument knob change; false when it needs a full sync.
+  bool _instrumentFast(Instrument a, Channel ch) {
+    final b = ch.instrument;
+    switch (b.kind) {
+      case InstrumentKind.trio:
+        return engine.setTrioParams(ch.id, b.trioDto());
+      case InstrumentKind.orbit:
+        return engine.setOrbitParams(ch.id, b.orbitDto());
+      case InstrumentKind.kit:
+        for (var k = 0; k < b.pads.length; k++) {
+          if (!b.pads[k].sameKnobs(a.pads[k]) && !engine.setKitPad(ch.id, k, b.pads[k].toDto())) return false;
+        }
+        return true;
+      case InstrumentKind.soundFont:
+        return (a.bank == b.bank && a.preset == b.preset) || engine.setSf2Program(ch.id, b.bank, b.preset);
+      case InstrumentKind.sampler:
+        return true;
+    }
   }
 
   /// True when only parameters, the current pattern or swing differ.
@@ -45,14 +75,47 @@ class EngineSync {
     for (var i = 0; i < a.channels.length; i++) {
       final x = a.channels[i];
       final y = b.channels[i];
-      if (x.id != y.id || x.sampleId != y.sampleId) return false;
+      if (x.id != y.id || x.sampleId != y.sampleId || !x.instrument.sameStructure(y.instrument)) return false;
     }
     return true;
   }
 
   void _full(Project p) {
     fullSyncs++;
-    unawaited(engine.syncProject(p.toSync()).then((m) => onMissing?.call(m), onError: (Object _) {}));
+    unawaited(engine.syncProject(p.toSync()).then(_handleMissing, onError: (Object _) {}));
+  }
+
+  /// Loads files the engine does not know yet (SoundFonts, user samples
+  /// of an opened project) once, then resyncs; reports what stays missing.
+  Future<void> _handleMissing(List<String> missing) async {
+    final todo = [
+      for (final id in missing)
+        if (!_attempted.contains(id) && (id.startsWith('sf2:') || id.startsWith('file:'))) id,
+    ];
+    if (todo.isEmpty) {
+      onMissing?.call(missing);
+      return;
+    }
+    _attempted.addAll(todo);
+    var loadedAny = false;
+    for (final id in todo) {
+      try {
+        if (id.startsWith('sf2:')) {
+          await engine.loadSoundFont(id.substring(4));
+        } else {
+          await engine.loadSample(id.substring(5));
+        }
+        loadedAny = true;
+      } catch (_) {
+        // Reported as missing below.
+      }
+    }
+    final latest = _latest;
+    if (loadedAny && latest != null) {
+      _full(latest);
+    } else {
+      onMissing?.call(missing);
+    }
   }
 }
 

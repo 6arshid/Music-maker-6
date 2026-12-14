@@ -4,14 +4,16 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'instruments.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `resolve_instrument`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Builds the engine song from a full project description. Unknown
-/// sample ids leave the channel silent and are returned so the UI can
-/// report missing files.
+/// sample / SoundFont ids leave the channel silent and are returned so the
+/// UI can load or report the missing files.
 Future<List<String>> syncProject({required ProjectSync project}) =>
     RustLib.instance.api.crateApiProjectSyncProject(project: project);
 
@@ -142,11 +144,12 @@ class ChannelSync {
   /// Bank id (`builtin:…` or `file:…`); None = empty channel.
   final String? sampleId;
   final ChannelParamsDto params;
+  final InstrumentSync instrument;
 
-  const ChannelSync({required this.id, this.sampleId, required this.params});
+  const ChannelSync({required this.id, this.sampleId, required this.params, required this.instrument});
 
   @override
-  int get hashCode => id.hashCode ^ sampleId.hashCode ^ params.hashCode;
+  int get hashCode => id.hashCode ^ sampleId.hashCode ^ params.hashCode ^ instrument.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -155,7 +158,8 @@ class ChannelSync {
           runtimeType == other.runtimeType &&
           id == other.id &&
           sampleId == other.sampleId &&
-          params == other.params;
+          params == other.params &&
+          instrument == other.instrument;
 }
 
 class InsertSync {
@@ -185,16 +189,21 @@ class NoteSync {
   final double velocity;
   final double pan;
 
+  /// Glide the sounding notes to this key instead of a new note.
+  final bool slide;
+
   const NoteSync({
     required this.start,
     required this.length,
     required this.key,
     required this.velocity,
     required this.pan,
+    required this.slide,
   });
 
   @override
-  int get hashCode => start.hashCode ^ length.hashCode ^ key.hashCode ^ velocity.hashCode ^ pan.hashCode;
+  int get hashCode =>
+      start.hashCode ^ length.hashCode ^ key.hashCode ^ velocity.hashCode ^ pan.hashCode ^ slide.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -205,7 +214,8 @@ class NoteSync {
           length == other.length &&
           key == other.key &&
           velocity == other.velocity &&
-          pan == other.pan;
+          pan == other.pan &&
+          slide == other.slide;
 }
 
 class PatternSync {

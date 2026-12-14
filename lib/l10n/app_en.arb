@@ -387,5 +387,220 @@
     }
   },
   "hintAudioOff": "Audio off — open settings",
-  "hintAudioStatus": "Audio engine and output device. Click to open audio settings."
+  "hintAudioStatus": "Audio engine and output device. Click to open audio settings.",
+  "chPianoRoll": "Piano roll",
+  "histInstrument": "Change instrument",
+  "histNotes": "Edit notes",
+  "histRecord": "Record notes",
+  "instEdited": "Edited",
+  "instSampler": "Sampler",
+  "instTrio": "Trio synth",
+  "instOrbit": "Orbit FM",
+  "instKit": "Kitbox drums",
+  "instSoundFont": "SoundFont player",
+  "instSoundFontLoad": "SoundFont player…",
+  "instPreset": "Preset",
+  "instPresetHint": "Factory sounds. Turning any knob makes the patch your own.",
+  "kitChoke": "Choke group",
+  "kitChokeHint": "Pads in the same group cut each other (closed hat stops the open hat).",
+  "kitChokeNone": "None",
+  "kitClearPad": "Empty pad",
+  "kitEmpty": "Empty",
+  "kitSoundHint": "Sound of the selected pad.",
+  "kitPad": "Pad {number} · {key}",
+  "@kitPad": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "lfoOff": "Off",
+  "lfoPitch": "Pitch",
+  "lfoCutoff": "Cutoff",
+  "lfoAmp": "Volume",
+  "lfoPan": "Pan",
+  "orbitAlgorithm": "Algorithm",
+  "orbitFeedback": "Feedback",
+  "orbitRatio": "Ratio",
+  "orbitCarrier": "Operator {n} · carrier",
+  "@orbitCarrier": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "orbitModulator": "Operator {n} · modulator",
+  "@orbitModulator": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paramAmount": "Amount",
+  "paramDetune": "Detune",
+  "paramEnvAmount": "Env amt",
+  "paramFine": "Fine",
+  "paramGain": "Gain",
+  "paramGlide": "Glide",
+  "paramKeyTrack": "Key track",
+  "paramLevel": "Level",
+  "paramOctave": "Octave",
+  "paramPulseWidth": "Pulse width",
+  "paramRate": "Rate",
+  "paramSemi": "Semi",
+  "paramSpread": "Spread",
+  "paramTune": "Tune",
+  "paramVelocity": "Velocity",
+  "paramVoices": "Voices",
+  "trioOsc": "Oscillator {n}",
+  "@trioOsc": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trioLfo": "LFO {n}",
+  "@trioLfo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trioUnison": "Unison",
+  "trioFilterEnv": "Filter envelope",
+  "trioAmpEnv": "Amp envelope",
+  "trioOutput": "Output",
+  "waveSine": "Sine",
+  "waveSaw": "Saw",
+  "waveSquare": "Square",
+  "waveTriangle": "Triangle",
+  "waveNoise": "Noise",
+  "waveSampleHold": "S&H",
+  "prNoChannel": "Add a channel to write notes.",
+  "prTargetHint": "Channel being edited. MIDI and computer keys play it too.",
+  "prToolDraw": "Draw",
+  "prToolPaint": "Paint",
+  "prToolSelect": "Select",
+  "prToolErase": "Erase",
+  "prToolHint": "Draw: click adds, drag moves, right edge resizes. Right-click deletes. Ctrl-drag selects.",
+  "prSnapHint": "Grid for drawing and moving notes.",
+  "prSlide": "Slide",
+  "prSlideHint": "New notes glide the sounding note to their pitch instead of starting a new one.",
+  "prChordHint": "Chord stamp: each click writes a whole chord.",
+  "prChordOff": "Single",
+  "prScaleHint": "Highlights the notes of a scale.",
+  "prGhosts": "Ghosts",
+  "prGhostsHint": "Shows other channels’ notes of this pattern faintly.",
+  "prTools": "Tools",
+  "prToolsHint": "Work on the selected notes (or all notes).",
+  "prZoomIn": "Zoom in (Ctrl+wheel)",
+  "prZoomOut": "Zoom out (Ctrl+wheel)",
+  "prTypingKeys": "Typing keys",
+  "prTypingKeysHint": "Play the channel with the computer keyboard: Z–M and Q–U rows, [ and ] change octave.",
+  "prOctave": "Oct {n}",
+  "@prOctave": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "prQuantize": "Quantize",
+  "prQuantizeEnds": "Quantize starts and lengths",
+  "prQuantizeHalf": "Quantize 50%",
+  "prHumanize": "Humanize",
+  "prStrumUp": "Strum up",
+  "prStrumDown": "Strum down",
+  "prArpeggiate": "Arpeggiate",
+  "prArpUp": "Up",
+  "prArpDown": "Down",
+  "prArpUpDown": "Up and down",
+  "prArpRandom": "Random",
+  "prLegato": "Legato",
+  "prOctaveUp": "Octave up",
+  "prOctaveDown": "Octave down",
+  "prTranspose": "Transpose notes",
+  "prToggleSlide": "Toggle slide",
+  "prSelectAll": "Select all",
+  "prDeleteSelection": "Delete selected",
+  "prDeleteNotes": "Delete notes",
+  "prDrawNotes": "Draw notes",
+  "prMoveNotes": "Move notes",
+  "prResizeNotes": "Resize notes",
+  "prDuplicate": "Duplicate notes",
+  "prEditLane": "Edit note values",
+  "prLaneVelocity": "Vel",
+  "prLanePan": "Pan",
+  "rackMiniRollHint": "Notes from the piano roll. Click to edit them.",
+  "scaleChromatic": "No scale",
+  "scaleMajor": "Major",
+  "scaleMinor": "Minor",
+  "scaleHarmonicMinor": "Harmonic minor",
+  "scaleDorian": "Dorian",
+  "scalePhrygian": "Phrygian",
+  "scaleLydian": "Lydian",
+  "scaleMixolydian": "Mixolydian",
+  "scaleMajorPenta": "Major pentatonic",
+  "scaleMinorPenta": "Minor pentatonic",
+  "scaleBlues": "Blues",
+  "sfLoad": "Load SoundFont…",
+  "sfLoadFailed": "Could not load “{file}”: {error}",
+  "@sfLoadFailed": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sfNone": "No SoundFont loaded",
+  "sfPresets": "Presets ({count})",
+  "@sfPresets": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "sfLicenseNote": "SoundFonts are your own files; check each font’s license before publishing music made with it.",
+  "snapNone": "No snap",
+  "snapBar": "Bar",
+  "snapBeat": "Beat",
+  "snapHalfBeat": "1/2 beat",
+  "snapStep": "Step",
+  "snapHalfStep": "1/2 step",
+  "snapTripletBeat": "1/3 beat",
+  "snapTripletStep": "1/6 beat",
+  "midiInput": "MIDI input",
+  "midiInputHint": "Notes play on the channel selected in the rack and record while recording.",
+  "midiNone": "None",
+  "midiRefresh": "Refresh",
+  "midiOpen": "Listening to {name}",
+  "@midiOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "midiClosed": "No input open",
+  "midiNoDevices": "No MIDI devices found",
+  "midiError": "MIDI error: {error}",
+  "@midiError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

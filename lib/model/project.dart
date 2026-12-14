@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../engine/engine_api.dart';
+import 'instrument.dart';
+
+export 'instrument.dart';
 
 /// Ticks per quarter note (shared with the engine).
 const int ppq = 960;
@@ -231,6 +234,7 @@ class Note {
     this.key = defaultStepKey,
     this.velocity = defaultVelocity,
     this.pan = 0,
+    this.slide = false,
   });
 
   final int start;
@@ -243,20 +247,30 @@ class Note {
   /// −1..1, added to the channel pan.
   final double pan;
 
+  /// Slide note: glides the sounding notes to [key] over its length.
+  final bool slide;
+
   int get end => start + length;
 
-  Note copyWith({int? start, int? length, int? key, double? velocity, double? pan}) => Note(
+  Note copyWith({int? start, int? length, int? key, double? velocity, double? pan, bool? slide}) => Note(
     start: start ?? this.start,
     length: length ?? this.length,
     key: key ?? this.key,
     velocity: velocity ?? this.velocity,
     pan: pan ?? this.pan,
+    slide: slide ?? this.slide,
   );
 
-  NoteSync toSync() =>
-      NoteSync(start: BigInt.from(start), length: BigInt.from(length), key: key, velocity: velocity, pan: pan);
+  NoteSync toSync() => NoteSync(
+    start: BigInt.from(start),
+    length: BigInt.from(length),
+    key: key,
+    velocity: velocity,
+    pan: pan,
+    slide: slide,
+  );
 
-  Map<String, Object?> toJson() => {'s': start, 'l': length, 'k': key, 'v': velocity, 'p': pan};
+  Map<String, Object?> toJson() => {'s': start, 'l': length, 'k': key, 'v': velocity, 'p': pan, if (slide) 'g': true};
 
   static Note fromJson(Map<String, Object?> j) => Note(
     start: (j['s']! as num).toInt(),
@@ -264,6 +278,7 @@ class Note {
     key: (j['k'] as num?)?.toInt() ?? defaultStepKey,
     velocity: (j['v'] as num?)?.toDouble() ?? defaultVelocity,
     pan: (j['p'] as num?)?.toDouble() ?? 0,
+    slide: j['g'] as bool? ?? false,
   );
 
   @override
@@ -273,10 +288,11 @@ class Note {
       length == other.length &&
       key == other.key &&
       velocity == other.velocity &&
-      pan == other.pan;
+      pan == other.pan &&
+      slide == other.slide;
 
   @override
-  int get hashCode => Object.hash(start, length, key, velocity, pan);
+  int get hashCode => Object.hash(start, length, key, velocity, pan, slide);
 }
 
 @immutable
@@ -288,6 +304,7 @@ class Channel {
     this.color = 0,
     this.group = '',
     this.params = const ChannelParams(),
+    this.instrument = const Instrument.sampler(),
   });
 
   final int id;
@@ -302,6 +319,9 @@ class Channel {
   /// Channel group for filtering ('' = no group).
   final String group;
   final ChannelParams params;
+  final Instrument instrument;
+
+  bool get isSampler => instrument.kind == InstrumentKind.sampler;
 
   Channel copyWith({
     int? id,
@@ -311,6 +331,7 @@ class Channel {
     int? color,
     String? group,
     ChannelParams? params,
+    Instrument? instrument,
   }) => Channel(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -318,6 +339,7 @@ class Channel {
     color: color ?? this.color,
     group: group ?? this.group,
     params: params ?? this.params,
+    instrument: instrument ?? this.instrument,
   );
 
   /// Path of a user file sample, null for built-ins.
@@ -330,7 +352,15 @@ class Channel {
     'color': color,
     'group': group,
     'params': params.toJson(),
+    if (!isSampler) 'instrument': instrument.toJson(),
   };
+
+  ChannelSync toSync() => ChannelSync(
+    id: id,
+    sampleId: isSampler ? sampleId : null,
+    params: params.toDto(),
+    instrument: instrument.toSync(),
+  );
 
   static Channel fromJson(Map<String, Object?> j) => Channel(
     id: (j['id']! as num).toInt(),
@@ -339,6 +369,7 @@ class Channel {
     color: (j['color'] as num?)?.toInt() ?? 0,
     group: j['group'] as String? ?? '',
     params: ChannelParams.fromJson((j['params'] as Map?)?.cast<String, Object?>() ?? const {}),
+    instrument: Instrument.fromJson((j['instrument'] as Map?)?.cast<String, Object?>()),
   );
 }
 
@@ -472,7 +503,7 @@ class Project {
   }
 
   ProjectSync toSync() => ProjectSync(
-    channels: [for (final c in channels) ChannelSync(id: c.id, sampleId: c.sampleId, params: c.params.toDto())],
+    channels: [for (final c in channels) c.toSync()],
     patterns: [
       for (final p in patterns)
         PatternSync(

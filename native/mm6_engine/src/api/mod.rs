@@ -2,6 +2,8 @@
 //! Keep this module thin: it only translates between Dart and the engine.
 pub mod audio;
 pub mod engine;
+pub mod instruments;
+pub mod midi;
 pub mod project;
 pub mod samples;
 pub mod transport;

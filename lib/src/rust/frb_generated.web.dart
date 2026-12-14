@@ -8,6 +8,8 @@
 
 import 'api/audio.dart';
 import 'api/engine.dart';
+import 'api/instruments.dart';
+import 'api/midi.dart';
 import 'api/project.dart';
 import 'api/samples.dart';
 import 'api/transport.dart';
@@ -31,6 +33,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
+  RustStreamSink<MidiEvent> dco_decode_StreamSink_midi_event_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<TelemetryFrame> dco_decode_StreamSink_telemetry_frame_Sse(dynamic raw);
 
   @protected
@@ -49,10 +54,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelParamsDto dco_decode_box_autoadd_channel_params_dto(dynamic raw);
 
   @protected
+  OrbitDto dco_decode_box_autoadd_orbit_dto(dynamic raw);
+
+  @protected
   ProjectSync dco_decode_box_autoadd_project_sync(dynamic raw);
 
   @protected
   SampleInfo dco_decode_box_autoadd_sample_info(dynamic raw);
+
+  @protected
+  Sf2Dto dco_decode_box_autoadd_sf_2_dto(dynamic raw);
+
+  @protected
+  TrioDto dco_decode_box_autoadd_trio_dto(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -70,13 +84,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EngineInfo dco_decode_engine_info(dynamic raw);
 
   @protected
+  EnvDto dco_decode_env_dto(dynamic raw);
+
+  @protected
   double dco_decode_f_32(dynamic raw);
 
   @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  int dco_decode_i_8(dynamic raw);
+
+  @protected
   InsertSync dco_decode_insert_sync(dynamic raw);
+
+  @protected
+  InstrumentSync dco_decode_instrument_sync(dynamic raw);
+
+  @protected
+  KitPadDto dco_decode_kit_pad_dto(dynamic raw);
+
+  @protected
+  LfoDto dco_decode_lfo_dto(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -94,7 +126,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<InsertSync> dco_decode_list_insert_sync(dynamic raw);
 
   @protected
+  List<KitPadDto> dco_decode_list_kit_pad_dto(dynamic raw);
+
+  @protected
+  List<LfoDto> dco_decode_list_lfo_dto(dynamic raw);
+
+  @protected
+  List<MidiPort> dco_decode_list_midi_port(dynamic raw);
+
+  @protected
   List<NoteSync> dco_decode_list_note_sync(dynamic raw);
+
+  @protected
+  List<OpDto> dco_decode_list_op_dto(dynamic raw);
+
+  @protected
+  List<OscDto> dco_decode_list_osc_dto(dynamic raw);
 
   @protected
   List<PatternSync> dco_decode_list_pattern_sync(dynamic raw);
@@ -109,16 +156,46 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SampleInfo> dco_decode_list_sample_info(dynamic raw);
 
   @protected
+  List<Sf2PresetDto> dco_decode_list_sf_2_preset_dto(dynamic raw);
+
+  @protected
+  MidiEvent dco_decode_midi_event(dynamic raw);
+
+  @protected
+  MidiPort dco_decode_midi_port(dynamic raw);
+
+  @protected
   NoteSync dco_decode_note_sync(dynamic raw);
+
+  @protected
+  OpDto dco_decode_op_dto(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  OrbitDto? dco_decode_opt_box_autoadd_orbit_dto(dynamic raw);
+
+  @protected
   SampleInfo? dco_decode_opt_box_autoadd_sample_info(dynamic raw);
 
   @protected
+  Sf2Dto? dco_decode_opt_box_autoadd_sf_2_dto(dynamic raw);
+
+  @protected
+  TrioDto? dco_decode_opt_box_autoadd_trio_dto(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  List<KitPadDto>? dco_decode_opt_list_kit_pad_dto(dynamic raw);
+
+  @protected
+  OrbitDto dco_decode_orbit_dto(dynamic raw);
+
+  @protected
+  OscDto dco_decode_osc_dto(dynamic raw);
 
   @protected
   PatternSync dco_decode_pattern_sync(dynamic raw);
@@ -130,7 +207,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SampleInfo dco_decode_sample_info(dynamic raw);
 
   @protected
+  Sf2Dto dco_decode_sf_2_dto(dynamic raw);
+
+  @protected
+  Sf2PresetDto dco_decode_sf_2_preset_dto(dynamic raw);
+
+  @protected
+  SoundFontInfo dco_decode_sound_font_info(dynamic raw);
+
+  @protected
   TelemetryFrame dco_decode_telemetry_frame(dynamic raw);
+
+  @protected
+  TrioDto dco_decode_trio_dto(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -151,6 +240,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<MidiEvent> sse_decode_StreamSink_midi_event_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<TelemetryFrame> sse_decode_StreamSink_telemetry_frame_Sse(SseDeserializer deserializer);
 
   @protected
@@ -169,10 +261,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelParamsDto sse_decode_box_autoadd_channel_params_dto(SseDeserializer deserializer);
 
   @protected
+  OrbitDto sse_decode_box_autoadd_orbit_dto(SseDeserializer deserializer);
+
+  @protected
   ProjectSync sse_decode_box_autoadd_project_sync(SseDeserializer deserializer);
 
   @protected
   SampleInfo sse_decode_box_autoadd_sample_info(SseDeserializer deserializer);
+
+  @protected
+  Sf2Dto sse_decode_box_autoadd_sf_2_dto(SseDeserializer deserializer);
+
+  @protected
+  TrioDto sse_decode_box_autoadd_trio_dto(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -190,13 +291,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EngineInfo sse_decode_engine_info(SseDeserializer deserializer);
 
   @protected
+  EnvDto sse_decode_env_dto(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_8(SseDeserializer deserializer);
+
+  @protected
   InsertSync sse_decode_insert_sync(SseDeserializer deserializer);
+
+  @protected
+  InstrumentSync sse_decode_instrument_sync(SseDeserializer deserializer);
+
+  @protected
+  KitPadDto sse_decode_kit_pad_dto(SseDeserializer deserializer);
+
+  @protected
+  LfoDto sse_decode_lfo_dto(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -214,7 +333,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<InsertSync> sse_decode_list_insert_sync(SseDeserializer deserializer);
 
   @protected
+  List<KitPadDto> sse_decode_list_kit_pad_dto(SseDeserializer deserializer);
+
+  @protected
+  List<LfoDto> sse_decode_list_lfo_dto(SseDeserializer deserializer);
+
+  @protected
+  List<MidiPort> sse_decode_list_midi_port(SseDeserializer deserializer);
+
+  @protected
   List<NoteSync> sse_decode_list_note_sync(SseDeserializer deserializer);
+
+  @protected
+  List<OpDto> sse_decode_list_op_dto(SseDeserializer deserializer);
+
+  @protected
+  List<OscDto> sse_decode_list_osc_dto(SseDeserializer deserializer);
 
   @protected
   List<PatternSync> sse_decode_list_pattern_sync(SseDeserializer deserializer);
@@ -229,16 +363,46 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SampleInfo> sse_decode_list_sample_info(SseDeserializer deserializer);
 
   @protected
+  List<Sf2PresetDto> sse_decode_list_sf_2_preset_dto(SseDeserializer deserializer);
+
+  @protected
+  MidiEvent sse_decode_midi_event(SseDeserializer deserializer);
+
+  @protected
+  MidiPort sse_decode_midi_port(SseDeserializer deserializer);
+
+  @protected
   NoteSync sse_decode_note_sync(SseDeserializer deserializer);
+
+  @protected
+  OpDto sse_decode_op_dto(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  OrbitDto? sse_decode_opt_box_autoadd_orbit_dto(SseDeserializer deserializer);
+
+  @protected
   SampleInfo? sse_decode_opt_box_autoadd_sample_info(SseDeserializer deserializer);
 
   @protected
+  Sf2Dto? sse_decode_opt_box_autoadd_sf_2_dto(SseDeserializer deserializer);
+
+  @protected
+  TrioDto? sse_decode_opt_box_autoadd_trio_dto(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  List<KitPadDto>? sse_decode_opt_list_kit_pad_dto(SseDeserializer deserializer);
+
+  @protected
+  OrbitDto sse_decode_orbit_dto(SseDeserializer deserializer);
+
+  @protected
+  OscDto sse_decode_osc_dto(SseDeserializer deserializer);
 
   @protected
   PatternSync sse_decode_pattern_sync(SseDeserializer deserializer);
@@ -250,7 +414,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SampleInfo sse_decode_sample_info(SseDeserializer deserializer);
 
   @protected
+  Sf2Dto sse_decode_sf_2_dto(SseDeserializer deserializer);
+
+  @protected
+  Sf2PresetDto sse_decode_sf_2_preset_dto(SseDeserializer deserializer);
+
+  @protected
+  SoundFontInfo sse_decode_sound_font_info(SseDeserializer deserializer);
+
+  @protected
   TelemetryFrame sse_decode_telemetry_frame(SseDeserializer deserializer);
+
+  @protected
+  TrioDto sse_decode_trio_dto(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -268,10 +444,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
 
   @protected
-  void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
+  void sse_encode_StreamSink_midi_event_Sse(RustStreamSink<MidiEvent> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_telemetry_frame_Sse(RustStreamSink<TelemetryFrame> self, SseSerializer serializer);
@@ -292,10 +468,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_channel_params_dto(ChannelParamsDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_orbit_dto(OrbitDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_project_sync(ProjectSync self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sample_info(SampleInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_sf_2_dto(Sf2Dto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_trio_dto(TrioDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -313,13 +498,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_engine_info(EngineInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_env_dto(EnvDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_8(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_insert_sync(InsertSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_instrument_sync(InstrumentSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_kit_pad_dto(KitPadDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lfo_dto(LfoDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
@@ -337,7 +540,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_insert_sync(List<InsertSync> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_kit_pad_dto(List<KitPadDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_lfo_dto(List<LfoDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_midi_port(List<MidiPort> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_note_sync(List<NoteSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_op_dto(List<OpDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_osc_dto(List<OscDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_pattern_sync(List<PatternSync> self, SseSerializer serializer);
@@ -352,16 +570,46 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_sample_info(List<SampleInfo> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_sf_2_preset_dto(List<Sf2PresetDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_midi_event(MidiEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_midi_port(MidiPort self, SseSerializer serializer);
+
+  @protected
   void sse_encode_note_sync(NoteSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_op_dto(OpDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_orbit_dto(OrbitDto? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_sample_info(SampleInfo? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_sf_2_dto(Sf2Dto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_trio_dto(TrioDto? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_kit_pad_dto(List<KitPadDto>? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_orbit_dto(OrbitDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_osc_dto(OscDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_pattern_sync(PatternSync self, SseSerializer serializer);
@@ -373,7 +621,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sample_info(SampleInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sf_2_dto(Sf2Dto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sf_2_preset_dto(Sf2PresetDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sound_font_info(SoundFontInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_telemetry_frame(TelemetryFrame self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trio_dto(TrioDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
@@ -389,9 +649,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

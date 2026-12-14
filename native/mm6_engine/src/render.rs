@@ -56,7 +56,7 @@ mod tests {
             .iter()
             .enumerate()
             .filter(|(_, &on)| on == 1)
-            .map(|(i, _)| Note { start: i as u64 * STEP_TICKS, length: STEP_TICKS, key: 60, velocity: 0.8, pan: 0.0 })
+            .map(|(i, _)| Note { start: i as u64 * STEP_TICKS, length: STEP_TICKS, key: 60, velocity: 0.8, pan: 0.0, slide: false })
             .collect()
     }
 
@@ -64,7 +64,7 @@ mod tests {
     fn drum_pattern_renders_to_a_sane_wav() {
         let mut song = Song::default();
         for (i, id) in ["builtin:kick", "builtin:snare", "builtin:hat_closed"].iter().enumerate() {
-            song.channels.push(Channel { id: i as u32 + 1, params: ChannelParams::default(), sample: Some(kit(id)) });
+            song.channels.push(Channel::sampler(i as u32 + 1, ChannelParams::default(), Some(kit(id))));
         }
         song.patterns = vec![Pattern {
             length: STEP_TICKS * 16,
