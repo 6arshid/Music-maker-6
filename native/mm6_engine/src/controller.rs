@@ -30,6 +30,10 @@ const GARBAGE_CAPACITY: usize = 8192;
 /// Stretched variants kept after no clip uses them any more, so undo or
 /// dragging a setting back does not render again.
 const KEEP_UNUSED_VARIANTS: usize = 4;
+/// Files decoded for the browser preview stay decoded (at most this many,
+/// and this many sample values in all), so clicking one again plays at once.
+const PREVIEW_CACHE_FILES: usize = 16;
+const PREVIEW_CACHE_VALUES: usize = 24 << 20;
 
 type Pyramid = Arc<Vec<Vec<f32>>>;
 
@@ -135,6 +139,13 @@ pub struct Controller {
     input_routes: [InputRoute; NUM_INSERTS],
     capture: (bool, Option<(f64, f64)>),
     pub recorder: Arc<RecorderShared>,
+    /// Sounds decoded for the browser preview that are not in the bank,
+    /// oldest first.
+    previews: VecDeque<Arc<Sample>>,
+    /// Bumped by every preview request and stop, so a slow decode never
+    /// starts playing after a newer request.
+    preview_gen: u64,
+    preview_gain: f32,
 }
 
 pub struct TelemetrySnapshot {
@@ -155,6 +166,8 @@ pub struct TelemetrySnapshot {
     pub input_peaks: Vec<f32>,
     /// Finished recordings waiting for `take_recordings`.
     pub takes_ready: u32,
+    /// Browser preview position, 0–1 (< 0 = nothing plays).
+    pub preview: f64,
 }
 
 impl Default for Controller {
@@ -190,6 +203,9 @@ impl Controller {
             input_routes: [InputRoute::NONE; NUM_INSERTS],
             capture: (true, None),
             recorder: Arc::new(RecorderShared::default()),
+            previews: VecDeque::new(),
+            preview_gen: 0,
+            preview_gain: 1.0,
         }
     }
 
@@ -657,8 +673,21 @@ impl Controller {
 
     // ---- samples ------------------------------------------------------
 
+    /// A sample of the bank, or one decoded for a browser preview.
     pub fn sample(&self, id: &str) -> Option<Arc<Sample>> {
-        self.bank.get(id).cloned()
+        self.bank.get(id).or_else(|| self.previews.iter().find(|s| s.id == id)).cloned()
+    }
+
+    /// The bank's sample `id`; a sound decoded for a preview joins the
+    /// bank (the project is about to use it).
+    pub fn adopt_sample(&mut self, id: &str) -> Option<Arc<Sample>> {
+        if let Some(s) = self.bank.get(id) {
+            return Some(s.clone());
+        }
+        let i = self.previews.iter().position(|s| s.id == id)?;
+        let s = self.previews.remove(i)?;
+        self.bank.insert(s.id.clone(), s.clone());
+        Some(s)
     }
 
     pub fn insert_sample(&mut self, s: Sample) -> Arc<Sample> {
@@ -722,6 +751,67 @@ impl Controller {
         self.bank.keys().filter(|k| k.starts_with("fx:")).count()
     }
 
+    // ---- browser preview ------------------------------------------------
+
+    /// Starts a preview request; a later request or a stop supersedes it.
+    pub fn begin_preview(&mut self) -> u64 {
+        self.preview_gen += 1;
+        self.preview_gen
+    }
+
+    /// A sound that can preview at once: in the bank, or decoded for an
+    /// earlier preview (which then counts as the most recent).
+    pub fn cached_preview(&mut self, id: &str) -> Option<Arc<Sample>> {
+        if let Some(s) = self.bank.get(id) {
+            return Some(s.clone());
+        }
+        let i = self.previews.iter().position(|s| s.id == id)?;
+        let s = self.previews.remove(i)?;
+        self.previews.push_back(s.clone());
+        Some(s)
+    }
+
+    /// Keeps a sound decoded for a preview; the oldest go beyond the
+    /// cache size (the newest always stays).
+    pub fn remember_preview(&mut self, s: Sample) -> Arc<Sample> {
+        let arc = Arc::new(s);
+        self.previews.retain(|p| p.id != arc.id);
+        self.previews.push_back(arc.clone());
+        let values = |s: &Sample| s.frames() * s.channels.len();
+        let mut total: usize = self.previews.iter().map(|s| values(s)).sum();
+        while self.previews.len() > 1 && (self.previews.len() > PREVIEW_CACHE_FILES || total > PREVIEW_CACHE_VALUES) {
+            if let Some(old) = self.previews.pop_front() {
+                total -= values(&old);
+            }
+        }
+        arc
+    }
+
+    pub fn preview_cache_len(&self) -> usize {
+        self.previews.len()
+    }
+
+    /// Plays `s` if request `gen` is still the latest one.
+    pub fn preview_play(&mut self, gen: u64, s: Arc<Sample>) -> bool {
+        if gen != self.preview_gen {
+            return false;
+        }
+        let gain = self.preview_gain;
+        self.send(Command::PreviewPlay(s, gain));
+        true
+    }
+
+    pub fn preview_stop(&mut self) {
+        self.preview_gen += 1;
+        self.send(Command::PreviewStop);
+    }
+
+    pub fn set_preview_gain(&mut self, gain: f32) {
+        self.preview_gain = if gain.is_finite() { gain.clamp(0.0, 2.0) } else { 1.0 };
+        let g = self.preview_gain;
+        self.send(Command::PreviewGain(g));
+    }
+
     // ---- telemetry ----------------------------------------------------
 
     pub fn snapshot(&self) -> TelemetrySnapshot {
@@ -747,6 +837,7 @@ impl Controller {
                 _ => Vec::new(),
             },
             takes_ready: self.recorder.finished_count() as u32,
+            preview: if running { t.preview() } else { -1.0 },
         }
     }
 }
@@ -756,7 +847,7 @@ impl Controller {
 pub fn load_sample_file(path: &str) -> anyhow::Result<Arc<Sample>> {
     let p = std::path::Path::new(path);
     let id = sample::file_sample_id(p);
-    if let Some(s) = lock().sample(&id) {
+    if let Some(s) = lock().adopt_sample(&id) {
         return Ok(s);
     }
     let decoded = sample::decode_file(p)?;
@@ -842,7 +933,7 @@ fn font_key(id: u32, font: &Arc<SoundFont>) -> (u32, usize) {
 
 /// Gives every SoundFont channel that the engine does not already own a
 /// synthesizer for `sample_rate`. Returns the new live set.
-fn build_sf2_runtimes(song: &mut Song, sample_rate: u32, live: &[(u32, usize)]) -> Vec<(u32, usize)> {
+pub(crate) fn build_sf2_runtimes(song: &mut Song, sample_rate: u32, live: &[(u32, usize)]) -> Vec<(u32, usize)> {
     let mut now = Vec::new();
     for ch in song.channels.iter_mut() {
         let Instrument::Sf2(inst) = &mut ch.instrument else { continue };

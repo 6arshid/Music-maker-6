@@ -152,7 +152,7 @@ impl Engine {
     }
 
     /// End of the last clip rounded up to a whole bar (0 = empty song).
-    pub(super) fn song_end(&self) -> f64 {
+    pub(crate) fn song_end(&self) -> f64 {
         let end = self.song.arrangement.end as f64;
         if end <= 0.0 {
             return 0.0;
@@ -190,16 +190,25 @@ impl Engine {
             self.t.position = b;
             return;
         }
-        let end = self.song_end();
+        // An export ends at its own tick and cuts notes there.
+        let (end, hard) = match self.bounce {
+            Some(bc) => (bc.end, bc.end),
+            None => (self.song_end(), f64::INFINITY),
+        };
         if end > 0.0 && a < end && b >= end {
             // Not looping: play to the end, stop on the next block.
             self.schedule_song(a, end, frame0, tpf, n, end);
-            self.block_end = Some((frame0 + (end - a) / tpf, end));
+            let at = frame0 + (end - a) / tpf;
+            self.block_end = Some((at, end));
+            if self.bounce.is_some() {
+                // Clips running past an export's end fade out there.
+                self.release_clip_voices_at(frame_at(at, n));
+            }
             self.t.position = end;
             self.stop_pending = true;
             return;
         }
-        self.schedule_song(a, b, frame0, tpf, n, f64::INFINITY);
+        self.schedule_song(a, b, frame0, tpf, n, hard);
         self.t.position = b;
     }
 

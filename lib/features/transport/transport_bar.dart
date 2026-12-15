@@ -1,4 +1,4 @@
-import 'dart:io' show exit;
+import 'dart:ui' show AppExitType;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' show MenuBar, MenuItemButton, SubmenuButt
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
@@ -23,6 +24,10 @@ import '../../model/project_notifier.dart';
 import '../about/about_dialog.dart';
 import '../automation/auto_control.dart';
 import '../design_board/design_board.dart';
+import '../project/document.dart';
+import '../project/history_dialog.dart';
+import '../project/project_actions.dart';
+import '../project/templates.dart';
 import '../settings/settings_dialog.dart';
 import '../workspace/workspace_state.dart';
 import '../workspace/workspace_view.dart' show panelTitle;
@@ -459,6 +464,10 @@ class _AppMenu extends ConsumerWidget {
     final pn = ref.read(projectProvider.notifier);
     // Rebuild when the project changes so undo/redo labels stay current.
     ref.watch(projectProvider);
+    final recent = ref.watch(recentProjectsProvider);
+    final templates = ref.watch(userTemplatesProvider);
+    final busy = ref.watch(documentProvider.select((d) => d.busy));
+    ProjectActions actions() => ProjectActions(context, ref);
     final c = context.colors;
     Widget check(bool on) =>
         SizedBox(width: 16, child: on ? Mm6Icon(Mm6Icons.check, size: 14, color: c.accentText) : null);
@@ -466,10 +475,77 @@ class _AppMenu extends ConsumerWidget {
       children: [
         SubmenuButton(
           menuChildren: [
-            MenuItemButton(onPressed: pn.newProject, child: Text(l.menuNewProject)),
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.keyN, control: true),
+              onPressed: () => actions().newProject(),
+              child: Text(l.menuNewProject),
+            ),
+            SubmenuButton(
+              menuChildren: [
+                for (final t in BuiltinTemplate.values)
+                  MenuItemButton(onPressed: () => actions().newFromTemplate(t), child: Text(templateTitle(l, t))),
+                if (templates.isNotEmpty) ...[
+                  const _MenuDivider(),
+                  for (final path in templates)
+                    MenuItemButton(
+                      onPressed: () => actions().newFromTemplateFile(path),
+                      child: Text(p.basenameWithoutExtension(path)),
+                    ),
+                ],
+              ],
+              child: Text(l.menuNewFromTemplate),
+            ),
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.keyO, control: true),
+              onPressed: () => actions().open(),
+              child: Text(l.menuOpen),
+            ),
+            SubmenuButton(
+              menuChildren: [
+                if (recent.isEmpty) MenuItemButton(child: Text(l.menuRecentEmpty)),
+                for (final path in recent)
+                  MenuItemButton(
+                    onPressed: () => actions().open(path),
+                    trailingIcon: Text(p.basename(p.dirname(path)), style: context.type.xs.copyWith(color: c.text3)),
+                    child: Text(p.basenameWithoutExtension(path)),
+                  ),
+                if (recent.isNotEmpty) ...[
+                  const _MenuDivider(),
+                  MenuItemButton(
+                    onPressed: ref.read(recentProjectsProvider.notifier).clear,
+                    child: Text(l.menuRecentClear),
+                  ),
+                ],
+              ],
+              child: Text(l.menuOpenRecent),
+            ),
+            const _MenuDivider(),
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true),
+              onPressed: busy ? null : () => actions().save(),
+              child: Text(l.menuSave),
+            ),
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true, shift: true),
+              onPressed: busy ? null : () => actions().saveAs(),
+              child: Text(l.menuSaveAs),
+            ),
+            MenuItemButton(
+              onPressed: busy ? null : () => actions().saveAsTemplate(),
+              child: Text(l.menuSaveAsTemplate),
+            ),
+            const _MenuDivider(),
+            MenuItemButton(
+              shortcut: const SingleActivator(LogicalKeyboardKey.keyR, control: true),
+              onPressed: () => actions().exportAudio(),
+              child: Text(l.menuExportAudio),
+            ),
+            MenuItemButton(onPressed: () => actions().importMidi(), child: Text(l.menuImportMidi)),
+            MenuItemButton(onPressed: () => actions().exportMidi(), child: Text(l.menuExportMidi)),
+            const _MenuDivider(),
             MenuItemButton(
               shortcut: const SingleActivator(LogicalKeyboardKey.f4, alt: true),
-              onPressed: () => exit(0),
+              onPressed: () => ServicesBinding.instance.exitApplication(AppExitType.cancelable),
               child: Text(l.menuExit),
             ),
           ],
@@ -487,6 +563,8 @@ class _AppMenu extends ConsumerWidget {
               onPressed: pn.history.canRedo ? pn.redo : null,
               child: Text(pn.history.redoLabel == null ? l.menuRedo : l.menuRedoWhat(pn.history.redoLabel!)),
             ),
+            const _MenuDivider(),
+            MenuItemButton(onPressed: () => showHistoryDialog(context), child: Text(l.menuHistory)),
           ],
           child: Text(l.menuEdit),
         ),
@@ -526,4 +604,16 @@ class _AppMenu extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A hairline between groups of menu items.
+class _MenuDivider extends StatelessWidget {
+  const _MenuDivider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 1,
+    margin: const EdgeInsets.symmetric(vertical: Sp.x1),
+    color: context.colors.hairline,
+  );
 }

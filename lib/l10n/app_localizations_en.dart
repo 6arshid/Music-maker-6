@@ -58,11 +58,6 @@ class L10nEn extends L10n {
   String get panelBrowser => 'Browser';
 
   @override
-  String panelBuiltInStage(String stage) {
-    return 'This editor is built in stage $stage of the roadmap.';
-  }
-
-  @override
   String get panelMaximize => 'Maximize';
 
   @override
@@ -1446,7 +1441,8 @@ class L10nEn extends L10n {
   String get plSelectAll => 'Select all';
 
   @override
-  String get plEmpty => 'Choose a pattern or an audio file in the toolbar, then click a track to place it.';
+  String get plEmpty =>
+      'Choose a pattern or an audio file in the toolbar, then click a track to place it, or drag a sound here from the browser.';
 
   @override
   String get plAudioTitle => 'Audio clip';
@@ -1989,4 +1985,678 @@ class L10nEn extends L10n {
   @override
   String get setLatencyOffsetHint =>
       'Added to the measured latency. Raise it if recordings land late, lower it if early.';
+
+  @override
+  String get fileKindAudio => 'Audio files';
+
+  @override
+  String get fileKindSoundFont => 'SoundFont';
+
+  @override
+  String get fileKindProject => 'Music Maker 6 project';
+
+  @override
+  String get fileKindMidi => 'MIDI file';
+
+  @override
+  String get tplBasic => 'Basic: four drum channels';
+
+  @override
+  String get tplEmpty => 'Empty';
+
+  @override
+  String get tplBeat => 'Starter beat';
+
+  @override
+  String get tplSynths => 'Synths and drums';
+
+  @override
+  String get tplVocal => 'Vocal recording';
+
+  @override
+  String get tplBass => 'Bass';
+
+  @override
+  String get tplKeys => 'Keys';
+
+  @override
+  String get tplPad => 'Pad';
+
+  @override
+  String get tplLead => 'Lead';
+
+  @override
+  String get tplVocalName => 'Vocal';
+
+  @override
+  String get tplReverb => 'Reverb';
+
+  @override
+  String get tplSaveTitle => 'Save as template';
+
+  @override
+  String tplSaved(String name) {
+    return 'Template “$name” saved.';
+  }
+
+  @override
+  String get docUntitled => 'Untitled';
+
+  @override
+  String get docUnsavedTitle => 'Unsaved changes';
+
+  @override
+  String docUnsavedMessage(String name) {
+    return 'Save the changes to “$name” first?';
+  }
+
+  @override
+  String get docDontSave => 'Don\'t save';
+
+  @override
+  String get docSave => 'Save';
+
+  @override
+  String get docOpening => 'Opening…';
+
+  @override
+  String get docSaving => 'Saving…';
+
+  @override
+  String docOpened(String name) {
+    return 'Opened “$name”.';
+  }
+
+  @override
+  String docSaved(String name) {
+    return 'Saved “$name”.';
+  }
+
+  @override
+  String docSavedMissing(String name, String count) {
+    return 'Saved “$name”. $count missing files are kept as references only.';
+  }
+
+  @override
+  String get docReplaceTitle => 'Replace file';
+
+  @override
+  String docReplaceMessage(String name) {
+    return '“$name” already exists. Replace it?';
+  }
+
+  @override
+  String get docReplace => 'Replace';
+
+  @override
+  String get docOpenFailed => 'Could not open the project';
+
+  @override
+  String get docSaveFailed => 'Could not save the project';
+
+  @override
+  String docErrNotFound(String path) {
+    return 'The file was not found:\n$path';
+  }
+
+  @override
+  String docErrUnreadable(String name) {
+    return '“$name” is damaged or is not a Music Maker 6 project.';
+  }
+
+  @override
+  String docErrNotAProject(String name) {
+    return '“$name” is not a Music Maker 6 project.';
+  }
+
+  @override
+  String docErrNewer(String name) {
+    return '“$name” was saved by a newer version of Music Maker 6. Update the app to open it.';
+  }
+
+  @override
+  String docErrWrite(String path, String detail) {
+    return '$path could not be written.\n$detail';
+  }
+
+  @override
+  String get missingTitle => 'Missing files';
+
+  @override
+  String missingMessage(String count) {
+    return '$count files this project uses were not found. Channels and clips that use them stay silent until the files are found.';
+  }
+
+  @override
+  String get missingNone => 'All files were found.';
+
+  @override
+  String get missingSearch => 'Search a folder…';
+
+  @override
+  String get missingSearching => 'Searching…';
+
+  @override
+  String missingFound(String found, String total) {
+    return 'Found $found of $total.';
+  }
+
+  @override
+  String get historyTitle => 'History';
+
+  @override
+  String get historyStart => 'Start';
+
+  @override
+  String get historyOlder => 'Older steps (not kept)';
+
+  @override
+  String get histRelinkFiles => 'Relink files';
+
+  @override
+  String get recoverTitle => 'Recover unsaved work';
+
+  @override
+  String recoverMessage(String name, String time) {
+    return 'Music Maker 6 did not close normally. Unsaved changes to “$name” from $time can be recovered.';
+  }
+
+  @override
+  String get recoverRecover => 'Recover';
+
+  @override
+  String get recoverDiscard => 'Discard';
+
+  @override
+  String get recoverLater => 'Not now';
+
+  @override
+  String recoverDone(String name) {
+    return 'Recovered “$name”. Save it to keep it.';
+  }
+
+  @override
+  String recoverFailed(String error) {
+    return 'The recovered work could not be read: $error';
+  }
+
+  @override
+  String get menuNewFromTemplate => 'New from template';
+
+  @override
+  String get menuOpen => 'Open…';
+
+  @override
+  String get menuOpenRecent => 'Open recent';
+
+  @override
+  String get menuRecentEmpty => 'No recent projects';
+
+  @override
+  String get menuRecentClear => 'Clear list';
+
+  @override
+  String get menuSave => 'Save';
+
+  @override
+  String get menuSaveAs => 'Save as…';
+
+  @override
+  String get menuSaveAsTemplate => 'Save as template…';
+
+  @override
+  String get menuHistory => 'History…';
+
+  @override
+  String get settingsAutosave => 'Autosave';
+
+  @override
+  String get settingsAutosaveHint => 'How often unsaved work is kept for recovery after a crash.';
+
+  @override
+  String get settingsAutosaveOff => 'Off';
+
+  @override
+  String settingsAutosaveMinutes(String n) {
+    return '$n min';
+  }
+
+  @override
+  String get histImportMidi => 'Import MIDI';
+
+  @override
+  String get midiDrums => 'Drums';
+
+  @override
+  String midiPartName(String n) {
+    return 'MIDI channel $n';
+  }
+
+  @override
+  String get menuImportMidi => 'Import MIDI…';
+
+  @override
+  String get menuExportMidi => 'Export MIDI…';
+
+  @override
+  String get midiImportTitle => 'Import MIDI';
+
+  @override
+  String midiImportSummary(String name, String parts, String notes, String bars) {
+    return '“$name”: $parts parts, $notes notes, $bars bars. Each part becomes a channel; all notes go into a new pattern, placed on the playlist.';
+  }
+
+  @override
+  String midiUseTempo(String tempo) {
+    return 'Use the file\'s tempo ($tempo BPM) and time signature';
+  }
+
+  @override
+  String get midiImport => 'Import';
+
+  @override
+  String midiImported(String parts, String notes, String name) {
+    return 'Imported $parts parts and $notes notes from “$name”.';
+  }
+
+  @override
+  String midiReadFailed(String name, String error) {
+    return '“$name” could not be read as a MIDI file: $error';
+  }
+
+  @override
+  String midiNoNotes(String name) {
+    return '“$name” has no notes.';
+  }
+
+  @override
+  String get midiExportTitle => 'Export MIDI';
+
+  @override
+  String get midiExportWhat => 'Export the whole song (the playlist) or only the current pattern?';
+
+  @override
+  String get midiExportSong => 'Whole song';
+
+  @override
+  String midiExportPattern(String name) {
+    return 'Pattern “$name”';
+  }
+
+  @override
+  String midiExported(String name) {
+    return 'MIDI file saved: “$name”.';
+  }
+
+  @override
+  String get midiNothing => 'There are no notes to export (muted channels and tracks are left out).';
+
+  @override
+  String midiWriteFailed(String path, String error) {
+    return '$path could not be written: $error';
+  }
+
+  @override
+  String get menuExportAudio => 'Export audio…';
+
+  @override
+  String get exportTitle => 'Export audio';
+
+  @override
+  String get exportSectionRange => 'Range';
+
+  @override
+  String get exportSectionFormat => 'Format';
+
+  @override
+  String get exportSectionOptions => 'Options';
+
+  @override
+  String get exportSectionOutput => 'Output';
+
+  @override
+  String get exportWholeSong => 'Whole song';
+
+  @override
+  String get exportLoopRange => 'Loop range';
+
+  @override
+  String exportPattern(String name) {
+    return 'Pattern “$name”';
+  }
+
+  @override
+  String get exportEmptySong => 'The playlist is empty, so only the pattern can be exported.';
+
+  @override
+  String get exportRepeats => 'Repeats';
+
+  @override
+  String exportTimes(String n) {
+    return '×$n';
+  }
+
+  @override
+  String exportLength(String time) {
+    return 'Length $time';
+  }
+
+  @override
+  String exportLengthTail(String time) {
+    return 'Length $time, plus the tail';
+  }
+
+  @override
+  String exportBits(String n) {
+    return '$n-bit';
+  }
+
+  @override
+  String exportBitsFloat(String n) {
+    return '$n-bit float';
+  }
+
+  @override
+  String exportKbps(String n) {
+    return '$n kbps';
+  }
+
+  @override
+  String exportKhz(String n) {
+    return '$n kHz';
+  }
+
+  @override
+  String get exportSampleRate => 'Sample rate';
+
+  @override
+  String get exportMp3Checking => 'Looking for ffmpeg…';
+
+  @override
+  String get exportMp3Missing => 'MP3 needs ffmpeg, which was not found on this computer.';
+
+  @override
+  String get exportNormalize => 'Normalize';
+
+  @override
+  String get exportNormalizeHint => 'Sets the level so the loudest peak sits at −0.1 dBFS (−1 dBFS for MP3).';
+
+  @override
+  String get exportTail => 'Keep the tail';
+
+  @override
+  String get exportTailHint => 'Lets note releases, reverbs and delays ring out after the end.';
+
+  @override
+  String get exportStems => 'Stems';
+
+  @override
+  String exportStemsHint(String count) {
+    return 'Also writes one file per mixer insert in use ($count).';
+  }
+
+  @override
+  String get exportFolder => 'Folder';
+
+  @override
+  String get exportChooseFolder => 'Choose…';
+
+  @override
+  String get exportFileName => 'File name';
+
+  @override
+  String exportFiles(String list) {
+    return 'Files: $list';
+  }
+
+  @override
+  String exportMoreFiles(String list, String count) {
+    return '$list and $count more';
+  }
+
+  @override
+  String get exportStart => 'Export';
+
+  @override
+  String get exportNoFormat => 'Choose at least one format.';
+
+  @override
+  String get exportNoName => 'Enter a file name.';
+
+  @override
+  String get exportRendering => 'Rendering…';
+
+  @override
+  String get exportRenderingTail => 'Rendering the tail…';
+
+  @override
+  String get exportEncoding => 'Writing files…';
+
+  @override
+  String get exportDone => 'Export finished';
+
+  @override
+  String exportDoneSummary(String count, String time, String peak) {
+    return '$count files · $time · peak $peak dBFS';
+  }
+
+  @override
+  String exportGain(String gain) {
+    return 'Normalization gain $gain dB.';
+  }
+
+  @override
+  String get exportClipped => 'The audio went over 0 dBFS and clipped. Turn on Normalize or lower the master.';
+
+  @override
+  String get exportSilent => 'The export is silent: nothing played in this range.';
+
+  @override
+  String exportFailed(String error) {
+    return 'The export failed: $error';
+  }
+
+  @override
+  String get exportCancelled => 'The export was cancelled.';
+
+  @override
+  String get exportShowFolder => 'Show in folder';
+
+  @override
+  String get exportReplaceTitle => 'Replace files';
+
+  @override
+  String exportReplaceMessage(String names) {
+    return 'These files already exist and will be replaced: $names';
+  }
+
+  @override
+  String get exportBusy => 'An export is already running.';
+
+  @override
+  String get exportEngineMissing => 'The audio engine is not loaded, so nothing can be exported.';
+
+  @override
+  String get exportClose => 'Close';
+
+  @override
+  String exportNotice(String name) {
+    return 'Exported “$name”.';
+  }
+
+  @override
+  String get browserSearchHint => 'Search';
+
+  @override
+  String get browserKeysHint =>
+      'Type to search · ↓ to the list · Enter adds · Space previews · drag onto the Channel Rack or the Playlist';
+
+  @override
+  String get browserRootBuiltin => 'Built-in sounds';
+
+  @override
+  String get browserRootFavorites => 'Favorites';
+
+  @override
+  String get browserRootRecordings => 'Recordings';
+
+  @override
+  String get browserRootProjects => 'Projects';
+
+  @override
+  String get browserAddFolder => 'Add folder…';
+
+  @override
+  String get browserAddFolderHint => 'Add a folder of sounds to the browser';
+
+  @override
+  String browserFolderExists(String name) {
+    return '“$name” is already in the browser';
+  }
+
+  @override
+  String get browserRemoveFolder => 'Remove from browser';
+
+  @override
+  String get browserRefresh => 'Refresh';
+
+  @override
+  String get browserCollapseAll => 'Collapse all';
+
+  @override
+  String get browserMore => 'More browser commands';
+
+  @override
+  String get browserAutoPreview => 'Auto preview';
+
+  @override
+  String get browserAutoPreviewHint => 'Auto preview: a click on a sound plays it';
+
+  @override
+  String get browserPreview => 'Preview';
+
+  @override
+  String get browserPreviewHint => 'Press play to hear it';
+
+  @override
+  String get browserStop => 'Stop preview';
+
+  @override
+  String get browserVolume => 'Preview volume';
+
+  @override
+  String get browserAddToRack => 'Add to Channel Rack';
+
+  @override
+  String browserReplaceSample(String name) {
+    return 'Replace the sound of “$name”';
+  }
+
+  @override
+  String get browserUseInPlaylist => 'Place in Playlist';
+
+  @override
+  String browserUseInPlaylistNotice(String name) {
+    return 'Click in the Playlist to place “$name”';
+  }
+
+  @override
+  String get browserAddFavorite => 'Add to favorites';
+
+  @override
+  String get browserRemoveFavorite => 'Remove from favorites';
+
+  @override
+  String get browserShowInFolder => 'Show in folder';
+
+  @override
+  String get browserShowInTree => 'Show in browser tree';
+
+  @override
+  String get browserOpenProject => 'Open project';
+
+  @override
+  String get browserImportMidi => 'Import MIDI';
+
+  @override
+  String get browserEmpty => 'Nothing usable here';
+
+  @override
+  String get browserNoFavorites => 'Star a file or folder to keep it here';
+
+  @override
+  String get browserLoading => 'Reading…';
+
+  @override
+  String get browserFolderMissing => 'Folder not found';
+
+  @override
+  String browserFolderError(String error) {
+    return 'Cannot read: $error';
+  }
+
+  @override
+  String get browserSearching => 'Searching…';
+
+  @override
+  String browserNoResults(String query) {
+    return 'Nothing matches “$query”';
+  }
+
+  @override
+  String browserResults(String count) {
+    return '$count found';
+  }
+
+  @override
+  String browserResultsCapped(String count) {
+    return 'First $count shown: type more to narrow it down';
+  }
+
+  @override
+  String get browserNothingSelected => 'Click a sound to hear it';
+
+  @override
+  String browserPreviewFailed(String error) {
+    return 'Cannot play: $error';
+  }
+
+  @override
+  String browserPreviewCut(String duration) {
+    return 'first $duration';
+  }
+
+  @override
+  String get browserMono => 'mono';
+
+  @override
+  String get browserStereo => 'stereo';
+
+  @override
+  String get browserKindProject => 'Music Maker 6 project: double-click to open';
+
+  @override
+  String get browserKindMidi => 'MIDI file: double-click to import';
+
+  @override
+  String get browserKindSoundFont => 'SoundFont: double-click or drag to add a channel';
+
+  @override
+  String get browserBuiltinHint => 'Built-in sound, synthesized by the engine';
+
+  @override
+  String browserChannelAdded(String name) {
+    return 'Added “$name” to the Channel Rack';
+  }
+
+  @override
+  String get browserDropAdd => 'Drop to add a channel';
+
+  @override
+  String browserDropReplace(String name) {
+    return 'Drop to replace the sound of “$name”';
+  }
+
+  @override
+  String get browserDropPlace => 'Drop to place it on the Playlist';
 }

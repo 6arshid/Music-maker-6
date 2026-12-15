@@ -58,11 +58,6 @@ class L10nFa extends L10n {
   String get panelBrowser => 'مرورگر';
 
   @override
-  String panelBuiltInStage(String stage) {
-    return 'این ویرایشگر در مرحلهٔ $stage نقشهٔ کار ساخته می‌شود.';
-  }
-
-  @override
   String get panelMaximize => 'بزرگ کردن';
 
   @override
@@ -1446,7 +1441,8 @@ class L10nFa extends L10n {
   String get plSelectAll => 'انتخاب همه';
 
   @override
-  String get plEmpty => 'یک الگو یا فایل صوتی را در نوار ابزار انتخاب کنید، سپس برای گذاشتن آن روی یک ترک کلیک کنید.';
+  String get plEmpty =>
+      'یک الگو یا فایل صوتی را در نوار ابزار انتخاب کنید، سپس برای گذاشتن آن روی یک ترک کلیک کنید؛ یا صدایی را از مرورگر به اینجا بکشید.';
 
   @override
   String get plAudioTitle => 'کلیپ صوتی';
@@ -1990,4 +1986,679 @@ class L10nFa extends L10n {
   @override
   String get setLatencyOffsetHint =>
       'به تأخیر اندازه‌گیری‌شده اضافه می‌شود. اگر ضبط‌ها دیر قرار می‌گیرند زیادش کنید و اگر زود، کمش کنید.';
+
+  @override
+  String get fileKindAudio => 'فایل‌های صوتی';
+
+  @override
+  String get fileKindSoundFont => 'ساندفونت';
+
+  @override
+  String get fileKindProject => 'پروژهٔ Music Maker 6';
+
+  @override
+  String get fileKindMidi => 'فایل MIDI';
+
+  @override
+  String get tplBasic => 'پایه: چهار کانال درام';
+
+  @override
+  String get tplEmpty => 'خالی';
+
+  @override
+  String get tplBeat => 'بیت آماده';
+
+  @override
+  String get tplSynths => 'سینت‌ها و درام';
+
+  @override
+  String get tplVocal => 'ضبط صدا';
+
+  @override
+  String get tplBass => 'بیس';
+
+  @override
+  String get tplKeys => 'کیبورد';
+
+  @override
+  String get tplPad => 'پد';
+
+  @override
+  String get tplLead => 'لید';
+
+  @override
+  String get tplVocalName => 'وکال';
+
+  @override
+  String get tplReverb => 'ریورب';
+
+  @override
+  String get tplSaveTitle => 'ذخیره به‌عنوان قالب';
+
+  @override
+  String tplSaved(String name) {
+    return 'قالب «$name» ذخیره شد.';
+  }
+
+  @override
+  String get docUntitled => 'بی‌نام';
+
+  @override
+  String get docUnsavedTitle => 'تغییرات ذخیره‌نشده';
+
+  @override
+  String docUnsavedMessage(String name) {
+    return 'تغییرات «$name» اول ذخیره شود؟';
+  }
+
+  @override
+  String get docDontSave => 'ذخیره نکن';
+
+  @override
+  String get docSave => 'ذخیره';
+
+  @override
+  String get docOpening => 'در حال باز کردن…';
+
+  @override
+  String get docSaving => 'در حال ذخیره…';
+
+  @override
+  String docOpened(String name) {
+    return '«$name» باز شد.';
+  }
+
+  @override
+  String docSaved(String name) {
+    return '«$name» ذخیره شد.';
+  }
+
+  @override
+  String docSavedMissing(String name, String count) {
+    return '«$name» ذخیره شد. $count فایلِ پیدانشده فقط به‌صورت ارجاع نگه داشته شد.';
+  }
+
+  @override
+  String get docReplaceTitle => 'جایگزینی فایل';
+
+  @override
+  String docReplaceMessage(String name) {
+    return '«$name» از قبل وجود دارد. جایگزین شود؟';
+  }
+
+  @override
+  String get docReplace => 'جایگزین کن';
+
+  @override
+  String get docOpenFailed => 'پروژه باز نشد';
+
+  @override
+  String get docSaveFailed => 'پروژه ذخیره نشد';
+
+  @override
+  String docErrNotFound(String path) {
+    return 'فایل پیدا نشد:\n$path';
+  }
+
+  @override
+  String docErrUnreadable(String name) {
+    return '«$name» خراب است یا پروژهٔ Music Maker 6 نیست.';
+  }
+
+  @override
+  String docErrNotAProject(String name) {
+    return '«$name» پروژهٔ Music Maker 6 نیست.';
+  }
+
+  @override
+  String docErrNewer(String name) {
+    return '«$name» با نسخهٔ جدیدتری از Music Maker 6 ذخیره شده است. برای باز کردنش برنامه را به‌روز کنید.';
+  }
+
+  @override
+  String docErrWrite(String path, String detail) {
+    return 'نوشتن $path ممکن نشد.\n$detail';
+  }
+
+  @override
+  String get missingTitle => 'فایل‌های پیدانشده';
+
+  @override
+  String missingMessage(String count) {
+    return '$count فایلی که این پروژه استفاده می‌کند پیدا نشد. کانال‌ها و کلیپ‌هایی که از آن‌ها استفاده می‌کنند تا پیدا شدن فایل‌ها بی‌صدا می‌مانند.';
+  }
+
+  @override
+  String get missingNone => 'همهٔ فایل‌ها پیدا شدند.';
+
+  @override
+  String get missingSearch => 'جستجو در یک پوشه…';
+
+  @override
+  String get missingSearching => 'در حال جستجو…';
+
+  @override
+  String missingFound(String found, String total) {
+    return '$found از $total پیدا شد.';
+  }
+
+  @override
+  String get historyTitle => 'تاریخچه';
+
+  @override
+  String get historyStart => 'شروع';
+
+  @override
+  String get historyOlder => 'گام‌های قدیمی‌تر (نگه‌داری نشده)';
+
+  @override
+  String get histRelinkFiles => 'پیوند دوبارهٔ فایل‌ها';
+
+  @override
+  String get recoverTitle => 'بازیابی کار ذخیره‌نشده';
+
+  @override
+  String recoverMessage(String name, String time) {
+    return 'Music Maker 6 به‌طور عادی بسته نشد. تغییرات ذخیره‌نشدهٔ «$name» از $time قابل بازیابی است.';
+  }
+
+  @override
+  String get recoverRecover => 'بازیابی';
+
+  @override
+  String get recoverDiscard => 'دور بریز';
+
+  @override
+  String get recoverLater => 'فعلاً نه';
+
+  @override
+  String recoverDone(String name) {
+    return '«$name» بازیابی شد. برای نگه‌داشتن، ذخیره‌اش کنید.';
+  }
+
+  @override
+  String recoverFailed(String error) {
+    return 'کار بازیابی‌شده خوانده نشد: $error';
+  }
+
+  @override
+  String get menuNewFromTemplate => 'جدید از قالب';
+
+  @override
+  String get menuOpen => 'باز کردن…';
+
+  @override
+  String get menuOpenRecent => 'باز کردن اخیر';
+
+  @override
+  String get menuRecentEmpty => 'پروژهٔ اخیری نیست';
+
+  @override
+  String get menuRecentClear => 'پاک کردن فهرست';
+
+  @override
+  String get menuSave => 'ذخیره';
+
+  @override
+  String get menuSaveAs => 'ذخیره با نام…';
+
+  @override
+  String get menuSaveAsTemplate => 'ذخیره به‌عنوان قالب…';
+
+  @override
+  String get menuHistory => 'تاریخچه…';
+
+  @override
+  String get settingsAutosave => 'ذخیرهٔ خودکار';
+
+  @override
+  String get settingsAutosaveHint => 'هر چند وقت یک بار کار ذخیره‌نشده برای بازیابی پس از کرش نگه داشته شود.';
+
+  @override
+  String get settingsAutosaveOff => 'خاموش';
+
+  @override
+  String settingsAutosaveMinutes(String n) {
+    return '$n دقیقه';
+  }
+
+  @override
+  String get histImportMidi => 'وارد کردن MIDI';
+
+  @override
+  String get midiDrums => 'درام';
+
+  @override
+  String midiPartName(String n) {
+    return 'کانال MIDI $n';
+  }
+
+  @override
+  String get menuImportMidi => 'وارد کردن MIDI…';
+
+  @override
+  String get menuExportMidi => 'خروجی MIDI…';
+
+  @override
+  String get midiImportTitle => 'وارد کردن MIDI';
+
+  @override
+  String midiImportSummary(String name, String parts, String notes, String bars) {
+    return '«$name»: $parts بخش، $notes نت، $bars میزان. هر بخش یک کانال می‌شود و همهٔ نت‌ها در یک الگوی تازه روی پلی‌لیست قرار می‌گیرند.';
+  }
+
+  @override
+  String midiUseTempo(String tempo) {
+    return 'تمپوی فایل ($tempo BPM) و میزان‌نمای آن را به کار ببر';
+  }
+
+  @override
+  String get midiImport => 'وارد کن';
+
+  @override
+  String midiImported(String parts, String notes, String name) {
+    return '$parts بخش و $notes نت از «$name» وارد شد.';
+  }
+
+  @override
+  String midiReadFailed(String name, String error) {
+    return '«$name» به‌عنوان فایل MIDI خوانده نشد: $error';
+  }
+
+  @override
+  String midiNoNotes(String name) {
+    return '«$name» هیچ نتی ندارد.';
+  }
+
+  @override
+  String get midiExportTitle => 'خروجی MIDI';
+
+  @override
+  String get midiExportWhat => 'از کل آهنگ (پلی‌لیست) خروجی گرفته شود یا فقط از الگوی فعلی؟';
+
+  @override
+  String get midiExportSong => 'کل آهنگ';
+
+  @override
+  String midiExportPattern(String name) {
+    return 'الگوی «$name»';
+  }
+
+  @override
+  String midiExported(String name) {
+    return 'فایل MIDI ذخیره شد: «$name».';
+  }
+
+  @override
+  String get midiNothing => 'نتی برای خروجی وجود ندارد (کانال‌ها و ترک‌های بی‌صدا حساب نمی‌شوند).';
+
+  @override
+  String midiWriteFailed(String path, String error) {
+    return 'نوشتن $path ممکن نشد: $error';
+  }
+
+  @override
+  String get menuExportAudio => 'خروجی صدا…';
+
+  @override
+  String get exportTitle => 'خروجی صدا';
+
+  @override
+  String get exportSectionRange => 'بازه';
+
+  @override
+  String get exportSectionFormat => 'قالب';
+
+  @override
+  String get exportSectionOptions => 'گزینه‌ها';
+
+  @override
+  String get exportSectionOutput => 'مقصد';
+
+  @override
+  String get exportWholeSong => 'کل آهنگ';
+
+  @override
+  String get exportLoopRange => 'محدودهٔ حلقه';
+
+  @override
+  String exportPattern(String name) {
+    return 'الگوی «$name»';
+  }
+
+  @override
+  String get exportEmptySong => 'پلی‌لیست خالی است؛ فقط الگو را می‌شود خروجی گرفت.';
+
+  @override
+  String get exportRepeats => 'تکرار';
+
+  @override
+  String exportTimes(String n) {
+    return '$n×';
+  }
+
+  @override
+  String exportLength(String time) {
+    return 'مدت $time';
+  }
+
+  @override
+  String exportLengthTail(String time) {
+    return 'مدت $time، به‌اضافهٔ دنباله';
+  }
+
+  @override
+  String exportBits(String n) {
+    return '$n بیتی';
+  }
+
+  @override
+  String exportBitsFloat(String n) {
+    return '$n بیتی اعشاری';
+  }
+
+  @override
+  String exportKbps(String n) {
+    return '$n کیلوبیت';
+  }
+
+  @override
+  String exportKhz(String n) {
+    return '$n کیلوهرتز';
+  }
+
+  @override
+  String get exportSampleRate => 'نرخ نمونه‌برداری';
+
+  @override
+  String get exportMp3Checking => 'در جست‌وجوی ffmpeg…';
+
+  @override
+  String get exportMp3Missing => 'برای MP3 به ffmpeg نیاز است که روی این رایانه پیدا نشد.';
+
+  @override
+  String get exportNormalize => 'نرمال‌سازی';
+
+  @override
+  String get exportNormalizeHint =>
+      'سطح را طوری تنظیم می‌کند که بلندترین قله روی ‎−0.1 dBFS بنشیند (برای MP3 ‎−1 dBFS).';
+
+  @override
+  String get exportTail => 'حفظ دنباله';
+
+  @override
+  String get exportTailHint => 'رهاسازی نت‌ها، ریورب و دیلی بعد از پایان کامل شنیده می‌شوند.';
+
+  @override
+  String get exportStems => 'استم‌ها';
+
+  @override
+  String exportStemsHint(String count) {
+    return 'برای هر اینسرت میکسرِ در حال استفاده هم یک فایل جدا می‌نویسد ($count).';
+  }
+
+  @override
+  String get exportFolder => 'پوشه';
+
+  @override
+  String get exportChooseFolder => 'انتخاب…';
+
+  @override
+  String get exportFileName => 'نام فایل';
+
+  @override
+  String exportFiles(String list) {
+    return 'فایل‌ها: $list';
+  }
+
+  @override
+  String exportMoreFiles(String list, String count) {
+    return '$list و $count فایل دیگر';
+  }
+
+  @override
+  String get exportStart => 'خروجی بگیر';
+
+  @override
+  String get exportNoFormat => 'دست‌کم یک قالب انتخاب کنید.';
+
+  @override
+  String get exportNoName => 'یک نام فایل وارد کنید.';
+
+  @override
+  String get exportRendering => 'در حال رندر…';
+
+  @override
+  String get exportRenderingTail => 'در حال رندر دنباله…';
+
+  @override
+  String get exportEncoding => 'در حال نوشتن فایل‌ها…';
+
+  @override
+  String get exportDone => 'خروجی آماده شد';
+
+  @override
+  String exportDoneSummary(String count, String time, String peak) {
+    return '$count فایل · $time · قله $peak dBFS';
+  }
+
+  @override
+  String exportGain(String gain) {
+    return 'بهرهٔ نرمال‌سازی $gain dB.';
+  }
+
+  @override
+  String get exportClipped => 'صدا از ‎0 dBFS بالاتر رفت و بریده شد. نرمال‌سازی را روشن کنید یا سطح مستر را کم کنید.';
+
+  @override
+  String get exportSilent => 'خروجی بی‌صداست: در این بازه چیزی پخش نشد.';
+
+  @override
+  String exportFailed(String error) {
+    return 'خروجی ناموفق بود: $error';
+  }
+
+  @override
+  String get exportCancelled => 'خروجی لغو شد.';
+
+  @override
+  String get exportShowFolder => 'نمایش در پوشه';
+
+  @override
+  String get exportReplaceTitle => 'جایگزینی فایل‌ها';
+
+  @override
+  String exportReplaceMessage(String names) {
+    return 'این فایل‌ها از قبل وجود دارند و جایگزین می‌شوند: $names';
+  }
+
+  @override
+  String get exportBusy => 'یک خروجی دیگر در حال انجام است.';
+
+  @override
+  String get exportEngineMissing => 'موتور صدا بارگذاری نشده و خروجی ممکن نیست.';
+
+  @override
+  String get exportClose => 'بستن';
+
+  @override
+  String exportNotice(String name) {
+    return 'خروجی «$name» ساخته شد.';
+  }
+
+  @override
+  String get browserSearchHint => 'جستجو';
+
+  @override
+  String get browserKeysHint =>
+      'برای جستجو بنویسید · ↓ رفتن به فهرست · Enter افزودن · Space پیش‌شنوایی · کشیدن روی ردیف کانال‌ها یا پلی‌لیست';
+
+  @override
+  String get browserRootBuiltin => 'صداهای داخلی';
+
+  @override
+  String get browserRootFavorites => 'علاقه‌مندی‌ها';
+
+  @override
+  String get browserRootRecordings => 'ضبط‌ها';
+
+  @override
+  String get browserRootProjects => 'پروژه‌ها';
+
+  @override
+  String get browserAddFolder => 'افزودن پوشه…';
+
+  @override
+  String get browserAddFolderHint => 'افزودن یک پوشهٔ صدا به مرورگر';
+
+  @override
+  String browserFolderExists(String name) {
+    return '«$name» از قبل در مرورگر هست';
+  }
+
+  @override
+  String get browserRemoveFolder => 'حذف از مرورگر';
+
+  @override
+  String get browserRefresh => 'تازه‌سازی';
+
+  @override
+  String get browserCollapseAll => 'بستن همه';
+
+  @override
+  String get browserMore => 'فرمان‌های دیگر مرورگر';
+
+  @override
+  String get browserAutoPreview => 'پیش‌شنوایی خودکار';
+
+  @override
+  String get browserAutoPreviewHint => 'پیش‌شنوایی خودکار: با کلیک روی هر صدا پخش می‌شود';
+
+  @override
+  String get browserPreview => 'پیش‌شنوایی';
+
+  @override
+  String get browserPreviewHint => 'برای شنیدن، پخش را بزنید';
+
+  @override
+  String get browserStop => 'توقف پیش‌شنوایی';
+
+  @override
+  String get browserVolume => 'بلندی پیش‌شنوایی';
+
+  @override
+  String get browserAddToRack => 'افزودن به ردیف کانال‌ها';
+
+  @override
+  String browserReplaceSample(String name) {
+    return 'جایگزینی صدای «$name»';
+  }
+
+  @override
+  String get browserUseInPlaylist => 'گذاشتن در پلی‌لیست';
+
+  @override
+  String browserUseInPlaylistNotice(String name) {
+    return 'برای گذاشتن «$name» در پلی‌لیست کلیک کنید';
+  }
+
+  @override
+  String get browserAddFavorite => 'افزودن به علاقه‌مندی‌ها';
+
+  @override
+  String get browserRemoveFavorite => 'حذف از علاقه‌مندی‌ها';
+
+  @override
+  String get browserShowInFolder => 'نمایش در پوشه';
+
+  @override
+  String get browserShowInTree => 'نمایش در درخت مرورگر';
+
+  @override
+  String get browserOpenProject => 'باز کردن پروژه';
+
+  @override
+  String get browserImportMidi => 'وارد کردن MIDI';
+
+  @override
+  String get browserEmpty => 'چیز قابل‌استفاده‌ای اینجا نیست';
+
+  @override
+  String get browserNoFavorites => 'ستارهٔ یک فایل یا پوشه را بزنید تا اینجا بماند';
+
+  @override
+  String get browserLoading => 'در حال خواندن…';
+
+  @override
+  String get browserFolderMissing => 'پوشه پیدا نشد';
+
+  @override
+  String browserFolderError(String error) {
+    return 'خوانده نشد: $error';
+  }
+
+  @override
+  String get browserSearching => 'در حال جستجو…';
+
+  @override
+  String browserNoResults(String query) {
+    return 'چیزی با «$query» پیدا نشد';
+  }
+
+  @override
+  String browserResults(String count) {
+    return '$count مورد پیدا شد';
+  }
+
+  @override
+  String browserResultsCapped(String count) {
+    return '$count مورد نخست: برای محدود کردن بیشتر بنویسید';
+  }
+
+  @override
+  String get browserNothingSelected => 'روی یک صدا کلیک کنید تا بشنوید';
+
+  @override
+  String browserPreviewFailed(String error) {
+    return 'پخش نشد: $error';
+  }
+
+  @override
+  String browserPreviewCut(String duration) {
+    return '$duration نخست';
+  }
+
+  @override
+  String get browserMono => 'مونو';
+
+  @override
+  String get browserStereo => 'استریو';
+
+  @override
+  String get browserKindProject => 'پروژهٔ Music Maker 6: برای باز کردن دوبار کلیک کنید';
+
+  @override
+  String get browserKindMidi => 'فایل MIDI: برای وارد کردن دوبار کلیک کنید';
+
+  @override
+  String get browserKindSoundFont => 'ساندفونت: برای افزودن کانال دوبار کلیک کنید یا بکشید';
+
+  @override
+  String get browserBuiltinHint => 'صدای داخلی که موتور خودش می‌سازد';
+
+  @override
+  String browserChannelAdded(String name) {
+    return '«$name» به ردیف کانال‌ها اضافه شد';
+  }
+
+  @override
+  String get browserDropAdd => 'رها کنید تا کانال اضافه شود';
+
+  @override
+  String browserDropReplace(String name) {
+    return 'رها کنید تا صدای «$name» جایگزین شود';
+  }
+
+  @override
+  String get browserDropPlace => 'رها کنید تا در پلی‌لیست قرار بگیرد';
 }

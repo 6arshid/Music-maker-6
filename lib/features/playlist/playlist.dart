@@ -21,6 +21,9 @@ import '../../model/arrange_tools.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../automation/automation_editor.dart';
+import '../browser/browser_actions.dart';
+import '../browser/browser_drop.dart';
+import '../browser/browser_model.dart';
 import '../channel_rack/channel_rack.dart' show pickAndLoadSample;
 import '../channel_rack/rack_state.dart';
 import '../mixer/mixer_state.dart' show insertName;
@@ -265,6 +268,9 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
   int? _lastDownClip;
   MouseCursor _cursor = SystemMouseCursors.basic;
 
+  /// Where the clip of a browser sound hovering over the grid would go.
+  Rect? _dropGhost;
+
   ProjectNotifier get _pn => ref.read(projectProvider.notifier);
   PlaylistNotifier get _vn => ref.read(playlistProvider.notifier);
   PlaylistView get _v => ref.read(playlistProvider);
@@ -325,6 +331,31 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
       return _Hit(c, row, _Zone.body);
     }
     return null;
+  }
+
+  int _dropTick(Offset local) {
+    final raw = math.max(0, _geo.tickAt(local.dx));
+    return _grid > 1 ? snapFloor(raw, _grid) : raw;
+  }
+
+  /// A browser sound over the grid: outline where its clip would land
+  /// (one bar long while its length is not known yet).
+  void _dropHover(BrowserEntry e, Offset? local) {
+    Rect? ghost;
+    if (local != null) {
+      final tick = _dropTick(local);
+      final row = math.max(0, _geo.rowAt(local.dy));
+      final clip = Clip(id: 0, trackId: 0, kind: ClipKind.audio, start: tick, length: 1, sampleId: e.sampleId);
+      final secs = ref.read(engineApiProvider).sampleInfo(e.sampleId!)?.durationSecs;
+      final length = secs == null ? barTicksOf(_ts) : naturalAudioLength(clip, secs, _ts.tempo);
+      ghost = _geo.clipRect(clip.copyWith(length: length), row);
+    }
+    if (ghost != _dropGhost) setState(() => _dropGhost = ghost);
+  }
+
+  void _drop(BrowserEntry e, Offset local) {
+    _focus.requestFocus();
+    placeAudioClip(context, ref, e, row: math.max(0, _geo.rowAt(local.dy)), tick: _dropTick(local));
   }
 
   /// What a click on an empty spot places, at tick 0.
@@ -897,74 +928,94 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
                   child: LayoutBuilder(
                     builder: (context, box) {
                       _size = box.biggest;
-                      return ClipRect(
-                        child: MenuAnchor(
-                          controller: _menu,
-                          menuChildren: buildMenuEntries(context, _menuEntries),
-                          child: Listener(
-                            onPointerDown: _onDown,
-                            onPointerMove: _onMove,
-                            onPointerUp: _onUp,
-                            onPointerCancel: _onUp,
-                            onPointerSignal: _onScroll,
-                            child: MouseRegion(
-                              cursor: _cursor,
-                              onHover: _onHover,
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  RepaintBoundary(
-                                    child: CustomPaint(
-                                      painter: PlaylistGridPainter(
-                                        view: v,
-                                        rows: a.tracks.length,
-                                        barTicks: bar,
-                                        beatTicks: ts.ticksPerBeat,
-                                        loopStart: a.loopStart,
-                                        loopEnd: a.loopEnd,
-                                        songEnd: songEnd,
-                                        markers: a.markers,
-                                        colors: c,
+                      // Sounds from the browser land where they are dropped.
+                      return BrowserDropTarget(
+                        accept: (e) => e.isSound,
+                        frame: false,
+                        hint: (_) => l.browserDropPlace,
+                        onHover: _dropHover,
+                        onDrop: _drop,
+                        child: ClipRect(
+                          child: MenuAnchor(
+                            controller: _menu,
+                            menuChildren: buildMenuEntries(context, _menuEntries),
+                            child: Listener(
+                              onPointerDown: _onDown,
+                              onPointerMove: _onMove,
+                              onPointerUp: _onUp,
+                              onPointerCancel: _onUp,
+                              onPointerSignal: _onScroll,
+                              child: MouseRegion(
+                                cursor: _cursor,
+                                onHover: _onHover,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    RepaintBoundary(
+                                      child: CustomPaint(
+                                        painter: PlaylistGridPainter(
+                                          view: v,
+                                          rows: a.tracks.length,
+                                          barTicks: bar,
+                                          beatTicks: ts.ticksPerBeat,
+                                          loopStart: a.loopStart,
+                                          loopEnd: a.loopEnd,
+                                          songEnd: songEnd,
+                                          markers: a.markers,
+                                          colors: c,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  RepaintBoundary(
-                                    child: CustomPaint(
-                                      painter: PlaylistClipsPainter(
-                                        view: v,
-                                        tracks: a.tracks,
-                                        clips: a.clips,
-                                        patterns: project.patterns,
-                                        channels: project.channels,
-                                        tempo: ts.tempo,
-                                        colors: c,
-                                        labelStyle: labelStyle,
-                                        waves: waves,
-                                        rendering: rendering,
-                                        missing: missing,
-                                        marquee: _marqueeEnd == null ? null : Rect.fromPoints(_origin, _marqueeEnd!),
-                                        slice: _slice,
+                                    RepaintBoundary(
+                                      child: CustomPaint(
+                                        painter: PlaylistClipsPainter(
+                                          view: v,
+                                          tracks: a.tracks,
+                                          clips: a.clips,
+                                          patterns: project.patterns,
+                                          channels: project.channels,
+                                          tempo: ts.tempo,
+                                          colors: c,
+                                          labelStyle: labelStyle,
+                                          waves: waves,
+                                          rendering: rendering,
+                                          missing: missing,
+                                          marquee: _marqueeEnd == null ? null : Rect.fromPoints(_origin, _marqueeEnd!),
+                                          slice: _slice,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  _PlayheadLayer(width: box.maxWidth),
-                                  if (a.clips.isEmpty)
-                                    IgnorePointer(
-                                      child: Center(
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(Sp.x4),
-                                          child: Directionality(
-                                            textDirection: settings.shellDirection,
-                                            child: Text(
-                                              l.plEmpty,
-                                              textAlign: TextAlign.center,
-                                              style: context.type.sm.copyWith(color: c.text3),
+                                    _PlayheadLayer(width: box.maxWidth),
+                                    if (_dropGhost case final ghost?)
+                                      Positioned.fromRect(
+                                        rect: ghost,
+                                        child: IgnorePointer(
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: c.accent.withValues(alpha: 0.16),
+                                              border: Border.all(color: c.accent),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                ],
+                                    if (a.clips.isEmpty)
+                                      IgnorePointer(
+                                        child: Center(
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(Sp.x4),
+                                            child: Directionality(
+                                              textDirection: settings.shellDirection,
+                                              child: Text(
+                                                l.plEmpty,
+                                                textAlign: TextAlign.center,
+                                                style: context.type.sm.copyWith(color: c.text3),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

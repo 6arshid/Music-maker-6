@@ -55,6 +55,18 @@ class SettingsDialog extends ConsumerWidget {
                   onChanged: n.setLatinDigitsInDisplays,
                 ),
               ),
+            SettingsRow(
+              label: l.settingsAutosave,
+              hint: l.settingsAutosaveHint,
+              child: Mm6Segmented<int>(
+                options: [
+                  for (final m in AppSettings.autosaveChoices)
+                    (m, m == 0 ? l.settingsAutosaveOff : l.settingsAutosaveMinutes(s.uiDigits('$m'))),
+                ],
+                value: s.autosaveMinutes,
+                onChanged: n.setAutosaveMinutes,
+              ),
+            ),
             SettingsSection(number: 2, title: l.settingsSectionAppearance),
             SettingsRow(
               label: l.settingsTheme,
@@ -260,7 +272,7 @@ class _RecordingSettingsState extends ConsumerState<RecordingSettings> {
   }
 
   Future<void> _chooseFolder(L10n l, AudioInputState a) async {
-    final path = await ref.read(folderPickerProvider)(title: l.setRecordingsFolder, initial: a.folderPath);
+    final path = await ref.read(folderDialogProvider)(initialDirectory: a.folderPath);
     if (path != null) await ref.read(audioInputProvider.notifier).setFolder(path);
   }
 

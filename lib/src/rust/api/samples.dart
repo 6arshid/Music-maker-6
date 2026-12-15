@@ -37,6 +37,21 @@ Future<Float32List> samplePeakLevel({required String id, required int level}) =>
 Future<void> prepareAudioVariant({required String id}) =>
     RustLib.instance.api.crateApiSamplesPrepareAudioVariant(id: id);
 
+/// Plays a sound for the browser from its start, straight to the output
+/// (after the master): a bank id (`builtin:…`, `file:…`) or the path of
+/// an audio file. A newer preview or [`preview_stop`] wins over one still
+/// decoding. Files longer than three minutes preview their beginning
+/// (their id is then `preview:<path>`). Returns the sound's facts; peaks
+/// of the id stay available while it is cached.
+Future<SampleInfo> previewSample({required String source}) =>
+    RustLib.instance.api.crateApiSamplesPreviewSample(source: source);
+
+/// Stops the browser preview (it fades out in a few milliseconds).
+void previewStop() => RustLib.instance.api.crateApiSamplesPreviewStop();
+
+/// Browser preview volume (linear gain, 0–2).
+void previewSetGain({required double gain}) => RustLib.instance.api.crateApiSamplesPreviewSetGain(gain: gain);
+
 class SampleInfo {
   final String id;
   final String name;

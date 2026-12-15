@@ -52,6 +52,8 @@ pub struct TelemetryFrame {
     pub input_peaks: Vec<f32>,
     /// Finished recordings waiting for [`recorder_take`].
     pub takes_ready: u32,
+    /// Browser preview position, 0–1; negative when nothing previews.
+    pub preview_position: f64,
 }
 
 #[derive(Debug, Clone)]
@@ -167,6 +169,7 @@ pub fn telemetry_stream(sink: StreamSink<TelemetryFrame>) {
             output_latency: s.output_latency,
             input_peaks: s.input_peaks.clone(),
             takes_ready: s.takes_ready,
+            preview_position: s.preview,
         })
         .is_ok()
     }));

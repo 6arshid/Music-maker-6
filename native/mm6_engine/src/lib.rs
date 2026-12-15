@@ -11,6 +11,8 @@ pub mod device;
 pub mod drumkit;
 pub mod dsp;
 pub mod engine;
+pub mod export;
+pub mod flac;
 pub mod fx;
 pub mod input;
 pub mod instruments;

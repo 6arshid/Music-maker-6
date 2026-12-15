@@ -49,6 +49,8 @@ pub struct Telemetry {
     /// Measured round trip and output latency (f32 seconds; < 0 unknown).
     latency: AtomicU32,
     out_latency: AtomicU32,
+    /// Browser preview position, 0–1 (f64; < 0 = nothing plays).
+    preview: AtomicU64,
 }
 
 impl Default for Telemetry {
@@ -65,6 +67,7 @@ impl Default for Telemetry {
             input_live: AtomicBool::new(false),
             latency: AtomicU32::new((-1.0f32).to_bits()),
             out_latency: AtomicU32::new((-1.0f32).to_bits()),
+            preview: AtomicU64::new((-1.0f64).to_bits()),
         }
     }
 }
@@ -139,6 +142,15 @@ impl Telemetry {
 
     pub fn out_latency(&self) -> f32 {
         f32::from_bits(self.out_latency.load(Ordering::Relaxed))
+    }
+
+    pub fn set_preview(&self, position: f64) {
+        self.preview.store(position.to_bits(), Ordering::Relaxed);
+    }
+
+    /// Browser preview position, 0–1; negative when nothing plays.
+    pub fn preview(&self) -> f64 {
+        f64::from_bits(self.preview.load(Ordering::Relaxed))
     }
 }
 

@@ -10,6 +10,7 @@ import '../engine/engine_api.dart' show RecordedTake;
 import '../l10n/app_localizations.dart';
 import 'arrange_tools.dart';
 import 'history.dart';
+import 'media.dart';
 import 'project.dart';
 
 /// Values a step can carry, edited in the step graph.
@@ -80,6 +81,15 @@ class ProjectNotifier extends Notifier<Project> {
     return true;
   }
 
+  /// Undoes or redoes until [done] steps are done (the history list).
+  bool jumpToHistory(int done) {
+    final p = history.jumpTo(done);
+    if (p == null) return false;
+    revision++;
+    state = p;
+    return true;
+  }
+
   /// Replaces the whole project (open / new) and clears history.
   void replace(Project p) {
     history.clear();
@@ -89,6 +99,18 @@ class ProjectNotifier extends Notifier<Project> {
   }
 
   void newProject() => replace(_localizedInitial());
+
+  /// Points references to files that moved at their new place (missing
+  /// path → found path), as one undo step.
+  void relinkMedia(Map<String, String> moved) => edit(
+    _l.histRelinkFiles,
+    (p) => p.mapMedia(
+      sample: (id) => id.startsWith(fileScheme) && moved.containsKey(id.substring(fileScheme.length))
+          ? '$fileScheme${moved[id.substring(fileScheme.length)]}'
+          : null,
+      font: (path) => moved[path],
+    ),
+  );
 
   // ---- patterns ------------------------------------------------------
 

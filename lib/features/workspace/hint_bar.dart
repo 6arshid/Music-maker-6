@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/notice.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/hint.dart';
@@ -8,7 +9,6 @@ import '../../engine/audio_device.dart';
 import '../../engine/engine_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../automation/automation_state.dart';
-import '../recording/recording_state.dart';
 import '../settings/settings_dialog.dart';
 
 /// Bottom bar: explains whatever control is under the pointer.
@@ -21,8 +21,8 @@ class HintBar extends ConsumerWidget {
     final t = context.type;
     final l = L10n.of(context);
     final learning = ref.watch(midiLearnProvider);
-    final notice = ref.watch(recordingNoticeProvider);
-    final hint = learning != null ? l.autoMidiLearning(learning.name) : (notice ?? ref.watch(hintProvider));
+    final notice = ref.watch(appNoticeProvider);
+    final hint = learning != null ? l.autoMidiLearning(learning.name) : (notice?.text ?? ref.watch(hintProvider));
     final s = ref.watch(settingsProvider);
     final engine = ref.watch(engineApiProvider).info;
     final audio = ref.watch(audioDeviceProvider);
@@ -46,7 +46,7 @@ class HintBar extends ConsumerWidget {
           Container(
             width: 6,
             height: 6,
-            color: learning != null || notice != null ? c.record : (hint == null ? c.hairline : c.accent),
+            color: learning != null || (notice?.warning ?? false) ? c.record : (hint == null ? c.hairline : c.accent),
           ),
           const SizedBox(width: Sp.x2),
           Expanded(

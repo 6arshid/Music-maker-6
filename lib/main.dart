@@ -13,8 +13,9 @@ import 'design/icon.dart';
 import 'engine/audio_device.dart';
 import 'engine/live_input.dart';
 import 'engine/engine_api.dart';
+import 'features/project/project_lifecycle.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   registerBundledLicenses();
   final results = await Future.wait([SharedPreferences.getInstance(), RustEngineApi.load(), precacheMm6Icons()]);
@@ -22,6 +23,8 @@ Future<void> main() async {
     overrides: [
       sharedPreferencesProvider.overrideWithValue(results[0] as SharedPreferences),
       engineApiProvider.overrideWithValue(results[1] as EngineApi),
+      // A project file given on the command line (opened with the app).
+      startupFileProvider.overrideWithValue(args.where((a) => a.toLowerCase().endsWith('.mm6')).firstOrNull),
     ],
   );
   // Open the saved audio device in the background; the UI shows the status.

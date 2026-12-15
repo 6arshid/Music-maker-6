@@ -25,7 +25,7 @@ void main() {
       testApp(
         await testPrefs(),
         engine: engine,
-        extraOverrides: [audioFilePickerProvider.overrideWithValue(({String? title}) async => pickedFile)],
+        extraOverrides: [openFileDialogProvider.overrideWithValue((kind, {initialDirectory}) async => pickedFile)],
       ),
     );
     await settleSvgs(tester);

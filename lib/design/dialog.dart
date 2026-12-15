@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' show InputDecoration, Material, MaterialType, OutlineInputBorder, TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -320,4 +322,125 @@ Future<bool> showConfirmDialog(
     ),
   );
   return ok ?? false;
+}
+
+/// One answer of [showChoiceDialog].
+class Choice<T> {
+  const Choice(this.value, this.label, {this.primary = false, this.leading = false});
+
+  final T value;
+  final String label;
+
+  /// The suggested answer (accent, latched look).
+  final bool primary;
+
+  /// Set apart at the start of the button row (e.g. "Don't save").
+  final bool leading;
+}
+
+/// A message with several answers. Resolves to the chosen value, or null
+/// when the dialog is dismissed.
+Future<T?> showChoiceDialog<T>(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required List<Choice<T>> choices,
+  required String closeLabel,
+  Widget? details,
+}) => showMm6Dialog<T>(context, (ctx) {
+  Widget button(Choice<T> c) => Mm6Button(
+    label: c.label,
+    selected: c.primary ? true : null,
+    tone: c.primary ? Mm6ButtonTone.accent : Mm6ButtonTone.normal,
+    onPressed: () => Navigator.of(ctx).pop(c.value),
+  );
+  final leading = choices.where((c) => c.leading).toList();
+  final trailing = choices.where((c) => !c.leading).toList();
+  return Mm6Dialog(
+    title: title,
+    closeLabel: closeLabel,
+    width: 460,
+    child: Padding(
+      padding: const EdgeInsets.all(Sp.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(message, style: ctx.type.body.copyWith(color: ctx.colors.text1)),
+          if (details != null) ...[const SizedBox(height: Sp.x3), details],
+          const SizedBox(height: Sp.x4),
+          Row(
+            children: [
+              for (final c in leading) ...[button(c), const SizedBox(width: Sp.x2)],
+              const Spacer(),
+              for (final (i, c) in trailing.indexed) ...[if (i > 0) const SizedBox(width: Sp.x2), button(c)],
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+});
+
+/// Runs [task]; if it takes longer than [delay], a small box with [label]
+/// covers the window (and blocks input) until it is done.
+Future<T> runWithProgress<T>(
+  BuildContext context,
+  String label,
+  Future<T> Function() task, {
+  Duration delay = const Duration(milliseconds: 250),
+}) async {
+  final navigator = Navigator.of(context);
+  var shown = false;
+  var done = false;
+  final timer = Timer(delay, () {
+    if (done || !context.mounted) return;
+    shown = true;
+    final c = context.colors;
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: c.bg.withValues(alpha: 0.5),
+      transitionDuration: Motion.fast,
+      pageBuilder: (ctx, _, _) => PopScope(canPop: false, child: _ProgressBox(label: label)),
+    );
+  });
+  try {
+    return await task();
+  } finally {
+    done = true;
+    timer.cancel();
+    if (shown) navigator.pop();
+  }
+}
+
+class _ProgressBox extends StatelessWidget {
+  const _ProgressBox({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x3),
+        decoration: BoxDecoration(
+          color: c.surface1,
+          borderRadius: Radii.panelBr,
+          border: Border.all(color: c.hairline),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 8, height: 8, color: c.accent),
+            const SizedBox(width: Sp.x3),
+            Text(
+              label,
+              style: context.type.body.copyWith(color: c.text1, decoration: TextDecoration.none),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

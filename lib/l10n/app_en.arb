@@ -16,14 +16,6 @@
   "panelPlaylist": "Playlist",
   "panelMixer": "Mixer",
   "panelBrowser": "Browser",
-  "panelBuiltInStage": "This editor is built in stage {stage} of the roadmap.",
-  "@panelBuiltInStage": {
-    "placeholders": {
-      "stage": {
-        "type": "String"
-      }
-    }
-  },
   "panelMaximize": "Maximize",
   "panelRestore": "Restore",
   "panelFloat": "Float as window",
@@ -712,7 +704,7 @@
   "plClipDuplicate": "Duplicate",
   "plClipDelete": "Delete",
   "plSelectAll": "Select all",
-  "plEmpty": "Choose a pattern or an audio file in the toolbar, then click a track to place it.",
+  "plEmpty": "Choose a pattern or an audio file in the toolbar, then click a track to place it, or drag a sound here from the browser.",
   "plAudioTitle": "Audio clip",
   "plAudioFile": "File",
   "plAudioMissing": "The audio file is missing.",
@@ -1070,5 +1062,607 @@
   },
   "setLatencyUnknown": "Measured when the input is open.",
   "setLatencyOffset": "Manual offset",
-  "setLatencyOffsetHint": "Added to the measured latency. Raise it if recordings land late, lower it if early."
+  "setLatencyOffsetHint": "Added to the measured latency. Raise it if recordings land late, lower it if early.",
+  "fileKindAudio": "Audio files",
+  "fileKindSoundFont": "SoundFont",
+  "fileKindProject": "Music Maker 6 project",
+  "fileKindMidi": "MIDI file",
+  "tplBasic": "Basic: four drum channels",
+  "tplEmpty": "Empty",
+  "tplBeat": "Starter beat",
+  "tplSynths": "Synths and drums",
+  "tplVocal": "Vocal recording",
+  "tplBass": "Bass",
+  "tplKeys": "Keys",
+  "tplPad": "Pad",
+  "tplLead": "Lead",
+  "tplVocalName": "Vocal",
+  "tplReverb": "Reverb",
+  "tplSaveTitle": "Save as template",
+  "tplSaved": "Template “{name}” saved.",
+  "@tplSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docUntitled": "Untitled",
+  "docUnsavedTitle": "Unsaved changes",
+  "docUnsavedMessage": "Save the changes to “{name}” first?",
+  "@docUnsavedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docDontSave": "Don't save",
+  "docSave": "Save",
+  "docOpening": "Opening…",
+  "docSaving": "Saving…",
+  "docOpened": "Opened “{name}”.",
+  "@docOpened": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docSaved": "Saved “{name}”.",
+  "@docSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docSavedMissing": "Saved “{name}”. {count} missing files are kept as references only.",
+  "@docSavedMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "docReplaceTitle": "Replace file",
+  "docReplaceMessage": "“{name}” already exists. Replace it?",
+  "@docReplaceMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docReplace": "Replace",
+  "docOpenFailed": "Could not open the project",
+  "docSaveFailed": "Could not save the project",
+  "docErrNotFound": "The file was not found:\n{path}",
+  "@docErrNotFound": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "docErrUnreadable": "“{name}” is damaged or is not a Music Maker 6 project.",
+  "@docErrUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docErrNotAProject": "“{name}” is not a Music Maker 6 project.",
+  "@docErrNotAProject": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docErrNewer": "“{name}” was saved by a newer version of Music Maker 6. Update the app to open it.",
+  "@docErrNewer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docErrWrite": "{path} could not be written.\n{detail}",
+  "@docErrWrite": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "missingTitle": "Missing files",
+  "missingMessage": "{count} files this project uses were not found. Channels and clips that use them stay silent until the files are found.",
+  "@missingMessage": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "missingNone": "All files were found.",
+  "missingSearch": "Search a folder…",
+  "missingSearching": "Searching…",
+  "missingFound": "Found {found} of {total}.",
+  "@missingFound": {
+    "placeholders": {
+      "found": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTitle": "History",
+  "historyStart": "Start",
+  "historyOlder": "Older steps (not kept)",
+  "histRelinkFiles": "Relink files",
+  "recoverTitle": "Recover unsaved work",
+  "recoverMessage": "Music Maker 6 did not close normally. Unsaved changes to “{name}” from {time} can be recovered.",
+  "@recoverMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recoverRecover": "Recover",
+  "recoverDiscard": "Discard",
+  "recoverLater": "Not now",
+  "recoverDone": "Recovered “{name}”. Save it to keep it.",
+  "@recoverDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recoverFailed": "The recovered work could not be read: {error}",
+  "@recoverFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "menuNewFromTemplate": "New from template",
+  "menuOpen": "Open…",
+  "menuOpenRecent": "Open recent",
+  "menuRecentEmpty": "No recent projects",
+  "menuRecentClear": "Clear list",
+  "menuSave": "Save",
+  "menuSaveAs": "Save as…",
+  "menuSaveAsTemplate": "Save as template…",
+  "menuHistory": "History…",
+  "settingsAutosave": "Autosave",
+  "settingsAutosaveHint": "How often unsaved work is kept for recovery after a crash.",
+  "settingsAutosaveOff": "Off",
+  "settingsAutosaveMinutes": "{n} min",
+  "@settingsAutosaveMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "histImportMidi": "Import MIDI",
+  "midiDrums": "Drums",
+  "midiPartName": "MIDI channel {n}",
+  "@midiPartName": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "menuImportMidi": "Import MIDI…",
+  "menuExportMidi": "Export MIDI…",
+  "midiImportTitle": "Import MIDI",
+  "midiImportSummary": "“{name}”: {parts} parts, {notes} notes, {bars} bars. Each part becomes a channel; all notes go into a new pattern, placed on the playlist.",
+  "@midiImportSummary": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      },
+      "notes": {
+        "type": "String"
+      },
+      "bars": {
+        "type": "String"
+      }
+    }
+  },
+  "midiUseTempo": "Use the file's tempo ({tempo} BPM) and time signature",
+  "@midiUseTempo": {
+    "placeholders": {
+      "tempo": {
+        "type": "String"
+      }
+    }
+  },
+  "midiImport": "Import",
+  "midiImported": "Imported {parts} parts and {notes} notes from “{name}”.",
+  "@midiImported": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      },
+      "notes": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "midiReadFailed": "“{name}” could not be read as a MIDI file: {error}",
+  "@midiReadFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "midiNoNotes": "“{name}” has no notes.",
+  "@midiNoNotes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "midiExportTitle": "Export MIDI",
+  "midiExportWhat": "Export the whole song (the playlist) or only the current pattern?",
+  "midiExportSong": "Whole song",
+  "midiExportPattern": "Pattern “{name}”",
+  "@midiExportPattern": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "midiExported": "MIDI file saved: “{name}”.",
+  "@midiExported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "midiNothing": "There are no notes to export (muted channels and tracks are left out).",
+  "midiWriteFailed": "{path} could not be written: {error}",
+  "@midiWriteFailed": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "menuExportAudio": "Export audio…",
+  "exportTitle": "Export audio",
+  "exportSectionRange": "Range",
+  "exportSectionFormat": "Format",
+  "exportSectionOptions": "Options",
+  "exportSectionOutput": "Output",
+  "exportWholeSong": "Whole song",
+  "exportLoopRange": "Loop range",
+  "exportPattern": "Pattern “{name}”",
+  "@exportPattern": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportEmptySong": "The playlist is empty, so only the pattern can be exported.",
+  "exportRepeats": "Repeats",
+  "exportTimes": "×{n}",
+  "@exportTimes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "exportLength": "Length {time}",
+  "@exportLength": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "exportLengthTail": "Length {time}, plus the tail",
+  "@exportLengthTail": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBits": "{n}-bit",
+  "@exportBits": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBitsFloat": "{n}-bit float",
+  "@exportBitsFloat": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "exportKbps": "{n} kbps",
+  "@exportKbps": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "exportKhz": "{n} kHz",
+  "@exportKhz": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "exportSampleRate": "Sample rate",
+  "exportMp3Checking": "Looking for ffmpeg…",
+  "exportMp3Missing": "MP3 needs ffmpeg, which was not found on this computer.",
+  "exportNormalize": "Normalize",
+  "exportNormalizeHint": "Sets the level so the loudest peak sits at −0.1 dBFS (−1 dBFS for MP3).",
+  "exportTail": "Keep the tail",
+  "exportTailHint": "Lets note releases, reverbs and delays ring out after the end.",
+  "exportStems": "Stems",
+  "exportStemsHint": "Also writes one file per mixer insert in use ({count}).",
+  "@exportStemsHint": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFolder": "Folder",
+  "exportChooseFolder": "Choose…",
+  "exportFileName": "File name",
+  "exportFiles": "Files: {list}",
+  "@exportFiles": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "exportMoreFiles": "{list} and {count} more",
+  "@exportMoreFiles": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "exportStart": "Export",
+  "exportNoFormat": "Choose at least one format.",
+  "exportNoName": "Enter a file name.",
+  "exportRendering": "Rendering…",
+  "exportRenderingTail": "Rendering the tail…",
+  "exportEncoding": "Writing files…",
+  "exportDone": "Export finished",
+  "exportDoneSummary": "{count} files · {time} · peak {peak} dBFS",
+  "@exportDoneSummary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
+  "exportGain": "Normalization gain {gain} dB.",
+  "@exportGain": {
+    "placeholders": {
+      "gain": {
+        "type": "String"
+      }
+    }
+  },
+  "exportClipped": "The audio went over 0 dBFS and clipped. Turn on Normalize or lower the master.",
+  "exportSilent": "The export is silent: nothing played in this range.",
+  "exportFailed": "The export failed: {error}",
+  "@exportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exportCancelled": "The export was cancelled.",
+  "exportShowFolder": "Show in folder",
+  "exportReplaceTitle": "Replace files",
+  "exportReplaceMessage": "These files already exist and will be replaced: {names}",
+  "@exportReplaceMessage": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBusy": "An export is already running.",
+  "exportEngineMissing": "The audio engine is not loaded, so nothing can be exported.",
+  "exportClose": "Close",
+  "exportNotice": "Exported “{name}”.",
+  "@exportNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserSearchHint": "Search",
+  "browserKeysHint": "Type to search · ↓ to the list · Enter adds · Space previews · drag onto the Channel Rack or the Playlist",
+  "browserRootBuiltin": "Built-in sounds",
+  "browserRootFavorites": "Favorites",
+  "browserRootRecordings": "Recordings",
+  "browserRootProjects": "Projects",
+  "browserAddFolder": "Add folder…",
+  "browserAddFolderHint": "Add a folder of sounds to the browser",
+  "browserFolderExists": "“{name}” is already in the browser",
+  "@browserFolderExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserRemoveFolder": "Remove from browser",
+  "browserRefresh": "Refresh",
+  "browserCollapseAll": "Collapse all",
+  "browserMore": "More browser commands",
+  "browserAutoPreview": "Auto preview",
+  "browserAutoPreviewHint": "Auto preview: a click on a sound plays it",
+  "browserPreview": "Preview",
+  "browserPreviewHint": "Press play to hear it",
+  "browserStop": "Stop preview",
+  "browserVolume": "Preview volume",
+  "browserAddToRack": "Add to Channel Rack",
+  "browserReplaceSample": "Replace the sound of “{name}”",
+  "@browserReplaceSample": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserUseInPlaylist": "Place in Playlist",
+  "browserUseInPlaylistNotice": "Click in the Playlist to place “{name}”",
+  "@browserUseInPlaylistNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserAddFavorite": "Add to favorites",
+  "browserRemoveFavorite": "Remove from favorites",
+  "browserShowInFolder": "Show in folder",
+  "browserShowInTree": "Show in browser tree",
+  "browserOpenProject": "Open project",
+  "browserImportMidi": "Import MIDI",
+  "browserEmpty": "Nothing usable here",
+  "browserNoFavorites": "Star a file or folder to keep it here",
+  "browserLoading": "Reading…",
+  "browserFolderMissing": "Folder not found",
+  "browserFolderError": "Cannot read: {error}",
+  "@browserFolderError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "browserSearching": "Searching…",
+  "browserNoResults": "Nothing matches “{query}”",
+  "@browserNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "browserResults": "{count} found",
+  "@browserResults": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "browserResultsCapped": "First {count} shown: type more to narrow it down",
+  "@browserResultsCapped": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "browserNothingSelected": "Click a sound to hear it",
+  "browserPreviewFailed": "Cannot play: {error}",
+  "@browserPreviewFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "browserPreviewCut": "first {duration}",
+  "@browserPreviewCut": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "browserMono": "mono",
+  "browserStereo": "stereo",
+  "browserKindProject": "Music Maker 6 project: double-click to open",
+  "browserKindMidi": "MIDI file: double-click to import",
+  "browserKindSoundFont": "SoundFont: double-click or drag to add a channel",
+  "browserBuiltinHint": "Built-in sound, synthesized by the engine",
+  "browserChannelAdded": "Added “{name}” to the Channel Rack",
+  "@browserChannelAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserDropAdd": "Drop to add a channel",
+  "browserDropReplace": "Drop to replace the sound of “{name}”",
+  "@browserDropReplace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserDropPlace": "Drop to place it on the Playlist"
 }

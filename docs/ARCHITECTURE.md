@@ -46,7 +46,7 @@ lib/
   features/   transport/ channel_rack/ piano_roll/ playlist/ mixer/ browser/ settings/ about/ narration/ design_board/
   services/   project_io (.mm6 zip), autosave, recent, export, voicestudio/
 ```
-- Riverpod (manual `Notifier`s, without riverpod_generator to keep builds light) · `flutter_localizations` + `intl` + ARB · `shared_preferences` (settings) · `package_info_plus`, `url_launcher`, `file_picker`, `archive`, `http`, `flutter_svg`: all MIT/BSD.
+- Riverpod (manual `Notifier`s, without riverpod_generator to keep builds light) · `flutter_localizations` + `intl` + ARB · `shared_preferences` (settings) · `package_info_plus`, `url_launcher`, `file_selector`, `archive`, `http`, `flutter_svg`: all MIT/BSD.
 - **No Material look:** a `ThemeData` with `splashFactory: NoSplash`, no AppBar or Material icons; all of our own widgets. Every color comes from `Mm6Colors`.
 - **Shell layout:** transport bar at the top · browser on the side (on the right in Persian) · central workspace with splittable/tabbed/maximizable panels (detaching into separate windows: see the deviations section) · hint bar at the bottom · UI zoom 80–150% via `MediaQuery.textScaler` + a scale transform.
 - **RTL:** every time-based editor is wrapped in a shared `LtrEditor` widget (= `Directionality(ltr)`).

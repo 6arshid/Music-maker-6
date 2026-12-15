@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
+import '../../model/song_settings.dart';
 import '../automation/automation_state.dart';
 
 enum TimeFormat { barsBeats, minutesSeconds }
@@ -208,6 +209,21 @@ class TransportNotifier extends Notifier<TransportState> {
   void locateSong(int ticks) {
     setSongMode(true);
     _engine.setPosition(ticks.toDouble());
+  }
+
+  /// Tempo, signature and mode, as saved with a project.
+  SongSettings get song => SongSettings(
+    tempo: state.tempo,
+    beatsPerBar: state.beatsPerBar,
+    beatUnit: state.beatUnit,
+    songMode: state.songMode,
+  );
+
+  /// Takes on the song settings of an opened project.
+  void applySong(SongSettings s) {
+    setTempo(s.tempo);
+    if (s.beatsPerBar != state.beatsPerBar || s.beatUnit != state.beatUnit) _setSignature(s.beatsPerBar, s.beatUnit);
+    setSongMode(s.songMode);
   }
 
   void toggleTimeFormat() => state = state.copyWith(

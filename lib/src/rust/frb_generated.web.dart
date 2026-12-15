@@ -8,6 +8,7 @@
 
 import 'api/audio.dart';
 import 'api/engine.dart';
+import 'api/export.dart';
 import 'api/instruments.dart';
 import 'api/midi.dart';
 import 'api/mixer.dart';
@@ -73,6 +74,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelParamsDto dco_decode_box_autoadd_channel_params_dto(dynamic raw);
 
   @protected
+  ExportJob dco_decode_box_autoadd_export_job(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -116,6 +120,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EnvDto dco_decode_env_dto(dynamic raw);
+
+  @protected
+  ExportFormat dco_decode_export_format(dynamic raw);
+
+  @protected
+  ExportJob dco_decode_export_job(dynamic raw);
+
+  @protected
+  ExportPhase dco_decode_export_phase(dynamic raw);
+
+  @protected
+  ExportStatus dco_decode_export_status(dynamic raw);
+
+  @protected
+  ExportStem dco_decode_export_stem(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
@@ -167,6 +186,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChannelSync> dco_decode_list_channel_sync(dynamic raw);
+
+  @protected
+  List<ExportFormat> dco_decode_list_export_format(dynamic raw);
+
+  @protected
+  List<ExportStem> dco_decode_list_export_stem(dynamic raw);
 
   @protected
   List<FxSlotDto> dco_decode_list_fx_slot_dto(dynamic raw);
@@ -385,6 +410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelParamsDto sse_decode_box_autoadd_channel_params_dto(SseDeserializer deserializer);
 
   @protected
+  ExportJob sse_decode_box_autoadd_export_job(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -428,6 +456,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EnvDto sse_decode_env_dto(SseDeserializer deserializer);
+
+  @protected
+  ExportFormat sse_decode_export_format(SseDeserializer deserializer);
+
+  @protected
+  ExportJob sse_decode_export_job(SseDeserializer deserializer);
+
+  @protected
+  ExportPhase sse_decode_export_phase(SseDeserializer deserializer);
+
+  @protected
+  ExportStatus sse_decode_export_status(SseDeserializer deserializer);
+
+  @protected
+  ExportStem sse_decode_export_stem(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -479,6 +522,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChannelSync> sse_decode_list_channel_sync(SseDeserializer deserializer);
+
+  @protected
+  List<ExportFormat> sse_decode_list_export_format(SseDeserializer deserializer);
+
+  @protected
+  List<ExportStem> sse_decode_list_export_stem(SseDeserializer deserializer);
 
   @protected
   List<FxSlotDto> sse_decode_list_fx_slot_dto(SseDeserializer deserializer);
@@ -697,6 +746,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_channel_params_dto(ChannelParamsDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_export_job(ExportJob self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -740,6 +792,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_env_dto(EnvDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_format(ExportFormat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_job(ExportJob self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_phase(ExportPhase self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_status(ExportStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_stem(ExportStem self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
@@ -791,6 +858,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_channel_sync(List<ChannelSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_export_format(List<ExportFormat> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_export_stem(List<ExportStem> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_fx_slot_dto(List<FxSlotDto> self, SseSerializer serializer);

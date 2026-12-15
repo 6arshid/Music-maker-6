@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/design/buttons.dart';
+import 'package:music_maker_6/design/dialog.dart';
 import 'package:music_maker_6/design/fader.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/mixer/fx_editors.dart';
@@ -174,7 +175,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(name);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText), 'Bass bus');
+    // The rename dialog's field (the browser has a search field too).
+    await tester.enterText(
+      find.descendant(of: find.byType(Mm6Dialog), matching: find.byType(EditableText)),
+      'Bass bus',
+    );
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(mixer()[5].name, 'Bass bus');

@@ -322,6 +322,9 @@ class TelemetryFrame {
   /// Finished recordings waiting for [`recorder_take`].
   final int takesReady;
 
+  /// Browser preview position, 0–1; negative when nothing previews.
+  final double previewPosition;
+
   const TelemetryFrame({
     required this.positionTicks,
     required this.playing,
@@ -335,6 +338,7 @@ class TelemetryFrame {
     required this.outputLatency,
     required this.inputPeaks,
     required this.takesReady,
+    required this.previewPosition,
   });
 
   @override
@@ -350,7 +354,8 @@ class TelemetryFrame {
       inputLatency.hashCode ^
       outputLatency.hashCode ^
       inputPeaks.hashCode ^
-      takesReady.hashCode;
+      takesReady.hashCode ^
+      previewPosition.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -368,5 +373,6 @@ class TelemetryFrame {
           inputLatency == other.inputLatency &&
           outputLatency == other.outputLatency &&
           inputPeaks == other.inputPeaks &&
-          takesReady == other.takesReady;
+          takesReady == other.takesReady &&
+          previewPosition == other.previewPosition;
 }

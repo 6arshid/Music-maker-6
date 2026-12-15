@@ -47,8 +47,15 @@ String instrumentKindName(L10n l, InstrumentKind k) => switch (k) {
 /// on its first preset; null when cancelled or the file is not a font.
 Future<Instrument?> pickSoundFont(BuildContext context, WidgetRef ref) async {
   final l = L10n.of(context);
-  final path = await ref.read(soundFontPickerProvider)(title: l.sfLoad);
-  if (path == null) return null;
+  final path = await ref.read(openFileDialogProvider)(FileKind(l.fileKindSoundFont, soundFontExtensions));
+  if (path == null || !context.mounted) return null;
+  return loadSoundFontInstrument(context, ref, path);
+}
+
+/// Loads the SoundFont at [path] in the engine: an instrument playing its
+/// first preset. Shows an error dialog and returns null when it fails.
+Future<Instrument?> loadSoundFontInstrument(BuildContext context, WidgetRef ref, String path) async {
+  final l = L10n.of(context);
   try {
     final info = await ref.read(engineApiProvider).loadSoundFont(path);
     final first = info.presets.isEmpty ? null : info.presets.first;

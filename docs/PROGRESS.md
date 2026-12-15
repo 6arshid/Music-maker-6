@@ -9,11 +9,125 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 2 — Piano roll, synths, MIDI | done |
 | 3 — Playlist, song mode, audio clips | done |
 | 4 — Mixer, effects, routing, sidechain | done |
-| 5 — Automation, audio recording | **done** |
-| 6 — Project files, undo/redo, browser, export | not started |
+| 5 — Automation, audio recording | done |
+| 6 — Project files, undo/redo, browser, export | **done** |
 | 7 — VoiceStudio narration | not started |
 | 8 — Polish, installer | not started |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 6 — 2026-12-15
+
+### Built
+- **Project files (`.mm6`)** (`lib/services/project_file.dart`). A `.mm6` is a zip archive. It holds `project.json` (the project, its song settings, the app version and a table of embedded files) and every file the project plays, stored as is under `audio/` and `soundfonts/`: samples, audio clips, recordings, Kitbox pads and SoundFonts.
+  - Saving writes a new archive next to the file and moves it over the old one only when complete, so a failed save keeps the previous version.
+  - Opening extracts the embedded files into the media cache. There is one folder per file content, shared between projects and reused by the next open.
+  - Saving and opening run off the UI isolate.
+  - Files that are neither in the archive nor on disk are listed in a "Missing files" dialog. It can search a folder (any depth) for them by name, and relinks every reference in one undo step.
+  - A file that cannot be used is refused with the reason: not found, damaged, not a project, saved by a newer version, or could not be written.
+  - A `.mm6` passed on the command line opens at startup. Double-clicking project files needs the file type registered, which the installer does in stage 8.
+- **File menu**: New, New from template, Open…, Open recent (newest first, at most ten, Clear list), Save, Save as…, Save as template…, Import MIDI…, Export MIDI…, Export audio….
+  - Unsaved changes are tracked against the undo history, so undoing back to the saved state counts as saved.
+  - New, Open and closing the app ask first (Save / Don't save / Cancel).
+  - The window title shows the project name, with `*` while there are unsaved changes.
+- **Templates**: Basic (four drum channels; what File › New gives), Empty, Starter beat, Synths and drums, and Vocal recording. They are named in the UI language. User templates are `.mm6` files in the templates folder, listed by name.
+- **Autosave and crash recovery** (`lib/features/project/autosave.dart`).
+  - Every running app holds a session lock in the autosave folder and writes its unsaved work there every few minutes (Settings › General › Autosave: off, 1, 2, 5 or 10 minutes; default 2), with absolute file references.
+  - A clean exit removes both files.
+  - At startup, work left by a session that crashed or was killed is offered back (Recover / Discard / Not now), and recovered work stays unsaved until it is saved. Work of a session that is still running is left alone.
+- **Undo history** (Edit › History…): every step with its name and time. Clicking one jumps back or forward to the state right after it.
+- **Audio export** (File › Export audio…, Ctrl+R; engine side in `src/export.rs`). The song is rendered offline by an engine of its own, on its own thread, with progress and cancel.
+  - Range: whole song, loop range, or the current pattern (with repeats).
+  - Formats, several at once:
+    - WAV 16-bit (dithered), 24-bit or 32-bit float;
+    - FLAC 16 or 24-bit (`src/flac.rs`);
+    - MP3 at 192, 256 or 320 kbps through ffmpeg, when it is installed.
+  - Sample rate: 44.1 or 48 kHz.
+  - Options:
+    - normalize (loudest peak at −0.1 dBFS; −1 dBFS for MP3);
+    - keep the tail (note releases, reverbs and delays ring out);
+    - stems (one file per mixer insert in use, besides the mix).
+  - Audio is rendered to temporary files first, so normalization knows the peak before anything is written.
+  - Existing files are replaced only after asking.
+  - The result lists the files, length, peak and normalization gain, and warns about clipping or a silent range.
+- **MIDI** (`lib/services/midi_file.dart`, `lib/features/project/midi_exchange.dart`): our own Standard MIDI File reader and writer.
+  - Export: the current pattern, or the whole song as the engine plays it (clip offsets, loops, cuts, mutes). Drums are on channel 10 with General MIDI notes, swing is applied, and tempo and tempo automation become tempo changes.
+  - Import: a dialog sums up the file (parts, notes, bars) and can take its tempo and time signature. Each part becomes a channel: drums on a Kitbox, other parts on one of our synths chosen from the General MIDI program family. All notes go into a new pattern, placed on the playlist.
+- **Browser** (F8; on the left, on the right in Persian; `lib/features/browser/`).
+  - **Tree**: built-in sounds, favorites, folders the user adds (Add folder…, Remove, Refresh), recordings and projects. Folders come first, then natural order ("Kick 2" before "Kick 10", Persian digits read as numbers). System files and files the app cannot use are left out. Every root starts closed.
+  - **Preview**:
+    - A click plays a sound (auto preview can be turned off) and Space plays or stops it. The preview has its own volume knob, which is saved.
+    - The strip at the bottom shows the name, length, sample rate, mono/stereo and a waveform with the play position.
+    - The engine plays previews after the master (`src/engine/preview.rs`), so they are heard with the master muted and never end up in an export.
+    - A 2 ms fade-in and a 12 ms fade-out mean replacing or stopping a preview never clicks.
+    - Decoded previews are cached. A previewed sound that is then used in the project is taken over, not decoded again.
+  - **Drag and drop**:
+    - onto the Channel Rack: a new channel (a SoundFont gets a channel on its first preset);
+    - onto a sampler channel's row: replaces its sound;
+    - onto the Playlist: an audio clip where it is dropped, snapped to the grid, with an outline of where it will land.
+    - The hint bar says what dropping will do.
+  - **Double click or Enter**: a sound or SoundFont adds a channel, a project opens, a MIDI file imports.
+  - **Context menu**: preview, add to the Channel Rack, replace the sound of the selected sampler, place in the Playlist, favorites, show in the browser tree, show in folder.
+  - **Favorites**: the star on a row (or the menu) keeps a file, folder or built-in sound under Favorites.
+  - **Search** covers built-in sounds, favorites and every folder root. It runs breadth-first in a worker isolate, with at most 400 results and 16 levels deep. A result must contain every typed word, ignoring case, Arabic letter forms, Persian digits and ZWNJ. Results say where they are; a folder result opens in the tree.
+  - **Keyboard**: arrows (mirrored in Persian), Home/End, Enter, Space, Escape.
+  - AIFF files are now decoded too.
+- **Bug found by the new browser tests**: importing a MIDI file failed in the app. The decode ran in a worker isolate through a closure that carried widget state, which cannot be sent to an isolate. It is now a top-level function, tested inside and outside widget tests. The folder search uses a top-level function for the same reason.
+
+### How to try
+1. Program a beat, then File › Save as… → `my song.mm6`. Restart the app: File › Open recent lists it. The window title shows `*` after any edit.
+2. File › New from template → Starter beat. Edit › History… → click an older step.
+3. Make an edit, wait for an autosave (Settings › General › Autosave), end the app from Task Manager, and start it again: it offers the work back.
+4. File › Export audio… (Ctrl+R): tick WAV 24-bit, FLAC and (with ffmpeg installed) MP3, plus Normalize and Stems, then Export.
+5. File › Export MIDI…, then File › New and File › Import MIDI… with that file.
+6. Browser: open "Built-in sounds" and click sounds to hear them. Use + (Add folder…) for your sample folder and type "kick" in the search field. Drag a sound onto the Channel Rack, onto a channel's row, or onto the Playlist. Right-click → Add to favorites.
+
+### Deviations from the spec (and why)
+1. **file_selector instead of file_picker** for the open, save and folder dialogs. On Windows, file_picker's save dialog writes the file as soon as a path is chosen, so it could overwrite a file before the app asked. file_selector (BSD-3-Clause, maintained by the Flutter team) only returns the path.
+2. **MP3 needs ffmpeg on the system**, as planned in stage 0: there is no permissively licensed MP3 encoder to link (LAME is LGPL). Without ffmpeg the MP3 option is disabled, with a note saying why.
+3. **FLAC uses an encoder written for this project** (`src/flac.rs`) instead of the `flacenc` crate named in the plan. It adds no dependency and is verified by decoding its output with symphonia, which the app already ships. It uses fixed predictors only (no LPC), so files are lossless but somewhat larger than a reference encoder's best setting.
+4. **MIDI export samples tempo automation once per 16th note** (as tempo-change events) instead of writing the curve continuously.
+5. **Stems are post-fader and post-mute** (what each insert plays into the mix). Normalization applies one common gain to the mix and every stem, so the stems still add up to the mix.
+6. **The tail** ends when the output stays below −100 dBFS for 2 seconds, and lasts at most 30 seconds.
+7. **The media cache** (files extracted from opened projects) grows without cleanup. A "clear cache" setting comes with stage 8.
+8. **Browser preview limits**:
+   - A preview decodes the whole file into memory, and files longer than 3 minutes preview only their first 3 minutes (the strip says so).
+   - The preview cache holds at most 16 files and 24 million samples.
+   - Previews play after the master, so master effects are not heard on them (common DAW practice).
+   - The tree's open folders are not kept between sessions. The added folders, favorites, auto preview and the volume are kept.
+9. **The integration test runs in the engine** (`export::tests::pattern_exports_to_a_sane_wav`: a pattern rendered offline to WAV is not silent and does not clip). The export dialog and its options are tested in Flutter with the fake engine. A test that drives the real app needs a sound device; it comes with the stage 8 profiling run.
+
+### Verification (stage 6 gate)
+- `cargo test`: 243 passed, 1 ignored (real device), in debug and release builds. New:
+  - FLAC: MD5 and CRC reference values, UTF-8 frame numbers, lossless 16 and 24-bit round trips (decoded by symphonia), short streams, tones compress.
+  - Export: a pattern exports to a sane WAV (not silent, no clipping); normalize reaches −0.1 dBFS; the tail keeps the reverb after the end; held notes release naturally at the end; song mode exports the whole song or a range; an empty playlist is an error; stems split the mix by insert; cancelling leaves no files; invalid jobs are refused; dither and quantization.
+  - Preview: plays at the file's own sample rate and ends; stopping and replacing never click; the volume glides and refuses nonsense; the preview is heard after a muted master; previews decode once and join the bank when used; the preview cache stays bounded.
+  - `cargo clippy --all-targets`: clean.
+- `flutter analyze`: no issues. `flutter test`: 349 passed. New:
+  - Project files: media references cover channels, pads, clips and SoundFonts; save and open round trip with extracted files; reopening reuses them; the archive layout; bad files are refused with the reason; a failed save keeps the previous file; the background API.
+  - MIDI files: write and read back; notes of one key never overlap; running status, zero-velocity note-offs, sysex and open notes; unknown chunks; broken files refused. MIDI exchange: General MIDI drums with swing; song export plays clips like the engine; tempo automation; import adds channels, a pattern and a clip; a melodic part survives the round trip; decoding in a worker isolate.
+  - Document: templates; unsaved-change tracking; save, save as and open; edits made while saving stay unsaved; recovered work; recent projects; autosave writes, cleans up, finds work left by a crash and leaves running sessions alone; missing files found by name and relinked in one undo step.
+  - Shell: New asks first; Save on an untitled project; cancelling; closing with unsaved changes; the history list jumps to any step.
+  - Export: song end and ranges; stems; options round trip; Ctrl+R exports the pattern; closing while rendering cancels; replacing asks; MP3 needs ffmpeg; song, loop range and stems.
+  - Browser model: file kinds, natural order with Persian digits, folding; listing and search (breadth-first order, limits, overlapping roots, hidden and unusable files, worker isolate); tree rows (reading, empty, error); preferences.
+  - Browser widgets, in the full shell:
+    - preview on click with facts, and Space stops it;
+    - auto preview off; volume; a failed decode;
+    - an added folder in natural order, saved, refreshed;
+    - search with its status, and Escape;
+    - showing results in the tree;
+    - favorites from the menu and the star;
+    - a double click adds channels (built-in sound, SoundFont, file);
+    - a project opens and a MIDI file imports through the real dialog;
+    - drops on the Channel Rack, on a sampler row, and on the Playlist;
+    - keyboard in a Persian shell.
+  - Goldens: the shell (now with the browser) and the effect editors, updated after checking the images.
+- `flutter build windows --release`: succeeded. Two attempts failed in MSBuild's `flutter_assemble` step without a message (MSB8066). The verbose rerun and the next two builds were clean with no change in between, so the failure was transient (as in stage 4).
+- Smoke run of the release exe: it starts with the title "Untitled — Music Maker 6", stays responsive (private memory near 640 MB in the first seconds, settling near 590 MB; profiled in stage 8), and closes with exit code 0.
+
+### Next: stage 7
+VoiceStudio narration: the `NarrationProvider` interface and the VoiceStudio provider over HTTP. Settings will show its status, launch it, and install it only after your approval (with its size and license shown first). Then the narration panel: takes, regenerating a single line, a Narrator track with a high-pass filter, compressor and de-esser, and ducking through the sidechain.
 
 ---
 

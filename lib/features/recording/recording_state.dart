@@ -1,42 +1,17 @@
-import 'dart:async';
 import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/notice.dart';
 import '../../core/settings/app_settings.dart';
 import '../../engine/audio_input.dart';
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart' show telemetryProvider;
 import '../../l10n/app_localizations.dart';
 import '../../model/project_notifier.dart';
+import '../../services/file_dialogs.dart' show safeFileName;
+import '../project/document.dart';
 import '../transport/transport_state.dart';
-
-/// A recording message for the hint bar (a take that could not be saved,
-/// armed inputs with no input device). Clears itself.
-class RecordingNotice extends Notifier<String?> {
-  static const showFor = Duration(seconds: 8);
-  Timer? _timer;
-
-  @override
-  String? build() {
-    ref.onDispose(() => _timer?.cancel());
-    return null;
-  }
-
-  void show(String text) {
-    _timer?.cancel();
-    _timer = Timer(showFor, clear);
-    state = text;
-  }
-
-  void clear() {
-    _timer?.cancel();
-    _timer = null;
-    state = null;
-  }
-}
-
-final recordingNoticeProvider = NotifierProvider<RecordingNotice, String?>(RecordingNotice.new);
 
 /// Peak per input channel (0..1), from telemetry.
 final inputPeaksProvider = Provider<List<double>>((ref) {
@@ -58,6 +33,7 @@ class RecordingController {
       ),
     );
     _subs.add(ref.listen(audioInputProvider.select((s) => s.folderPath), (_, _) => _syncRecorder()));
+    _subs.add(ref.listen(documentProvider.select((d) => d.name), (_, _) => _syncRecorder()));
     _subs.add(
       ref.listen<bool>(transportProvider.select(_recordsAudio), (_, on) {
         if (on) _checkInput();
@@ -93,11 +69,12 @@ class RecordingController {
     _engine.setCapture(audio: ref.read(transportProvider).recordAudio, punchStart: punch?.$1, punchEnd: punch?.$2);
   }
 
-  void _syncRecorder() {
-    // Projects have no name before they are saved; takes are named
-    // "Recording - Take 001 - Insert 03.wav" until then.
-    _engine.recorderConfigure(ref.read(audioInputProvider).folderPath, '');
-  }
+  /// Takes are named after the project ("Song - Take 001 - Insert 03.wav");
+  /// untitled, "Recording - Take 001 - ...".
+  void _syncRecorder() => _engine.recorderConfigure(
+    ref.read(audioInputProvider).folderPath,
+    safeFileName(ref.read(documentProvider).name ?? ''),
+  );
 
   /// Recording starts while inputs are set up but cannot record: nothing
   /// armed, or no input device open.
@@ -105,11 +82,11 @@ class RecordingController {
     final inserts = ref.read(projectProvider).mixer.inserts;
     final input = ref.read(audioInputProvider);
     if (input.disabled || !inserts.any((x) => x.hasInput)) return;
-    final notice = ref.read(recordingNoticeProvider.notifier);
+    final notice = ref.read(appNoticeProvider.notifier);
     if (!inserts.any((x) => x.arm && x.hasInput)) {
-      notice.show(_l.recNoArmed);
+      notice.warn(_l.recNoArmed);
     } else if (!input.open) {
-      notice.show(_l.recInputClosed);
+      notice.warn(_l.recInputClosed);
     }
   }
 
@@ -125,13 +102,13 @@ class RecordingController {
     final offset = ref.read(audioInputProvider).offsetMs / 1000;
     final tempo = ref.read(transportProvider).tempo;
     ref.read(projectProvider.notifier).addRecordedTakes(takes, offsetSecs: offset, tempo: tempo);
-    final notice = ref.read(recordingNoticeProvider.notifier);
+    final notice = ref.read(appNoticeProvider.notifier);
     for (final t in takes) {
       if (t.error case final e?) {
-        notice.show(_l.recWriteError(e));
+        notice.warn(_l.recWriteError(e));
       } else if (t.lostFrames > 0 && t.sampleRate > 0) {
         final ms = (t.lostFrames * 1000 / t.sampleRate).ceil();
-        notice.show(_l.recLostAudio(ref.read(settingsProvider).uiDigits('$ms')));
+        notice.warn(_l.recLostAudio(ref.read(settingsProvider).uiDigits('$ms')));
       }
     }
   }

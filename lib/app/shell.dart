@@ -9,6 +9,8 @@ import '../design/grain.dart';
 import '../engine/engine_sync.dart';
 import '../engine/live_input.dart';
 import '../features/automation/automation_state.dart';
+import '../features/project/project_actions.dart';
+import '../features/project/project_lifecycle.dart';
 import '../features/recording/recording_state.dart';
 import '../features/settings/settings_dialog.dart';
 import '../features/transport/transport_bar.dart';
@@ -35,33 +37,41 @@ class Shell extends ConsumerWidget {
     final ws = ref.read(workspaceProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);
     double scale() => ref.read(settingsProvider).uiScale;
-    return CallbackShortcuts(
-      bindings: {
-        for (final p in PanelId.values) SingleActivator(p.key): () => ws.toggle(p),
-        const SingleActivator(LogicalKeyboardKey.space): ref.read(transportProvider.notifier).togglePlayStop,
-        const SingleActivator(LogicalKeyboardKey.keyZ, control: true): pn.undo,
-        const SingleActivator(LogicalKeyboardKey.keyY, control: true): pn.redo,
-        const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): pn.redo,
-        const SingleActivator(LogicalKeyboardKey.comma, control: true): () => showMm6SettingsDialog(context),
-        const SingleActivator(LogicalKeyboardKey.equal, control: true): () => settings.setUiScale(scale() + 0.05),
-        const SingleActivator(LogicalKeyboardKey.minus, control: true): () => settings.setUiScale(scale() - 0.05),
-        const SingleActivator(LogicalKeyboardKey.digit0, control: true): () => settings.setUiScale(1.0),
-        const SingleActivator(LogicalKeyboardKey.escape): () => ref.read(midiLearnProvider.notifier).cancel(),
-      },
-      child: const Focus(
-        autofocus: true,
-        child: Material(
-          type: MaterialType.transparency,
-          child: GrainBackground(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TransportBar(),
-                Expanded(
-                  child: Padding(padding: EdgeInsets.all(Sp.x1), child: WorkspaceView()),
-                ),
-                HintBar(),
-              ],
+    ProjectActions actions() => ProjectActions(context, ref);
+    return ProjectLifecycle(
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyN, control: true): () => actions().newProject(),
+          const SingleActivator(LogicalKeyboardKey.keyO, control: true): () => actions().open(),
+          const SingleActivator(LogicalKeyboardKey.keyS, control: true): () => actions().save(),
+          const SingleActivator(LogicalKeyboardKey.keyS, control: true, shift: true): () => actions().saveAs(),
+          const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => actions().exportAudio(),
+          for (final p in PanelId.values) SingleActivator(p.key): () => ws.toggle(p),
+          const SingleActivator(LogicalKeyboardKey.space): ref.read(transportProvider.notifier).togglePlayStop,
+          const SingleActivator(LogicalKeyboardKey.keyZ, control: true): pn.undo,
+          const SingleActivator(LogicalKeyboardKey.keyY, control: true): pn.redo,
+          const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): pn.redo,
+          const SingleActivator(LogicalKeyboardKey.comma, control: true): () => showMm6SettingsDialog(context),
+          const SingleActivator(LogicalKeyboardKey.equal, control: true): () => settings.setUiScale(scale() + 0.05),
+          const SingleActivator(LogicalKeyboardKey.minus, control: true): () => settings.setUiScale(scale() - 0.05),
+          const SingleActivator(LogicalKeyboardKey.digit0, control: true): () => settings.setUiScale(1.0),
+          const SingleActivator(LogicalKeyboardKey.escape): () => ref.read(midiLearnProvider.notifier).cancel(),
+        },
+        child: const Focus(
+          autofocus: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: GrainBackground(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TransportBar(),
+                  Expanded(
+                    child: Padding(padding: EdgeInsets.all(Sp.x1), child: WorkspaceView()),
+                  ),
+                  HintBar(),
+                ],
+              ),
             ),
           ),
         ),

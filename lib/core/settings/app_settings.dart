@@ -13,6 +13,7 @@ class AppSettings {
     this.theme = ThemePref.dark,
     this.uiScale = 1.0,
     this.latinDigitsInDisplays = false,
+    this.autosaveMinutes = 2,
   });
 
   final String languageCode;
@@ -23,6 +24,11 @@ class AppSettings {
 
   /// Persian UI only: keep Latin digits in time/tempo displays.
   final bool latinDigitsInDisplays;
+
+  /// How often unsaved work is written for crash recovery; 0 = never.
+  final int autosaveMinutes;
+
+  static const autosaveChoices = [0, 1, 2, 5, 10];
 
   static const minScale = 0.8;
   static const maxScale = 1.5;
@@ -38,13 +44,19 @@ class AppSettings {
   /// Digits for seven-segment / time readouts.
   String displayDigits(String s) => isPersian && !latinDigitsInDisplays ? Digits.toPersian(s) : s;
 
-  AppSettings copyWith({String? languageCode, ThemePref? theme, double? uiScale, bool? latinDigitsInDisplays}) =>
-      AppSettings(
-        languageCode: languageCode ?? this.languageCode,
-        theme: theme ?? this.theme,
-        uiScale: uiScale ?? this.uiScale,
-        latinDigitsInDisplays: latinDigitsInDisplays ?? this.latinDigitsInDisplays,
-      );
+  AppSettings copyWith({
+    String? languageCode,
+    ThemePref? theme,
+    double? uiScale,
+    bool? latinDigitsInDisplays,
+    int? autosaveMinutes,
+  }) => AppSettings(
+    languageCode: languageCode ?? this.languageCode,
+    theme: theme ?? this.theme,
+    uiScale: uiScale ?? this.uiScale,
+    latinDigitsInDisplays: latinDigitsInDisplays ?? this.latinDigitsInDisplays,
+    autosaveMinutes: autosaveMinutes ?? this.autosaveMinutes,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -52,10 +64,11 @@ class AppSettings {
       other.languageCode == languageCode &&
       other.theme == theme &&
       other.uiScale == uiScale &&
-      other.latinDigitsInDisplays == latinDigitsInDisplays;
+      other.latinDigitsInDisplays == latinDigitsInDisplays &&
+      other.autosaveMinutes == autosaveMinutes;
 
   @override
-  int get hashCode => Object.hash(languageCode, theme, uiScale, latinDigitsInDisplays);
+  int get hashCode => Object.hash(languageCode, theme, uiScale, latinDigitsInDisplays, autosaveMinutes);
 }
 
 /// Overridden in main() with the instance loaded before runApp.
@@ -70,6 +83,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
   static const _kTheme = 'settings.theme';
   static const _kScale = 'settings.uiScale';
   static const _kLatinDigits = 'settings.latinDigitsInDisplays';
+  static const _kAutosave = 'settings.autosaveMinutes';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
@@ -83,6 +97,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
       theme: ThemePref.values.firstWhere((t) => t.name == themeName, orElse: () => ThemePref.dark),
       uiScale: (p.getDouble(_kScale) ?? 1.0).clamp(AppSettings.minScale, AppSettings.maxScale),
       latinDigitsInDisplays: p.getBool(_kLatinDigits) ?? false,
+      autosaveMinutes: switch (p.getInt(_kAutosave)) {
+        final m? when AppSettings.autosaveChoices.contains(m) => m,
+        _ => const AppSettings().autosaveMinutes,
+      },
     );
   }
 
@@ -111,5 +129,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setLatinDigitsInDisplays(bool value) {
     state = state.copyWith(latinDigitsInDisplays: value);
     _prefs.setBool(_kLatinDigits, value);
+  }
+
+  void setAutosaveMinutes(int minutes) {
+    if (!AppSettings.autosaveChoices.contains(minutes)) return;
+    state = state.copyWith(autosaveMinutes: minutes);
+    _prefs.setInt(_kAutosave, minutes);
   }
 }

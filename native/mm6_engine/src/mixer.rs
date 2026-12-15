@@ -163,6 +163,14 @@ pub struct MixTransport {
 
 type Slots = [Option<Box<FxUnit>>; FX_SLOTS];
 
+/// Export: copies of chosen inserts' outputs (after effects, fader, pan
+/// and mute / solo: what each sends on), one block at a time.
+struct StemTaps {
+    on: [bool; NUM_INSERTS],
+    l: Vec<[f32; BLOCK]>,
+    r: Vec<[f32; BLOCK]>,
+}
+
 pub struct Mixer {
     sr: f32,
     params: [InsertParams; NUM_INSERTS],
@@ -186,6 +194,7 @@ pub struct Mixer {
     meter_peak: [[f32; 2]; NUM_INSERTS],
     meter_sq: [[f64; 2]; NUM_INSERTS],
     meter_frames: usize,
+    taps: Option<Box<StemTaps>>,
 }
 
 impl Mixer {
@@ -212,6 +221,7 @@ impl Mixer {
             meter_peak: [[0.0; 2]; NUM_INSERTS],
             meter_sq: [[0.0; 2]; NUM_INSERTS],
             meter_frames: 0,
+            taps: None,
         };
         for (b, s, unit) in init.units {
             if b < NUM_INSERTS && s < FX_SLOTS {
@@ -444,7 +454,7 @@ impl Mixer {
     }
 
     fn process_insert(&mut self, b: usize, bus_l: &mut [[f32; BLOCK]], bus_r: &mut [[f32; BLOCK]], n: usize, t: MixTransport) {
-        let Self { sr, routing, slots, gain_l, gain_r, gate, width, polarity, levels, sc_l, sc_r, work_l, work_r, dry, idle, meter_peak, meter_sq, .. } = self;
+        let Self { sr, routing, slots, gain_l, gain_r, gate, width, polarity, levels, sc_l, sc_r, work_l, work_r, dry, idle, meter_peak, meter_sq, taps, .. } = self;
         let (wl, wr) = (&mut work_l[..n], &mut work_r[..n]);
         wl.copy_from_slice(&bus_l[b][..n]);
         wr.copy_from_slice(&bus_r[b][..n]);
@@ -460,6 +470,10 @@ impl Mixer {
             if b == 0 {
                 bus_l[0][..n].fill(0.0);
                 bus_r[0][..n].fill(0.0);
+            }
+            if let Some(t) = taps.as_mut().filter(|t| t.on[b]) {
+                t.l[b][..n].fill(0.0);
+                t.r[b][..n].fill(0.0);
             }
             return;
         }
@@ -541,6 +555,10 @@ impl Mixer {
         }
         meter_peak[b] = pk;
         meter_sq[b] = sq;
+        if let Some(t) = taps.as_mut().filter(|t| t.on[b]) {
+            t.l[b][..n].copy_from_slice(wl);
+            t.r[b][..n].copy_from_slice(wr);
+        }
 
         if b == 0 {
             bus_l[0][..n].copy_from_slice(wl);
@@ -590,6 +608,25 @@ impl Mixer {
 
     pub fn sample_rate(&self) -> f32 {
         self.sr
+    }
+
+    /// Export: keeps a copy of the output of each insert in `inserts`
+    /// (allocates; never call on the audio thread).
+    pub fn set_stem_taps(&mut self, inserts: &[usize]) {
+        let mut on = [false; NUM_INSERTS];
+        for &b in inserts {
+            if b < NUM_INSERTS {
+                on[b] = true;
+            }
+        }
+        self.taps = Some(Box::new(StemTaps { on, l: vec![[0.0; BLOCK]; NUM_INSERTS], r: vec![[0.0; BLOCK]; NUM_INSERTS] }));
+    }
+
+    /// The last block's output of tapped insert `b` (first `n` frames).
+    pub fn stem(&self, b: usize, n: usize) -> Option<(&[f32], &[f32])> {
+        let t = self.taps.as_ref()?;
+        let n = n.min(BLOCK);
+        (*t.on.get(b)?).then(|| (&t.l[b][..n], &t.r[b][..n]))
     }
 }
 

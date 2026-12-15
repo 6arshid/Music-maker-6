@@ -32,9 +32,11 @@ use crate::PPQ;
 mod clips;
 mod input;
 mod lanes;
+mod preview;
 use clips::{ClipVoice, MAX_CLIP_VOICES};
 pub use input::InputRoute;
 use input::{Capture, InputReader};
+use preview::Preview;
 
 /// Internal processing block (scheduling resolution is still per sample:
 /// voices start at an exact frame offset inside a block).
@@ -94,6 +96,11 @@ pub enum Command {
     SetInsertInput { index: usize, route: InputRoute },
     /// Audio recording on / off, and the punch range in ticks.
     SetCapture { audio: bool, punch: Option<(f64, f64)> },
+    /// Browser preview: plays the sound from its start at a volume
+    /// (replacing what previews now), stops it, or changes the volume.
+    PreviewPlay(Arc<Sample>, f32),
+    PreviewStop,
+    PreviewGain(f32),
 }
 
 pub enum Garbage {
@@ -297,6 +304,20 @@ pub struct Engine {
     /// from tick, to tick) or the song end (frame, tick).
     block_wrap: Option<(f64, f64, f64)>,
     block_end: Option<(f64, f64)>,
+    /// Offline export: where playback ends and that the voices still
+    /// sounding then ring out (see [`Engine::set_bounce`]).
+    bounce: Option<Bounce>,
+    /// The browser's sound preview, mixed in after the master.
+    preview: Preview,
+}
+
+/// An export range as the engine plays it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Bounce {
+    /// Song mode: the timeline tick where playback ends.
+    pub end: f64,
+    /// Pattern mode: loops of the pattern still to play, this one included.
+    pub loops_left: u32,
 }
 
 #[inline]
@@ -373,6 +394,8 @@ impl Engine {
             cb_frames: BLOCK,
             block_wrap: None,
             block_end: None,
+            bounce: None,
+            preview: Preview::new(sr),
         };
         e.snap_sf2_gains();
         if transport.playing {
@@ -416,6 +439,24 @@ impl Engine {
 
     pub fn mixer(&self) -> &Mixer {
         &self.mixer
+    }
+
+    pub fn mixer_mut(&mut self) -> &mut Mixer {
+        &mut self.mixer
+    }
+
+    /// Offline export: playback stops at timeline tick `end` (song mode)
+    /// or after `loops` loops of the pattern (pattern mode). Notes are cut
+    /// there; what still sounds then (releases, one-shots, effect tails)
+    /// rings out instead of being faded.
+    pub(crate) fn set_bounce(&mut self, end: f64, loops: u32) {
+        self.bounce = Some(Bounce { end, loops_left: loops.max(1) });
+    }
+
+    /// Block frame (fractional) where the export range ended in the last
+    /// block rendered, if it did.
+    pub(crate) fn range_end_frame(&self) -> Option<f64> {
+        self.block_end.map(|(f, _)| f)
     }
 
     fn snap_sf2_gains(&mut self) {
@@ -471,7 +512,18 @@ impl Engine {
         self.t.playing = false;
         self.t.position = 0.0;
         self.count_in_left = 0.0;
-        self.release_song_voices();
+        if self.bounce.is_some() {
+            // Export: held notes release as if they ended here; one-shots
+            // play out and effect tails ring on.
+            for v in self.voices.iter_mut() {
+                if v.active && !v.preview && v.gate < ONE_SHOT_GATE {
+                    v.gate = 0;
+                }
+            }
+            self.release_clip_voices_at(0);
+        } else {
+            self.release_song_voices();
+        }
     }
 
     /// Moves SoundFont synthesizers from the outgoing song to channels of
@@ -643,6 +695,9 @@ impl Engine {
             Command::SetInput(port) => self.set_input(port),
             Command::SetInsertInput { index, route } => self.set_insert_input(index, route),
             Command::SetCapture { audio, punch } => self.set_capture(audio, punch),
+            Command::PreviewPlay(sample, gain) => self.preview.play(sample, gain, &mut self.garbage),
+            Command::PreviewStop => self.preview.stop(&mut self.garbage),
+            Command::PreviewGain(gain) => self.preview.set_gain(gain),
             Command::AllNotesOff => {
                 let sr = self.sr;
                 for v in self.voices.iter_mut().filter(|v| v.active) {
@@ -970,6 +1025,7 @@ impl Engine {
 
     fn publish(&mut self, started: Instant, frames: usize) {
         self.telemetry.set_transport(self.t.position, self.t.playing, self.count_in_left > 0.0);
+        self.telemetry.set_preview(self.preview.position());
         self.mixer.publish_meters(&self.telemetry);
         if frames > 0 {
             let budget = frames as f64 / self.sr as f64;
@@ -1072,6 +1128,10 @@ impl Engine {
                 i += 1;
             }
         }
+
+        // 5. The browser preview, also after the master.
+        let (l, r) = (&mut self.bus_l[0], &mut self.bus_r[0]);
+        self.preview.render(&mut l[..n], &mut r[..n], &mut self.garbage);
     }
 
     /// Advances the play position by `span` ticks starting at block frame
@@ -1085,21 +1145,33 @@ impl Engine {
         }
         let pat = self.song.current_pattern;
         let len = self.pattern_len().max(1.0);
+        // Export: the last loop cuts its notes at the pattern end.
+        let limit = |e: &Self| if e.bounce.is_some_and(|bc| bc.loops_left <= 1) { len } else { f64::INFINITY };
         if b < len {
-            self.schedule_notes(pat, a, b, frame0, tpf, n, f64::INFINITY);
+            self.schedule_notes(pat, a, b, frame0, tpf, n, limit(self));
             if self.t.metronome {
                 self.schedule_clicks(a, b, frame0, tpf, n, false);
             }
             self.t.position = b;
         } else {
             // Wrap inside this block: [a, len) then [0, b - len).
-            self.schedule_notes(pat, a, len, frame0, tpf, n, f64::INFINITY);
+            self.schedule_notes(pat, a, len, frame0, tpf, n, limit(self));
             if self.t.metronome {
                 self.schedule_clicks(a, len, frame0, tpf, n, false);
             }
             let wrap_frame = frame0 + (len - a) / tpf;
+            if let Some(bc) = self.bounce.as_mut() {
+                if bc.loops_left <= 1 {
+                    // End of the export: stop on the next block.
+                    self.block_end = Some((wrap_frame, len));
+                    self.t.position = len;
+                    self.stop_pending = true;
+                    return;
+                }
+                bc.loops_left -= 1;
+            }
             let rest = (b - len) % len;
-            self.schedule_notes(pat, 0.0, rest, wrap_frame, tpf, n, f64::INFINITY);
+            self.schedule_notes(pat, 0.0, rest, wrap_frame, tpf, n, limit(self));
             if self.t.metronome {
                 self.schedule_clicks(0.0, rest, wrap_frame, tpf, n, false);
             }
@@ -1512,6 +1584,33 @@ mod tests {
         render(&mut e, 48000 + 4800);
         let p = e.transport().position;
         assert!((p - 4800.0 * 0.04).abs() < 0.5, "pos {p}");
+    }
+
+    #[test]
+    fn browser_preview_plays_after_the_master() {
+        let (mut e, mut tx, mut g) = rig(Song::default(), TransportSnapshot::default());
+        // The master muted: the mix is silent, the preview is not.
+        tx.push(Command::SetInsertParams { index: 0, params: InsertParams { mute: true, ..Default::default() } }).ok();
+        let s = Arc::new(Sample { id: "p".into(), name: "p".into(), sample_rate: 24_000, channels: vec![vec![0.5; 4800], vec![-0.5; 4800]] });
+        tx.push(Command::PreviewPlay(s, 1.0)).ok();
+        let out = render(&mut e, 4000);
+        assert!((out[2 * 3000] - 0.5).abs() < 1e-3, "{}", out[2 * 3000]);
+        assert!((out[2 * 3000 + 1] + 0.5).abs() < 1e-3);
+        // 4000 frames at half speed: 2000 of 4800 played.
+        assert!((e.telemetry.preview() - 2000.0 / 4800.0).abs() < 0.01, "{}", e.telemetry.preview());
+        // Half the volume, reached with a 20 ms glide.
+        tx.push(Command::PreviewGain(0.5)).ok();
+        let out = render(&mut e, 3000);
+        assert!((out[2 * 2999] - 0.25).abs() < 0.02, "{}", out[2 * 2999]);
+        tx.push(Command::PreviewStop).ok();
+        let out = render(&mut e, 2000);
+        assert!(out[2 * 1000..].iter().all(|x| x.abs() < 1e-6));
+        assert!(e.telemetry.preview() < 0.0);
+        let mut freed = false;
+        while let Ok(x) = g.pop() {
+            freed |= matches!(x, Garbage::Sample(_));
+        }
+        assert!(freed, "the sound went back to the control thread");
     }
 
     #[test]

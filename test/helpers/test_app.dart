@@ -1,13 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/app/app.dart';
+import 'package:music_maker_6/core/app_dirs.dart';
 import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/design/icon.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/about/about_dialog.dart';
+import 'package:music_maker_6/features/project/project_lifecycle.dart';
 import 'package:music_maker_6/features/transport/system_stats.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,12 +55,22 @@ Future<SharedPreferences> testPrefs({String lang = 'en', String theme = 'dark'})
   return SharedPreferences.getInstance();
 }
 
+/// App folders for widget tests: under the system temp folder, never the
+/// user's own (only created when a test writes there).
+final testDirs = AppDirs(
+  support: '${Directory.systemTemp.path}/mm6_widget_tests/support',
+  cache: '${Directory.systemTemp.path}/mm6_widget_tests/cache',
+  documents: '${Directory.systemTemp.path}/mm6_widget_tests/docs',
+);
+
 /// The full app with deterministic fakes for platform/native services.
 Widget testApp(SharedPreferences prefs, {Widget? home, EngineApi? engine, List<Override> extraOverrides = const []}) =>
     ProviderScope(
       overrides: [
         ...extraOverrides,
         sharedPreferencesProvider.overrideWithValue(prefs),
+        startupTasksProvider.overrideWithValue(false),
+        appDirsProvider.overrideWithValue(testDirs),
         engineApiProvider.overrideWithValue(engine ?? FakeEngineApi()),
         memoryUsageProvider.overrideWith((ref) => Stream.value(312 * 1024 * 1024)),
         packageInfoProvider.overrideWith(

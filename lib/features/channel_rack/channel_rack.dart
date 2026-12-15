@@ -22,6 +22,8 @@ import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
 import '../automation/auto_control.dart';
+import '../browser/browser_actions.dart';
+import '../browser/browser_drop.dart';
 import '../transport/transport_state.dart';
 import '../instruments/instrument_editor.dart';
 import '../mixer/mixer_state.dart' show insertName;
@@ -69,81 +71,96 @@ class ChannelRack extends ConsumerWidget {
           const RackToolbar(),
           Container(height: 1, color: c.hairline),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                if (project.channels.isEmpty) {
-                  return Center(
-                    child: Text(l.rackEmpty, style: context.type.sm.copyWith(color: c.text3)),
-                  );
-                }
-                const chrome = RackGeometry.headerWidth + Sp.x2 * 2;
-                final cell = RackGeometry.cellWidth(box.maxWidth - chrome, steps);
-                final contentWidth = math.max(box.maxWidth, chrome + cell * steps);
-                final graphTarget = view.graphLane == null
-                    ? null
-                    : project.channels.firstWhere(
-                        (ch) => view.selected.contains(ch.id),
-                        orElse: () => visible.isNotEmpty ? visible.first : project.channels.first,
-                      );
-                Widget content = SizedBox(
-                  width: contentWidth,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: Stack(
-                          children: [
-                            ListView.builder(
-                              padding: const EdgeInsets.symmetric(vertical: Sp.x1),
-                              itemExtent: RackGeometry.rowHeight,
-                              itemCount: visible.length,
-                              itemBuilder: (context, i) => ChannelRow(
-                                key: ValueKey(visible[i].id),
-                                channel: visible[i],
-                                pattern: project.pattern,
-                                steps: steps,
-                                cellWidth: cell,
-                                anySolo: project.anySolo,
-                                selected: view.selected.contains(visible[i].id),
+            // A browser row dropped here becomes a new channel.
+            child: BrowserDropTarget(
+              accept: (e) => e.isDraggable,
+              hint: (_) => l.browserDropAdd,
+              onDrop: (e, _) => addChannelFromBrowser(context, ref, e),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  if (project.channels.isEmpty) {
+                    return Center(
+                      child: Text(l.rackEmpty, style: context.type.sm.copyWith(color: c.text3)),
+                    );
+                  }
+                  const chrome = RackGeometry.headerWidth + Sp.x2 * 2;
+                  final cell = RackGeometry.cellWidth(box.maxWidth - chrome, steps);
+                  final contentWidth = math.max(box.maxWidth, chrome + cell * steps);
+                  final graphTarget = view.graphLane == null
+                      ? null
+                      : project.channels.firstWhere(
+                          (ch) => view.selected.contains(ch.id),
+                          orElse: () => visible.isNotEmpty ? visible.first : project.channels.first,
+                        );
+                  Widget content = SizedBox(
+                    width: contentWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              ListView.builder(
+                                padding: const EdgeInsets.symmetric(vertical: Sp.x1),
+                                itemExtent: RackGeometry.rowHeight,
+                                itemCount: visible.length,
+                                itemBuilder: (context, i) {
+                                  final ch = visible[i];
+                                  // A sound dropped on a sampler replaces its sample.
+                                  return BrowserDropTarget(
+                                    key: ValueKey(ch.id),
+                                    accept: (e) => ch.isSampler && e.isSound,
+                                    hint: (_) => l.browserDropReplace(ch.name),
+                                    onDrop: (e, _) => replaceChannelSound(context, ref, ch.id, e),
+                                    child: ChannelRow(
+                                      channel: ch,
+                                      pattern: project.pattern,
+                                      steps: steps,
+                                      cellWidth: cell,
+                                      anySolo: project.anySolo,
+                                      selected: view.selected.contains(ch.id),
+                                    ),
+                                  );
+                                },
                               ),
-                            ),
-                            Positioned(
-                              left: Sp.x2 + RackGeometry.headerWidth,
-                              top: 0,
-                              bottom: 0,
-                              width: cell * steps,
-                              child: IgnorePointer(
-                                child: RepaintBoundary(
-                                  child: _PlayheadOverlay(
-                                    cell: cell,
-                                    steps: steps,
-                                    patternTicks: project.pattern.lengthTicks,
+                              Positioned(
+                                left: Sp.x2 + RackGeometry.headerWidth,
+                                top: 0,
+                                bottom: 0,
+                                width: cell * steps,
+                                child: IgnorePointer(
+                                  child: RepaintBoundary(
+                                    child: _PlayheadOverlay(
+                                      cell: cell,
+                                      steps: steps,
+                                      patternTicks: project.pattern.lengthTicks,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      if (graphTarget != null) ...[
-                        Container(height: 1, color: c.hairline),
-                        StepGraph(
-                          lane: view.graphLane!,
-                          channel: graphTarget,
-                          pattern: project.pattern,
-                          steps: steps,
-                          cellWidth: cell,
-                        ),
+                        if (graphTarget != null) ...[
+                          Container(height: 1, color: c.hairline),
+                          StepGraph(
+                            lane: view.graphLane!,
+                            channel: graphTarget,
+                            pattern: project.pattern,
+                            steps: steps,
+                            cellWidth: cell,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                );
-                // Narrow panel: scroll sideways instead of squeezing cells.
-                if (contentWidth > box.maxWidth) {
-                  content = SingleChildScrollView(scrollDirection: Axis.horizontal, child: content);
-                }
-                return content;
-              },
+                    ),
+                  );
+                  // Narrow panel: scroll sideways instead of squeezing cells.
+                  if (contentWidth > box.maxWidth) {
+                    content = SingleChildScrollView(scrollDirection: Axis.horizontal, child: content);
+                  }
+                  return content;
+                },
+              ),
             ),
           ),
         ],
@@ -385,7 +402,7 @@ List<Mm6MenuEntry> _addChannelEntries(BuildContext context, WidgetRef ref, {int?
 /// Shows an error dialog when decoding fails; null on cancel/failure.
 Future<SampleInfo?> pickAndLoadSample(BuildContext context, WidgetRef ref) async {
   final l = L10n.of(context);
-  final path = await ref.read(audioFilePickerProvider)(title: l.rackLoadFile);
+  final path = await ref.read(openFileDialogProvider)(FileKind(l.fileKindAudio, audioExtensions));
   if (path == null) return null;
   try {
     return await ref.read(engineApiProvider).loadSample(path);

@@ -188,12 +188,6 @@ abstract class L10n {
   /// **'Browser'**
   String get panelBrowser;
 
-  /// No description provided for @panelBuiltInStage.
-  ///
-  /// In en, this message translates to:
-  /// **'This editor is built in stage {stage} of the roadmap.'**
-  String panelBuiltInStage(String stage);
-
   /// No description provided for @panelMaximize.
   ///
   /// In en, this message translates to:
@@ -2825,7 +2819,7 @@ abstract class L10n {
   /// No description provided for @plEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Choose a pattern or an audio file in the toolbar, then click a track to place it.'**
+  /// **'Choose a pattern or an audio file in the toolbar, then click a track to place it, or drag a sound here from the browser.'**
   String get plEmpty;
 
   /// No description provided for @plAudioTitle.
@@ -3805,6 +3799,1140 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Added to the measured latency. Raise it if recordings land late, lower it if early.'**
   String get setLatencyOffsetHint;
+
+  /// No description provided for @fileKindAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio files'**
+  String get fileKindAudio;
+
+  /// No description provided for @fileKindSoundFont.
+  ///
+  /// In en, this message translates to:
+  /// **'SoundFont'**
+  String get fileKindSoundFont;
+
+  /// No description provided for @fileKindProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Music Maker 6 project'**
+  String get fileKindProject;
+
+  /// No description provided for @fileKindMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI file'**
+  String get fileKindMidi;
+
+  /// No description provided for @tplBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic: four drum channels'**
+  String get tplBasic;
+
+  /// No description provided for @tplEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get tplEmpty;
+
+  /// No description provided for @tplBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter beat'**
+  String get tplBeat;
+
+  /// No description provided for @tplSynths.
+  ///
+  /// In en, this message translates to:
+  /// **'Synths and drums'**
+  String get tplSynths;
+
+  /// No description provided for @tplVocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocal recording'**
+  String get tplVocal;
+
+  /// No description provided for @tplBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get tplBass;
+
+  /// No description provided for @tplKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get tplKeys;
+
+  /// No description provided for @tplPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Pad'**
+  String get tplPad;
+
+  /// No description provided for @tplLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead'**
+  String get tplLead;
+
+  /// No description provided for @tplVocalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocal'**
+  String get tplVocalName;
+
+  /// No description provided for @tplReverb.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverb'**
+  String get tplReverb;
+
+  /// No description provided for @tplSaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as template'**
+  String get tplSaveTitle;
+
+  /// No description provided for @tplSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Template “{name}” saved.'**
+  String tplSaved(String name);
+
+  /// No description provided for @docUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled'**
+  String get docUntitled;
+
+  /// No description provided for @docUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get docUnsavedTitle;
+
+  /// No description provided for @docUnsavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the changes to “{name}” first?'**
+  String docUnsavedMessage(String name);
+
+  /// No description provided for @docDontSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t save'**
+  String get docDontSave;
+
+  /// No description provided for @docSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get docSave;
+
+  /// No description provided for @docOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get docOpening;
+
+  /// No description provided for @docSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get docSaving;
+
+  /// No description provided for @docOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{name}”.'**
+  String docOpened(String name);
+
+  /// No description provided for @docSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}”.'**
+  String docSaved(String name);
+
+  /// No description provided for @docSavedMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}”. {count} missing files are kept as references only.'**
+  String docSavedMissing(String name, String count);
+
+  /// No description provided for @docReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace file'**
+  String get docReplaceTitle;
+
+  /// No description provided for @docReplaceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” already exists. Replace it?'**
+  String docReplaceMessage(String name);
+
+  /// No description provided for @docReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get docReplace;
+
+  /// No description provided for @docOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the project'**
+  String get docOpenFailed;
+
+  /// No description provided for @docSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the project'**
+  String get docSaveFailed;
+
+  /// No description provided for @docErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was not found:\n{path}'**
+  String docErrNotFound(String path);
+
+  /// No description provided for @docErrUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is damaged or is not a Music Maker 6 project.'**
+  String docErrUnreadable(String name);
+
+  /// No description provided for @docErrNotAProject.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is not a Music Maker 6 project.'**
+  String docErrNotAProject(String name);
+
+  /// No description provided for @docErrNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was saved by a newer version of Music Maker 6. Update the app to open it.'**
+  String docErrNewer(String name);
+
+  /// No description provided for @docErrWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'{path} could not be written.\n{detail}'**
+  String docErrWrite(String path, String detail);
+
+  /// No description provided for @missingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing files'**
+  String get missingTitle;
+
+  /// No description provided for @missingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files this project uses were not found. Channels and clips that use them stay silent until the files are found.'**
+  String missingMessage(String count);
+
+  /// No description provided for @missingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'All files were found.'**
+  String get missingNone;
+
+  /// No description provided for @missingSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a folder…'**
+  String get missingSearch;
+
+  /// No description provided for @missingSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get missingSearching;
+
+  /// No description provided for @missingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {found} of {total}.'**
+  String missingFound(String found, String total);
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTitle;
+
+  /// No description provided for @historyStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get historyStart;
+
+  /// No description provided for @historyOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older steps (not kept)'**
+  String get historyOlder;
+
+  /// No description provided for @histRelinkFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Relink files'**
+  String get histRelinkFiles;
+
+  /// No description provided for @recoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover unsaved work'**
+  String get recoverTitle;
+
+  /// No description provided for @recoverMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Music Maker 6 did not close normally. Unsaved changes to “{name}” from {time} can be recovered.'**
+  String recoverMessage(String name, String time);
+
+  /// No description provided for @recoverRecover.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover'**
+  String get recoverRecover;
+
+  /// No description provided for @recoverDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get recoverDiscard;
+
+  /// No description provided for @recoverLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get recoverLater;
+
+  /// No description provided for @recoverDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovered “{name}”. Save it to keep it.'**
+  String recoverDone(String name);
+
+  /// No description provided for @recoverFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recovered work could not be read: {error}'**
+  String recoverFailed(String error);
+
+  /// No description provided for @menuNewFromTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'New from template'**
+  String get menuNewFromTemplate;
+
+  /// No description provided for @menuOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open…'**
+  String get menuOpen;
+
+  /// No description provided for @menuOpenRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Open recent'**
+  String get menuOpenRecent;
+
+  /// No description provided for @menuRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent projects'**
+  String get menuRecentEmpty;
+
+  /// No description provided for @menuRecentClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear list'**
+  String get menuRecentClear;
+
+  /// No description provided for @menuSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get menuSave;
+
+  /// No description provided for @menuSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as…'**
+  String get menuSaveAs;
+
+  /// No description provided for @menuSaveAsTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as template…'**
+  String get menuSaveAsTemplate;
+
+  /// No description provided for @menuHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History…'**
+  String get menuHistory;
+
+  /// No description provided for @settingsAutosave.
+  ///
+  /// In en, this message translates to:
+  /// **'Autosave'**
+  String get settingsAutosave;
+
+  /// No description provided for @settingsAutosaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How often unsaved work is kept for recovery after a crash.'**
+  String get settingsAutosaveHint;
+
+  /// No description provided for @settingsAutosaveOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsAutosaveOff;
+
+  /// No description provided for @settingsAutosaveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String settingsAutosaveMinutes(String n);
+
+  /// No description provided for @histImportMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Import MIDI'**
+  String get histImportMidi;
+
+  /// No description provided for @midiDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums'**
+  String get midiDrums;
+
+  /// No description provided for @midiPartName.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI channel {n}'**
+  String midiPartName(String n);
+
+  /// No description provided for @menuImportMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Import MIDI…'**
+  String get menuImportMidi;
+
+  /// No description provided for @menuExportMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Export MIDI…'**
+  String get menuExportMidi;
+
+  /// No description provided for @midiImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import MIDI'**
+  String get midiImportTitle;
+
+  /// No description provided for @midiImportSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”: {parts} parts, {notes} notes, {bars} bars. Each part becomes a channel; all notes go into a new pattern, placed on the playlist.'**
+  String midiImportSummary(String name, String parts, String notes, String bars);
+
+  /// No description provided for @midiUseTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the file\'s tempo ({tempo} BPM) and time signature'**
+  String midiUseTempo(String tempo);
+
+  /// No description provided for @midiImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get midiImport;
+
+  /// No description provided for @midiImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {parts} parts and {notes} notes from “{name}”.'**
+  String midiImported(String parts, String notes, String name);
+
+  /// No description provided for @midiReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” could not be read as a MIDI file: {error}'**
+  String midiReadFailed(String name, String error);
+
+  /// No description provided for @midiNoNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” has no notes.'**
+  String midiNoNotes(String name);
+
+  /// No description provided for @midiExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export MIDI'**
+  String get midiExportTitle;
+
+  /// No description provided for @midiExportWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the whole song (the playlist) or only the current pattern?'**
+  String get midiExportWhat;
+
+  /// No description provided for @midiExportSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole song'**
+  String get midiExportSong;
+
+  /// No description provided for @midiExportPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern “{name}”'**
+  String midiExportPattern(String name);
+
+  /// No description provided for @midiExported.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI file saved: “{name}”.'**
+  String midiExported(String name);
+
+  /// No description provided for @midiNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no notes to export (muted channels and tracks are left out).'**
+  String get midiNothing;
+
+  /// No description provided for @midiWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{path} could not be written: {error}'**
+  String midiWriteFailed(String path, String error);
+
+  /// No description provided for @menuExportAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Export audio…'**
+  String get menuExportAudio;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export audio'**
+  String get exportTitle;
+
+  /// No description provided for @exportSectionRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Range'**
+  String get exportSectionRange;
+
+  /// No description provided for @exportSectionFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get exportSectionFormat;
+
+  /// No description provided for @exportSectionOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get exportSectionOptions;
+
+  /// No description provided for @exportSectionOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get exportSectionOutput;
+
+  /// No description provided for @exportWholeSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole song'**
+  String get exportWholeSong;
+
+  /// No description provided for @exportLoopRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop range'**
+  String get exportLoopRange;
+
+  /// No description provided for @exportPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern “{name}”'**
+  String exportPattern(String name);
+
+  /// No description provided for @exportEmptySong.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist is empty, so only the pattern can be exported.'**
+  String get exportEmptySong;
+
+  /// No description provided for @exportRepeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats'**
+  String get exportRepeats;
+
+  /// No description provided for @exportTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'×{n}'**
+  String exportTimes(String n);
+
+  /// No description provided for @exportLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length {time}'**
+  String exportLength(String time);
+
+  /// No description provided for @exportLengthTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Length {time}, plus the tail'**
+  String exportLengthTail(String time);
+
+  /// No description provided for @exportBits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}-bit'**
+  String exportBits(String n);
+
+  /// No description provided for @exportBitsFloat.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}-bit float'**
+  String exportBitsFloat(String n);
+
+  /// No description provided for @exportKbps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} kbps'**
+  String exportKbps(String n);
+
+  /// No description provided for @exportKhz.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} kHz'**
+  String exportKhz(String n);
+
+  /// No description provided for @exportSampleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample rate'**
+  String get exportSampleRate;
+
+  /// No description provided for @exportMp3Checking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for ffmpeg…'**
+  String get exportMp3Checking;
+
+  /// No description provided for @exportMp3Missing.
+  ///
+  /// In en, this message translates to:
+  /// **'MP3 needs ffmpeg, which was not found on this computer.'**
+  String get exportMp3Missing;
+
+  /// No description provided for @exportNormalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Normalize'**
+  String get exportNormalize;
+
+  /// No description provided for @exportNormalizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets the level so the loudest peak sits at −0.1 dBFS (−1 dBFS for MP3).'**
+  String get exportNormalizeHint;
+
+  /// No description provided for @exportTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the tail'**
+  String get exportTail;
+
+  /// No description provided for @exportTailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets note releases, reverbs and delays ring out after the end.'**
+  String get exportTailHint;
+
+  /// No description provided for @exportStems.
+  ///
+  /// In en, this message translates to:
+  /// **'Stems'**
+  String get exportStems;
+
+  /// No description provided for @exportStemsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also writes one file per mixer insert in use ({count}).'**
+  String exportStemsHint(String count);
+
+  /// No description provided for @exportFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get exportFolder;
+
+  /// No description provided for @exportChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose…'**
+  String get exportChooseFolder;
+
+  /// No description provided for @exportFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get exportFileName;
+
+  /// No description provided for @exportFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files: {list}'**
+  String exportFiles(String list);
+
+  /// No description provided for @exportMoreFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{list} and {count} more'**
+  String exportMoreFiles(String list, String count);
+
+  /// No description provided for @exportStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportStart;
+
+  /// No description provided for @exportNoFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one format.'**
+  String get exportNoFormat;
+
+  /// No description provided for @exportNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a file name.'**
+  String get exportNoName;
+
+  /// No description provided for @exportRendering.
+  ///
+  /// In en, this message translates to:
+  /// **'Rendering…'**
+  String get exportRendering;
+
+  /// No description provided for @exportRenderingTail.
+  ///
+  /// In en, this message translates to:
+  /// **'Rendering the tail…'**
+  String get exportRenderingTail;
+
+  /// No description provided for @exportEncoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing files…'**
+  String get exportEncoding;
+
+  /// No description provided for @exportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export finished'**
+  String get exportDone;
+
+  /// No description provided for @exportDoneSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files · {time} · peak {peak} dBFS'**
+  String exportDoneSummary(String count, String time, String peak);
+
+  /// No description provided for @exportGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Normalization gain {gain} dB.'**
+  String exportGain(String gain);
+
+  /// No description provided for @exportClipped.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio went over 0 dBFS and clipped. Turn on Normalize or lower the master.'**
+  String get exportClipped;
+
+  /// No description provided for @exportSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'The export is silent: nothing played in this range.'**
+  String get exportSilent;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The export failed: {error}'**
+  String exportFailed(String error);
+
+  /// No description provided for @exportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The export was cancelled.'**
+  String get exportCancelled;
+
+  /// No description provided for @exportShowFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in folder'**
+  String get exportShowFolder;
+
+  /// No description provided for @exportReplaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace files'**
+  String get exportReplaceTitle;
+
+  /// No description provided for @exportReplaceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'These files already exist and will be replaced: {names}'**
+  String exportReplaceMessage(String names);
+
+  /// No description provided for @exportBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'An export is already running.'**
+  String get exportBusy;
+
+  /// No description provided for @exportEngineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio engine is not loaded, so nothing can be exported.'**
+  String get exportEngineMissing;
+
+  /// No description provided for @exportClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get exportClose;
+
+  /// No description provided for @exportNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported “{name}”.'**
+  String exportNotice(String name);
+
+  /// No description provided for @browserSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get browserSearchHint;
+
+  /// No description provided for @browserKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search · ↓ to the list · Enter adds · Space previews · drag onto the Channel Rack or the Playlist'**
+  String get browserKeysHint;
+
+  /// No description provided for @browserRootBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in sounds'**
+  String get browserRootBuiltin;
+
+  /// No description provided for @browserRootFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get browserRootFavorites;
+
+  /// No description provided for @browserRootRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings'**
+  String get browserRootRecordings;
+
+  /// No description provided for @browserRootProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get browserRootProjects;
+
+  /// No description provided for @browserAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder…'**
+  String get browserAddFolder;
+
+  /// No description provided for @browserAddFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a folder of sounds to the browser'**
+  String get browserAddFolderHint;
+
+  /// No description provided for @browserFolderExists.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already in the browser'**
+  String browserFolderExists(String name);
+
+  /// No description provided for @browserRemoveFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from browser'**
+  String get browserRemoveFolder;
+
+  /// No description provided for @browserRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get browserRefresh;
+
+  /// No description provided for @browserCollapseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get browserCollapseAll;
+
+  /// No description provided for @browserMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More browser commands'**
+  String get browserMore;
+
+  /// No description provided for @browserAutoPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto preview'**
+  String get browserAutoPreview;
+
+  /// No description provided for @browserAutoPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto preview: a click on a sound plays it'**
+  String get browserAutoPreviewHint;
+
+  /// No description provided for @browserPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get browserPreview;
+
+  /// No description provided for @browserPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press play to hear it'**
+  String get browserPreviewHint;
+
+  /// No description provided for @browserStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop preview'**
+  String get browserStop;
+
+  /// No description provided for @browserVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview volume'**
+  String get browserVolume;
+
+  /// No description provided for @browserAddToRack.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Channel Rack'**
+  String get browserAddToRack;
+
+  /// No description provided for @browserReplaceSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the sound of “{name}”'**
+  String browserReplaceSample(String name);
+
+  /// No description provided for @browserUseInPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Place in Playlist'**
+  String get browserUseInPlaylist;
+
+  /// No description provided for @browserUseInPlaylistNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Click in the Playlist to place “{name}”'**
+  String browserUseInPlaylistNotice(String name);
+
+  /// No description provided for @browserAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get browserAddFavorite;
+
+  /// No description provided for @browserRemoveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get browserRemoveFavorite;
+
+  /// No description provided for @browserShowInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in folder'**
+  String get browserShowInFolder;
+
+  /// No description provided for @browserShowInTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in browser tree'**
+  String get browserShowInTree;
+
+  /// No description provided for @browserOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open project'**
+  String get browserOpenProject;
+
+  /// No description provided for @browserImportMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Import MIDI'**
+  String get browserImportMidi;
+
+  /// No description provided for @browserEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing usable here'**
+  String get browserEmpty;
+
+  /// No description provided for @browserNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Star a file or folder to keep it here'**
+  String get browserNoFavorites;
+
+  /// No description provided for @browserLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading…'**
+  String get browserLoading;
+
+  /// No description provided for @browserFolderMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder not found'**
+  String get browserFolderMissing;
+
+  /// No description provided for @browserFolderError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read: {error}'**
+  String browserFolderError(String error);
+
+  /// No description provided for @browserSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get browserSearching;
+
+  /// No description provided for @browserNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches “{query}”'**
+  String browserNoResults(String query);
+
+  /// No description provided for @browserResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} found'**
+  String browserResults(String count);
+
+  /// No description provided for @browserResultsCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'First {count} shown: type more to narrow it down'**
+  String browserResultsCapped(String count);
+
+  /// No description provided for @browserNothingSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a sound to hear it'**
+  String get browserNothingSelected;
+
+  /// No description provided for @browserPreviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot play: {error}'**
+  String browserPreviewFailed(String error);
+
+  /// No description provided for @browserPreviewCut.
+  ///
+  /// In en, this message translates to:
+  /// **'first {duration}'**
+  String browserPreviewCut(String duration);
+
+  /// No description provided for @browserMono.
+  ///
+  /// In en, this message translates to:
+  /// **'mono'**
+  String get browserMono;
+
+  /// No description provided for @browserStereo.
+  ///
+  /// In en, this message translates to:
+  /// **'stereo'**
+  String get browserStereo;
+
+  /// No description provided for @browserKindProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Music Maker 6 project: double-click to open'**
+  String get browserKindProject;
+
+  /// No description provided for @browserKindMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI file: double-click to import'**
+  String get browserKindMidi;
+
+  /// No description provided for @browserKindSoundFont.
+  ///
+  /// In en, this message translates to:
+  /// **'SoundFont: double-click or drag to add a channel'**
+  String get browserKindSoundFont;
+
+  /// No description provided for @browserBuiltinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in sound, synthesized by the engine'**
+  String get browserBuiltinHint;
+
+  /// No description provided for @browserChannelAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added “{name}” to the Channel Rack'**
+  String browserChannelAdded(String name);
+
+  /// No description provided for @browserDropAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to add a channel'**
+  String get browserDropAdd;
+
+  /// No description provided for @browserDropReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to replace the sound of “{name}”'**
+  String browserDropReplace(String name);
+
+  /// No description provided for @browserDropPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to place it on the Playlist'**
+  String get browserDropPlace;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

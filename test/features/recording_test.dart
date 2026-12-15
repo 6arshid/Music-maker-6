@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_maker_6/core/notice.dart';
 import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/design/buttons.dart';
 import 'package:music_maker_6/engine/audio_input.dart';
@@ -174,7 +175,7 @@ void main() {
       engine.telemetryController.add(FakeEngineApi.frame(0, playing: false, takesReady: 1));
       await Future<void>.delayed(Duration.zero);
       expect(arr().clips, isEmpty);
-      expect(c.read(recordingNoticeProvider), l().recWriteError('disk full'));
+      expect(c.read(appNoticeProvider)?.text, l().recWriteError('disk full'));
     });
   });
 
@@ -190,7 +191,7 @@ void main() {
       engine.telemetryController.add(FakeEngineApi.frame(200));
       await Future<void>.delayed(Duration.zero);
       expect(arr().clips.length, 1);
-      expect(c.read(recordingNoticeProvider), isNull);
+      expect(c.read(appNoticeProvider)?.text, isNull);
     });
 
     test('audio lost while saving is placed but reported', () async {
@@ -199,7 +200,7 @@ void main() {
       engine.telemetryController.add(FakeEngineApi.frame(100, takesReady: 1));
       await Future<void>.delayed(Duration.zero);
       expect(arr().clips, hasLength(1));
-      expect(c.read(recordingNoticeProvider), contains('50 ms'));
+      expect(c.read(appNoticeProvider)?.text, contains('50 ms'));
     });
 
     test('the record filter and punch (the loop range) reach the engine', () async {
@@ -262,16 +263,16 @@ void main() {
       t.toggleRecord();
       t.togglePlay();
       await Future<void>.delayed(Duration.zero);
-      expect(c.read(recordingNoticeProvider), l().recNoArmed);
+      expect(c.read(appNoticeProvider)?.text, l().recNoArmed);
       t.stop();
-      c.read(recordingNoticeProvider.notifier).clear();
+      c.read(appNoticeProvider.notifier).clear();
       pn().toggleInsertArm(2);
       engine.inputError = 'device lost';
       await c.read(audioInputProvider.notifier).selectDevice('fake:in');
       t.toggleRecord(); // stop disarmed recording
       t.togglePlay();
       await Future<void>.delayed(Duration.zero);
-      expect(c.read(recordingNoticeProvider), l().recInputClosed);
+      expect(c.read(appNoticeProvider)?.text, l().recInputClosed);
       t.stop();
     });
   });

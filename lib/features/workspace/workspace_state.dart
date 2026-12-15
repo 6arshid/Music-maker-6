@@ -4,19 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Every dockable panel. The number is the editorial index shown in the
 /// panel header ("01 — …").
 enum PanelId {
-  channelRack(1, LogicalKeyboardKey.f6, 'F6', 1),
-  pianoRoll(2, LogicalKeyboardKey.f7, 'F7', 2),
-  playlist(3, LogicalKeyboardKey.f5, 'F5', 3),
-  mixer(4, LogicalKeyboardKey.f9, 'F9', 4),
-  browser(5, LogicalKeyboardKey.f8, 'F8', 6);
+  channelRack(1, LogicalKeyboardKey.f6, 'F6'),
+  pianoRoll(2, LogicalKeyboardKey.f7, 'F7'),
+  playlist(3, LogicalKeyboardKey.f5, 'F5'),
+  mixer(4, LogicalKeyboardKey.f9, 'F9'),
+  browser(5, LogicalKeyboardKey.f8, 'F8');
 
-  const PanelId(this.number, this.key, this.keyLabel, this.buildStage);
+  const PanelId(this.number, this.key, this.keyLabel);
   final int number;
   final LogicalKeyboardKey key;
   final String keyLabel;
-
-  /// Roadmap stage in which the panel's editor is implemented.
-  final int buildStage;
 }
 
 /// Panels that share the main tab area.

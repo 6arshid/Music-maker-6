@@ -2,17 +2,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../automation/automation_editor.dart';
+import '../browser/browser_panel.dart';
 import '../channel_rack/channel_rack.dart';
 import '../mixer/fx_window.dart';
 import '../mixer/mixer_panel.dart';
 import '../mixer/mixer_state.dart';
 import '../piano_roll/piano_roll.dart';
 import '../playlist/playlist.dart';
-import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
 import '../../design/icon.dart';
-import '../../design/ltr_editor.dart';
 import '../../design/panel.dart';
 import '../../l10n/app_localizations.dart';
 import 'workspace_state.dart';
@@ -371,47 +370,17 @@ class _GripPainter extends CustomPainter {
   bool shouldRepaint(_GripPainter old) => old.color != color;
 }
 
-/// Panel contents. Editors not built yet say so plainly (with their
-/// roadmap stage) instead of showing fake content.
-class PanelBody extends ConsumerWidget {
+/// Panel contents.
+class PanelBody extends StatelessWidget {
   const PanelBody({super.key, required this.id});
   final PanelId id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (id == PanelId.channelRack) return const ChannelRack();
-    if (id == PanelId.pianoRoll) return const PianoRoll();
-    if (id == PanelId.playlist) return const Playlist();
-    if (id == PanelId.mixer) return const MixerPanel();
-    final c = context.colors;
-    final l = L10n.of(context);
-    final s = ref.watch(settingsProvider);
-    Widget body = Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Sp.x4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Mm6Icon(panelIcon(id), size: 28, color: c.text3),
-            const SizedBox(height: Sp.x3),
-            Text(
-              l.panelBuiltInStage(s.uiDigits(id.buildStage.toString())),
-              textAlign: TextAlign.center,
-              style: context.type.sm.copyWith(color: c.text3),
-            ),
-            const SizedBox(height: Sp.x2),
-            KeyCap(id.keyLabel),
-          ],
-        ),
-      ),
-    );
-    // Editors keep LTR even in the Persian UI (the message itself is shell
-    // text, so it keeps the shell direction).
-    if (isTimeEditor(id)) {
-      body = LtrEditor(
-        child: Directionality(textDirection: s.shellDirection, child: body),
-      );
-    }
-    return body;
-  }
+  Widget build(BuildContext context) => switch (id) {
+    PanelId.channelRack => const ChannelRack(),
+    PanelId.pianoRoll => const PianoRoll(),
+    PanelId.playlist => const Playlist(),
+    PanelId.mixer => const MixerPanel(),
+    PanelId.browser => const BrowserPanel(),
+  };
 }

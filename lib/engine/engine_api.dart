@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 
 import '../src/rust/api/audio.dart' as audio;
 import '../src/rust/api/engine.dart' as rust;
+import '../src/rust/api/export.dart' as xport;
 import '../src/rust/api/instruments.dart' as inst;
 import '../src/rust/api/midi.dart' as midi;
 import '../src/rust/api/mixer.dart' as mixer;
@@ -33,6 +35,7 @@ export '../src/rust/api/project.dart'
         TrackSync,
         ValueMapDto;
 export '../src/rust/api/samples.dart' show SampleInfo;
+export '../src/rust/api/export.dart' show ExportFormat, ExportJob, ExportPhase, ExportStatus, ExportStem;
 export '../src/rust/api/instruments.dart'
     show
         EnvDto,
@@ -49,6 +52,15 @@ export '../src/rust/api/instruments.dart'
 export '../src/rust/api/midi.dart' show MidiEvent, MidiPort;
 export '../src/rust/api/mixer.dart'
     show FxSlotDto, InsertParamsDto, MixerInsertSync, MixerSync, PitchDto, RouteDto, SpectrumDto;
+
+/// An engine call refused with a reason (shown to the user as is).
+class EngineException implements Exception {
+  const EngineException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
 
 /// Facts about the native engine as the UI needs them.
 class EngineInfoData {
@@ -142,6 +154,19 @@ abstract interface class EngineApi {
   /// missing; the next sync plays it.
   Future<void> prepareAudioVariant(String id);
 
+  // Browser preview: straight to the output, after the master.
+
+  /// Plays [source] (a bank id or the path of an audio file) from its
+  /// start, replacing what previews now; a newer call or [previewStop]
+  /// wins over one still decoding. Throws [EngineException] when the
+  /// file cannot be read. Files longer than three minutes preview their
+  /// beginning (id `preview:<path>`).
+  Future<samples.SampleInfo> previewSample(String source);
+  void previewStop();
+
+  /// Linear gain, 0–2.
+  void previewSetGain(double gain);
+
   // Instruments (fast path; false = the engine needs a full sync).
   bool setTrioParams(int channelId, inst.TrioDto params);
   bool setOrbitParams(int channelId, inst.OrbitDto params);
@@ -182,7 +207,30 @@ abstract interface class EngineApi {
   /// Spectrum (dB at [points] log-spaced frequencies, 20 Hz–20 kHz).
   Future<mixer.SpectrumDto> fxSpectrum(int insert, int slotId, {int fftSize = 8192, int points = 256, int channel = 0});
   Future<mixer.PitchDto> fxPitch(int insert, int slotId);
+
+  // Audio export (offline render on the engine's own thread).
+
+  /// Starts rendering [job]; throws when another export runs or the job
+  /// is invalid. Progress comes from [exportStatus].
+  void exportStart(xport.ExportJob job);
+  xport.ExportStatus exportStatus();
+  void exportCancel();
+
+  /// ffmpeg that can write MP3, if one is installed.
+  Future<String?> findFfmpeg();
 }
+
+/// Status of an export that never started.
+const idleExportStatus = xport.ExportStatus(
+  phase: xport.ExportPhase.idle,
+  progress: 0,
+  files: [],
+  seconds: 0,
+  peakDb: 0,
+  gainDb: 0,
+  clipped: false,
+  silent: false,
+);
 
 // The `audio` parameter of [EngineApi.setCapture] hides the import prefix.
 void _setCapture(bool on, double? start, double? end) =>
@@ -310,6 +358,25 @@ class RustEngineApi implements EngineApi {
   Future<void> prepareAudioVariant(String id) => samples.prepareAudioVariant(id: id);
 
   @override
+  Future<samples.SampleInfo> previewSample(String source) async {
+    try {
+      return await samples.previewSample(source: source);
+    } on AnyhowException catch (e) {
+      throw EngineException(e.message);
+    }
+  }
+
+  @override
+  void previewStop() {
+    if (_ok) samples.previewStop();
+  }
+
+  @override
+  void previewSetGain(double gain) {
+    if (_ok) samples.previewSetGain(gain: gain);
+  }
+
+  @override
   bool setTrioParams(int channelId, inst.TrioDto params) => inst.setTrioParams(channelId: channelId, params: params);
   @override
   bool setOrbitParams(int channelId, inst.OrbitDto params) => inst.setOrbitParams(channelId: channelId, params: params);
@@ -382,6 +449,26 @@ class RustEngineApi implements EngineApi {
   Future<mixer.PitchDto> fxPitch(int insert, int slotId) => _ok
       ? mixer.fxPitch(insert: insert, slotId: slotId)
       : Future.value(const mixer.PitchDto(hz: 0, clarity: 0, level: 0));
+
+  @override
+  void exportStart(xport.ExportJob job) {
+    if (!_ok) throw const EngineException('engine not loaded');
+    try {
+      xport.exportStart(job: job);
+    } on AnyhowException catch (e) {
+      throw EngineException(e.message);
+    }
+  }
+
+  @override
+  xport.ExportStatus exportStatus() => _ok ? xport.exportStatus() : idleExportStatus;
+  @override
+  void exportCancel() {
+    if (_ok) xport.exportCancel();
+  }
+
+  @override
+  Future<String?> findFfmpeg() => _ok ? xport.exportFindFfmpeg() : Future.value(null);
 }
 
 /// In-memory engine for tests, the design board, and for running the UI
@@ -483,6 +570,7 @@ class FakeEngineApi implements EngineApi {
     Float32List? inputPeaks,
     double inputLatency = -1,
     double outputLatency = -1,
+    double previewPosition = -1,
   }) => audio.TelemetryFrame(
     positionTicks: ticks,
     playing: playing,
@@ -495,6 +583,7 @@ class FakeEngineApi implements EngineApi {
     outputLatency: outputLatency,
     inputPeaks: inputPeaks ?? Float32List(0),
     takesReady: takesReady,
+    previewPosition: previewPosition,
   );
 
   // Input: a two-channel test interface.
@@ -907,6 +996,75 @@ class FakeEngineApi implements EngineApi {
 
   @override
   Future<mixer.PitchDto> fxPitch(int insert, int slotId) => Future.value(pitch);
+
+  /// Export: every job started, the status handed out next (tests move it
+  /// along), what starting throws, and the ffmpeg found.
+  final List<xport.ExportJob> exportJobs = [];
+  xport.ExportStatus exportStatusValue = idleExportStatus;
+  Object? exportStartError;
+  String? ffmpeg;
+  int exportCancels = 0;
+
+  @override
+  void exportStart(xport.ExportJob job) {
+    calls.add('exportStart');
+    if (exportStartError != null) throw exportStartError!;
+    exportJobs.add(job);
+    exportStatusValue = const xport.ExportStatus(
+      phase: xport.ExportPhase.rendering,
+      progress: 0,
+      files: [],
+      seconds: 0,
+      peakDb: 0,
+      gainDb: 0,
+      clipped: false,
+      silent: false,
+    );
+  }
+
+  @override
+  xport.ExportStatus exportStatus() => exportStatusValue;
+  @override
+  void exportCancel() {
+    calls.add('exportCancel');
+    exportCancels++;
+  }
+
+  @override
+  Future<String?> findFfmpeg() => Future.value(ffmpeg);
+
+  /// What was previewed, in order (`stop` for every stop).
+  final List<String> previews = [];
+  double previewGain = 1;
+
+  /// Sources whose preview fails.
+  final Set<String> previewFailures = {};
+
+  @override
+  Future<samples.SampleInfo> previewSample(String source) async {
+    previews.add(source);
+    if (previewFailures.contains(source)) throw const EngineException('cannot decode');
+    final known = sampleInfo(source);
+    if (known != null) return known;
+    if (source.startsWith('builtin:')) throw EngineException('unknown sound: $source');
+    final path = source.startsWith('file:') ? source.substring(5) : source;
+    return samples.SampleInfo(
+      id: 'file:$path',
+      name: path.split(RegExp(r'[\\/]')).last.split('.').first,
+      sampleRate: 44100,
+      channels: 2,
+      frames: BigInt.from((44100 * loadedSeconds).round()),
+      durationSecs: loadedSeconds,
+      rootKey: 60,
+      builtin: false,
+    );
+  }
+
+  @override
+  void previewStop() => previews.add('stop');
+
+  @override
+  void previewSetGain(double gain) => previewGain = gain;
 
   @override
   Future<Float32List> samplePeaks(String id, int buckets) async {

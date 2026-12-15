@@ -42,7 +42,7 @@ void main() {
         await testPrefs(lang: lang, theme: theme),
         engine: engine,
         home: const Material(type: MaterialType.transparency, child: Playlist()),
-        extraOverrides: [audioFilePickerProvider.overrideWithValue(({String? title}) async => pickedFile)],
+        extraOverrides: [openFileDialogProvider.overrideWithValue((kind, {initialDirectory}) async => pickedFile)],
       ),
     );
     await settleSvgs(tester);

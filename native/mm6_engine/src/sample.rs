@@ -109,9 +109,16 @@ pub fn peak_pyramid(sample: &Sample) -> Vec<Vec<f32>> {
     levels
 }
 
-/// Decodes any format symphonia supports (WAV, FLAC, MP3, OGG/Vorbis,
-/// AAC/MP4) into planar f32. Channels beyond two are mixed down.
+/// Decodes any format symphonia supports (WAV, AIFF, FLAC, MP3,
+/// OGG/Vorbis, AAC/MP4) into planar f32. Channels beyond two are mixed
+/// down.
 pub fn decode_file(path: &Path) -> anyhow::Result<Sample> {
+    decode_file_limited(path, None).map(|(s, _)| s)
+}
+
+/// [`decode_file`] that stops after `max_secs` of audio; true = the file
+/// is longer and was cut there.
+pub fn decode_file_limited(path: &Path, max_secs: Option<f64>) -> anyhow::Result<(Sample, bool)> {
     let file = File::open(path)?;
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
@@ -141,7 +148,17 @@ pub fn decode_file(path: &Path) -> anyhow::Result<Sample> {
     let mut left: Vec<f32> = Vec::new();
     let mut right: Vec<f32> = Vec::new();
     let mut scratch: Vec<f32> = Vec::new();
+    let mut cut = false;
     loop {
+        if let Some(max) = max_secs {
+            let limit = (max * rate as f64) as usize;
+            if rate > 0 && left.len() >= limit {
+                left.truncate(limit);
+                right.truncate(limit);
+                cut = true;
+                break;
+            }
+        }
         let packet = match format.next_packet() {
             Ok(Some(p)) => p,
             Ok(None) => break,
@@ -191,7 +208,7 @@ pub fn decode_file(path: &Path) -> anyhow::Result<Sample> {
     }
     let channels = if src_channels == 1 { vec![left] } else { vec![left, right] };
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("sample").to_owned();
-    Ok(Sample { id: file_sample_id(path), name, sample_rate: rate, channels })
+    Ok((Sample { id: file_sample_id(path), name, sample_rate: rate, channels }, cut))
 }
 
 pub fn file_sample_id(path: &Path) -> String {
