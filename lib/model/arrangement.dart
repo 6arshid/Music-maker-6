@@ -104,6 +104,7 @@ class Track {
     this.mute = false,
     this.solo = false,
     this.insert = 0,
+    this.narrator = false,
   });
 
   final int id;
@@ -117,13 +118,17 @@ class Track {
   /// Mixer insert 0..32 (0 = master) for audio clips.
   final int insert;
 
-  Track copyWith({int? id, String? name, int? color, bool? mute, bool? solo, int? insert}) => Track(
+  /// The narrator track: inserted narration lands here.
+  final bool narrator;
+
+  Track copyWith({int? id, String? name, int? color, bool? mute, bool? solo, int? insert, bool? narrator}) => Track(
     id: id ?? this.id,
     name: name ?? this.name,
     color: color ?? this.color,
     mute: mute ?? this.mute,
     solo: solo ?? this.solo,
     insert: insert ?? this.insert,
+    narrator: narrator ?? this.narrator,
   );
 
   Map<String, Object?> toJson() => {
@@ -133,6 +138,7 @@ class Track {
     if (mute) 'mute': true,
     if (solo) 'solo': true,
     if (insert != 0) 'insert': insert,
+    if (narrator) 'narrator': true,
   };
 
   static Track fromJson(Map<String, Object?> j) => Track(
@@ -142,6 +148,7 @@ class Track {
     mute: j['mute'] as bool? ?? false,
     solo: j['solo'] as bool? ?? false,
     insert: ((j['insert'] as num?)?.toInt() ?? 0).clamp(0, 32),
+    narrator: j['narrator'] as bool? ?? false,
   );
 
   @override
@@ -152,10 +159,11 @@ class Track {
       color == other.color &&
       mute == other.mute &&
       solo == other.solo &&
-      insert == other.insert;
+      insert == other.insert &&
+      narrator == other.narrator;
 
   @override
-  int get hashCode => Object.hash(id, name, color, mute, solo, insert);
+  int get hashCode => Object.hash(id, name, color, mute, solo, insert, narrator);
 }
 
 /// A pattern or an audio file placed on the playlist. Positions are in

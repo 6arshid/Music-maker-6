@@ -44,13 +44,63 @@ lib/
   commands/   Command, CommandStack (undo/redo), edit commands
   engine/     EngineBridge (FRB wrapper), EngineSync (model → commands), Telemetry
   features/   transport/ channel_rack/ piano_roll/ playlist/ mixer/ browser/ settings/ about/ narration/ design_board/
-  services/   project_io (.mm6 zip), autosave, recent, export, voicestudio/
+  services/   project_io (.mm6 zip), autosave, recent, export, narration/
 ```
-- Riverpod (manual `Notifier`s, without riverpod_generator to keep builds light) · `flutter_localizations` + `intl` + ARB · `shared_preferences` (settings) · `package_info_plus`, `url_launcher`, `file_selector`, `archive`, `http`, `flutter_svg`: all MIT/BSD.
+- Riverpod (manual `Notifier`s, without riverpod_generator to keep builds light) · `flutter_localizations` + `intl` + ARB · `shared_preferences` (settings) · `package_info_plus`, `url_launcher`, `file_selector`, `archive`, `crypto`, `flutter_svg`: all MIT/BSD. HTTP is `dart:io`'s own client.
 - **No Material look:** a `ThemeData` with `splashFactory: NoSplash`, no AppBar or Material icons; all of our own widgets. Every color comes from `Mm6Colors`.
 - **Shell layout:** transport bar at the top · browser on the side (on the right in Persian) · central workspace with splittable/tabbed/maximizable panels (detaching into separate windows: see the deviations section) · hint bar at the bottom · UI zoom 80–150% via `MediaQuery.textScaler` + a scale transform.
 - **RTL:** every time-based editor is wrapped in a shared `LtrEditor` widget (= `Directionality(ltr)`).
-- **Performance:** CustomPainter that draws only the viewport, `RepaintBoundary`, picture caching for static grids, playhead on its own layer with a `Ticker`.
+- **Performance:** CustomPainter that draws only the viewport, `RepaintBoundary`, picture caching for static grids, playhead on its own layer, moved by the engine's position reports (60 a second). While nothing sounds or moves, `QuietTelemetry` lets only two of those reports a second through, because each one redraws the window.
+
+---
+
+## Narration (stage 7)
+
+Text becomes speech in a separate program (VoiceStudio, AGPL-3.0), which this app only talks to over HTTP. Nothing of it is bundled or copied.
+
+```
+NarrationPanel ── NarrationActions ──┬─ narrationServiceProvider   status, voices, starting VoiceStudio
+ (features/narration)                ├─ narrationJobsProvider      queue: one request at a time
+                                     └─ ProjectNotifier            script, takes, clips, mix (undoable)
+                                                  │
+        NarrationProvider (interface) ◀───────────┘ synthesize()
+                 ▲
+        VoiceStudioClient  (services/narration)     VoiceStudioHost: find, start, install
+```
+
+- **`NarrationProvider`** (`lib/services/narration/narration_provider.dart`) is all the panel knows: `status()`, `catalog()`, `synthesize()` (with progress and cancel), `close()`. Another service needs only a class that implements it.
+- **`VoiceStudioClient`** reads the service's `/openapi.json` before the first request and uses only routes and form fields listed there. It falls back to the documented ones when the service does not publish the file. `/generate` comes first, the ElevenLabs-compatible route second. 503 and 429 answers are retried when `Retry-After` says. Every wait and transfer can be cancelled.
+- **The script belongs to the project.** `Project.narration` holds the lines, their takes and the voice settings. It is saved in the `.mm6` and every edit is an undo step. The switch, the address and the API key belong to the computer and live in the app's settings.
+- **The mix is ordinary mixer state** (`lib/model/narration_mix.dart`, pure functions on `Project`):
+  - The narrator track plays into an insert of its own: high-pass at 80 Hz (Contour), compressor (Press), de-esser (Tame).
+  - Ducking is a "Music" bus whose first effect is the sidechain compressor Tide, keyed by the narrator's insert. Everything that fed the master directly is moved onto that bus.
+  - The engine has no narration code at all.
+- **Off means absent.** With the switch off, `narrationProviderProvider` is null, the panel is not part of the workspace, and no request is sent.
+
+## Windows specifics
+
+### Skia instead of Impeller
+`windows/runner/main.cpp` turns Impeller off. On Windows, Impeller runs on OpenGL through ANGLE. Both were measured with the app's main window on this computer (Flutter 3.47.3, release build, Intel UHD graphics, 1440×900):
+
+| | Impeller (default) | Skia |
+|---|---|---|
+| Start until Dart runs | 1.0 s (about 6 s the first time) | 0.09 s |
+| Drawing one frame, average | 12.8–15.7 ms | 4.4–6.6 ms |
+| Peak private memory | 627 MB | 230 MB |
+
+A frame at 60 Hz has 16.7 ms, so with Impeller there was almost nothing left. Measure again before switching back when Flutter changes its Windows backend.
+
+### Which engine library is loaded
+`RustEngineApi.load()` opens the `mm6_engine` library next to the program file. The bridge's own loader would look under the **working folder** first. That folder is whatever the app was started from, so it could hold an older engine, or a foreign file with the same name. The default loader is still used where there is no bundle (`flutter test`).
+
+### Window sizes
+- The window opens centred, or maximized on a screen that is too small. It cannot be made smaller than 896×560 logical pixels.
+- `UiScale` never lays the app out in less than 880×480. In a smaller window, or at a large interface scale, everything is drawn smaller instead of being cut off.
+- `dockSizes` (workspace) gives the side panels and the mixer the sizes the user dragged, as long as the middle stays usable. In a narrow window narration gives way first, then the browser.
+- The transport bar has tiers (`_BarPart`): parts leave the bar from the least to the most important, and all of them stay reachable in the menus.
+
+### Keys while typing
+The app's shortcuts sit in a `CallbackShortcuts` above everything, so every text field needs `TypingKeys` (`lib/design/typing.dart`) around it. Without it, Space starts the song instead of typing a space. `Mm6TextField` already has it.
 
 ---
 

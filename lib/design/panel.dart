@@ -51,16 +51,22 @@ class PanelHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
               child: Text('—', style: t.label.copyWith(color: c.text3)),
             ),
-            Flexible(
-              child: Text(
-                label,
-                style: t.label.copyWith(color: c.text2),
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
+            // Takes all the room there is, so the actions sit at the edge.
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: t.label.copyWith(color: c.text2),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                  if (leading != null) ...[const SizedBox(width: Sp.x3), leading!],
+                ],
               ),
             ),
-            if (leading != null) ...[const SizedBox(width: Sp.x3), leading!],
-            const Spacer(),
             ...actions,
           ],
         ),

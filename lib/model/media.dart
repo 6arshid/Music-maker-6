@@ -1,9 +1,10 @@
 import 'project.dart';
 
 /// External files a project uses. In the model, samples are ids
-/// `file:<absolute path>` (channels, Kitbox pads, audio clips) and
-/// SoundFonts are absolute paths (`Instrument.fontPath`). A project file
-/// stores embedded files as `media:<name in the archive>` instead.
+/// `file:<absolute path>` (channels, Kitbox pads, audio clips, narration
+/// takes) and SoundFonts are absolute paths (`Instrument.fontPath`). A
+/// project file stores embedded files as `media:<name in the archive>`
+/// instead.
 enum MediaKind { sample, soundFont }
 
 const String fileScheme = 'file:';
@@ -28,6 +29,9 @@ extension ProjectMedia on Project {
     }
     for (final c in arrangement.clips) {
       sample(c.sampleId);
+    }
+    for (final t in narration.takes) {
+      sample(t.sampleId);
     }
     return out;
   }
@@ -72,10 +76,13 @@ extension ProjectMedia on Project {
       for (final c in arrangement.clips)
         if (mapId(c.sampleId) case final sid when sid != c.sampleId) c.copyWith(sampleId: sid) else c,
     ];
-    if (!changed && !nextClips.indexed.any((e) => !identical(e.$2, arrangement.clips[e.$1]))) return this;
+    final nextNarration = narration.mapSamples((id) => mapId(id));
+    final clipsChanged = nextClips.indexed.any((e) => !identical(e.$2, arrangement.clips[e.$1]));
+    if (!changed && !clipsChanged && identical(nextNarration, narration)) return this;
     return copyWith(
-      channels: List.unmodifiable(nextChannels),
-      arrangement: arrangement.copyWith(clips: List.unmodifiable(nextClips)),
+      channels: changed ? List.unmodifiable(nextChannels) : null,
+      arrangement: clipsChanged ? arrangement.copyWith(clips: List.unmodifiable(nextClips)) : null,
+      narration: nextNarration,
     );
   }
 }

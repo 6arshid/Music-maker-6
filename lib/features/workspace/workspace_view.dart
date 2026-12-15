@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,7 @@ import '../channel_rack/channel_rack.dart';
 import '../mixer/fx_window.dart';
 import '../mixer/mixer_panel.dart';
 import '../mixer/mixer_state.dart';
+import '../narration/narration_panel.dart';
 import '../piano_roll/piano_roll.dart';
 import '../playlist/playlist.dart';
 import '../../core/theme/theme.dart';
@@ -22,6 +25,7 @@ String panelTitle(L10n l, PanelId p) => switch (p) {
   PanelId.playlist => l.panelPlaylist,
   PanelId.mixer => l.panelMixer,
   PanelId.browser => l.panelBrowser,
+  PanelId.narration => l.panelNarration,
 };
 
 Mm6Icons panelIcon(PanelId p) => switch (p) {
@@ -30,6 +34,7 @@ Mm6Icons panelIcon(PanelId p) => switch (p) {
   PanelId.playlist => Mm6Icons.playlist,
   PanelId.mixer => Mm6Icons.mixer,
   PanelId.browser => Mm6Icons.browser,
+  PanelId.narration => Mm6Icons.narrator,
 };
 
 /// Time-based editors must stay LTR in the Persian UI.
@@ -91,7 +96,8 @@ class _DockLayout extends ConsumerWidget {
     if (rack && tabs.isNotEmpty) {
       upper = LayoutBuilder(
         builder: (context, box) {
-          final w = (box.maxWidth - Sp.x1) * ws.rackFraction;
+          final room = box.maxWidth - Sp.x1;
+          final w = math.max(_minRack, math.min(room * ws.rackFraction, room - _minTabArea));
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -99,10 +105,7 @@ class _DockLayout extends ConsumerWidget {
                 width: w,
                 child: const _DockedPanel(id: PanelId.channelRack),
               ),
-              _Splitter(
-                axis: Axis.horizontal,
-                onDrag: (d) => wn.setRackFraction(ws.rackFraction + (rtl ? -d : d) / box.maxWidth),
-              ),
+              _Splitter(axis: Axis.horizontal, onDrag: (d) => wn.setRackFraction((w + (rtl ? -d : d)) / room)),
               Expanded(
                 child: _TabArea(tabs: tabs, active: ws.activeTab),
               ),
@@ -118,36 +121,50 @@ class _DockLayout extends ConsumerWidget {
       upper = const SizedBox.expand();
     }
 
-    final center = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: upper),
-        if (ws.isDocked(PanelId.mixer)) ...[
-          _Splitter(axis: Axis.vertical, onDrag: (d) => wn.setMixerHeight(ws.mixerHeight - d)),
-          SizedBox(
-            height: ws.mixerHeight,
-            child: const _DockedPanel(id: PanelId.mixer),
-          ),
-        ],
-      ],
-    );
-
-    // Row follows the shell direction, so the browser sits on the right in
-    // the Persian UI.
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (ws.isDocked(PanelId.browser)) ...[
-          SizedBox(
-            width: ws.browserWidth,
-            child: const _DockedPanel(id: PanelId.browser),
-          ),
-          _Splitter(axis: Axis.horizontal, onDrag: (d) => wn.setBrowserWidth(ws.browserWidth + (rtl ? -d : d))),
-        ],
-        Expanded(child: center),
-      ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        final (:browser, :narration, :mixer) = dockSizes(ws, box.biggest);
+        final center = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: upper),
+            if (ws.isDocked(PanelId.mixer)) ...[
+              _Splitter(axis: Axis.vertical, onDrag: (d) => wn.setMixerHeight(mixer - d)),
+              SizedBox(
+                height: mixer,
+                child: const _DockedPanel(id: PanelId.mixer),
+              ),
+            ],
+          ],
+        );
+        // Row follows the shell direction, so the browser sits on the right
+        // in the Persian UI (and narration on the other side).
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (ws.isDocked(PanelId.browser)) ...[
+              SizedBox(
+                width: browser,
+                child: const _DockedPanel(id: PanelId.browser),
+              ),
+              _Splitter(axis: Axis.horizontal, onDrag: (d) => wn.setBrowserWidth(browser + (rtl ? -d : d))),
+            ],
+            Expanded(child: center),
+            if (ws.isDocked(PanelId.narration)) ...[
+              _Splitter(axis: Axis.horizontal, onDrag: (d) => wn.setNarrationWidth(narration - (rtl ? -d : d))),
+              SizedBox(
+                width: narration,
+                child: const _DockedPanel(id: PanelId.narration),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
+
+  static const _minRack = 150.0;
+  static const _minTabArea = 220.0;
 }
 
 /// The 4 px gutter between panels doubles as the resize handle.
@@ -382,5 +399,6 @@ class PanelBody extends StatelessWidget {
     PanelId.playlist => const Playlist(),
     PanelId.mixer => const MixerPanel(),
     PanelId.browser => const BrowserPanel(),
+    PanelId.narration => const NarrationPanel(),
   };
 }

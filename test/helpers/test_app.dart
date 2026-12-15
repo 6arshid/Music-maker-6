@@ -50,8 +50,12 @@ Future<void> loadAppFonts() async {
   _fontsLoaded = true;
 }
 
-Future<SharedPreferences> testPrefs({String lang = 'en', String theme = 'dark'}) async {
-  SharedPreferences.setMockInitialValues({'settings.language': lang, 'settings.theme': theme});
+Future<SharedPreferences> testPrefs({
+  String lang = 'en',
+  String theme = 'dark',
+  Map<String, Object> more = const {},
+}) async {
+  SharedPreferences.setMockInitialValues({'settings.language': lang, 'settings.theme': theme, ...more});
   return SharedPreferences.getInstance();
 }
 

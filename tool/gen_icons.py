@@ -56,6 +56,7 @@ ICONS = {
     'import': '<path d="M8.5 4.25H3.25v12.5h13.5V11.5"/><path d="M16.75 3.25L9.5 10.5"/><path d="M9.5 5.5v5h5"/>',
     'undo': '<path d="M6.75 4L3.5 7.25l3.25 3.25"/><path d="M3.5 7.25h8.25a4.75 4.75 0 0 1 0 9.5H7"/>',
     'redo': '<path d="M13.25 4l3.25 3.25-3.25 3.25"/><path d="M16.5 7.25H8.25a4.75 4.75 0 0 0 0 9.5H13"/>',
+    'regenerate': '<path d="M15.75 10A5.75 5.75 0 1 1 14.07 5.93"/><path d="M14.07 2.43v3.5h-3.5"/>',
     'settings': '<path d="M3 5.5h14M3 10h14M3 14.5h14"/>'
                 f'<path {F} d="M5.5 3.75h2.5v3.5H5.5zM11.5 8.25H14v3.5h-2.5zM8 12.75h2.5v3.5H8z"/>',
     'info': '<circle cx="10" cy="10" r="7"/><path d="M10 9v5"/><path ' + F + ' d="M9.1 5.6h1.8v1.8H9.1z"/>',
@@ -76,6 +77,7 @@ ICONS = {
     'minus': '<path d="M4 10h12"/>',
     'grip': f'<path {F} d="M7 4h2v2H7zM11 4h2v2h-2zM7 9h2v2H7zM11 9h2v2h-2zM7 14h2v2H7zM11 14h2v2h-2z"/>',
     'check': '<path d="M4 10.5l4 4 8-9"/>',
+    'more': '<path d="M4.25 10h1.5M9.25 10h1.5M14.25 10h1.5"/>',
     # mixer / editing tools
     'mute': '<path d="M3 7.5h3l4-3.5v12l-4-3.5H3z"/><path d="M12.5 7.5l5 5M17.5 7.5l-5 5"/>',
     'speaker': '<path d="M3 7.5h3l4-3.5v12l-4-3.5H3z"/><path d="M13 7.5c1.25 1.25 1.25 3.75 0 5M15.25 5.25c2.5 2.5 2.5 7 0 9.5"/>',

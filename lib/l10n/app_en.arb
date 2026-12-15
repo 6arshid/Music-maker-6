@@ -65,7 +65,7 @@
   "settingsSectionGeneral": "General",
   "settingsSectionAppearance": "Appearance",
   "settingsSectionAudio": "Audio",
-  "settingsSectionNarration": "VoiceStudio",
+  "settingsSectionNarration": "Narration",
   "settingsLanguage": "Language",
   "settingsLanguageHint": "Interface language. Changes apply immediately.",
   "settingsTheme": "Theme",
@@ -78,7 +78,6 @@
   "settingsDisplayDigitsHint": "Persian interface only: show transport and time readouts with Persian or Latin digits.",
   "settingsDigitsPersian": "Persian",
   "settingsDigitsLatin": "Latin",
-  "settingsNarrationLater": "VoiceStudio integration arrives in stage 7.",
   "settingsClose": "Close",
   "aboutTitle": "About",
   "aboutVersion": "Version {version}",
@@ -1664,5 +1663,429 @@
       }
     }
   },
-  "browserDropPlace": "Drop to place it on the Playlist"
+  "browserDropPlace": "Drop to place it on the Playlist",
+  "panelNarration": "Narration",
+  "histNarrationSettings": "Narration settings",
+  "histNarrationAddLines": "Add narration lines",
+  "histNarrationText": "Edit narration text",
+  "histNarrationDeleteLines": "Delete narration lines",
+  "histNarrationMoveLine": "Move narration line",
+  "histNarrationTake": "New narration take",
+  "histNarrationChooseTake": "Choose narration take",
+  "histNarrationDeleteTake": "Delete narration take",
+  "histNarrationInsert": "Place narration",
+  "histNarrationDucking": "Narration ducking",
+  "narrTrackName": "Narrator",
+  "narrInsertName": "Narrator",
+  "narrMusicBusName": "Music",
+  "narrEnable": "Narration panel",
+  "narrEnableHint": "Speaks your text with VoiceStudio and places it on a Narrator track. Off: nothing about it shows in the app.",
+  "narrOff": "Off",
+  "narrOn": "On",
+  "narrChecking": "Checking…",
+  "narrRunning": "Running",
+  "narrInstalledOff": "Installed, not running",
+  "narrNotInstalled": "Not installed on this computer",
+  "narrStartingUp": "Loading",
+  "narrLaunching": "Starting VoiceStudio… {secs} s",
+  "@narrLaunching": {
+    "placeholders": {
+      "secs": {
+        "type": "String"
+      }
+    }
+  },
+  "narrDenied": "Refuses the API key",
+  "narrNoAnswer": "No answer from {address}",
+  "@narrNoAnswer": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "narrStartFailed": "VoiceStudio did not get ready in time. Its own window may say why.",
+  "narrStart": "Start VoiceStudio",
+  "narrStartShort": "Start",
+  "narrStopWaiting": "Stop waiting",
+  "narrInstall": "Install VoiceStudio…",
+  "narrInstallShort": "Install…",
+  "narrCheckAgain": "Check again",
+  "narrProgram": "Program",
+  "narrProgramHint": "What Start runs. Found from the installer's registry entry and the usual folders.",
+  "narrProgramNone": "Not found",
+  "narrProgramChoose": "Choose…",
+  "narrProgramAuto": "Find automatically",
+  "narrProgramKind": "VoiceStudio program",
+  "narrAddress": "Address",
+  "narrAddressHint": "Where VoiceStudio answers. Empty means this computer, port 3900.",
+  "narrAddressBad": "Write an http or https address, for example {example}.",
+  "@narrAddressBad": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "narrApply": "Apply",
+  "narrThisComputer": "This computer",
+  "narrApiKey": "API key",
+  "narrApiKeyHint": "Only needed when VoiceStudio runs on another computer. Kept, unencrypted, in this app's settings.",
+  "narrAboutService": "VoiceStudio is a separate program with its own license (AGPL-3.0). Music Maker 6 contains none of it and only talks to it over HTTP.",
+  "narrCatalogInfo": "Voices: {voices} · effect presets: {presets}",
+  "@narrCatalogInfo": {
+    "placeholders": {
+      "voices": {
+        "type": "String"
+      },
+      "presets": {
+        "type": "String"
+      }
+    }
+  },
+  "narrCatalogFailed": "The voices could not be read: {error}",
+  "@narrCatalogFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrInstTitle": "Install VoiceStudio",
+  "narrInstIntro": "VoiceStudio is a separate program by its own authors. Nothing is downloaded or installed until you choose a way below; its own installer does the rest.",
+  "narrInstSize": "Disk space",
+  "narrInstSizeValue": "About 5 GB; up to 9 GB with an NVIDIA GPU",
+  "narrInstLicense": "License",
+  "narrInstModel": "Voice model",
+  "narrInstModelValue": "The default model is for non-commercial use only. Check its license before you publish or sell speech made with it.",
+  "narrInstSource": "Source code",
+  "narrInstAgree": "I have read this and want to install it",
+  "narrInstAgreeFirst": "First confirm what is written above.",
+  "narrInstMethodInstaller": "Official installer",
+  "narrInstAsking": "Asking GitHub for the latest release…",
+  "narrInstReleaseInfo": "Version {version}, {size} MB. It is checked against the published SHA-256 before you open it.",
+  "@narrInstReleaseInfo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "narrInstReleaseFailed": "GitHub did not give the latest release: {error}",
+  "@narrInstReleaseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrInstDownload": "Download",
+  "narrInstDownloading": "Downloading: {done} of {total} MB",
+  "@narrInstDownloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "narrInstDownloaded": "Downloaded and checked:",
+  "narrInstOpen": "Open the installer",
+  "narrInstOpened": "Follow the installer, then press “Check again”.",
+  "narrInstErrNetwork": "The download stopped: {error}",
+  "@narrInstErrNetwork": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrInstErrChecksum": "The file does not match the published SHA-256, so it was deleted.",
+  "narrInstErrWrite": "The file could not be saved: {error}",
+  "@narrInstErrWrite": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrInstErrRun": "It could not be started: {error}",
+  "@narrInstErrRun": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrInstMethodScript": "Official script",
+  "narrInstScriptInfo": "Runs in a PowerShell window you can see, without administrator rights.",
+  "narrInstScriptRun": "Run in PowerShell",
+  "narrInstScriptAdmin": "Music Maker 6 is running as administrator. Open it normally to run the script.",
+  "narrInstMethodStore": "Microsoft Store",
+  "narrInstStoreInfo": "The Store downloads and updates it.",
+  "narrInstStoreOpen": "Open the Store page",
+  "narrInstMethodBrew": "Homebrew",
+  "narrInstCommands": "Run this in a terminal:",
+  "narrInstCopy": "Copy",
+  "narrInstCopied": "Copied",
+  "narrInstFound": "VoiceStudio is already on this computer, so there is no need to install it again.",
+  "narrInstNotYet": "Not found yet.",
+  "narrVoice": "Voice",
+  "narrVoiceHint": "The voices of VoiceStudio, your own first. New ones are made there.",
+  "narrVoiceDefault": "Default voice",
+  "narrVoiceSample": "{name} (sample)",
+  "@narrVoiceSample": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "narrVoiceMissing": "{name} (not in this VoiceStudio)",
+  "@narrVoiceMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "narrLanguage": "Language",
+  "narrLangAuto": "Auto",
+  "narrLangUnknown": "The active engine of VoiceStudio does not list {language}.",
+  "@narrLangUnknown": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "narrEffect": "Effect",
+  "narrEffectHint": "The effect chain VoiceStudio puts on the speech. The mixer chain of the Narrator insert comes on top.",
+  "narrFxBroadcast": "Broadcast",
+  "narrFxCinematic": "Cinematic",
+  "narrFxPodcast": "Podcast",
+  "narrFxRaw": "None (raw)",
+  "narrFxWarm": "Warm",
+  "narrFxBright": "Bright",
+  "narrSpeed": "Speed",
+  "narrQuality": "Quality",
+  "narrQualityHint": "Steps of the speech model: more is cleaner and slower. 32 is the usual value.",
+  "narrSeed": "Seed",
+  "narrSeedHint": "The same seed, text and settings give the same reading.",
+  "narrSeedRandom": "Random",
+  "narrSeedFixed": "Fixed",
+  "narrUnsupported": "This VoiceStudio does not take this setting.",
+  "narrScript": "Text",
+  "narrScriptPlaceholder": "Write or paste what the narrator says…",
+  "narrSplitLines": "Each line",
+  "narrSplitSentences": "Each sentence",
+  "narrSplitWhole": "One piece",
+  "narrSplitHint": "What becomes a clip of its own.",
+  "narrAddLines": "Add to the script",
+  "narrAddLinesHint": "Ctrl+Enter adds it too.",
+  "narrPieces": "Clips: {n}",
+  "@narrPieces": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrEmpty": "No lines yet. Add text above: every piece becomes one clip with takes of its own.",
+  "narrLineN": "Line {n}",
+  "@narrLineN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrGenerate": "Generate",
+  "narrGenerateHint": "Speak this line with the settings above.",
+  "narrNewTake": "New take",
+  "narrNewTakeHint": "Speaks the line again; the earlier takes stay.",
+  "narrPlay": "Play the take",
+  "narrStop": "Stop",
+  "narrPlace": "Place on the playlist",
+  "narrPlaceHint": "Puts the chosen take on the Narrator track, at the playhead or on the next free marker.",
+  "narrShowPlaced": "Show on the playlist",
+  "narrPlacedHint": "It is on the playlist: another take takes its place there. Click to show it.",
+  "narrTakeN": "Take {n}",
+  "@narrTakeN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrSecs": "{n} s",
+  "@narrSecs": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrSeedN": "seed {n}",
+  "@narrSeedN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrOutdated": "The text changed after this take.",
+  "narrTooLong": "Longer than {n} characters: this VoiceStudio refuses it. Split it.",
+  "@narrTooLong": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrLineMenu": "Line options",
+  "narrMoveUp": "Move up",
+  "narrMoveDown": "Move down",
+  "narrDeleteLine": "Delete the line",
+  "narrUseSeed": "Use this take's seed",
+  "narrDeleteTakeN": "Delete take {n}",
+  "@narrDeleteTakeN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrQueued": "Waiting in line",
+  "narrConnecting": "Sending…",
+  "narrGenerating": "Speaking…",
+  "narrReceiving": "Receiving…",
+  "narrBusyRetry": "VoiceStudio is busy; attempt {n} in {secs} s",
+  "@narrBusyRetry": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "secs": {
+        "type": "String"
+      }
+    }
+  },
+  "narrRemaining": "about {secs} s left",
+  "@narrRemaining": {
+    "placeholders": {
+      "secs": {
+        "type": "String"
+      }
+    }
+  },
+  "narrRetry": "Try again",
+  "narrDismiss": "Dismiss",
+  "narrErrOffline": "VoiceStudio does not answer.",
+  "narrErrUnauthorized": "VoiceStudio refuses the API key. Check it in the settings.",
+  "narrErrRejected": "VoiceStudio refused this line: {error}",
+  "@narrErrRejected": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrErrBusy": "VoiceStudio stayed busy for too long.",
+  "narrErrTimeout": "VoiceStudio did not finish in time.",
+  "narrErrBadAudio": "VoiceStudio sent something that is not a WAV file ({error}).",
+  "@narrErrBadAudio": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrErrServer": "VoiceStudio reported an error: {error}",
+  "@narrErrServer": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrErrSave": "The take could not be saved: {error}",
+  "@narrErrSave": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "narrGenerateAll": "Generate all ({n})",
+  "@narrGenerateAll": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrGenerateAllHint": "Speaks every line that has no take yet or whose text changed since.",
+  "narrPlaceAll": "Place all ({n})",
+  "@narrPlaceAll": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrPlaceAllHint": "Puts every finished line that is not on the playlist yet on the Narrator track.",
+  "narrCancelAll": "Cancel all ({n})",
+  "@narrCancelAll": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrAtPlayhead": "At the playhead",
+  "narrAtMarkers": "On markers",
+  "narrPlacementHint": "Where lines go: one after another from the playhead, or one per marker.",
+  "narrGap": "Gap",
+  "narrGapHint": "Silence between lines placed one after another.",
+  "narrMore": "More narration commands",
+  "narrNewTakesAll": "New take for every line",
+  "narrClearScript": "Delete all lines",
+  "narrOpenSettings": "Narration settings…",
+  "narrPlaced": "Placed {n} from {position}",
+  "@narrPlaced": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "narrNoInsert": "Every mixer insert is in use: there is none free for the narrator or the music bus.",
+  "narrTakeMissing": "The file of this take cannot be played.",
+  "narrDuck": "Duck the music",
+  "narrDuckHint": "While the narrator speaks the music goes down by this amount, and comes back after.",
+  "narrDuckAmount": "Ducking amount",
+  "narrDuckBypass": "Sources that play straight into the master are not ducked: {n}",
+  "@narrDuckBypass": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "narrDuckFix": "Send them through the music bus",
+  "narrShowMixer": "Show the narrator in the mixer",
+  "narrTrackHint": "Narrator track: spoken lines are placed here.",
+  "narrStartTitle": "VoiceStudio is not running",
+  "narrStartMessage": "Start it now? The lines are made as soon as it is ready. It loads its models first, which can take a few minutes.",
+  "narrStartGo": "Start and generate",
+  "menuAll": "Menu"
 }

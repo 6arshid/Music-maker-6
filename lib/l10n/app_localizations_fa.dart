@@ -178,7 +178,7 @@ class L10nFa extends L10n {
   String get settingsSectionAudio => 'صدا';
 
   @override
-  String get settingsSectionNarration => 'VoiceStudio';
+  String get settingsSectionNarration => 'صدای گوینده';
 
   @override
   String get settingsLanguage => 'زبان';
@@ -215,9 +215,6 @@ class L10nFa extends L10n {
 
   @override
   String get settingsDigitsLatin => 'لاتین';
-
-  @override
-  String get settingsNarrationLater => 'اتصال به VoiceStudio در مرحلهٔ ۷ اضافه می‌شود.';
 
   @override
   String get settingsClose => 'بستن';
@@ -2661,4 +2658,631 @@ class L10nFa extends L10n {
 
   @override
   String get browserDropPlace => 'رها کنید تا در پلی‌لیست قرار بگیرد';
+
+  @override
+  String get panelNarration => 'گوینده';
+
+  @override
+  String get histNarrationSettings => 'تنظیمات گوینده';
+
+  @override
+  String get histNarrationAddLines => 'افزودن خط‌های گوینده';
+
+  @override
+  String get histNarrationText => 'ویرایش متن گوینده';
+
+  @override
+  String get histNarrationDeleteLines => 'حذف خط‌های گوینده';
+
+  @override
+  String get histNarrationMoveLine => 'جابه‌جایی خط گوینده';
+
+  @override
+  String get histNarrationTake => 'برداشت تازهٔ گوینده';
+
+  @override
+  String get histNarrationChooseTake => 'انتخاب برداشت گوینده';
+
+  @override
+  String get histNarrationDeleteTake => 'حذف برداشت گوینده';
+
+  @override
+  String get histNarrationInsert => 'چیدن صدای گوینده';
+
+  @override
+  String get histNarrationDucking => 'کم‌کردن موسیقی زیر گوینده';
+
+  @override
+  String get narrTrackName => 'گوینده';
+
+  @override
+  String get narrInsertName => 'گوینده';
+
+  @override
+  String get narrMusicBusName => 'موسیقی';
+
+  @override
+  String get narrEnable => 'پنل گوینده';
+
+  @override
+  String get narrEnableHint =>
+      'متن شما را با VoiceStudio می‌خواند و روی ترک گوینده می‌گذارد. وقتی خاموش باشد هیچ نشانی از آن در برنامه نیست.';
+
+  @override
+  String get narrOff => 'خاموش';
+
+  @override
+  String get narrOn => 'روشن';
+
+  @override
+  String get narrChecking => 'در حال بررسی…';
+
+  @override
+  String get narrRunning => 'در حال اجرا';
+
+  @override
+  String get narrInstalledOff => 'نصب است، ولی اجرا نشده';
+
+  @override
+  String get narrNotInstalled => 'روی این رایانه نصب نیست';
+
+  @override
+  String get narrStartingUp => 'در حال آماده شدن';
+
+  @override
+  String narrLaunching(String secs) {
+    return 'در حال اجرای VoiceStudio… $secs ثانیه';
+  }
+
+  @override
+  String get narrDenied => 'کلید API را نمی‌پذیرد';
+
+  @override
+  String narrNoAnswer(String address) {
+    return 'پاسخی از $address نمی‌آید';
+  }
+
+  @override
+  String get narrStartFailed => 'VoiceStudio به‌موقع آماده نشد. شاید پنجرهٔ خودش دلیل را نوشته باشد.';
+
+  @override
+  String get narrStart => 'اجرای VoiceStudio';
+
+  @override
+  String get narrStartShort => 'اجرا';
+
+  @override
+  String get narrStopWaiting => 'دیگر صبر نکن';
+
+  @override
+  String get narrInstall => 'نصب VoiceStudio…';
+
+  @override
+  String get narrInstallShort => 'نصب…';
+
+  @override
+  String get narrCheckAgain => 'بررسی دوباره';
+
+  @override
+  String get narrProgram => 'فایل برنامه';
+
+  @override
+  String get narrProgramHint => 'چیزی که دکمهٔ اجرا باز می‌کند. از رجیستری ویندوز و پوشه‌های معمول پیدا می‌شود.';
+
+  @override
+  String get narrProgramNone => 'پیدا نشد';
+
+  @override
+  String get narrProgramChoose => 'انتخاب…';
+
+  @override
+  String get narrProgramAuto => 'یافتن خودکار';
+
+  @override
+  String get narrProgramKind => 'برنامهٔ VoiceStudio';
+
+  @override
+  String get narrAddress => 'نشانی';
+
+  @override
+  String get narrAddressHint => 'جایی که VoiceStudio پاسخ می‌دهد. خالی یعنی همین رایانه، درگاه 3900.';
+
+  @override
+  String narrAddressBad(String example) {
+    return 'یک نشانی http یا https بنویسید؛ برای نمونه $example.';
+  }
+
+  @override
+  String get narrApply => 'اعمال';
+
+  @override
+  String get narrThisComputer => 'همین رایانه';
+
+  @override
+  String get narrApiKey => 'کلید API';
+
+  @override
+  String get narrApiKeyHint =>
+      'فقط وقتی لازم است که VoiceStudio روی رایانهٔ دیگری باشد. بدون رمزنگاری در تنظیمات همین برنامه می‌ماند.';
+
+  @override
+  String get narrAboutService =>
+      'VoiceStudio برنامه‌ای جداست با مجوز خودش (AGPL-3.0). هیچ بخشی از آن داخل Music Maker 6 نیست و ارتباط فقط از راه HTTP است.';
+
+  @override
+  String narrCatalogInfo(String voices, String presets) {
+    return 'صداها: $voices · افکت‌های آماده: $presets';
+  }
+
+  @override
+  String narrCatalogFailed(String error) {
+    return 'فهرست صداها خوانده نشد: $error';
+  }
+
+  @override
+  String get narrInstTitle => 'نصب VoiceStudio';
+
+  @override
+  String get narrInstIntro =>
+      'VoiceStudio برنامه‌ای جدا از سازندگان خودش است. تا یکی از راه‌های زیر را انتخاب نکنید چیزی دانلود یا نصب نمی‌شود؛ بقیهٔ کار با نصب‌کنندهٔ خودش است.';
+
+  @override
+  String get narrInstSize => 'فضای لازم';
+
+  @override
+  String get narrInstSizeValue => 'حدود ۵ گیگابایت؛ با کارت گرافیک NVIDIA تا ۹ گیگابایت';
+
+  @override
+  String get narrInstLicense => 'مجوز';
+
+  @override
+  String get narrInstModel => 'مدل صدا';
+
+  @override
+  String get narrInstModelValue =>
+      'مدل پیش‌فرض فقط برای استفادهٔ غیرتجاری است. پیش از انتشار یا فروش صدایی که با آن می‌سازید، مجوزش را ببینید.';
+
+  @override
+  String get narrInstSource => 'کد منبع';
+
+  @override
+  String get narrInstAgree => 'این‌ها را خواندم و می‌خواهم نصبش کنم';
+
+  @override
+  String get narrInstAgreeFirst => 'اول نوشته‌های بالا را تأیید کنید.';
+
+  @override
+  String get narrInstMethodInstaller => 'نصب‌کنندهٔ رسمی';
+
+  @override
+  String get narrInstAsking => 'گرفتن آخرین نسخه از GitHub…';
+
+  @override
+  String narrInstReleaseInfo(String version, String size) {
+    return 'نسخهٔ $version، $size مگابایت. پیش از باز کردن با SHA-256 منتشرشده سنجیده می‌شود.';
+  }
+
+  @override
+  String narrInstReleaseFailed(String error) {
+    return 'آخرین نسخه از GitHub گرفته نشد: $error';
+  }
+
+  @override
+  String get narrInstDownload => 'دانلود';
+
+  @override
+  String narrInstDownloading(String done, String total) {
+    return 'در حال دانلود: $done از $total مگابایت';
+  }
+
+  @override
+  String get narrInstDownloaded => 'دانلود و سنجیده شد:';
+
+  @override
+  String get narrInstOpen => 'باز کردن نصب‌کننده';
+
+  @override
+  String get narrInstOpened => 'مراحل نصب را ادامه دهید و بعد «بررسی دوباره» را بزنید.';
+
+  @override
+  String narrInstErrNetwork(String error) {
+    return 'دانلود قطع شد: $error';
+  }
+
+  @override
+  String get narrInstErrChecksum => 'فایل با SHA-256 منتشرشده یکی نبود و پاک شد.';
+
+  @override
+  String narrInstErrWrite(String error) {
+    return 'فایل ذخیره نشد: $error';
+  }
+
+  @override
+  String narrInstErrRun(String error) {
+    return 'اجرا نشد: $error';
+  }
+
+  @override
+  String get narrInstMethodScript => 'اسکریپت رسمی';
+
+  @override
+  String get narrInstScriptInfo => 'در یک پنجرهٔ PowerShell که می‌بینید و بدون دسترسی مدیر اجرا می‌شود.';
+
+  @override
+  String get narrInstScriptRun => 'اجرا در PowerShell';
+
+  @override
+  String get narrInstScriptAdmin =>
+      'Music Maker 6 با دسترسی مدیر باز شده است. برای اجرای اسکریپت آن را معمولی باز کنید.';
+
+  @override
+  String get narrInstMethodStore => 'فروشگاه مایکروسافت';
+
+  @override
+  String get narrInstStoreInfo => 'فروشگاه خودش آن را دانلود و به‌روز می‌کند.';
+
+  @override
+  String get narrInstStoreOpen => 'باز کردن صفحهٔ فروشگاه';
+
+  @override
+  String get narrInstMethodBrew => 'Homebrew';
+
+  @override
+  String get narrInstCommands => 'این را در ترمینال اجرا کنید:';
+
+  @override
+  String get narrInstCopy => 'کپی';
+
+  @override
+  String get narrInstCopied => 'کپی شد';
+
+  @override
+  String get narrInstFound => 'VoiceStudio همین حالا روی این رایانه هست و نیازی به نصب دوباره نیست.';
+
+  @override
+  String get narrInstNotYet => 'هنوز پیدا نشد.';
+
+  @override
+  String get narrVoice => 'صدا';
+
+  @override
+  String get narrVoiceHint => 'صداهای VoiceStudio؛ اول صداهای خودتان. صدای تازه را همان‌جا بسازید.';
+
+  @override
+  String get narrVoiceDefault => 'صدای پیش‌فرض';
+
+  @override
+  String narrVoiceSample(String name) {
+    return '$name (نمونه)';
+  }
+
+  @override
+  String narrVoiceMissing(String name) {
+    return '$name (در این VoiceStudio نیست)';
+  }
+
+  @override
+  String get narrLanguage => 'زبان';
+
+  @override
+  String get narrLangAuto => 'خودکار';
+
+  @override
+  String narrLangUnknown(String language) {
+    return 'موتور فعال VoiceStudio، $language را در فهرست زبان‌هایش ندارد.';
+  }
+
+  @override
+  String get narrEffect => 'افکت';
+
+  @override
+  String get narrEffectHint =>
+      'زنجیرهٔ افکتی که VoiceStudio روی صدا می‌گذارد. افکت‌های اینسرت گوینده در میکسر جدا هستند.';
+
+  @override
+  String get narrFxBroadcast => 'پخش رادیویی';
+
+  @override
+  String get narrFxCinematic => 'سینمایی';
+
+  @override
+  String get narrFxPodcast => 'پادکست';
+
+  @override
+  String get narrFxRaw => 'بدون افکت (خام)';
+
+  @override
+  String get narrFxWarm => 'گرم';
+
+  @override
+  String get narrFxBright => 'شفاف';
+
+  @override
+  String get narrSpeed => 'سرعت';
+
+  @override
+  String get narrQuality => 'کیفیت';
+
+  @override
+  String get narrQualityHint => 'تعداد گام‌های مدل گفتار: بیشتر یعنی تمیزتر و کندتر. مقدار معمول ۳۲ است.';
+
+  @override
+  String get narrSeed => 'Seed';
+
+  @override
+  String get narrSeedHint => 'همان seed با همان متن و تنظیمات، همان خوانش را می‌دهد.';
+
+  @override
+  String get narrSeedRandom => 'تصادفی';
+
+  @override
+  String get narrSeedFixed => 'ثابت';
+
+  @override
+  String get narrUnsupported => 'این VoiceStudio این تنظیم را نمی‌پذیرد.';
+
+  @override
+  String get narrScript => 'متن';
+
+  @override
+  String get narrScriptPlaceholder => 'متنی را که گوینده باید بخواند بنویسید یا بچسبانید…';
+
+  @override
+  String get narrSplitLines => 'هر خط';
+
+  @override
+  String get narrSplitSentences => 'هر جمله';
+
+  @override
+  String get narrSplitWhole => 'یک‌تکه';
+
+  @override
+  String get narrSplitHint => 'چه چیزی کلیپ جدا می‌شود.';
+
+  @override
+  String get narrAddLines => 'افزودن به متن';
+
+  @override
+  String get narrAddLinesHint => 'با Ctrl+Enter هم اضافه می‌شود.';
+
+  @override
+  String narrPieces(String n) {
+    return 'تعداد کلیپ: $n';
+  }
+
+  @override
+  String get narrEmpty => 'هنوز خطی نیست. از بالا متن اضافه کنید: هر تکه یک کلیپ با برداشت‌های خودش می‌شود.';
+
+  @override
+  String narrLineN(String n) {
+    return 'خط $n';
+  }
+
+  @override
+  String get narrGenerate => 'ساخت صدا';
+
+  @override
+  String get narrGenerateHint => 'این خط را با تنظیمات بالا بخوان.';
+
+  @override
+  String get narrNewTake => 'برداشت تازه';
+
+  @override
+  String get narrNewTakeHint => 'خط را دوباره می‌خواند؛ برداشت‌های قبلی می‌مانند.';
+
+  @override
+  String get narrPlay => 'پخش برداشت';
+
+  @override
+  String get narrStop => 'توقف';
+
+  @override
+  String get narrPlace => 'گذاشتن روی پلی‌لیست';
+
+  @override
+  String get narrPlaceHint => 'برداشت انتخاب‌شده را روی ترک گوینده می‌گذارد؛ در محل پخش یا روی نشانگر آزاد بعدی.';
+
+  @override
+  String get narrShowPlaced => 'نمایش روی پلی‌لیست';
+
+  @override
+  String get narrPlacedHint => 'روی پلی‌لیست است: برداشت دیگر، همان‌جا جایش را می‌گیرد. برای دیدنش کلیک کنید.';
+
+  @override
+  String narrTakeN(String n) {
+    return 'برداشت $n';
+  }
+
+  @override
+  String narrSecs(String n) {
+    return '$n ثانیه';
+  }
+
+  @override
+  String narrSeedN(String n) {
+    return 'seed $n';
+  }
+
+  @override
+  String get narrOutdated => 'متن بعد از این برداشت عوض شده است.';
+
+  @override
+  String narrTooLong(String n) {
+    return 'بلندتر از $n نویسه است و این VoiceStudio نمی‌پذیرد. آن را تقسیم کنید.';
+  }
+
+  @override
+  String get narrLineMenu => 'گزینه‌های خط';
+
+  @override
+  String get narrMoveUp => 'بالا بردن';
+
+  @override
+  String get narrMoveDown => 'پایین بردن';
+
+  @override
+  String get narrDeleteLine => 'حذف خط';
+
+  @override
+  String get narrUseSeed => 'استفاده از seed این برداشت';
+
+  @override
+  String narrDeleteTakeN(String n) {
+    return 'حذف برداشت $n';
+  }
+
+  @override
+  String get narrQueued => 'در صف';
+
+  @override
+  String get narrConnecting => 'در حال فرستادن…';
+
+  @override
+  String get narrGenerating => 'در حال خواندن…';
+
+  @override
+  String get narrReceiving => 'در حال دریافت…';
+
+  @override
+  String narrBusyRetry(String n, String secs) {
+    return 'VoiceStudio مشغول است؛ تلاش $n تا $secs ثانیهٔ دیگر';
+  }
+
+  @override
+  String narrRemaining(String secs) {
+    return 'حدود $secs ثانیهٔ دیگر';
+  }
+
+  @override
+  String get narrRetry => 'تلاش دوباره';
+
+  @override
+  String get narrDismiss => 'بستن پیام';
+
+  @override
+  String get narrErrOffline => 'VoiceStudio پاسخ نمی‌دهد.';
+
+  @override
+  String get narrErrUnauthorized => 'VoiceStudio کلید API را نمی‌پذیرد. آن را در تنظیمات ببینید.';
+
+  @override
+  String narrErrRejected(String error) {
+    return 'VoiceStudio این خط را نپذیرفت: $error';
+  }
+
+  @override
+  String get narrErrBusy => 'VoiceStudio بیش از اندازه مشغول ماند.';
+
+  @override
+  String get narrErrTimeout => 'VoiceStudio به‌موقع تمام نکرد.';
+
+  @override
+  String narrErrBadAudio(String error) {
+    return 'آنچه VoiceStudio فرستاد فایل WAV نبود ($error).';
+  }
+
+  @override
+  String narrErrServer(String error) {
+    return 'VoiceStudio خطا داد: $error';
+  }
+
+  @override
+  String narrErrSave(String error) {
+    return 'برداشت ذخیره نشد: $error';
+  }
+
+  @override
+  String narrGenerateAll(String n) {
+    return 'ساخت همه ($n)';
+  }
+
+  @override
+  String get narrGenerateAllHint => 'هر خطی را که هنوز برداشت ندارد یا متنش عوض شده می‌خواند.';
+
+  @override
+  String narrPlaceAll(String n) {
+    return 'چیدن همه ($n)';
+  }
+
+  @override
+  String get narrPlaceAllHint => 'هر خط آماده‌ای را که هنوز روی پلی‌لیست نیست روی ترک گوینده می‌گذارد.';
+
+  @override
+  String narrCancelAll(String n) {
+    return 'لغو همه ($n)';
+  }
+
+  @override
+  String get narrAtPlayhead => 'در محل پخش';
+
+  @override
+  String get narrAtMarkers => 'روی نشانگرها';
+
+  @override
+  String get narrPlacementHint => 'جای خط‌ها: پشت سر هم از محل پخش، یا هر کدام روی یک نشانگر.';
+
+  @override
+  String get narrGap => 'فاصله';
+
+  @override
+  String get narrGapHint => 'سکوت میان خط‌هایی که پشت سر هم چیده می‌شوند.';
+
+  @override
+  String get narrMore => 'فرمان‌های دیگر گوینده';
+
+  @override
+  String get narrNewTakesAll => 'برداشت تازه برای همهٔ خط‌ها';
+
+  @override
+  String get narrClearScript => 'حذف همهٔ خط‌ها';
+
+  @override
+  String get narrOpenSettings => 'تنظیمات گوینده…';
+
+  @override
+  String narrPlaced(String n, String position) {
+    return '$n کلیپ از $position چیده شد';
+  }
+
+  @override
+  String get narrNoInsert => 'همهٔ اینسرت‌های میکسر در حال استفاده‌اند: برای گوینده یا باس موسیقی جای خالی نیست.';
+
+  @override
+  String get narrTakeMissing => 'فایل این برداشت پخش نمی‌شود.';
+
+  @override
+  String get narrDuck => 'کم‌کردن موسیقی';
+
+  @override
+  String get narrDuckHint => 'تا وقتی گوینده حرف می‌زند موسیقی به این اندازه پایین می‌آید و بعد برمی‌گردد.';
+
+  @override
+  String get narrDuckAmount => 'مقدار کم‌شدن موسیقی';
+
+  @override
+  String narrDuckBypass(String n) {
+    return 'منبع‌هایی که مستقیم به مستر می‌روند کم نمی‌شوند: $n';
+  }
+
+  @override
+  String get narrDuckFix => 'رد کردن از باس موسیقی';
+
+  @override
+  String get narrShowMixer => 'نمایش گوینده در میکسر';
+
+  @override
+  String get narrTrackHint => 'ترک گوینده: خط‌های خوانده‌شده اینجا چیده می‌شوند.';
+
+  @override
+  String get narrStartTitle => 'VoiceStudio اجرا نشده است';
+
+  @override
+  String get narrStartMessage =>
+      'الان اجرا شود؟ به‌محض آماده شدن، خط‌ها ساخته می‌شوند. اول مدل‌هایش را بار می‌کند و ممکن است چند دقیقه طول بکشد.';
+
+  @override
+  String get narrStartGo => 'اجرا و ساخت صدا';
+
+  @override
+  String get menuAll => 'منو';
 }

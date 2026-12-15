@@ -5,11 +5,13 @@ import 'arrangement.dart';
 import 'automation.dart';
 import 'instrument.dart';
 import 'mixer.dart';
+import 'narration.dart';
 
 export 'arrangement.dart';
 export 'automation.dart';
 export 'instrument.dart';
 export 'mixer.dart';
+export 'narration.dart';
 
 /// Ticks per quarter note (shared with the engine).
 const int ppq = 960;
@@ -455,6 +457,7 @@ class Project {
     this.arrangement = const Arrangement(),
     this.mixer = const Mixer(),
     this.midiLinks = const [],
+    this.narration = const NarrationScript(),
     this.nextId = 2,
   });
 
@@ -473,6 +476,9 @@ class Project {
 
   /// MIDI controllers bound to parameters (one link per controller).
   final List<MidiLink> midiLinks;
+
+  /// The narration script, its takes and voice settings.
+  final NarrationScript narration;
 
   /// Next unused id for channels, patterns, tracks, clips, markers and
   /// effects.
@@ -514,6 +520,7 @@ class Project {
     Arrangement? arrangement,
     Mixer? mixer,
     List<MidiLink>? midiLinks,
+    NarrationScript? narration,
     int? nextId,
   }) => Project(
     channels: channels ?? this.channels,
@@ -523,6 +530,7 @@ class Project {
     arrangement: arrangement ?? this.arrangement,
     mixer: mixer ?? this.mixer,
     midiLinks: midiLinks ?? this.midiLinks,
+    narration: narration ?? this.narration,
     nextId: nextId ?? this.nextId,
   );
 
@@ -561,6 +569,7 @@ class Project {
     'arrangement': arrangement.toJson(),
     'mixer': mixer.toJson(),
     if (midiLinks.isNotEmpty) 'midiLinks': [for (final m in midiLinks) m.toJson()],
+    if (!narration.isEmpty) 'narration': narration.toJson(),
     'nextId': nextId,
   };
 
@@ -578,6 +587,7 @@ class Project {
       arrangement: Arrangement.fromJson((j['arrangement'] as Map?)?.cast<String, Object?>()),
       mixer: Mixer.fromJson(j['mixer']),
       midiLinks: List.unmodifiable([for (final m in (j['midiLinks'] as List? ?? const [])) ?MidiLink.fromJson(m)]),
+      narration: NarrationScript.fromJson(j['narration']),
       nextId: (j['nextId'] as num?)?.toInt() ?? 1000,
     );
   }

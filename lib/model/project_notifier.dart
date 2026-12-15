@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import 'arrange_tools.dart';
 import 'history.dart';
 import 'media.dart';
+import 'narration_mix.dart';
 import 'project.dart';
 
 /// Values a step can carry, edited in the step graph.
@@ -1074,6 +1075,209 @@ class ProjectNotifier extends Notifier<Project> {
     list.insert(j, c);
     return p.copyWith(channels: List.unmodifiable(list));
   });
+
+  // ---- narration ------------------------------------------------------------
+
+  /// What the narration setup names the narrator track, its insert and the
+  /// music bus, in the UI language.
+  NarrationNames get narrationNames =>
+      NarrationNames(track: _l.narrTrackName, narratorInsert: _l.narrInsertName, musicInsert: _l.narrMusicBusName);
+
+  Project _withScript(Project p, NarrationScript s) => identical(s, p.narration) ? p : p.copyWith(narration: s);
+
+  void setNarrationSettings(NarrationSettings Function(NarrationSettings) f, {Object? mergeKey}) => edit(
+    _l.histNarrationSettings,
+    (p) => _withScript(p, p.narration.copyWith(settings: f(p.narration.settings))),
+    mergeKey: mergeKey,
+  );
+
+  /// Adds script lines after line [after] (or at the end); returns their
+  /// ids.
+  List<int> addNarrationLines(List<String> texts, {int? after}) {
+    if (texts.isEmpty) return const [];
+    final first = state.nextId;
+    edit(_l.histNarrationAddLines, (p) {
+      final lines = [...p.narration.lines];
+      final at = after == null ? lines.length : p.narration.indexOf(after) + 1;
+      lines.insertAll(at.clamp(0, lines.length), [
+        for (var i = 0; i < texts.length; i++) NarrationLine(id: p.nextId + i, text: texts[i]),
+      ]);
+      return p.copyWith(
+        narration: p.narration.copyWith(lines: List.unmodifiable(lines)),
+        nextId: p.nextId + texts.length,
+      );
+    });
+    return [for (var i = 0; i < texts.length; i++) first + i];
+  }
+
+  /// Typing in a line: one undo step per line until another edit.
+  void setNarrationText(int lineId, String text) => edit(
+    _l.histNarrationText,
+    (p) => _withScript(p, p.narration.updateLine(lineId, (l) => l.copyWith(text: text))),
+    mergeKey: 'narration-text:$lineId',
+  );
+
+  /// Removes lines (their clips stay on the playlist).
+  void deleteNarrationLines(Iterable<int> ids) {
+    final set = ids.toSet();
+    if (set.isEmpty) return;
+    edit(_l.histNarrationDeleteLines, (p) {
+      final lines = [
+        for (final l in p.narration.lines)
+          if (!set.contains(l.id)) l,
+      ];
+      if (lines.length == p.narration.lines.length) return p;
+      return p.copyWith(narration: p.narration.copyWith(lines: List.unmodifiable(lines)));
+    });
+  }
+
+  void moveNarrationLine(int id, int delta) => edit(_l.histNarrationMoveLine, (p) {
+    final lines = [...p.narration.lines];
+    final i = p.narration.indexOf(id);
+    final j = (i + delta).clamp(0, lines.length - 1);
+    if (i < 0 || i == j) return p;
+    lines.insert(j, lines.removeAt(i));
+    return p.copyWith(narration: p.narration.copyWith(lines: List.unmodifiable(lines)));
+  });
+
+  /// [p] with the clips that played [before]'s takes playing [after]'s
+  /// chosen take from its start (position, track, gain and colour kept).
+  Project _followTake(Project p, NarrationLine before, NarrationLine after, double tempo) {
+    final take = after.take;
+    if (take == null) return p;
+    final clips = placedClips(p, before);
+    if (clips.isEmpty) return p;
+    final name = narrationClipName(take.text);
+    final byId = <int, Clip>{};
+    for (final c in clips) {
+      if (c.sampleId == take.sampleId && c.name == name) continue;
+      final fresh = c.copyWith(sampleId: take.sampleId, name: name, sourceOffset: 0);
+      final length = naturalAudioLength(fresh, take.seconds, tempo);
+      byId[c.id] = fresh.copyWith(
+        length: length,
+        fadeIn: math.min(c.fadeIn, length),
+        fadeOut: math.min(c.fadeOut, length),
+      );
+    }
+    if (byId.isEmpty) return p;
+    return p.copyWith(arrangement: p.arrangement.withClips([for (final c in p.arrangement.clips) byId[c.id] ?? c]));
+  }
+
+  /// Adds a finished take to line [lineId] and chooses it; the line's
+  /// clips on the playlist switch to it. Returns the take id, or null when
+  /// the line is gone (deleted or undone while the take was made).
+  int? addNarrationTake(int lineId, NarrationTake take, {required double tempo}) {
+    if (state.narration.line(lineId) == null) return null;
+    final id = state.nextId;
+    edit(_l.histNarrationTake, (p) {
+      final before = p.narration.line(lineId);
+      if (before == null) return p;
+      final t = take.copyWith(id: p.nextId);
+      final after = before.copyWith(takes: List.unmodifiable([...before.takes, t]), selected: t.id);
+      final q = p.copyWith(narration: p.narration.updateLine(lineId, (_) => after), nextId: p.nextId + 1);
+      return _followTake(q, before, after, tempo);
+    });
+    return id;
+  }
+
+  /// Chooses another take of a line; its clips follow.
+  void selectNarrationTake(int lineId, int takeId, {required double tempo}) => edit(_l.histNarrationChooseTake, (p) {
+    final before = p.narration.line(lineId);
+    if (before == null || before.take?.id == takeId || !before.takes.any((t) => t.id == takeId)) return p;
+    final after = before.copyWith(selected: takeId);
+    return _followTake(p.copyWith(narration: p.narration.updateLine(lineId, (_) => after)), before, after, tempo);
+  });
+
+  /// Forgets a take (its file stays on disk). Clips that played it switch
+  /// to the line's remaining choice.
+  void deleteNarrationTake(int lineId, int takeId, {required double tempo}) => edit(_l.histNarrationDeleteTake, (p) {
+    final before = p.narration.line(lineId);
+    if (before == null) return p;
+    final takes = [
+      for (final t in before.takes)
+        if (t.id != takeId) t,
+    ];
+    if (takes.length == before.takes.length) return p;
+    final after = before.copyWith(
+      takes: List.unmodifiable(takes),
+      selected: before.selected == takeId ? -1 : before.selected,
+    );
+    return _followTake(p.copyWith(narration: p.narration.updateLine(lineId, (_) => after)), before, after, tempo);
+  });
+
+  /// Places the chosen takes of [lineIds] on the narrator track (made with
+  /// its insert and voice chain if needed), from tick [from] one after
+  /// another or on the markers (see [NarrationSettings.placement] and
+  /// [narrationStarts]), as one undo step. Lines without a take or already
+  /// on the playlist are left out. Returns the new clip ids: empty when
+  /// nothing was placed, or when no mixer insert is free for the narrator.
+  List<int> insertNarration(List<int> lineIds, {required int from, required double tempo}) {
+    final ids = <int>[];
+    edit(_l.histNarrationInsert, (p0) {
+      ids.clear();
+      final lines = [
+        for (final id in lineIds)
+          if (p0.narration.line(id) case final l? when l.take != null && placedClips(p0, l).isEmpty) l,
+      ];
+      if (lines.isEmpty) return p0;
+      final p = ensureNarrator(p0, narrationNames);
+      final track = narratorTrack(p);
+      if (track == null || track.insert <= masterInsert) return p0;
+      final s = p.narration.settings;
+      final protos = [
+        for (final l in lines)
+          Clip(
+            id: 0,
+            trackId: track.id,
+            kind: ClipKind.audio,
+            start: 0,
+            length: 1,
+            sampleId: l.take!.sampleId,
+            name: narrationClipName(l.take!.text),
+          ),
+      ];
+      final lengths = [
+        for (var k = 0; k < lines.length; k++) naturalAudioLength(protos[k], lines[k].take!.seconds, tempo),
+      ];
+      final starts = narrationStarts(
+        lengths: lengths,
+        from: from,
+        gapTicks: (s.gapSecs * tempo / 60 * ppq).round(),
+        markers: s.placement == NarrationPlacement.markers ? [for (final m in p.arrangement.markers) m.tick] : const [],
+        occupied: [
+          for (final c in p.arrangement.clips)
+            if (c.trackId == track.id) (c.start, c.end),
+        ],
+      );
+      var next = p.nextId;
+      final added = [
+        for (var k = 0; k < lines.length; k++) protos[k].copyWith(id: next++, start: starts[k], length: lengths[k]),
+      ];
+      ids.addAll([for (final c in added) c.id]);
+      return p.copyWith(arrangement: p.arrangement.withClips([...p.arrangement.clips, ...added]), nextId: next);
+    });
+    return ids;
+  }
+
+  /// Turns ducking on (setting it up the first time: narrator, music bus,
+  /// sidechain) or off (bypassed). False when it could not be set up
+  /// because no mixer insert is free.
+  bool setNarrationDucking(bool on, {required double depthDb}) {
+    if (!on) {
+      edit(_l.histNarrationDucking, withoutDucking);
+      return true;
+    }
+    final next = withDucking(state, narrationNames, depthDb: depthDb);
+    if (next == null) return false;
+    edit(_l.histNarrationDucking, (_) => next);
+    return true;
+  }
+
+  void setNarrationDuckDepth(double depthDb, {Object? mergeKey}) =>
+      edit(_l.histNarrationDucking, (p) => withDuckDepth(p, depthDb), mergeKey: mergeKey);
+
+  /// Moves music that plays straight into the master onto the music bus.
+  void routeMusicToDuckBus() => edit(_l.histRouting, routeMusicThroughBus);
 }
 
 /// Localized display name of a built-in sound, null for other ids.

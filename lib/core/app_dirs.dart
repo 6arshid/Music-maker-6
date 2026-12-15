@@ -16,7 +16,8 @@ class AppDirs {
   /// (Windows: %LOCALAPPDATA%).
   final String cache;
 
-  /// The user's own files: projects, exports, recordings (Music folder).
+  /// The user's own files: projects, exports, recordings, narration
+  /// (Music folder).
   final String documents;
 
   String get autosave => p.join(support, 'Autosave');
@@ -25,6 +26,9 @@ class AppDirs {
   String get projects => p.join(documents, 'Projects');
   String get exports => p.join(documents, 'Exports');
   String get recordings => p.join(documents, 'Recordings');
+
+  /// Narration takes made by the speech service.
+  String get narration => p.join(documents, 'Narration');
 
   static const _app = 'Music Maker 6';
 

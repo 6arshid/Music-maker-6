@@ -425,7 +425,7 @@ abstract class L10n {
   /// No description provided for @settingsSectionNarration.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio'**
+  /// **'Narration'**
   String get settingsSectionNarration;
 
   /// No description provided for @settingsLanguage.
@@ -499,12 +499,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Latin'**
   String get settingsDigitsLatin;
-
-  /// No description provided for @settingsNarrationLater.
-  ///
-  /// In en, this message translates to:
-  /// **'VoiceStudio integration arrives in stage 7.'**
-  String get settingsNarrationLater;
 
   /// No description provided for @settingsClose.
   ///
@@ -4933,6 +4927,1116 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Drop to place it on the Playlist'**
   String get browserDropPlace;
+
+  /// No description provided for @panelNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration'**
+  String get panelNarration;
+
+  /// No description provided for @histNarrationSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration settings'**
+  String get histNarrationSettings;
+
+  /// No description provided for @histNarrationAddLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Add narration lines'**
+  String get histNarrationAddLines;
+
+  /// No description provided for @histNarrationText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit narration text'**
+  String get histNarrationText;
+
+  /// No description provided for @histNarrationDeleteLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete narration lines'**
+  String get histNarrationDeleteLines;
+
+  /// No description provided for @histNarrationMoveLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Move narration line'**
+  String get histNarrationMoveLine;
+
+  /// No description provided for @histNarrationTake.
+  ///
+  /// In en, this message translates to:
+  /// **'New narration take'**
+  String get histNarrationTake;
+
+  /// No description provided for @histNarrationChooseTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose narration take'**
+  String get histNarrationChooseTake;
+
+  /// No description provided for @histNarrationDeleteTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete narration take'**
+  String get histNarrationDeleteTake;
+
+  /// No description provided for @histNarrationInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Place narration'**
+  String get histNarrationInsert;
+
+  /// No description provided for @histNarrationDucking.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration ducking'**
+  String get histNarrationDucking;
+
+  /// No description provided for @narrTrackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrator'**
+  String get narrTrackName;
+
+  /// No description provided for @narrInsertName.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrator'**
+  String get narrInsertName;
+
+  /// No description provided for @narrMusicBusName.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get narrMusicBusName;
+
+  /// No description provided for @narrEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration panel'**
+  String get narrEnable;
+
+  /// No description provided for @narrEnableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaks your text with VoiceStudio and places it on a Narrator track. Off: nothing about it shows in the app.'**
+  String get narrEnableHint;
+
+  /// No description provided for @narrOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get narrOff;
+
+  /// No description provided for @narrOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get narrOn;
+
+  /// No description provided for @narrChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get narrChecking;
+
+  /// No description provided for @narrRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get narrRunning;
+
+  /// No description provided for @narrInstalledOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed, not running'**
+  String get narrInstalledOff;
+
+  /// No description provided for @narrNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed on this computer'**
+  String get narrNotInstalled;
+
+  /// No description provided for @narrStartingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get narrStartingUp;
+
+  /// No description provided for @narrLaunching.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting VoiceStudio… {secs} s'**
+  String narrLaunching(String secs);
+
+  /// No description provided for @narrDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuses the API key'**
+  String get narrDenied;
+
+  /// No description provided for @narrNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer from {address}'**
+  String narrNoAnswer(String address);
+
+  /// No description provided for @narrStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio did not get ready in time. Its own window may say why.'**
+  String get narrStartFailed;
+
+  /// No description provided for @narrStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start VoiceStudio'**
+  String get narrStart;
+
+  /// No description provided for @narrStartShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get narrStartShort;
+
+  /// No description provided for @narrStopWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop waiting'**
+  String get narrStopWaiting;
+
+  /// No description provided for @narrInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install VoiceStudio…'**
+  String get narrInstall;
+
+  /// No description provided for @narrInstallShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Install…'**
+  String get narrInstallShort;
+
+  /// No description provided for @narrCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get narrCheckAgain;
+
+  /// No description provided for @narrProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get narrProgram;
+
+  /// No description provided for @narrProgramHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What Start runs. Found from the installer\'s registry entry and the usual folders.'**
+  String get narrProgramHint;
+
+  /// No description provided for @narrProgramNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get narrProgramNone;
+
+  /// No description provided for @narrProgramChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose…'**
+  String get narrProgramChoose;
+
+  /// No description provided for @narrProgramAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Find automatically'**
+  String get narrProgramAuto;
+
+  /// No description provided for @narrProgramKind.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio program'**
+  String get narrProgramKind;
+
+  /// No description provided for @narrAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get narrAddress;
+
+  /// No description provided for @narrAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where VoiceStudio answers. Empty means this computer, port 3900.'**
+  String get narrAddressHint;
+
+  /// No description provided for @narrAddressBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Write an http or https address, for example {example}.'**
+  String narrAddressBad(String example);
+
+  /// No description provided for @narrApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get narrApply;
+
+  /// No description provided for @narrThisComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get narrThisComputer;
+
+  /// No description provided for @narrApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get narrApiKey;
+
+  /// No description provided for @narrApiKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only needed when VoiceStudio runs on another computer. Kept, unencrypted, in this app\'s settings.'**
+  String get narrApiKeyHint;
+
+  /// No description provided for @narrAboutService.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio is a separate program with its own license (AGPL-3.0). Music Maker 6 contains none of it and only talks to it over HTTP.'**
+  String get narrAboutService;
+
+  /// No description provided for @narrCatalogInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Voices: {voices} · effect presets: {presets}'**
+  String narrCatalogInfo(String voices, String presets);
+
+  /// No description provided for @narrCatalogFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The voices could not be read: {error}'**
+  String narrCatalogFailed(String error);
+
+  /// No description provided for @narrInstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install VoiceStudio'**
+  String get narrInstTitle;
+
+  /// No description provided for @narrInstIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio is a separate program by its own authors. Nothing is downloaded or installed until you choose a way below; its own installer does the rest.'**
+  String get narrInstIntro;
+
+  /// No description provided for @narrInstSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk space'**
+  String get narrInstSize;
+
+  /// No description provided for @narrInstSizeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'About 5 GB; up to 9 GB with an NVIDIA GPU'**
+  String get narrInstSizeValue;
+
+  /// No description provided for @narrInstLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get narrInstLicense;
+
+  /// No description provided for @narrInstModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice model'**
+  String get narrInstModel;
+
+  /// No description provided for @narrInstModelValue.
+  ///
+  /// In en, this message translates to:
+  /// **'The default model is for non-commercial use only. Check its license before you publish or sell speech made with it.'**
+  String get narrInstModelValue;
+
+  /// No description provided for @narrInstSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get narrInstSource;
+
+  /// No description provided for @narrInstAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read this and want to install it'**
+  String get narrInstAgree;
+
+  /// No description provided for @narrInstAgreeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First confirm what is written above.'**
+  String get narrInstAgreeFirst;
+
+  /// No description provided for @narrInstMethodInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Official installer'**
+  String get narrInstMethodInstaller;
+
+  /// No description provided for @narrInstAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking GitHub for the latest release…'**
+  String get narrInstAsking;
+
+  /// No description provided for @narrInstReleaseInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}, {size} MB. It is checked against the published SHA-256 before you open it.'**
+  String narrInstReleaseInfo(String version, String size);
+
+  /// No description provided for @narrInstReleaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub did not give the latest release: {error}'**
+  String narrInstReleaseFailed(String error);
+
+  /// No description provided for @narrInstDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get narrInstDownload;
+
+  /// No description provided for @narrInstDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading: {done} of {total} MB'**
+  String narrInstDownloading(String done, String total);
+
+  /// No description provided for @narrInstDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded and checked:'**
+  String get narrInstDownloaded;
+
+  /// No description provided for @narrInstOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the installer'**
+  String get narrInstOpen;
+
+  /// No description provided for @narrInstOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the installer, then press “Check again”.'**
+  String get narrInstOpened;
+
+  /// No description provided for @narrInstErrNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'The download stopped: {error}'**
+  String narrInstErrNetwork(String error);
+
+  /// No description provided for @narrInstErrChecksum.
+  ///
+  /// In en, this message translates to:
+  /// **'The file does not match the published SHA-256, so it was deleted.'**
+  String get narrInstErrChecksum;
+
+  /// No description provided for @narrInstErrWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be saved: {error}'**
+  String narrInstErrWrite(String error);
+
+  /// No description provided for @narrInstErrRun.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be started: {error}'**
+  String narrInstErrRun(String error);
+
+  /// No description provided for @narrInstMethodScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Official script'**
+  String get narrInstMethodScript;
+
+  /// No description provided for @narrInstScriptInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs in a PowerShell window you can see, without administrator rights.'**
+  String get narrInstScriptInfo;
+
+  /// No description provided for @narrInstScriptRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run in PowerShell'**
+  String get narrInstScriptRun;
+
+  /// No description provided for @narrInstScriptAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Music Maker 6 is running as administrator. Open it normally to run the script.'**
+  String get narrInstScriptAdmin;
+
+  /// No description provided for @narrInstMethodStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft Store'**
+  String get narrInstMethodStore;
+
+  /// No description provided for @narrInstStoreInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The Store downloads and updates it.'**
+  String get narrInstStoreInfo;
+
+  /// No description provided for @narrInstStoreOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Store page'**
+  String get narrInstStoreOpen;
+
+  /// No description provided for @narrInstMethodBrew.
+  ///
+  /// In en, this message translates to:
+  /// **'Homebrew'**
+  String get narrInstMethodBrew;
+
+  /// No description provided for @narrInstCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this in a terminal:'**
+  String get narrInstCommands;
+
+  /// No description provided for @narrInstCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get narrInstCopy;
+
+  /// No description provided for @narrInstCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get narrInstCopied;
+
+  /// No description provided for @narrInstFound.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio is already on this computer, so there is no need to install it again.'**
+  String get narrInstFound;
+
+  /// No description provided for @narrInstNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found yet.'**
+  String get narrInstNotYet;
+
+  /// No description provided for @narrVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get narrVoice;
+
+  /// No description provided for @narrVoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The voices of VoiceStudio, your own first. New ones are made there.'**
+  String get narrVoiceHint;
+
+  /// No description provided for @narrVoiceDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default voice'**
+  String get narrVoiceDefault;
+
+  /// No description provided for @narrVoiceSample.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (sample)'**
+  String narrVoiceSample(String name);
+
+  /// No description provided for @narrVoiceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (not in this VoiceStudio)'**
+  String narrVoiceMissing(String name);
+
+  /// No description provided for @narrLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get narrLanguage;
+
+  /// No description provided for @narrLangAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get narrLangAuto;
+
+  /// No description provided for @narrLangUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The active engine of VoiceStudio does not list {language}.'**
+  String narrLangUnknown(String language);
+
+  /// No description provided for @narrEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect'**
+  String get narrEffect;
+
+  /// No description provided for @narrEffectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The effect chain VoiceStudio puts on the speech. The mixer chain of the Narrator insert comes on top.'**
+  String get narrEffectHint;
+
+  /// No description provided for @narrFxBroadcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcast'**
+  String get narrFxBroadcast;
+
+  /// No description provided for @narrFxCinematic.
+  ///
+  /// In en, this message translates to:
+  /// **'Cinematic'**
+  String get narrFxCinematic;
+
+  /// No description provided for @narrFxPodcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcast'**
+  String get narrFxPodcast;
+
+  /// No description provided for @narrFxRaw.
+  ///
+  /// In en, this message translates to:
+  /// **'None (raw)'**
+  String get narrFxRaw;
+
+  /// No description provided for @narrFxWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm'**
+  String get narrFxWarm;
+
+  /// No description provided for @narrFxBright.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright'**
+  String get narrFxBright;
+
+  /// No description provided for @narrSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get narrSpeed;
+
+  /// No description provided for @narrQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get narrQuality;
+
+  /// No description provided for @narrQualityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps of the speech model: more is cleaner and slower. 32 is the usual value.'**
+  String get narrQualityHint;
+
+  /// No description provided for @narrSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed'**
+  String get narrSeed;
+
+  /// No description provided for @narrSeedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The same seed, text and settings give the same reading.'**
+  String get narrSeedHint;
+
+  /// No description provided for @narrSeedRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get narrSeedRandom;
+
+  /// No description provided for @narrSeedFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed'**
+  String get narrSeedFixed;
+
+  /// No description provided for @narrUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This VoiceStudio does not take this setting.'**
+  String get narrUnsupported;
+
+  /// No description provided for @narrScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get narrScript;
+
+  /// No description provided for @narrScriptPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Write or paste what the narrator says…'**
+  String get narrScriptPlaceholder;
+
+  /// No description provided for @narrSplitLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Each line'**
+  String get narrSplitLines;
+
+  /// No description provided for @narrSplitSentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Each sentence'**
+  String get narrSplitSentences;
+
+  /// No description provided for @narrSplitWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'One piece'**
+  String get narrSplitWhole;
+
+  /// No description provided for @narrSplitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What becomes a clip of its own.'**
+  String get narrSplitHint;
+
+  /// No description provided for @narrAddLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the script'**
+  String get narrAddLines;
+
+  /// No description provided for @narrAddLinesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+Enter adds it too.'**
+  String get narrAddLinesHint;
+
+  /// No description provided for @narrPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips: {n}'**
+  String narrPieces(String n);
+
+  /// No description provided for @narrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines yet. Add text above: every piece becomes one clip with takes of its own.'**
+  String get narrEmpty;
+
+  /// No description provided for @narrLineN.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {n}'**
+  String narrLineN(String n);
+
+  /// No description provided for @narrGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get narrGenerate;
+
+  /// No description provided for @narrGenerateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak this line with the settings above.'**
+  String get narrGenerateHint;
+
+  /// No description provided for @narrNewTake.
+  ///
+  /// In en, this message translates to:
+  /// **'New take'**
+  String get narrNewTake;
+
+  /// No description provided for @narrNewTakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaks the line again; the earlier takes stay.'**
+  String get narrNewTakeHint;
+
+  /// No description provided for @narrPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the take'**
+  String get narrPlay;
+
+  /// No description provided for @narrStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get narrStop;
+
+  /// No description provided for @narrPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place on the playlist'**
+  String get narrPlace;
+
+  /// No description provided for @narrPlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the chosen take on the Narrator track, at the playhead or on the next free marker.'**
+  String get narrPlaceHint;
+
+  /// No description provided for @narrShowPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the playlist'**
+  String get narrShowPlaced;
+
+  /// No description provided for @narrPlacedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is on the playlist: another take takes its place there. Click to show it.'**
+  String get narrPlacedHint;
+
+  /// No description provided for @narrTakeN.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {n}'**
+  String narrTakeN(String n);
+
+  /// No description provided for @narrSecs.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s'**
+  String narrSecs(String n);
+
+  /// No description provided for @narrSeedN.
+  ///
+  /// In en, this message translates to:
+  /// **'seed {n}'**
+  String narrSeedN(String n);
+
+  /// No description provided for @narrOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The text changed after this take.'**
+  String get narrOutdated;
+
+  /// No description provided for @narrTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer than {n} characters: this VoiceStudio refuses it. Split it.'**
+  String narrTooLong(String n);
+
+  /// No description provided for @narrLineMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Line options'**
+  String get narrLineMenu;
+
+  /// No description provided for @narrMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get narrMoveUp;
+
+  /// No description provided for @narrMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get narrMoveDown;
+
+  /// No description provided for @narrDeleteLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the line'**
+  String get narrDeleteLine;
+
+  /// No description provided for @narrUseSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this take\'s seed'**
+  String get narrUseSeed;
+
+  /// No description provided for @narrDeleteTakeN.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete take {n}'**
+  String narrDeleteTakeN(String n);
+
+  /// No description provided for @narrQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting in line'**
+  String get narrQueued;
+
+  /// No description provided for @narrConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get narrConnecting;
+
+  /// No description provided for @narrGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking…'**
+  String get narrGenerating;
+
+  /// No description provided for @narrReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving…'**
+  String get narrReceiving;
+
+  /// No description provided for @narrBusyRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio is busy; attempt {n} in {secs} s'**
+  String narrBusyRetry(String n, String secs);
+
+  /// No description provided for @narrRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'about {secs} s left'**
+  String narrRemaining(String secs);
+
+  /// No description provided for @narrRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get narrRetry;
+
+  /// No description provided for @narrDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get narrDismiss;
+
+  /// No description provided for @narrErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio does not answer.'**
+  String get narrErrOffline;
+
+  /// No description provided for @narrErrUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio refuses the API key. Check it in the settings.'**
+  String get narrErrUnauthorized;
+
+  /// No description provided for @narrErrRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio refused this line: {error}'**
+  String narrErrRejected(String error);
+
+  /// No description provided for @narrErrBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio stayed busy for too long.'**
+  String get narrErrBusy;
+
+  /// No description provided for @narrErrTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio did not finish in time.'**
+  String get narrErrTimeout;
+
+  /// No description provided for @narrErrBadAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio sent something that is not a WAV file ({error}).'**
+  String narrErrBadAudio(String error);
+
+  /// No description provided for @narrErrServer.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio reported an error: {error}'**
+  String narrErrServer(String error);
+
+  /// No description provided for @narrErrSave.
+  ///
+  /// In en, this message translates to:
+  /// **'The take could not be saved: {error}'**
+  String narrErrSave(String error);
+
+  /// No description provided for @narrGenerateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate all ({n})'**
+  String narrGenerateAll(String n);
+
+  /// No description provided for @narrGenerateAllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaks every line that has no take yet or whose text changed since.'**
+  String get narrGenerateAllHint;
+
+  /// No description provided for @narrPlaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Place all ({n})'**
+  String narrPlaceAll(String n);
+
+  /// No description provided for @narrPlaceAllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts every finished line that is not on the playlist yet on the Narrator track.'**
+  String get narrPlaceAllHint;
+
+  /// No description provided for @narrCancelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel all ({n})'**
+  String narrCancelAll(String n);
+
+  /// No description provided for @narrAtPlayhead.
+  ///
+  /// In en, this message translates to:
+  /// **'At the playhead'**
+  String get narrAtPlayhead;
+
+  /// No description provided for @narrAtMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'On markers'**
+  String get narrAtMarkers;
+
+  /// No description provided for @narrPlacementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where lines go: one after another from the playhead, or one per marker.'**
+  String get narrPlacementHint;
+
+  /// No description provided for @narrGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap'**
+  String get narrGap;
+
+  /// No description provided for @narrGapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence between lines placed one after another.'**
+  String get narrGapHint;
+
+  /// No description provided for @narrMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More narration commands'**
+  String get narrMore;
+
+  /// No description provided for @narrNewTakesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'New take for every line'**
+  String get narrNewTakesAll;
+
+  /// No description provided for @narrClearScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all lines'**
+  String get narrClearScript;
+
+  /// No description provided for @narrOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration settings…'**
+  String get narrOpenSettings;
+
+  /// No description provided for @narrPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed {n} from {position}'**
+  String narrPlaced(String n, String position);
+
+  /// No description provided for @narrNoInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Every mixer insert is in use: there is none free for the narrator or the music bus.'**
+  String get narrNoInsert;
+
+  /// No description provided for @narrTakeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The file of this take cannot be played.'**
+  String get narrTakeMissing;
+
+  /// No description provided for @narrDuck.
+  ///
+  /// In en, this message translates to:
+  /// **'Duck the music'**
+  String get narrDuck;
+
+  /// No description provided for @narrDuckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'While the narrator speaks the music goes down by this amount, and comes back after.'**
+  String get narrDuckHint;
+
+  /// No description provided for @narrDuckAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Ducking amount'**
+  String get narrDuckAmount;
+
+  /// No description provided for @narrDuckBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources that play straight into the master are not ducked: {n}'**
+  String narrDuckBypass(String n);
+
+  /// No description provided for @narrDuckFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Send them through the music bus'**
+  String get narrDuckFix;
+
+  /// No description provided for @narrShowMixer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the narrator in the mixer'**
+  String get narrShowMixer;
+
+  /// No description provided for @narrTrackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrator track: spoken lines are placed here.'**
+  String get narrTrackHint;
+
+  /// No description provided for @narrStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio is not running'**
+  String get narrStartTitle;
+
+  /// No description provided for @narrStartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it now? The lines are made as soon as it is ready. It loads its models first, which can take a few minutes.'**
+  String get narrStartMessage;
+
+  /// No description provided for @narrStartGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and generate'**
+  String get narrStartGo;
+
+  /// No description provided for @menuAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menuAll;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -7,6 +7,11 @@
 
 namespace {
 
+// The smallest window, in logical pixels. Below this the app would have to
+// draw its whole interface smaller to fit (see lib/app/ui_scale.dart).
+constexpr int kMinWidth = 896;
+constexpr int kMinHeight = 560;
+
 /// Window attribute that enables dark mode window decorations.
 ///
 /// Redefined in case the developer's machine has a Windows SDK older than
@@ -134,11 +139,28 @@ bool Win32Window::Create(const std::wstring& title,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
-  HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
-      nullptr, nullptr, GetModuleHandle(nullptr), this);
+  int left = Scale(origin.x, scale_factor);
+  int top = Scale(origin.y, scale_factor);
+  int width = Scale(size.width, scale_factor);
+  int height = Scale(size.height, scale_factor);
+
+  // Centred on the screen; maximized where the screen is too small for it
+  // (a window hanging over the edges would hide its own controls).
+  MONITORINFO info = {};
+  info.cbSize = sizeof(info);
+  if (GetMonitorInfo(monitor, &info)) {
+    const int work_width = info.rcWork.right - info.rcWork.left;
+    const int work_height = info.rcWork.bottom - info.rcWork.top;
+    show_maximized_ = width > work_width || height > work_height;
+    width = std::min(width, work_width);
+    height = std::min(height, work_height);
+    left = info.rcWork.left + (work_width - width) / 2;
+    top = info.rcWork.top + (work_height - height) / 2;
+  }
+
+  HWND window = CreateWindow(window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
+                             left, top, width, height, nullptr, nullptr,
+                             GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;
@@ -150,7 +172,8 @@ bool Win32Window::Create(const std::wstring& title,
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  return ShowWindow(window_handle_,
+                    show_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
 // static
@@ -195,6 +218,23 @@ Win32Window::MessageHandler(HWND hwnd,
       SetWindowPos(hwnd, nullptr, newRectSize->left, newRectSize->top, newWidth,
                    newHeight, SWP_NOZORDER | SWP_NOACTIVATE);
 
+      return 0;
+    }
+    case WM_GETMINMAXINFO: {
+      // The interface has a least size it can be used in; a small screen
+      // still gets a window that fits it.
+      const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
+      LONG width = Scale(kMinWidth, scale_factor);
+      LONG height = Scale(kMinHeight, scale_factor);
+      MONITORINFO monitor = {};
+      monitor.cbSize = sizeof(monitor);
+      if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                         &monitor)) {
+        width = std::min(width, monitor.rcWork.right - monitor.rcWork.left);
+        height = std::min(height, monitor.rcWork.bottom - monitor.rcWork.top);
+      }
+      auto limits = reinterpret_cast<MINMAXINFO*>(lparam);
+      limits->ptMinTrackSize = {width, height};
       return 0;
     }
     case WM_SIZE: {

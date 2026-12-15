@@ -15,6 +15,7 @@ import '../../engine/engine_sync.dart' show telemetryProvider;
 import '../../engine/live_input.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/file_dialogs.dart';
+import '../narration/voicestudio_settings.dart';
 
 Future<void> showMm6SettingsDialog(BuildContext context) => showMm6Dialog(context, (_) => const SettingsDialog());
 
@@ -91,7 +92,7 @@ class SettingsDialog extends ConsumerWidget {
             SettingsSection(number: 4, title: l.setRecording),
             const RecordingSettings(),
             SettingsSection(number: 5, title: l.settingsSectionNarration),
-            _Note(l.settingsNarrationLater),
+            const NarrationSettingsSection(),
           ],
         ),
       ),
@@ -247,7 +248,7 @@ class _AudioSettingsState extends ConsumerState<AudioSettings> {
             ],
           ),
         ),
-        if (st?.error != null) _Note(l.audioError(st!.error!)),
+        if (st?.error != null) SettingsNote(l.audioError(st!.error!)),
       ],
     );
   }
@@ -480,8 +481,9 @@ class SettingsRow extends StatelessWidget {
   }
 }
 
-class _Note extends StatelessWidget {
-  const _Note(this.text);
+/// A line of explanation under a row.
+class SettingsNote extends StatelessWidget {
+  const SettingsNote(this.text, {super.key});
   final String text;
 
   @override

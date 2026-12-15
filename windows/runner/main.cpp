@@ -19,6 +19,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
+  // Skia instead of Impeller, which on Windows runs on OpenGL through ANGLE.
+  // Measured on this app's main window (Flutter 3.47.3, Intel UHD): frames
+  // take a third of the time to draw, the app starts 1-6 s sooner and uses
+  // about 400 MB less memory. See docs/ARCHITECTURE.md before changing it.
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 

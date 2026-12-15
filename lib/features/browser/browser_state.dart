@@ -446,6 +446,14 @@ class PreviewNotifier extends Notifier<PreviewState> {
     state = PreviewState(entry: state.entry, info: state.info, error: state.error);
   }
 
+  /// Something else (a narration take) plays through the preview voice.
+  void release() {
+    _gen++;
+    if (state.playing != null || state.loading) {
+      state = PreviewState(entry: state.entry, info: state.info, error: state.error);
+    }
+  }
+
   /// Shows [e] in the strip without playing it.
   void show(BrowserEntry? e) {
     if (e == state.entry) return;

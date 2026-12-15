@@ -12,7 +12,7 @@ import '../../design/buttons.dart';
 import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
 import '../../design/hint.dart';
-import '../../design/icons.g.dart';
+import '../../design/icon.dart';
 import '../../design/ltr_editor.dart';
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
@@ -27,6 +27,7 @@ import '../browser/browser_model.dart';
 import '../channel_rack/channel_rack.dart' show pickAndLoadSample;
 import '../channel_rack/rack_state.dart';
 import '../mixer/mixer_state.dart' show insertName;
+import '../narration/narration_prefs.dart';
 import '../piano_roll/note_tools.dart';
 import '../piano_roll/piano_roll.dart' show snapLabel;
 import '../transport/transport_state.dart';
@@ -1000,18 +1001,23 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
                                       ),
                                     if (a.clips.isEmpty)
                                       IgnorePointer(
-                                        child: Center(
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(Sp.x4),
-                                            child: Directionality(
-                                              textDirection: settings.shellDirection,
-                                              child: Text(
-                                                l.plEmpty,
-                                                textAlign: TextAlign.center,
-                                                style: context.type.sm.copyWith(color: c.text3),
-                                              ),
-                                            ),
-                                          ),
+                                        child: LayoutBuilder(
+                                          // A column of single words is no help.
+                                          builder: (context, box) => box.maxWidth < 160
+                                              ? const SizedBox.shrink()
+                                              : Center(
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.all(Sp.x4),
+                                                    child: Directionality(
+                                                      textDirection: settings.shellDirection,
+                                                      child: Text(
+                                                        l.plEmpty,
+                                                        textAlign: TextAlign.center,
+                                                        style: context.type.sm.copyWith(color: c.text3),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
                                         ),
                                       ),
                                   ],
@@ -1212,6 +1218,7 @@ class _TrackHeader extends ConsumerWidget {
     );
     final pn = ref.read(projectProvider.notifier);
     final audible = !track.mute && (!anySolo || track.solo);
+    final narrator = track.narrator && ref.watch(narrationPrefsProvider.select((p) => p.enabled));
     return Mm6ContextMenu(
       entries: () => _menu(context, ref),
       child: LayoutBuilder(
@@ -1226,6 +1233,13 @@ class _TrackHeader extends ConsumerWidget {
               children: [
                 Container(width: 4, color: c.paletteAt(track.color)),
                 const SizedBox(width: Sp.x2),
+                if (narrator) ...[
+                  Hint(
+                    message: l.narrTrackHint,
+                    child: Mm6Icon(Mm6Icons.narrator, size: 14, color: audible ? c.text2 : c.text3),
+                  ),
+                  const SizedBox(width: Sp.x1),
+                ],
                 Expanded(
                   child: Hint(
                     message: l.plTrackHint,

@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 
 import '../src/rust/api/audio.dart' as audio;
 import '../src/rust/api/engine.dart' as rust;
@@ -236,6 +239,27 @@ const idleExportStatus = xport.ExportStatus(
 void _setCapture(bool on, double? start, double? end) =>
     audio.audioSetCapture(audio: on, punchStart: start, punchEnd: end);
 
+/// The engine that was built with this app, when the app is a bundle; null when
+/// it is not (`flutter test`) or when the platform has its own place for it.
+///
+/// The bridge would look under the working folder first. That folder is
+/// whatever the app was started from (the folder of a project opened from
+/// Explorer, say), so it could hold an older engine, or one that is not ours.
+@visibleForTesting
+String? bundledEngine({String? executable, bool? windows, bool? linux}) {
+  final exe = File(executable ?? Platform.resolvedExecutable);
+  final sep = Platform.pathSeparator;
+  final String path;
+  if (windows ?? Platform.isWindows) {
+    path = '${exe.parent.path}${sep}mm6_engine.dll';
+  } else if (linux ?? Platform.isLinux) {
+    path = '${exe.parent.path}${sep}lib${sep}libmm6_engine.so';
+  } else {
+    return null;
+  }
+  return File(path).existsSync() ? path : null;
+}
+
 class RustEngineApi implements EngineApi {
   RustEngineApi._(this.info, this.loadError);
 
@@ -250,7 +274,8 @@ class RustEngineApi implements EngineApi {
   /// the error if the engine is missing.
   static Future<EngineApi> load() async {
     try {
-      await RustLib.init();
+      final bundled = bundledEngine();
+      await RustLib.init(externalLibrary: bundled == null ? null : ExternalLibrary.open(bundled));
       final i = rust.engineInfo();
       return RustEngineApi._(EngineInfoData(name: i.name, version: i.version, ppq: i.ppq), null);
     } catch (e) {

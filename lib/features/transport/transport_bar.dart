@@ -24,6 +24,7 @@ import '../../model/project_notifier.dart';
 import '../about/about_dialog.dart';
 import '../automation/auto_control.dart';
 import '../design_board/design_board.dart';
+import '../narration/narration_state.dart' show narrationPrefsProvider;
 import '../project/document.dart';
 import '../project/history_dialog.dart';
 import '../project/project_actions.dart';
@@ -34,6 +35,27 @@ import '../workspace/workspace_view.dart' show panelTitle;
 import 'system_stats.dart';
 import 'transport_state.dart';
 
+/// What the top bar shows besides the essentials. In a narrow window the
+/// parts that can also be reached elsewhere (or only inform) go first:
+/// each needs the bar to be at least this wide (the Persian texts are the
+/// wider ones; a test sweeps all widths).
+enum _BarPart {
+  /// CPU and memory.
+  stats(1326),
+
+  /// Also in the mixer; the theme is in the settings.
+  masterMeterAndTheme(1212),
+
+  /// The count-in is also in the Options menu.
+  tapAndCountIn(1140),
+
+  /// The menu bar, instead of one button with the same menus.
+  wholeMenu(1056);
+
+  const _BarPart(this.from);
+  final double from;
+}
+
 /// Top bar: identity + menus, transport, readouts, quick toggles.
 class TransportBar extends ConsumerWidget {
   const TransportBar({super.key});
@@ -41,10 +63,6 @@ class TransportBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final l = L10n.of(context);
-    final tr = ref.watch(transportProvider);
-    final tn = ref.read(transportProvider.notifier);
-
     return Container(
       height: 56,
       decoration: BoxDecoration(
@@ -52,74 +70,79 @@ class TransportBar extends ConsumerWidget {
         border: Border(bottom: BorderSide(color: c.hairline)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: Sp.x3),
-      child: Row(
-        children: [
-          const Logo6(size: 28),
-          const SizedBox(width: Sp.x2),
-          const _AppMenu(),
-          const _Divider(),
-          Mm6Segmented<bool>(
-            options: [(false, l.transportPattern), (true, l.transportSong)],
-            value: tr.songMode,
-            onChanged: tn.setSongMode,
-            height: 30,
-            hint: l.transportModeHint,
-          ),
-          const SizedBox(width: Sp.x2),
-          Mm6Button(
-            icon: tr.playing ? Mm6Icons.pause : Mm6Icons.play,
-            selected: tr.playing,
-            tone: Mm6ButtonTone.accent,
-            onPressed: tn.togglePlay,
-            hint: l.transportPlayHint,
-            semanticLabel: l.transportPlay,
-            height: 30,
-            minWidth: 34,
-          ),
-          const SizedBox(width: Sp.x1),
-          Mm6Button(
-            icon: Mm6Icons.stop,
-            onPressed: tn.stop,
-            hint: l.transportStopHint,
-            semanticLabel: l.transportStop,
-            height: 30,
-            minWidth: 34,
-          ),
-          const SizedBox(width: Sp.x1),
-          Mm6Button(
-            icon: Mm6Icons.record,
-            selected: tr.recording,
-            tone: Mm6ButtonTone.record,
-            onPressed: tn.toggleRecord,
-            hint: l.transportRecordHint,
-            semanticLabel: l.transportRecord,
-            height: 30,
-            minWidth: 34,
-          ),
-          Mm6MenuButton(
-            icon: Mm6Icons.chevronDown,
-            height: 30,
-            minWidth: 16,
-            hint: l.recFilterHint,
-            semanticLabel: l.recFilterHint,
-            entries: () {
-              final t = ref.read(transportProvider);
-              return [
-                Mm6MenuEntry(label: l.recNotes, checked: t.recordNotes, onSelected: tn.toggleRecordNotes),
-                Mm6MenuEntry(
-                  label: l.recAutomation,
-                  checked: t.recordAutomation,
-                  onSelected: tn.toggleRecordAutomation,
-                ),
-                Mm6MenuEntry(label: l.recAudio, checked: t.recordAudio, onSelected: tn.toggleRecordAudio),
-                Mm6MenuEntry(label: l.recPunch, checked: t.punch, onSelected: tn.togglePunch),
-              ];
-            },
-          ),
-          const _Divider(),
-          _TimeReadout(state: tr),
-          const SizedBox(width: Sp.x2),
-          _TempoReadout(state: tr),
+      child: LayoutBuilder(builder: (context, box) => _bar(context, ref, (part) => box.maxWidth >= part.from)),
+    );
+  }
+
+  Widget _bar(BuildContext context, WidgetRef ref, bool Function(_BarPart) has) {
+    final l = L10n.of(context);
+    final tr = ref.watch(transportProvider);
+    final tn = ref.read(transportProvider.notifier);
+    return Row(
+      children: [
+        const Logo6(size: 28),
+        const SizedBox(width: Sp.x2),
+        _AppMenu(compact: !has(_BarPart.wholeMenu)),
+        const _Divider(),
+        Mm6Segmented<bool>(
+          options: [(false, l.transportPattern), (true, l.transportSong)],
+          value: tr.songMode,
+          onChanged: tn.setSongMode,
+          height: 30,
+          hint: l.transportModeHint,
+        ),
+        const SizedBox(width: Sp.x2),
+        Mm6Button(
+          icon: tr.playing ? Mm6Icons.pause : Mm6Icons.play,
+          selected: tr.playing,
+          tone: Mm6ButtonTone.accent,
+          onPressed: tn.togglePlay,
+          hint: l.transportPlayHint,
+          semanticLabel: l.transportPlay,
+          height: 30,
+          minWidth: 34,
+        ),
+        const SizedBox(width: Sp.x1),
+        Mm6Button(
+          icon: Mm6Icons.stop,
+          onPressed: tn.stop,
+          hint: l.transportStopHint,
+          semanticLabel: l.transportStop,
+          height: 30,
+          minWidth: 34,
+        ),
+        const SizedBox(width: Sp.x1),
+        Mm6Button(
+          icon: Mm6Icons.record,
+          selected: tr.recording,
+          tone: Mm6ButtonTone.record,
+          onPressed: tn.toggleRecord,
+          hint: l.transportRecordHint,
+          semanticLabel: l.transportRecord,
+          height: 30,
+          minWidth: 34,
+        ),
+        Mm6MenuButton(
+          icon: Mm6Icons.chevronDown,
+          height: 30,
+          minWidth: 16,
+          hint: l.recFilterHint,
+          semanticLabel: l.recFilterHint,
+          entries: () {
+            final t = ref.read(transportProvider);
+            return [
+              Mm6MenuEntry(label: l.recNotes, checked: t.recordNotes, onSelected: tn.toggleRecordNotes),
+              Mm6MenuEntry(label: l.recAutomation, checked: t.recordAutomation, onSelected: tn.toggleRecordAutomation),
+              Mm6MenuEntry(label: l.recAudio, checked: t.recordAudio, onSelected: tn.toggleRecordAudio),
+              Mm6MenuEntry(label: l.recPunch, checked: t.punch, onSelected: tn.togglePunch),
+            ];
+          },
+        ),
+        const _Divider(),
+        _TimeReadout(state: tr),
+        const SizedBox(width: Sp.x2),
+        _TempoReadout(state: tr),
+        if (has(_BarPart.tapAndCountIn)) ...[
           const SizedBox(width: Sp.x1),
           Mm6Button(
             label: l.transportTap,
@@ -128,19 +151,21 @@ class TransportBar extends ConsumerWidget {
             height: 30,
             dense: true,
           ),
-          const SizedBox(width: Sp.x2),
-          _SignatureReadout(state: tr),
-          const _Divider(),
-          Mm6Button(
-            icon: Mm6Icons.metronome,
-            selected: tr.metronome,
-            onPressed: tn.toggleMetronome,
-            hint: l.transportMetronomeHint,
-            semanticLabel: l.transportMetronome,
-            height: 30,
-            minWidth: 32,
-          ),
-          const SizedBox(width: Sp.x1),
+        ],
+        const SizedBox(width: Sp.x2),
+        _SignatureReadout(state: tr),
+        const _Divider(),
+        Mm6Button(
+          icon: Mm6Icons.metronome,
+          selected: tr.metronome,
+          onPressed: tn.toggleMetronome,
+          hint: l.transportMetronomeHint,
+          semanticLabel: l.transportMetronome,
+          height: 30,
+          minWidth: 32,
+        ),
+        const SizedBox(width: Sp.x1),
+        if (has(_BarPart.tapAndCountIn)) ...[
           Mm6Button(
             icon: Mm6Icons.countIn,
             selected: tr.countIn,
@@ -151,32 +176,33 @@ class TransportBar extends ConsumerWidget {
             minWidth: 32,
           ),
           const SizedBox(width: Sp.x1),
-          Mm6Button(
-            icon: Mm6Icons.loop,
-            selected: tr.loop,
-            onPressed: tn.toggleLoop,
-            hint: l.transportLoopHint,
-            semanticLabel: l.transportLoop,
-            height: 30,
-            minWidth: 32,
-          ),
-          const Spacer(),
-          const _MasterMeter(),
-          const SizedBox(width: Sp.x3),
-          const _StatsReadout(),
+        ],
+        Mm6Button(
+          icon: Mm6Icons.loop,
+          selected: tr.loop,
+          onPressed: tn.toggleLoop,
+          hint: l.transportLoopHint,
+          semanticLabel: l.transportLoop,
+          height: 30,
+          minWidth: 32,
+        ),
+        const Spacer(),
+        if (has(_BarPart.masterMeterAndTheme)) const _MasterMeter(),
+        if (has(_BarPart.stats)) ...[const SizedBox(width: Sp.x3), const _StatsReadout()],
+        if (has(_BarPart.masterMeterAndTheme)) ...[
           const _Divider(),
           const _ThemeToggle(),
           const SizedBox(width: Sp.x1),
-          Mm6Button(
-            icon: Mm6Icons.settings,
-            onPressed: () => openSettings(context),
-            hint: l.transportSettingsHint,
-            semanticLabel: l.settingsTitle,
-            height: 30,
-            minWidth: 32,
-          ),
         ],
-      ),
+        Mm6Button(
+          icon: Mm6Icons.settings,
+          onPressed: () => openSettings(context),
+          hint: l.transportSettingsHint,
+          semanticLabel: l.settingsTitle,
+          height: 30,
+          minWidth: 32,
+        ),
+      ],
     );
   }
 }
@@ -454,7 +480,10 @@ class _ThemeToggle extends ConsumerWidget {
 
 /// File / Edit / View / Options / Help.
 class _AppMenu extends ConsumerWidget {
-  const _AppMenu();
+  const _AppMenu({required this.compact});
+
+  /// One button that holds the five menus.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -467,141 +496,152 @@ class _AppMenu extends ConsumerWidget {
     final recent = ref.watch(recentProjectsProvider);
     final templates = ref.watch(userTemplatesProvider);
     final busy = ref.watch(documentProvider.select((d) => d.busy));
+    final narration = ref.watch(narrationPrefsProvider.select((p) => p.enabled));
+    final (metronome, countIn, loop) = ref.watch(transportProvider.select((t) => (t.metronome, t.countIn, t.loop)));
+    final tn = ref.read(transportProvider.notifier);
     ProjectActions actions() => ProjectActions(context, ref);
     final c = context.colors;
     Widget check(bool on) =>
         SizedBox(width: 16, child: on ? Mm6Icon(Mm6Icons.check, size: 14, color: c.accentText) : null);
-    return MenuBar(
-      children: [
-        SubmenuButton(
-          menuChildren: [
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.keyN, control: true),
-              onPressed: () => actions().newProject(),
-              child: Text(l.menuNewProject),
-            ),
-            SubmenuButton(
-              menuChildren: [
-                for (final t in BuiltinTemplate.values)
-                  MenuItemButton(onPressed: () => actions().newFromTemplate(t), child: Text(templateTitle(l, t))),
-                if (templates.isNotEmpty) ...[
-                  const _MenuDivider(),
-                  for (final path in templates)
-                    MenuItemButton(
-                      onPressed: () => actions().newFromTemplateFile(path),
-                      child: Text(p.basenameWithoutExtension(path)),
-                    ),
-                ],
-              ],
-              child: Text(l.menuNewFromTemplate),
-            ),
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.keyO, control: true),
-              onPressed: () => actions().open(),
-              child: Text(l.menuOpen),
-            ),
-            SubmenuButton(
-              menuChildren: [
-                if (recent.isEmpty) MenuItemButton(child: Text(l.menuRecentEmpty)),
-                for (final path in recent)
+    final menus = [
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.keyN, control: true),
+            onPressed: () => actions().newProject(),
+            child: Text(l.menuNewProject),
+          ),
+          SubmenuButton(
+            menuChildren: [
+              for (final t in BuiltinTemplate.values)
+                MenuItemButton(onPressed: () => actions().newFromTemplate(t), child: Text(templateTitle(l, t))),
+              if (templates.isNotEmpty) ...[
+                const _MenuDivider(),
+                for (final path in templates)
                   MenuItemButton(
-                    onPressed: () => actions().open(path),
-                    trailingIcon: Text(p.basename(p.dirname(path)), style: context.type.xs.copyWith(color: c.text3)),
+                    onPressed: () => actions().newFromTemplateFile(path),
                     child: Text(p.basenameWithoutExtension(path)),
                   ),
-                if (recent.isNotEmpty) ...[
-                  const _MenuDivider(),
-                  MenuItemButton(
-                    onPressed: ref.read(recentProjectsProvider.notifier).clear,
-                    child: Text(l.menuRecentClear),
-                  ),
-                ],
               ],
-              child: Text(l.menuOpenRecent),
-            ),
-            const _MenuDivider(),
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true),
-              onPressed: busy ? null : () => actions().save(),
-              child: Text(l.menuSave),
-            ),
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true, shift: true),
-              onPressed: busy ? null : () => actions().saveAs(),
-              child: Text(l.menuSaveAs),
-            ),
-            MenuItemButton(
-              onPressed: busy ? null : () => actions().saveAsTemplate(),
-              child: Text(l.menuSaveAsTemplate),
-            ),
-            const _MenuDivider(),
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.keyR, control: true),
-              onPressed: () => actions().exportAudio(),
-              child: Text(l.menuExportAudio),
-            ),
-            MenuItemButton(onPressed: () => actions().importMidi(), child: Text(l.menuImportMidi)),
-            MenuItemButton(onPressed: () => actions().exportMidi(), child: Text(l.menuExportMidi)),
-            const _MenuDivider(),
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.f4, alt: true),
-              onPressed: () => ServicesBinding.instance.exitApplication(AppExitType.cancelable),
-              child: Text(l.menuExit),
-            ),
-          ],
-          child: Text(l.menuFile),
-        ),
-        SubmenuButton(
-          menuChildren: [
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.keyZ, control: true),
-              onPressed: pn.history.canUndo ? pn.undo : null,
-              child: Text(pn.history.undoLabel == null ? l.menuUndo : l.menuUndoWhat(pn.history.undoLabel!)),
-            ),
-            MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.keyY, control: true),
-              onPressed: pn.history.canRedo ? pn.redo : null,
-              child: Text(pn.history.redoLabel == null ? l.menuRedo : l.menuRedoWhat(pn.history.redoLabel!)),
-            ),
-            const _MenuDivider(),
-            MenuItemButton(onPressed: () => showHistoryDialog(context), child: Text(l.menuHistory)),
-          ],
-          child: Text(l.menuEdit),
-        ),
-        SubmenuButton(
-          menuChildren: [
-            for (final p in PanelId.values)
+            ],
+            child: Text(l.menuNewFromTemplate),
+          ),
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.keyO, control: true),
+            onPressed: () => actions().open(),
+            child: Text(l.menuOpen),
+          ),
+          SubmenuButton(
+            menuChildren: [
+              if (recent.isEmpty) MenuItemButton(child: Text(l.menuRecentEmpty)),
+              for (final path in recent)
+                MenuItemButton(
+                  onPressed: () => actions().open(path),
+                  trailingIcon: Text(p.basename(p.dirname(path)), style: context.type.xs.copyWith(color: c.text3)),
+                  child: Text(p.basenameWithoutExtension(path)),
+                ),
+              if (recent.isNotEmpty) ...[
+                const _MenuDivider(),
+                MenuItemButton(
+                  onPressed: ref.read(recentProjectsProvider.notifier).clear,
+                  child: Text(l.menuRecentClear),
+                ),
+              ],
+            ],
+            child: Text(l.menuOpenRecent),
+          ),
+          const _MenuDivider(),
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true),
+            onPressed: busy ? null : () => actions().save(),
+            child: Text(l.menuSave),
+          ),
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.keyS, control: true, shift: true),
+            onPressed: busy ? null : () => actions().saveAs(),
+            child: Text(l.menuSaveAs),
+          ),
+          MenuItemButton(onPressed: busy ? null : () => actions().saveAsTemplate(), child: Text(l.menuSaveAsTemplate)),
+          const _MenuDivider(),
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.keyR, control: true),
+            onPressed: () => actions().exportAudio(),
+            child: Text(l.menuExportAudio),
+          ),
+          MenuItemButton(onPressed: () => actions().importMidi(), child: Text(l.menuImportMidi)),
+          MenuItemButton(onPressed: () => actions().exportMidi(), child: Text(l.menuExportMidi)),
+          const _MenuDivider(),
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.f4, alt: true),
+            onPressed: () => ServicesBinding.instance.exitApplication(AppExitType.cancelable),
+            child: Text(l.menuExit),
+          ),
+        ],
+        child: Text(l.menuFile),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.keyZ, control: true),
+            onPressed: pn.history.canUndo ? pn.undo : null,
+            child: Text(pn.history.undoLabel == null ? l.menuUndo : l.menuUndoWhat(pn.history.undoLabel!)),
+          ),
+          MenuItemButton(
+            shortcut: const SingleActivator(LogicalKeyboardKey.keyY, control: true),
+            onPressed: pn.history.canRedo ? pn.redo : null,
+            child: Text(pn.history.redoLabel == null ? l.menuRedo : l.menuRedoWhat(pn.history.redoLabel!)),
+          ),
+          const _MenuDivider(),
+          MenuItemButton(onPressed: () => showHistoryDialog(context), child: Text(l.menuHistory)),
+        ],
+        child: Text(l.menuEdit),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          for (final p in PanelId.values)
+            if (p != PanelId.narration || narration)
               MenuItemButton(
                 leadingIcon: check(ws.isOpen(p)),
-                shortcut: SingleActivator(p.key),
+                shortcut: p.key == null ? null : SingleActivator(p.key!),
                 onPressed: () => wn.toggle(p),
                 child: Text(panelTitle(l, p)),
               ),
-            MenuItemButton(leadingIcon: check(false), onPressed: wn.reset, child: Text(l.menuResetLayout)),
-            if (kDebugMode)
-              MenuItemButton(
-                leadingIcon: check(false),
-                onPressed: () => Navigator.of(context).push(DesignBoardRoute()),
-                child: Text(l.menuDesignBoard),
-              ),
-          ],
-          child: Text(l.menuView),
-        ),
-        SubmenuButton(
-          menuChildren: [
+          MenuItemButton(leadingIcon: check(false), onPressed: wn.reset, child: Text(l.menuResetLayout)),
+          if (kDebugMode)
             MenuItemButton(
-              shortcut: const SingleActivator(LogicalKeyboardKey.comma, control: true),
-              onPressed: () => openSettings(context),
-              child: Text(l.menuSettings),
+              leadingIcon: check(false),
+              onPressed: () => Navigator.of(context).push(DesignBoardRoute()),
+              child: Text(l.menuDesignBoard),
             ),
-          ],
-          child: Text(l.menuOptions),
-        ),
-        SubmenuButton(
-          menuChildren: [MenuItemButton(onPressed: () => showMm6AboutDialog(context), child: Text(l.menuAbout))],
-          child: Text(l.menuHelp),
-        ),
-      ],
+        ],
+        child: Text(l.menuView),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: check(metronome),
+            onPressed: tn.toggleMetronome,
+            child: Text(l.transportMetronome),
+          ),
+          MenuItemButton(leadingIcon: check(countIn), onPressed: tn.toggleCountIn, child: Text(l.transportCountIn)),
+          MenuItemButton(leadingIcon: check(loop), onPressed: tn.toggleLoop, child: Text(l.transportLoop)),
+          const _MenuDivider(),
+          MenuItemButton(
+            leadingIcon: check(false),
+            shortcut: const SingleActivator(LogicalKeyboardKey.comma, control: true),
+            onPressed: () => openSettings(context),
+            child: Text(l.menuSettings),
+          ),
+        ],
+        child: Text(l.menuOptions),
+      ),
+      SubmenuButton(
+        menuChildren: [MenuItemButton(onPressed: () => showMm6AboutDialog(context), child: Text(l.menuAbout))],
+        child: Text(l.menuHelp),
+      ),
+    ];
+    return MenuBar(
+      children: compact ? [SubmenuButton(menuChildren: menus, child: Text(l.menuAll))] : menus,
     );
   }
 }

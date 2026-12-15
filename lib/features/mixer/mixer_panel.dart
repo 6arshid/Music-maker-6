@@ -31,18 +31,61 @@ import 'mixer_state.dart';
 class MixerPanel extends ConsumerWidget {
   const MixerPanel({super.key});
 
+  /// Below this width the effects and the routing share one column.
+  static const _wide = _SlotList.width + _RoutingList.width + MixerStrip.masterWidth + MixerStrip.width * 1.5;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Keeps the meter feed alive while the mixer is shown.
     ref.watch(mixerMetersProvider);
-    return const Row(
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Expanded(child: _StripRow()),
+          const Hairline(vertical: true),
+          if (box.maxWidth < _wide)
+            const SizedBox(width: _SlotList.width, child: _SlotsOrRouting())
+          else ...const [
+            SizedBox(width: _SlotList.width, child: _SlotList()),
+            Hairline(vertical: true),
+            SizedBox(width: _RoutingList.width, child: _RoutingList()),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The effects or the routing of the selected insert, one at a time.
+class _SlotsOrRouting extends StatefulWidget {
+  const _SlotsOrRouting();
+
+  @override
+  State<_SlotsOrRouting> createState() => _SlotsOrRoutingState();
+}
+
+class _SlotsOrRoutingState extends State<_SlotsOrRouting> {
+  bool _routing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: _StripRow()),
-        Hairline(vertical: true),
-        SizedBox(width: _SlotList.width, child: _SlotList()),
-        Hairline(vertical: true),
-        SizedBox(width: _RoutingList.width, child: _RoutingList()),
+        Container(
+          alignment: AlignmentDirectional.centerStart,
+          padding: const EdgeInsets.symmetric(horizontal: Sp.x2, vertical: Sp.x1),
+          child: Mm6Segmented<bool>(
+            dense: true,
+            height: 22,
+            options: [(false, l.mixEffects), (true, l.mixRouting)],
+            value: _routing,
+            onChanged: (v) => setState(() => _routing = v),
+          ),
+        ),
+        Expanded(child: _routing ? const _RoutingList() : const _SlotList()),
       ],
     );
   }

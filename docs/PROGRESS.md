@@ -10,10 +10,78 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 3 — Playlist, song mode, audio clips | done |
 | 4 — Mixer, effects, routing, sidechain | done |
 | 5 — Automation, audio recording | done |
-| 6 — Project files, undo/redo, browser, export | **done** |
-| 7 — VoiceStudio narration | not started |
+| 6 — Project files, undo/redo, browser, export | done |
+| 7 — VoiceStudio narration | **done** |
 | 8 — Polish, installer | not started |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 7 — 2026-12-15
+
+### Built
+- **Narration panel** (Settings › Narration turns it on; `lib/features/narration/`). Text becomes speech made by VoiceStudio and lands on the playlist. It docks opposite the browser and can float, be maximized or closed like every panel.
+  - **Script**: typed or pasted text becomes lines: one per line of text, one per sentence, or everything in one piece. Every field takes the direction of what is typed in it. Ctrl+Enter adds the text.
+  - **Voice**: voice (the user's own first, then samples), language (Auto, Persian, English), effect preset (default Broadcast), speed 0.5–2×, quality 4–64 steps (default 32), random or fixed seed.
+  - **Takes**: every line keeps all its takes. Each can be played before it is placed, and one is chosen. "New take" makes another for that line only. A line whose text changed after its take is marked.
+  - **Placing**: at the playhead one after another with a chosen gap, or one per marker. Lines never start on top of something the narrator already says. Once a line is on the playlist, choosing another take (or making a new one) switches its clips.
+  - **Everything at once**: Generate all, Place all, Cancel all, New take for every line.
+  - **While it works**: progress with the time left, waiting in line, retries of a busy service with a countdown, and cancel. Takes go on being made while the panel is closed.
+  - The script, takes and voice settings are saved in the `.mm6`, with the audio, and every edit can be undone.
+- **Mix**: the first placed line makes a "Narrator" track with an insert of its own: high-pass at 80 Hz, gentle compressor, de-esser. "Duck the music" sets up a "Music" bus with a sidechain compressor keyed by the narrator, 1–30 dB (default 10). The panel says when something still bypasses the bus, and fixes it with one button.
+- **VoiceStudio connection** (`lib/services/narration/`), behind the `NarrationProvider` interface, so other services can be added.
+  - Routes and fields are read from the running service's `/openapi.json`. `/generate` is preferred, the ElevenLabs-compatible route is the fallback.
+  - 503 and 429 answers are retried when `Retry-After` says. Long texts get long timeouts. Cancelling works at every point, also when the network hangs.
+- **Settings › Narration**: the switch; the state (not installed, installed but off, loading, running with version and device, refusing the key); Start (waits until it is ready); the program found or picked by hand; address and API key for a VoiceStudio on another computer.
+- **Installing VoiceStudio** only happens after the user has read and confirmed size, license and the non-commercial model. Then: the official installer (downloaded from the latest GitHub release, checked against its SHA-256, opened as a wizard), the official script in a visible PowerShell window without administrator rights, or the Store page. Homebrew commands on macOS and the official script on Linux are shown to copy. A VoiceStudio that is already there is found and not installed again.
+
+### Found and fixed along the way (from earlier stages)
+1. **Space in a text field started the song** instead of typing a space (in the browser's search). Text fields now come before the app's shortcuts.
+2. **The app's shortcuts stopped working** after a click next to a text field.
+3. **The buttons of every panel header sat in the middle** instead of at the edge.
+4. **In windows narrower than about 1300 px, or at a large interface scale, controls were cut off**, the settings button among them. The layout now adapts, and the window has a smallest size.
+5. **Slow start and high memory use**: 7.1 s until the window appeared and about 550 MB. The cause was Flutter's Impeller renderer on Windows. With Skia it is 0.4 s and about 210 MB (see `docs/ARCHITECTURE.md`).
+6. **The engine could be loaded from the wrong place**: started from the project folder, the app picked up an old engine library there and had no sound ("Not loaded"). It now loads the one next to the program.
+7. **The app used 44 % of a processor core while doing nothing**, because the engine's 60 reports a second redrew the window each time. Reports that say nothing new no longer reach the interface (`lib/engine/quiet_telemetry.dart`): now about 6 %.
+
+### How to try
+1. Settings (Ctrl+,) › Narration › On. The panel opens; its first line says whether VoiceStudio is running. If it is installed but off, press Start.
+2. Write two or three lines, press "Add to the script", then "Generate all". Play a take with ▶.
+3. "Place all" puts them on the Narrator track at the playhead. Press play.
+4. "New take" on one line: the clip on the playlist switches to it. Click 1 or 2 to go back.
+5. Build a beat, press "Duck the music" and play the song. Turn the knob beside it to change the amount.
+
+### Deviations from the spec (and why)
+1. **Skia instead of Impeller on Windows.** Flutter's default drew frames three times slower here and used far more memory. The numbers are in `docs/ARCHITECTURE.md`.
+2. **Narration is off until it is switched on.** The spec asks for a switch but not for its first state. Off fits "no trace anywhere" for people who never need it.
+3. **Takes are saved in `Music\Music Maker 6\Narration`**, because a project is one `.mm6` file and has no folder of its own. Saving the project puts the takes inside it. Takes deleted from a project stay on disk.
+4. **The API key is stored unencrypted** in the app's settings, and the field says so. An encrypted store needs a plugin for every platform; it can come with the installer stage.
+5. **The progress bar is an estimate while VoiceStudio speaks**, because it reports no progress. It follows the time earlier takes needed and stops at 95 % until the audio arrives.
+6. **Placing lines uses the song's base tempo.** With tempo automation, lines placed one after another can end up with larger or smaller gaps than chosen.
+7. **Ducking reroutes the music.** Everything that fed the master directly goes through the new "Music" bus, which is how one compressor can duck all of it. Narrator and bus each take one free insert.
+8. **A Store install is recognized only by its Start menu entry**, since it has no uninstall entry. It starts from there.
+9. **Installing was not run end to end**, because VoiceStudio is already installed here and must not be installed again. Finding the real release and its files on GitHub was checked; download, checksum and cancelling are tested against a local server, the script and the administrator check with a stand-in for the process calls.
+10. **The ElevenLabs-compatible route takes no quality steps and no effect preset**, so those controls are disabled when only that route exists.
+11. **The playhead has no `Ticker` yet** (a gap from earlier stages, noticed while measuring). It is on its own layer as the spec asks, but moves with the engine's 60 position reports a second instead of being drawn between them. It comes with the performance work of stage 8.
+
+### Verification (stage 7 gate)
+- `flutter analyze`: no issues. `flutter test`: 549 passed. New:
+  - Script: splitting into lines and sentences (Persian and English punctuation), saving and loading, undo, takes embedded in the project file and relinked.
+  - Mix: the narrator's insert and chain, a free insert is found or the user is told, ducking on, off and its amount, rerouting the music without touching the narrator's own sends, placing at the playhead, in gaps and on markers, clips following the chosen take.
+  - VoiceStudio client, against a real HTTP server on this computer that answers like the service: states, discovery from `/openapi.json`, voices and presets, the multipart form, the fallback route, 503 with `Retry-After` in seconds and as a date, long waits, cancelling while sending, waiting, speaking and receiving, errors in the service's own words, answers that are not WAV files.
+  - Finding, starting and installing: registry entries, usual folders, the Start menu, administrator rights, the release's files, download, checksum, cancelling.
+  - Jobs: one at a time and in order, failures and retries, a line deleted or a project closed meanwhile, switching narration off.
+  - The panel in the full shell: from text to the playlist, progress, starting VoiceStudio, the install dialog (nothing happens before the confirmation), ducking, Persian, and no trace of it when it is off.
+  - Keys while typing, window sizes and scales in both languages, which engine library loads, and which engine reports reach the interface.
+  - Goldens: eight new pictures (panel, settings, install dialog). Twelve older ones were updated after checking them: the panel header buttons moved to the edge.
+- `cargo test`: 243 passed, 1 ignored (real device). `cargo clippy --all-targets`: clean. The engine did not change in this stage.
+- **With the real VoiceStudio 0.5.10 on this computer** (default voice only): found through the registry, state, voices and presets read, eight takes made through `/generate`. They are valid 24-bit WAV files at 24 kHz. A sentence of 78 characters took 11.9 s at 32 steps; the first take took 25.9 s, because the model was loaded first. These test takes are still in VoiceStudio's own history.
+- `flutter build windows --release`: succeeded. Two attempts failed in MSBuild's `flutter_assemble` step without a message (MSB8066), as in stages 4 and 6, and the same build was clean when repeated. The cause is not known yet; builds now keep a full log, to have the message next time.
+- Smoke run of the release exe, started from two different folders: the window appears after 0.4 s, the engine next to the program is loaded, private memory is about 210 MB, an idle app uses about 6 % of one core, and it closes with exit code 0.
+- Playing a song of 128 clips on 16 channels: 63 frames a second, 1.2 ms to build and 4.4 ms to draw each, on Intel UHD graphics.
+
+### Next: stage 8
+Final polish: configurable shortcuts, profiling with 100+ tracks and thousands of notes, accessibility, a sample project and the Windows installer. Left over for it from earlier stages: a "clear cache" setting for extracted project files and for narration takes that no project uses, and the `Ticker` for the playhead.
 
 ---
 

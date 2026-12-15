@@ -9,6 +9,7 @@ import '../features/transport/transport_state.dart';
 import '../model/project.dart';
 import '../model/project_notifier.dart';
 import 'engine_api.dart';
+import 'quiet_telemetry.dart';
 
 /// Mirrors the project into the engine. Parameter-only changes (knobs,
 /// mute, solo) take the fast path; structural changes send the whole
@@ -296,8 +297,11 @@ class MissingSamples extends Notifier<List<String>> {
   }
 }
 
-/// Raw ~60 Hz engine telemetry.
-final telemetryProvider = StreamProvider<TelemetryFrame>((ref) => ref.watch(engineApiProvider).telemetry());
+/// Engine telemetry at ~60 Hz; a couple of frames a second while nothing
+/// happens (see [QuietTelemetry]).
+final telemetryProvider = StreamProvider<TelemetryFrame>(
+  (ref) => ref.watch(engineApiProvider).telemetry().where(QuietTelemetry().passes),
+);
 
 /// Engine play position in ticks (0 when idle or before the first frame).
 final playheadProvider = Provider<double>((ref) => ref.watch(telemetryProvider).value?.positionTicks ?? 0);

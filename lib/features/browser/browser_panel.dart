@@ -17,6 +17,7 @@ import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../design/ltr_editor.dart';
+import '../../design/typing.dart';
 import '../../engine/engine_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
@@ -738,48 +739,50 @@ class _SearchField extends StatelessWidget {
       borderRadius: Radii.controlBr,
       borderSide: BorderSide(color: color),
     );
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): onClear,
-        const SingleActivator(LogicalKeyboardKey.arrowDown): onDown,
-      },
-      child: SizedBox(
-        height: 26,
-        child: TextField(
-          controller: controller,
-          focusNode: focusNode,
-          onChanged: onChanged,
-          cursorColor: c.accent,
-          cursorWidth: 1.5,
-          style: context.type.sm.copyWith(color: c.text1),
-          decoration: InputDecoration(
-            isDense: true,
-            filled: true,
-            fillColor: c.bg,
-            hintText: hint,
-            hintStyle: context.type.sm.copyWith(color: c.text3),
-            contentPadding: const EdgeInsets.symmetric(horizontal: Sp.x1, vertical: 6),
-            prefixIcon: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 6, end: Sp.x1),
-              child: Mm6Icon(Mm6Icons.search, size: 14, color: c.text3),
-            ),
-            prefixIconConstraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-            suffixIcon: ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) => controller.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : GestureDetector(
-                      onTap: onClear,
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(start: Sp.x1, end: 6),
-                        child: Mm6Icon(Mm6Icons.close, size: 12, color: c.text3),
+    return TypingKeys(
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): onClear,
+          const SingleActivator(LogicalKeyboardKey.arrowDown): onDown,
+        },
+        child: SizedBox(
+          height: 26,
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            onChanged: onChanged,
+            cursorColor: c.accent,
+            cursorWidth: 1.5,
+            style: context.type.sm.copyWith(color: c.text1),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: c.bg,
+              hintText: hint,
+              hintStyle: context.type.sm.copyWith(color: c.text3),
+              contentPadding: const EdgeInsets.symmetric(horizontal: Sp.x1, vertical: 6),
+              prefixIcon: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 6, end: Sp.x1),
+                child: Mm6Icon(Mm6Icons.search, size: 14, color: c.text3),
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+              suffixIcon: ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => controller.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : GestureDetector(
+                        onTap: onClear,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(start: Sp.x1, end: 6),
+                          child: Mm6Icon(Mm6Icons.close, size: 12, color: c.text3),
+                        ),
                       ),
-                    ),
+              ),
+              suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 24),
+              enabledBorder: border(c.hairline),
+              focusedBorder: border(c.accent),
+              border: border(c.hairline),
             ),
-            suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 24),
-            enabledBorder: border(c.hairline),
-            focusedBorder: border(c.accent),
-            border: border(c.hairline),
           ),
         ),
       ),

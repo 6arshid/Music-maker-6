@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../core/theme/theme.dart';
 import 'buttons.dart';
 import 'icon.dart';
+import 'typing.dart';
 
 /// Opens [builder] as a modal sheet with a short fade (no scale bounce).
 Future<T?> showMm6Dialog<T>(BuildContext context, WidgetBuilder builder) {
@@ -135,41 +136,92 @@ class _Mm6LinkState extends State<Mm6Link> {
   }
 }
 
-/// Single-line text field in the console style.
+/// Text field in the console style: one line by default, more with
+/// [maxLines] (null = grows with its text).
 class Mm6TextField extends StatelessWidget {
-  const Mm6TextField({super.key, required this.controller, this.autofocus = false, this.onSubmitted, this.width});
+  const Mm6TextField({
+    super.key,
+    required this.controller,
+    this.autofocus = false,
+    this.onSubmitted,
+    this.onChanged,
+    this.width,
+    this.focusNode,
+    this.maxLines = 1,
+    this.minLines,
+    this.textDirection,
+    this.hintText,
+    this.obscureText = false,
+    this.mono = false,
+    this.enabled = true,
+    this.semanticLabel,
+  });
 
   final TextEditingController controller;
   final bool autofocus;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
   final double? width;
+  final FocusNode? focusNode;
+  final int? maxLines;
+  final int? minLines;
+
+  /// Null = the surrounding direction.
+  final TextDirection? textDirection;
+  final String? hintText;
+
+  /// Hides what is typed (keys, passwords).
+  final bool obscureText;
+
+  /// Monospaced (addresses, numbers).
+  final bool mono;
+  final bool enabled;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final t = context.type;
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: Radii.controlBr,
       borderSide: BorderSide(color: color),
     );
+    final style = (mono ? t.mono(12) : t.body).copyWith(color: enabled ? c.text1 : c.text3);
+    final multiline = maxLines != 1;
+    Widget field = TextField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      onSubmitted: onSubmitted,
+      onChanged: onChanged,
+      enabled: enabled,
+      maxLines: obscureText ? 1 : maxLines,
+      minLines: minLines,
+      obscureText: obscureText,
+      keyboardType: multiline ? TextInputType.multiline : null,
+      textInputAction: multiline ? TextInputAction.newline : null,
+      textDirection: textDirection,
+      cursorColor: c.accent,
+      cursorWidth: 1.5,
+      style: style,
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: c.bg,
+        hintText: hintText,
+        hintTextDirection: textDirection,
+        hintStyle: style.copyWith(color: c.text3),
+        contentPadding: const EdgeInsets.symmetric(horizontal: Sp.x2, vertical: Sp.x2),
+        enabledBorder: border(c.hairline),
+        disabledBorder: border(c.hairline),
+        focusedBorder: border(c.accent),
+        border: border(c.hairline),
+      ),
+    );
+    if (semanticLabel != null) field = Semantics(label: semanticLabel, textField: true, child: field);
     return SizedBox(
       width: width,
-      child: TextField(
-        controller: controller,
-        autofocus: autofocus,
-        onSubmitted: onSubmitted,
-        cursorColor: c.accent,
-        cursorWidth: 1.5,
-        style: context.type.body.copyWith(color: c.text1),
-        decoration: InputDecoration(
-          isDense: true,
-          filled: true,
-          fillColor: c.bg,
-          contentPadding: const EdgeInsets.symmetric(horizontal: Sp.x2, vertical: Sp.x2),
-          enabledBorder: border(c.hairline),
-          focusedBorder: border(c.accent),
-          border: border(c.hairline),
-        ),
-      ),
+      child: TypingKeys(child: field),
     );
   }
 }

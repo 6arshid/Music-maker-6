@@ -177,7 +177,7 @@ class L10nEn extends L10n {
   String get settingsSectionAudio => 'Audio';
 
   @override
-  String get settingsSectionNarration => 'VoiceStudio';
+  String get settingsSectionNarration => 'Narration';
 
   @override
   String get settingsLanguage => 'Language';
@@ -215,9 +215,6 @@ class L10nEn extends L10n {
 
   @override
   String get settingsDigitsLatin => 'Latin';
-
-  @override
-  String get settingsNarrationLater => 'VoiceStudio integration arrives in stage 7.';
 
   @override
   String get settingsClose => 'Close';
@@ -2659,4 +2656,630 @@ class L10nEn extends L10n {
 
   @override
   String get browserDropPlace => 'Drop to place it on the Playlist';
+
+  @override
+  String get panelNarration => 'Narration';
+
+  @override
+  String get histNarrationSettings => 'Narration settings';
+
+  @override
+  String get histNarrationAddLines => 'Add narration lines';
+
+  @override
+  String get histNarrationText => 'Edit narration text';
+
+  @override
+  String get histNarrationDeleteLines => 'Delete narration lines';
+
+  @override
+  String get histNarrationMoveLine => 'Move narration line';
+
+  @override
+  String get histNarrationTake => 'New narration take';
+
+  @override
+  String get histNarrationChooseTake => 'Choose narration take';
+
+  @override
+  String get histNarrationDeleteTake => 'Delete narration take';
+
+  @override
+  String get histNarrationInsert => 'Place narration';
+
+  @override
+  String get histNarrationDucking => 'Narration ducking';
+
+  @override
+  String get narrTrackName => 'Narrator';
+
+  @override
+  String get narrInsertName => 'Narrator';
+
+  @override
+  String get narrMusicBusName => 'Music';
+
+  @override
+  String get narrEnable => 'Narration panel';
+
+  @override
+  String get narrEnableHint =>
+      'Speaks your text with VoiceStudio and places it on a Narrator track. Off: nothing about it shows in the app.';
+
+  @override
+  String get narrOff => 'Off';
+
+  @override
+  String get narrOn => 'On';
+
+  @override
+  String get narrChecking => 'Checking…';
+
+  @override
+  String get narrRunning => 'Running';
+
+  @override
+  String get narrInstalledOff => 'Installed, not running';
+
+  @override
+  String get narrNotInstalled => 'Not installed on this computer';
+
+  @override
+  String get narrStartingUp => 'Loading';
+
+  @override
+  String narrLaunching(String secs) {
+    return 'Starting VoiceStudio… $secs s';
+  }
+
+  @override
+  String get narrDenied => 'Refuses the API key';
+
+  @override
+  String narrNoAnswer(String address) {
+    return 'No answer from $address';
+  }
+
+  @override
+  String get narrStartFailed => 'VoiceStudio did not get ready in time. Its own window may say why.';
+
+  @override
+  String get narrStart => 'Start VoiceStudio';
+
+  @override
+  String get narrStartShort => 'Start';
+
+  @override
+  String get narrStopWaiting => 'Stop waiting';
+
+  @override
+  String get narrInstall => 'Install VoiceStudio…';
+
+  @override
+  String get narrInstallShort => 'Install…';
+
+  @override
+  String get narrCheckAgain => 'Check again';
+
+  @override
+  String get narrProgram => 'Program';
+
+  @override
+  String get narrProgramHint => 'What Start runs. Found from the installer\'s registry entry and the usual folders.';
+
+  @override
+  String get narrProgramNone => 'Not found';
+
+  @override
+  String get narrProgramChoose => 'Choose…';
+
+  @override
+  String get narrProgramAuto => 'Find automatically';
+
+  @override
+  String get narrProgramKind => 'VoiceStudio program';
+
+  @override
+  String get narrAddress => 'Address';
+
+  @override
+  String get narrAddressHint => 'Where VoiceStudio answers. Empty means this computer, port 3900.';
+
+  @override
+  String narrAddressBad(String example) {
+    return 'Write an http or https address, for example $example.';
+  }
+
+  @override
+  String get narrApply => 'Apply';
+
+  @override
+  String get narrThisComputer => 'This computer';
+
+  @override
+  String get narrApiKey => 'API key';
+
+  @override
+  String get narrApiKeyHint =>
+      'Only needed when VoiceStudio runs on another computer. Kept, unencrypted, in this app\'s settings.';
+
+  @override
+  String get narrAboutService =>
+      'VoiceStudio is a separate program with its own license (AGPL-3.0). Music Maker 6 contains none of it and only talks to it over HTTP.';
+
+  @override
+  String narrCatalogInfo(String voices, String presets) {
+    return 'Voices: $voices · effect presets: $presets';
+  }
+
+  @override
+  String narrCatalogFailed(String error) {
+    return 'The voices could not be read: $error';
+  }
+
+  @override
+  String get narrInstTitle => 'Install VoiceStudio';
+
+  @override
+  String get narrInstIntro =>
+      'VoiceStudio is a separate program by its own authors. Nothing is downloaded or installed until you choose a way below; its own installer does the rest.';
+
+  @override
+  String get narrInstSize => 'Disk space';
+
+  @override
+  String get narrInstSizeValue => 'About 5 GB; up to 9 GB with an NVIDIA GPU';
+
+  @override
+  String get narrInstLicense => 'License';
+
+  @override
+  String get narrInstModel => 'Voice model';
+
+  @override
+  String get narrInstModelValue =>
+      'The default model is for non-commercial use only. Check its license before you publish or sell speech made with it.';
+
+  @override
+  String get narrInstSource => 'Source code';
+
+  @override
+  String get narrInstAgree => 'I have read this and want to install it';
+
+  @override
+  String get narrInstAgreeFirst => 'First confirm what is written above.';
+
+  @override
+  String get narrInstMethodInstaller => 'Official installer';
+
+  @override
+  String get narrInstAsking => 'Asking GitHub for the latest release…';
+
+  @override
+  String narrInstReleaseInfo(String version, String size) {
+    return 'Version $version, $size MB. It is checked against the published SHA-256 before you open it.';
+  }
+
+  @override
+  String narrInstReleaseFailed(String error) {
+    return 'GitHub did not give the latest release: $error';
+  }
+
+  @override
+  String get narrInstDownload => 'Download';
+
+  @override
+  String narrInstDownloading(String done, String total) {
+    return 'Downloading: $done of $total MB';
+  }
+
+  @override
+  String get narrInstDownloaded => 'Downloaded and checked:';
+
+  @override
+  String get narrInstOpen => 'Open the installer';
+
+  @override
+  String get narrInstOpened => 'Follow the installer, then press “Check again”.';
+
+  @override
+  String narrInstErrNetwork(String error) {
+    return 'The download stopped: $error';
+  }
+
+  @override
+  String get narrInstErrChecksum => 'The file does not match the published SHA-256, so it was deleted.';
+
+  @override
+  String narrInstErrWrite(String error) {
+    return 'The file could not be saved: $error';
+  }
+
+  @override
+  String narrInstErrRun(String error) {
+    return 'It could not be started: $error';
+  }
+
+  @override
+  String get narrInstMethodScript => 'Official script';
+
+  @override
+  String get narrInstScriptInfo => 'Runs in a PowerShell window you can see, without administrator rights.';
+
+  @override
+  String get narrInstScriptRun => 'Run in PowerShell';
+
+  @override
+  String get narrInstScriptAdmin => 'Music Maker 6 is running as administrator. Open it normally to run the script.';
+
+  @override
+  String get narrInstMethodStore => 'Microsoft Store';
+
+  @override
+  String get narrInstStoreInfo => 'The Store downloads and updates it.';
+
+  @override
+  String get narrInstStoreOpen => 'Open the Store page';
+
+  @override
+  String get narrInstMethodBrew => 'Homebrew';
+
+  @override
+  String get narrInstCommands => 'Run this in a terminal:';
+
+  @override
+  String get narrInstCopy => 'Copy';
+
+  @override
+  String get narrInstCopied => 'Copied';
+
+  @override
+  String get narrInstFound => 'VoiceStudio is already on this computer, so there is no need to install it again.';
+
+  @override
+  String get narrInstNotYet => 'Not found yet.';
+
+  @override
+  String get narrVoice => 'Voice';
+
+  @override
+  String get narrVoiceHint => 'The voices of VoiceStudio, your own first. New ones are made there.';
+
+  @override
+  String get narrVoiceDefault => 'Default voice';
+
+  @override
+  String narrVoiceSample(String name) {
+    return '$name (sample)';
+  }
+
+  @override
+  String narrVoiceMissing(String name) {
+    return '$name (not in this VoiceStudio)';
+  }
+
+  @override
+  String get narrLanguage => 'Language';
+
+  @override
+  String get narrLangAuto => 'Auto';
+
+  @override
+  String narrLangUnknown(String language) {
+    return 'The active engine of VoiceStudio does not list $language.';
+  }
+
+  @override
+  String get narrEffect => 'Effect';
+
+  @override
+  String get narrEffectHint =>
+      'The effect chain VoiceStudio puts on the speech. The mixer chain of the Narrator insert comes on top.';
+
+  @override
+  String get narrFxBroadcast => 'Broadcast';
+
+  @override
+  String get narrFxCinematic => 'Cinematic';
+
+  @override
+  String get narrFxPodcast => 'Podcast';
+
+  @override
+  String get narrFxRaw => 'None (raw)';
+
+  @override
+  String get narrFxWarm => 'Warm';
+
+  @override
+  String get narrFxBright => 'Bright';
+
+  @override
+  String get narrSpeed => 'Speed';
+
+  @override
+  String get narrQuality => 'Quality';
+
+  @override
+  String get narrQualityHint => 'Steps of the speech model: more is cleaner and slower. 32 is the usual value.';
+
+  @override
+  String get narrSeed => 'Seed';
+
+  @override
+  String get narrSeedHint => 'The same seed, text and settings give the same reading.';
+
+  @override
+  String get narrSeedRandom => 'Random';
+
+  @override
+  String get narrSeedFixed => 'Fixed';
+
+  @override
+  String get narrUnsupported => 'This VoiceStudio does not take this setting.';
+
+  @override
+  String get narrScript => 'Text';
+
+  @override
+  String get narrScriptPlaceholder => 'Write or paste what the narrator says…';
+
+  @override
+  String get narrSplitLines => 'Each line';
+
+  @override
+  String get narrSplitSentences => 'Each sentence';
+
+  @override
+  String get narrSplitWhole => 'One piece';
+
+  @override
+  String get narrSplitHint => 'What becomes a clip of its own.';
+
+  @override
+  String get narrAddLines => 'Add to the script';
+
+  @override
+  String get narrAddLinesHint => 'Ctrl+Enter adds it too.';
+
+  @override
+  String narrPieces(String n) {
+    return 'Clips: $n';
+  }
+
+  @override
+  String get narrEmpty => 'No lines yet. Add text above: every piece becomes one clip with takes of its own.';
+
+  @override
+  String narrLineN(String n) {
+    return 'Line $n';
+  }
+
+  @override
+  String get narrGenerate => 'Generate';
+
+  @override
+  String get narrGenerateHint => 'Speak this line with the settings above.';
+
+  @override
+  String get narrNewTake => 'New take';
+
+  @override
+  String get narrNewTakeHint => 'Speaks the line again; the earlier takes stay.';
+
+  @override
+  String get narrPlay => 'Play the take';
+
+  @override
+  String get narrStop => 'Stop';
+
+  @override
+  String get narrPlace => 'Place on the playlist';
+
+  @override
+  String get narrPlaceHint => 'Puts the chosen take on the Narrator track, at the playhead or on the next free marker.';
+
+  @override
+  String get narrShowPlaced => 'Show on the playlist';
+
+  @override
+  String get narrPlacedHint => 'It is on the playlist: another take takes its place there. Click to show it.';
+
+  @override
+  String narrTakeN(String n) {
+    return 'Take $n';
+  }
+
+  @override
+  String narrSecs(String n) {
+    return '$n s';
+  }
+
+  @override
+  String narrSeedN(String n) {
+    return 'seed $n';
+  }
+
+  @override
+  String get narrOutdated => 'The text changed after this take.';
+
+  @override
+  String narrTooLong(String n) {
+    return 'Longer than $n characters: this VoiceStudio refuses it. Split it.';
+  }
+
+  @override
+  String get narrLineMenu => 'Line options';
+
+  @override
+  String get narrMoveUp => 'Move up';
+
+  @override
+  String get narrMoveDown => 'Move down';
+
+  @override
+  String get narrDeleteLine => 'Delete the line';
+
+  @override
+  String get narrUseSeed => 'Use this take\'s seed';
+
+  @override
+  String narrDeleteTakeN(String n) {
+    return 'Delete take $n';
+  }
+
+  @override
+  String get narrQueued => 'Waiting in line';
+
+  @override
+  String get narrConnecting => 'Sending…';
+
+  @override
+  String get narrGenerating => 'Speaking…';
+
+  @override
+  String get narrReceiving => 'Receiving…';
+
+  @override
+  String narrBusyRetry(String n, String secs) {
+    return 'VoiceStudio is busy; attempt $n in $secs s';
+  }
+
+  @override
+  String narrRemaining(String secs) {
+    return 'about $secs s left';
+  }
+
+  @override
+  String get narrRetry => 'Try again';
+
+  @override
+  String get narrDismiss => 'Dismiss';
+
+  @override
+  String get narrErrOffline => 'VoiceStudio does not answer.';
+
+  @override
+  String get narrErrUnauthorized => 'VoiceStudio refuses the API key. Check it in the settings.';
+
+  @override
+  String narrErrRejected(String error) {
+    return 'VoiceStudio refused this line: $error';
+  }
+
+  @override
+  String get narrErrBusy => 'VoiceStudio stayed busy for too long.';
+
+  @override
+  String get narrErrTimeout => 'VoiceStudio did not finish in time.';
+
+  @override
+  String narrErrBadAudio(String error) {
+    return 'VoiceStudio sent something that is not a WAV file ($error).';
+  }
+
+  @override
+  String narrErrServer(String error) {
+    return 'VoiceStudio reported an error: $error';
+  }
+
+  @override
+  String narrErrSave(String error) {
+    return 'The take could not be saved: $error';
+  }
+
+  @override
+  String narrGenerateAll(String n) {
+    return 'Generate all ($n)';
+  }
+
+  @override
+  String get narrGenerateAllHint => 'Speaks every line that has no take yet or whose text changed since.';
+
+  @override
+  String narrPlaceAll(String n) {
+    return 'Place all ($n)';
+  }
+
+  @override
+  String get narrPlaceAllHint => 'Puts every finished line that is not on the playlist yet on the Narrator track.';
+
+  @override
+  String narrCancelAll(String n) {
+    return 'Cancel all ($n)';
+  }
+
+  @override
+  String get narrAtPlayhead => 'At the playhead';
+
+  @override
+  String get narrAtMarkers => 'On markers';
+
+  @override
+  String get narrPlacementHint => 'Where lines go: one after another from the playhead, or one per marker.';
+
+  @override
+  String get narrGap => 'Gap';
+
+  @override
+  String get narrGapHint => 'Silence between lines placed one after another.';
+
+  @override
+  String get narrMore => 'More narration commands';
+
+  @override
+  String get narrNewTakesAll => 'New take for every line';
+
+  @override
+  String get narrClearScript => 'Delete all lines';
+
+  @override
+  String get narrOpenSettings => 'Narration settings…';
+
+  @override
+  String narrPlaced(String n, String position) {
+    return 'Placed $n from $position';
+  }
+
+  @override
+  String get narrNoInsert => 'Every mixer insert is in use: there is none free for the narrator or the music bus.';
+
+  @override
+  String get narrTakeMissing => 'The file of this take cannot be played.';
+
+  @override
+  String get narrDuck => 'Duck the music';
+
+  @override
+  String get narrDuckHint => 'While the narrator speaks the music goes down by this amount, and comes back after.';
+
+  @override
+  String get narrDuckAmount => 'Ducking amount';
+
+  @override
+  String narrDuckBypass(String n) {
+    return 'Sources that play straight into the master are not ducked: $n';
+  }
+
+  @override
+  String get narrDuckFix => 'Send them through the music bus';
+
+  @override
+  String get narrShowMixer => 'Show the narrator in the mixer';
+
+  @override
+  String get narrTrackHint => 'Narrator track: spoken lines are placed here.';
+
+  @override
+  String get narrStartTitle => 'VoiceStudio is not running';
+
+  @override
+  String get narrStartMessage =>
+      'Start it now? The lines are made as soon as it is ready. It loads its models first, which can take a few minutes.';
+
+  @override
+  String get narrStartGo => 'Start and generate';
+
+  @override
+  String get menuAll => 'Menu';
 }

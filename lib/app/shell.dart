@@ -9,6 +9,7 @@ import '../design/grain.dart';
 import '../engine/engine_sync.dart';
 import '../engine/live_input.dart';
 import '../features/automation/automation_state.dart';
+import '../features/narration/narration_state.dart';
 import '../features/project/project_actions.dart';
 import '../features/project/project_lifecycle.dart';
 import '../features/recording/recording_state.dart';
@@ -33,6 +34,12 @@ class Shell extends ConsumerWidget {
     // Automation: MIDI-controller links, touch, recording, stop commits.
     ref.watch(automationProvider);
     ref.watch(recordingProvider);
+    // Takes go on being made while the narration panel is closed. Switched
+    // off, nothing of narration goes on in the background.
+    ref.listen(narrationJobsProvider, (_, _) {});
+    ref.listen<bool>(narrationPrefsProvider.select((p) => p.enabled), (_, on) {
+      if (!on && ref.read(narrationPreviewProvider).take != null) ref.read(narrationPreviewProvider.notifier).stop();
+    });
     final pn = ref.read(projectProvider.notifier);
     final ws = ref.read(workspaceProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);
@@ -46,7 +53,8 @@ class Shell extends ConsumerWidget {
           const SingleActivator(LogicalKeyboardKey.keyS, control: true): () => actions().save(),
           const SingleActivator(LogicalKeyboardKey.keyS, control: true, shift: true): () => actions().saveAs(),
           const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => actions().exportAudio(),
-          for (final p in PanelId.values) SingleActivator(p.key): () => ws.toggle(p),
+          for (final p in PanelId.values)
+            if (p.key case final key?) SingleActivator(key): () => ws.toggle(p),
           const SingleActivator(LogicalKeyboardKey.space): ref.read(transportProvider.notifier).togglePlayStop,
           const SingleActivator(LogicalKeyboardKey.keyZ, control: true): pn.undo,
           const SingleActivator(LogicalKeyboardKey.keyY, control: true): pn.redo,
@@ -57,7 +65,10 @@ class Shell extends ConsumerWidget {
           const SingleActivator(LogicalKeyboardKey.digit0, control: true): () => settings.setUiScale(1.0),
           const SingleActivator(LogicalKeyboardKey.escape): () => ref.read(midiLearnProvider.notifier).cancel(),
         },
-        child: const Focus(
+        // A scope of its own: a text field that is left (a click next to
+        // it) hands the focus to the nearest scope. Inside the shortcuts,
+        // they go on working.
+        child: const FocusScope(
           autofocus: true,
           child: Material(
             type: MaterialType.transparency,
