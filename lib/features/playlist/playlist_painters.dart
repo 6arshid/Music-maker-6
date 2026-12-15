@@ -272,6 +272,8 @@ class PlaylistClipsPainter extends CustomPainter {
           _paintPattern(canvas, g, content, vis, clip, pattern, order, color.withValues(alpha: a));
         } else if (clip.isAudio) {
           _paintAudio(canvas, g, content, vis, clip, color.withValues(alpha: 0.95 * a));
+        } else if (clip.isAutomation) {
+          _paintAutomation(canvas, g, content, vis, clip, color.withValues(alpha: a));
         }
       }
       if (clip.isAudio) _paintFades(canvas, r, header, clip, a);
@@ -296,6 +298,34 @@ class PlaylistClipsPainter extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
     }
+  }
+
+  /// An automation clip's curve, sampled per pixel like the lane plays it.
+  void _paintAutomation(Canvas canvas, PlaylistGeometry g, Rect content, Rect vis, Clip clip, Color color) {
+    final pts = clip.points;
+    if (pts.isEmpty || content.height < 3) return;
+    final origin = (clip.start - clip.offset).toDouble();
+    final x0 = vis.left.floorToDouble();
+    final x1 = vis.right.ceilToDouble();
+    final line = Path();
+    final area = Path()..moveTo(x0, content.bottom);
+    for (var x = x0; x <= x1; x += 1) {
+      final v = curveAt(pts, g.tickAtD(x) - origin);
+      final y = content.bottom - v * content.height;
+      x == x0 ? line.moveTo(x, y) : line.lineTo(x, y);
+      area.lineTo(x, y);
+    }
+    area
+      ..lineTo(x1, content.bottom)
+      ..close();
+    canvas.drawPath(area, Paint()..color = color.withValues(alpha: color.a * 0.25));
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
   }
 
   /// The pattern's notes, repeated over the clip (hard cut at the clip end

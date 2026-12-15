@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import '../engine/engine_api.dart';
 import 'arrangement.dart';
+import 'automation.dart';
 import 'instrument.dart';
 import 'mixer.dart';
 
 export 'arrangement.dart';
+export 'automation.dart';
 export 'instrument.dart';
 export 'mixer.dart';
 
@@ -452,6 +454,7 @@ class Project {
     this.swing = 0,
     this.arrangement = const Arrangement(),
     this.mixer = const Mixer(),
+    this.midiLinks = const [],
     this.nextId = 2,
   });
 
@@ -467,6 +470,9 @@ class Project {
 
   /// Inserts, effects and routing.
   final Mixer mixer;
+
+  /// MIDI controllers bound to parameters (one link per controller).
+  final List<MidiLink> midiLinks;
 
   /// Next unused id for channels, patterns, tracks, clips, markers and
   /// effects.
@@ -507,6 +513,7 @@ class Project {
     double? swing,
     Arrangement? arrangement,
     Mixer? mixer,
+    List<MidiLink>? midiLinks,
     int? nextId,
   }) => Project(
     channels: channels ?? this.channels,
@@ -515,6 +522,7 @@ class Project {
     swing: swing ?? this.swing,
     arrangement: arrangement ?? this.arrangement,
     mixer: mixer ?? this.mixer,
+    midiLinks: midiLinks ?? this.midiLinks,
     nextId: nextId ?? this.nextId,
   );
 
@@ -542,7 +550,7 @@ class Project {
     ],
     currentPattern: currentPattern,
     swing: swing,
-    arrangement: arrangement.toSync(patterns),
+    arrangement: arrangement.toSync(patterns, automation: automationSync(this)),
   );
 
   Map<String, Object?> toJson() => {
@@ -552,6 +560,7 @@ class Project {
     'swing': swing,
     'arrangement': arrangement.toJson(),
     'mixer': mixer.toJson(),
+    if (midiLinks.isNotEmpty) 'midiLinks': [for (final m in midiLinks) m.toJson()],
     'nextId': nextId,
   };
 
@@ -568,6 +577,7 @@ class Project {
       swing: (j['swing'] as num?)?.toDouble() ?? 0,
       arrangement: Arrangement.fromJson((j['arrangement'] as Map?)?.cast<String, Object?>()),
       mixer: Mixer.fromJson(j['mixer']),
+      midiLinks: List.unmodifiable([for (final m in (j['midiLinks'] as List? ?? const [])) ?MidiLink.fromJson(m)]),
       nextId: (j['nextId'] as num?)?.toInt() ?? 1000,
     );
   }

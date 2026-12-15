@@ -70,7 +70,14 @@ class MixerInsert {
     this.solo = false,
     this.routes = defaultRoutes,
     this.slots = _noSlots,
+    this.inputLeft = -1,
+    this.inputRight = -1,
+    this.arm = false,
+    this.monitor = false,
   });
+
+  /// Input channels an insert can name (device channels are 0-based).
+  static const maxInputChannel = 63;
 
   /// Inserts feed the master until routed elsewhere.
   static const defaultRoutes = [MixerRoute(to: masterInsert)];
@@ -101,6 +108,18 @@ class MixerInsert {
   /// Exactly [fxSlotCount] entries; null = empty slot.
   final List<EffectSlot?> slots;
 
+  /// Audio input: the device channel of the left (or mono) signal, −1 =
+  /// none, and of the right one, −1 = mono.
+  final int inputLeft;
+  final int inputRight;
+
+  /// Recording armed; input heard through the insert.
+  final bool arm;
+  final bool monitor;
+
+  bool get hasInput => inputLeft >= 0;
+  bool get stereoInput => hasInput && inputRight >= 0;
+
   EffectSlot? slot(int i) => i >= 0 && i < slots.length ? slots[i] : null;
 
   int get effectCount => slots.where((s) => s != null).length;
@@ -128,6 +147,10 @@ class MixerInsert {
     bool? solo,
     List<MixerRoute>? routes,
     List<EffectSlot?>? slots,
+    int? inputLeft,
+    int? inputRight,
+    bool? arm,
+    bool? monitor,
   }) => MixerInsert(
     name: name ?? this.name,
     color: color ?? this.color,
@@ -139,7 +162,15 @@ class MixerInsert {
     solo: solo ?? this.solo,
     routes: routes ?? this.routes,
     slots: slots ?? this.slots,
+    inputLeft: inputLeft ?? this.inputLeft,
+    inputRight: inputRight ?? this.inputRight,
+    arm: arm ?? this.arm,
+    monitor: monitor ?? this.monitor,
   );
+
+  /// Same input, arm and monitor settings.
+  bool sameInput(MixerInsert o) =>
+      inputLeft == o.inputLeft && inputRight == o.inputRight && arm == o.arm && monitor == o.monitor;
 
   /// Replaces one slot (null empties it).
   MixerInsert withSlot(int i, EffectSlot? fx) =>
@@ -190,12 +221,20 @@ class MixerInsert {
         for (var k = 0; k < fxSlotCount; k++)
           if (slot(k) case final fx?) '$k': fx.toJson(),
       },
+    if (hasInput) 'input': [inputLeft, inputRight],
+    if (arm) 'arm': true,
+    if (monitor) 'monitor': true,
   };
 
   static MixerInsert fromJson(Map<String, Object?> j, {required bool isMaster}) {
     double n(String k, double def, double lo, double hi) => ((j[k] as num?)?.toDouble() ?? def).clamp(lo, hi);
     final rawSlots = (j['slots'] as Map?)?.cast<String, Object?>() ?? const {};
     final rawRoutes = j['routes'] as List?;
+    var (inL, inR) = (-1, -1);
+    if (j['input'] case [final num l, final num r] when !isMaster) {
+      inL = l.toInt().clamp(-1, maxInputChannel);
+      inR = inL < 0 ? -1 : r.toInt().clamp(-1, maxInputChannel);
+    }
     return MixerInsert(
       name: j['name'] as String? ?? '',
       color: (j['color'] as num?)?.toInt() ?? -1,
@@ -217,6 +256,10 @@ class MixerInsert {
           else
             null,
       ]),
+      inputLeft: inL,
+      inputRight: inR,
+      arm: inL >= 0 && (j['arm'] as bool? ?? false),
+      monitor: inL >= 0 && (j['monitor'] as bool? ?? false),
     );
   }
 
@@ -227,11 +270,26 @@ class MixerInsert {
       color == other.color &&
       sameParams(other) &&
       listEquals(routes, other.routes) &&
-      listEquals(slots, other.slots);
+      listEquals(slots, other.slots) &&
+      sameInput(other);
 
   @override
-  int get hashCode =>
-      Object.hash(name, color, volume, pan, width, invert, mute, solo, Object.hashAll(routes), Object.hashAll(slots));
+  int get hashCode => Object.hash(
+    name,
+    color,
+    volume,
+    pan,
+    width,
+    invert,
+    mute,
+    solo,
+    Object.hashAll(routes),
+    Object.hashAll(slots),
+    inputLeft,
+    inputRight,
+    arm,
+    monitor,
+  );
 }
 
 const _i = MixerInsert();

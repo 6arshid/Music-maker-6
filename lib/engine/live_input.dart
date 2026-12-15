@@ -160,8 +160,10 @@ class LiveInput {
   /// (a derived provider nobody watches could return a stale value).
   double get _position => ref.read(telemetryProvider).value?.positionTicks ?? 0;
 
-  bool get _recordingActive =>
-      ref.read(transportProvider).recording && ref.read(enginePlayingProvider) && !ref.read(transportProvider).songMode;
+  bool get _recordingActive {
+    final t = ref.read(transportProvider);
+    return t.recording && t.recordNotes && ref.read(enginePlayingProvider) && !t.songMode;
+  }
 
   /// Plays [key] on the live target (MIDI notes are already playing in the
   /// engine; pass [sendToEngine] false for those).

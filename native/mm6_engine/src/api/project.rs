@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 
 use crate::api::instruments::InstrumentSync;
+use crate::automation::{self, AutoPoint, Curve, Lane, MapCurve, ValueMap};
 use crate::controller::{self, Controller};
 use crate::dsp::db_to_gain;
 use crate::instruments::{Instrument, KitParams, KitPad, Sf2Instrument, KIT_PADS};
@@ -138,6 +139,49 @@ pub struct AudioClipSync {
     pub muted: bool,
 }
 
+/// One automation point: absolute timeline tick, knob position 0..1 and
+/// the shape of the segment to the next point (0 linear, 1 step, 2 smooth).
+#[derive(Debug, Clone, Copy)]
+pub struct AutoPointSync {
+    pub tick: f64,
+    pub value: f32,
+    pub curve: u8,
+}
+
+/// An automation clip, active from `start` for `length` ticks. Its points
+/// may lie outside that range (trimmed edges).
+#[derive(Debug, Clone)]
+pub struct AutoClipSync {
+    pub start: u32,
+    pub length: u32,
+    pub points: Vec<AutoPointSync>,
+}
+
+/// Knob position → parameter value, as the UI's knob maps it.
+#[derive(Debug, Clone)]
+pub struct ValueMapDto {
+    /// 0 linear, 1 logarithmic, 2 square, 3 cube.
+    pub curve: u8,
+    pub min: f32,
+    pub max: f32,
+    /// Rounding step (0 = continuous).
+    pub step: f32,
+    /// Engine values of a stepped parameter's positions (empty = the
+    /// rounded value itself).
+    pub table: Vec<f32>,
+}
+
+/// All automation clips of one target, in playlist order.
+#[derive(Debug, Clone)]
+pub struct AutoLaneSync {
+    /// `ch:<id>:vol`, `syn:<id>:<param>`, `pad:<id>:<pad>:<field>`,
+    /// `ins:<n>:<field>`, `send:<from>:<to>`, `fx:<id>:<param>`,
+    /// `fxmix:<id>`, `swing` or `tempo`.
+    pub target: String,
+    pub map: ValueMapDto,
+    pub clips: Vec<AutoClipSync>,
+}
+
 #[derive(Debug, Clone)]
 pub struct ArrangementSync {
     pub tracks: Vec<TrackSync>,
@@ -146,6 +190,7 @@ pub struct ArrangementSync {
     /// Loop range in ticks; end ≤ start loops the whole song.
     pub loop_start: u32,
     pub loop_end: u32,
+    pub automation: Vec<AutoLaneSync>,
 }
 
 #[derive(Debug, Clone)]
@@ -210,15 +255,50 @@ fn finite_or(v: f64, fallback: f64) -> f64 {
     }
 }
 
+fn value_map(d: &ValueMapDto) -> ValueMap {
+    let finite = |v: f32, or: f64| if v.is_finite() { v as f64 } else { or };
+    ValueMap {
+        curve: match d.curve {
+            1 => MapCurve::Log,
+            2 => MapCurve::Square,
+            3 => MapCurve::Cube,
+            _ => MapCurve::Linear,
+        },
+        min: finite(d.min, 0.0),
+        max: finite(d.max, 1.0),
+        step: finite(d.step, 0.0).max(0.0),
+        table: d.table.iter().copied().filter(|v| v.is_finite()).collect(),
+    }
+}
+
+/// Automation lanes whose targets exist in the song being built.
+fn build_lanes(sync: &[AutoLaneSync], channels: &[Channel]) -> Vec<Lane> {
+    sync.iter()
+        .filter_map(|l| {
+            let target = automation::parse_target(&l.target, channels)?;
+            let clips = l
+                .clips
+                .iter()
+                .map(|c| {
+                    let points = c.points.iter().map(|p| AutoPoint { tick: p.tick, value: p.value as f64, curve: Curve::from_u8(p.curve) }).collect();
+                    (c.start as f64, c.start as f64 + c.length as f64, points)
+                })
+                .collect();
+            Lane::new(l.target.clone(), target, value_map(&l.map), clips)
+        })
+        .collect()
+}
+
 /// Builds the playlist. Audio clips whose stretch / pitch settings need a
 /// variant that is not rendered yet play a stand-in and report the
 /// variant id (`fx:…`) in `missing`.
-fn build_arrangement(c: &mut Controller, sync: &ArrangementSync, missing: &mut Vec<String>) -> Arrangement {
+fn build_arrangement(c: &mut Controller, sync: &ArrangementSync, channels: &[Channel], missing: &mut Vec<String>) -> Arrangement {
     let tempo = c.transport.tempo;
     let mut arr = Arrangement {
         tracks: sync.tracks.iter().map(|t| Track { mute: t.mute, solo: t.solo, insert: t.insert.min(32) }).collect(),
         loop_start: sync.loop_start as u64,
         loop_end: sync.loop_end as u64,
+        lanes: build_lanes(&sync.automation, channels),
         ..Default::default()
     };
     arr.pattern_clips = sync
@@ -325,7 +405,7 @@ fn apply_project(c: &mut Controller, project: ProjectSync) -> Vec<String> {
         .collect();
     song.current_pattern = project.current_pattern as usize;
     song.swing = project.swing.clamp(0.0, 1.0);
-    song.arrangement = build_arrangement(c, &project.arrangement, &mut missing);
+    song.arrangement = build_arrangement(c, &project.arrangement, &song.channels, &mut missing);
     c.replace_song(song);
     missing.sort();
     missing.dedup();
@@ -337,6 +417,13 @@ fn apply_project(c: &mut Controller, project: ProjectSync) -> Vec<String> {
 #[flutter_rust_bridge::frb(sync)]
 pub fn set_channel_params(channel_id: u32, params: ChannelParamsDto) -> bool {
     controller::lock().set_channel_params(channel_id, params.into())
+}
+
+/// Holds the automation of `target` while the user moves (or records)
+/// its control, so the move is heard; false lets the automation play again.
+#[flutter_rust_bridge::frb(sync)]
+pub fn touch_automation(target: String, touched: bool) {
+    controller::lock().touch_automation(&target, touched);
 }
 
 #[flutter_rust_bridge::frb(sync)]
@@ -406,6 +493,7 @@ mod tests {
                 audio_clips: clips,
                 loop_start: 0,
                 loop_end: 0,
+                automation: vec![],
             },
         }
     }
@@ -438,6 +526,37 @@ mod tests {
         assert_eq!(c.song.arrangement.audio_clips[0].sample_factor, 2.0);
         // Tape mode never needs a variant.
         assert!(apply_project(&mut c, project(vec![clip(1, 1, 3.0)])).is_empty());
+    }
+
+    #[test]
+    fn automation_lanes_resolve_their_targets() {
+        let mut c = Controller::new();
+        let mut p = project(vec![]);
+        let point = |tick: f64, value: f32| AutoPointSync { tick, value, curve: 0 };
+        let map = ValueMapDto { curve: 0, min: 0.0, max: 1.0, step: 0.0, table: vec![] };
+        p.arrangement.automation = vec![
+            AutoLaneSync { target: "swing".into(), map: map.clone(), clips: vec![AutoClipSync { start: 0, length: 960, points: vec![point(0.0, 0.2), point(960.0, 0.4)] }] },
+            // Unknown channel: dropped.
+            AutoLaneSync { target: "ch:5:vol".into(), map: map.clone(), clips: vec![AutoClipSync { start: 0, length: 960, points: vec![point(0.0, 1.0)] }] },
+            // No points: dropped.
+            AutoLaneSync { target: "ins:1:vol".into(), map, clips: vec![AutoClipSync { start: 0, length: 960, points: vec![] }] },
+        ];
+        apply_project(&mut c, p);
+        let lanes = &c.song.arrangement.lanes;
+        assert_eq!(lanes.len(), 1);
+        assert_eq!(lanes[0].key, "swing");
+        assert!((lanes[0].value_at(480.0) - 0.3).abs() < 1e-6);
+        // Touching survives a rebuild.
+        c.touch_automation("swing", true);
+        apply_project(&mut c, project(vec![]));
+        let mut p = project(vec![]);
+        p.arrangement.automation = vec![AutoLaneSync {
+            target: "swing".into(),
+            map: ValueMapDto { curve: 0, min: 0.0, max: 1.0, step: 0.0, table: vec![] },
+            clips: vec![AutoClipSync { start: 0, length: 10, points: vec![point(0.0, 1.0)] }],
+        }];
+        apply_project(&mut c, p);
+        assert!(c.song.arrangement.lanes[0].touched);
     }
 
     #[test]

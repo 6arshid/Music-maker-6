@@ -52,13 +52,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AudioDevice dco_decode_audio_device(dynamic raw);
 
   @protected
+  AudioInputStatus dco_decode_audio_input_status(dynamic raw);
+
+  @protected
   AudioStatus dco_decode_audio_status(dynamic raw);
+
+  @protected
+  AutoClipSync dco_decode_auto_clip_sync(dynamic raw);
+
+  @protected
+  AutoLaneSync dco_decode_auto_lane_sync(dynamic raw);
+
+  @protected
+  AutoPointSync dco_decode_auto_point_sync(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
   ChannelParamsDto dco_decode_box_autoadd_channel_params_dto(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
   FxSlotDto dco_decode_box_autoadd_fx_slot_dto(dynamic raw);
@@ -139,6 +154,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AudioDevice> dco_decode_list_audio_device(dynamic raw);
 
   @protected
+  List<AutoClipSync> dco_decode_list_auto_clip_sync(dynamic raw);
+
+  @protected
+  List<AutoLaneSync> dco_decode_list_auto_lane_sync(dynamic raw);
+
+  @protected
+  List<AutoPointSync> dco_decode_list_auto_point_sync(dynamic raw);
+
+  @protected
   List<ChannelNotes> dco_decode_list_channel_notes(dynamic raw);
 
   @protected
@@ -184,6 +208,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<RecordedFileInfo> dco_decode_list_recorded_file_info(dynamic raw);
+
+  @protected
+  List<RecordedRegion> dco_decode_list_recorded_region(dynamic raw);
+
+  @protected
+  List<RecordedTake> dco_decode_list_recorded_take(dynamic raw);
+
+  @protected
   List<RouteDto> dco_decode_list_route_dto(dynamic raw);
 
   @protected
@@ -215,6 +248,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
   OrbitDto? dco_decode_opt_box_autoadd_orbit_dto(dynamic raw);
@@ -251,6 +287,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProjectSync dco_decode_project_sync(dynamic raw);
+
+  @protected
+  RecordedFileInfo dco_decode_recorded_file_info(dynamic raw);
+
+  @protected
+  RecordedRegion dco_decode_recorded_region(dynamic raw);
+
+  @protected
+  RecordedTake dco_decode_recorded_take(dynamic raw);
 
   @protected
   RouteDto dco_decode_route_dto(dynamic raw);
@@ -295,6 +340,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  ValueMapDto dco_decode_value_map_dto(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
@@ -316,13 +364,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AudioDevice sse_decode_audio_device(SseDeserializer deserializer);
 
   @protected
+  AudioInputStatus sse_decode_audio_input_status(SseDeserializer deserializer);
+
+  @protected
   AudioStatus sse_decode_audio_status(SseDeserializer deserializer);
+
+  @protected
+  AutoClipSync sse_decode_auto_clip_sync(SseDeserializer deserializer);
+
+  @protected
+  AutoLaneSync sse_decode_auto_lane_sync(SseDeserializer deserializer);
+
+  @protected
+  AutoPointSync sse_decode_auto_point_sync(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
   ChannelParamsDto sse_decode_box_autoadd_channel_params_dto(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
   FxSlotDto sse_decode_box_autoadd_fx_slot_dto(SseDeserializer deserializer);
@@ -403,6 +466,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AudioDevice> sse_decode_list_audio_device(SseDeserializer deserializer);
 
   @protected
+  List<AutoClipSync> sse_decode_list_auto_clip_sync(SseDeserializer deserializer);
+
+  @protected
+  List<AutoLaneSync> sse_decode_list_auto_lane_sync(SseDeserializer deserializer);
+
+  @protected
+  List<AutoPointSync> sse_decode_list_auto_point_sync(SseDeserializer deserializer);
+
+  @protected
   List<ChannelNotes> sse_decode_list_channel_notes(SseDeserializer deserializer);
 
   @protected
@@ -448,6 +520,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<RecordedFileInfo> sse_decode_list_recorded_file_info(SseDeserializer deserializer);
+
+  @protected
+  List<RecordedRegion> sse_decode_list_recorded_region(SseDeserializer deserializer);
+
+  @protected
+  List<RecordedTake> sse_decode_list_recorded_take(SseDeserializer deserializer);
+
+  @protected
   List<RouteDto> sse_decode_list_route_dto(SseDeserializer deserializer);
 
   @protected
@@ -479,6 +560,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
   OrbitDto? sse_decode_opt_box_autoadd_orbit_dto(SseDeserializer deserializer);
@@ -515,6 +599,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProjectSync sse_decode_project_sync(SseDeserializer deserializer);
+
+  @protected
+  RecordedFileInfo sse_decode_recorded_file_info(SseDeserializer deserializer);
+
+  @protected
+  RecordedRegion sse_decode_recorded_region(SseDeserializer deserializer);
+
+  @protected
+  RecordedTake sse_decode_recorded_take(SseDeserializer deserializer);
 
   @protected
   RouteDto sse_decode_route_dto(SseDeserializer deserializer);
@@ -559,6 +652,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  ValueMapDto sse_decode_value_map_dto(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
 
   @protected
@@ -580,13 +676,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_audio_device(AudioDevice self, SseSerializer serializer);
 
   @protected
+  void sse_encode_audio_input_status(AudioInputStatus self, SseSerializer serializer);
+
+  @protected
   void sse_encode_audio_status(AudioStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_auto_clip_sync(AutoClipSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_auto_lane_sync(AutoLaneSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_auto_point_sync(AutoPointSync self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_channel_params_dto(ChannelParamsDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_fx_slot_dto(FxSlotDto self, SseSerializer serializer);
@@ -667,6 +778,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_audio_device(List<AudioDevice> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_auto_clip_sync(List<AutoClipSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_auto_lane_sync(List<AutoLaneSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_auto_point_sync(List<AutoPointSync> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_channel_notes(List<ChannelNotes> self, SseSerializer serializer);
 
   @protected
@@ -712,6 +832,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_recorded_file_info(List<RecordedFileInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_recorded_region(List<RecordedRegion> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_recorded_take(List<RecordedTake> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_route_dto(List<RouteDto> self, SseSerializer serializer);
 
   @protected
@@ -743,6 +872,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_orbit_dto(OrbitDto? self, SseSerializer serializer);
@@ -779,6 +911,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_project_sync(ProjectSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recorded_file_info(RecordedFileInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recorded_region(RecordedRegion self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recorded_take(RecordedTake self, SseSerializer serializer);
 
   @protected
   void sse_encode_route_dto(RouteDto self, SseSerializer serializer);
@@ -821,6 +962,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_value_map_dto(ValueMapDto self, SseSerializer serializer);
 }
 
 // Section: wire_class

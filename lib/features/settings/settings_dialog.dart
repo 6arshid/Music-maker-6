@@ -10,8 +10,11 @@ import '../../design/dropdown.dart';
 import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../engine/audio_device.dart';
+import '../../engine/audio_input.dart';
+import '../../engine/engine_sync.dart' show telemetryProvider;
 import '../../engine/live_input.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/file_dialogs.dart';
 
 Future<void> showMm6SettingsDialog(BuildContext context) => showMm6Dialog(context, (_) => const SettingsDialog());
 
@@ -73,7 +76,9 @@ class SettingsDialog extends ConsumerWidget {
             SettingsSection(number: 3, title: l.settingsSectionAudio),
             const AudioSettings(),
             const MidiSettings(),
-            SettingsSection(number: 4, title: l.settingsSectionNarration),
+            SettingsSection(number: 4, title: l.setRecording),
+            const RecordingSettings(),
+            SettingsSection(number: 5, title: l.settingsSectionNarration),
             _Note(l.settingsNarrationLater),
           ],
         ),
@@ -231,6 +236,178 @@ class _AudioSettingsState extends ConsumerState<AudioSettings> {
           ),
         ),
         if (st?.error != null) _Note(l.audioError(st!.error!)),
+      ],
+    );
+  }
+}
+
+/// Input device, recordings folder and latency compensation.
+class RecordingSettings extends ConsumerStatefulWidget {
+  const RecordingSettings({super.key});
+
+  @override
+  ConsumerState<RecordingSettings> createState() => _RecordingSettingsState();
+}
+
+class _RecordingSettingsState extends ConsumerState<RecordingSettings> {
+  /// Dropdown value of "None" (input switched off).
+  static const _none = '\u0000none';
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => ref.read(audioInputProvider.notifier).refreshDevices());
+  }
+
+  Future<void> _chooseFolder(L10n l, AudioInputState a) async {
+    final path = await ref.read(folderPickerProvider)(title: l.setRecordingsFolder, initial: a.folderPath);
+    if (path != null) await ref.read(audioInputProvider.notifier).setFolder(path);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final c = context.colors;
+    final t = context.type;
+    final s = ref.watch(settingsProvider);
+    final a = ref.watch(audioInputProvider);
+    final n = ref.read(audioInputProvider.notifier);
+    final st = a.status;
+    final frame = ref.watch(telemetryProvider).value;
+    final error = st?.error;
+    final statusText = a.disabled
+        ? l.setInputNone
+        : st != null && st.open
+        ? l.setInputStatus(st.deviceName ?? '', s.uiDigits('${st.sampleRate}'), s.uiDigits('${st.channels}'))
+        : error != null
+        ? l.setInputError(error)
+        : l.setInputIdle;
+    String ms(double secs) => s.uiDigits((secs * 1000).toStringAsFixed(1));
+    final roundTrip = frame?.inputLatency ?? -1;
+    final output = frame?.outputLatency ?? -1;
+    final measured = a.open && roundTrip >= 0 && output >= 0
+        ? l.setLatencyMeasured(ms(roundTrip - output < 0 ? 0 : roundTrip - output), ms(output))
+        : l.setLatencyUnknown;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsRow(
+          label: l.setInputDevice,
+          hint: l.setInputDeviceHint,
+          child: Mm6Dropdown<String?>(
+            width: 280,
+            value: a.disabled ? _none : a.deviceId,
+            options: [(null, l.audioSystemDefault), for (final d in a.devices) (d.id, d.name), (_none, l.setInputNone)],
+            onChanged: a.busy ? null : (v) => v == _none ? n.disable() : n.selectDevice(v),
+          ),
+        ),
+        SettingsRow(
+          label: l.audioStatus,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: a.open ? c.meterLow : (error != null && !a.disabled ? c.record : c.text3),
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+              const SizedBox(width: Sp.x2),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: Text(
+                  statusText,
+                  style: t.sm.copyWith(color: c.text2),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SettingsRow(
+          label: l.setRecordingsFolder,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 260),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    a.folderPath,
+                    style: t.mono(11).copyWith(color: c.text2),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+              const SizedBox(width: Sp.x2),
+              Mm6Button(label: l.setChooseFolder, dense: true, onPressed: () => _chooseFolder(l, a)),
+            ],
+          ),
+        ),
+        SettingsRow(
+          label: l.setLatency,
+          child: Text(measured, style: t.sm.copyWith(color: c.text2)),
+        ),
+        SettingsRow(
+          label: l.setLatencyOffset,
+          hint: l.setLatencyOffsetHint,
+          child: _MsStepper(settings: s, value: a.offsetMs, onChanged: n.setOffsetMs),
+        ),
+      ],
+    );
+  }
+}
+
+/// Milliseconds with − / + buttons (1 ms; 10 ms with Shift is not needed:
+/// the buttons repeat by tens past ±20).
+class _MsStepper extends StatelessWidget {
+  const _MsStepper({required this.settings, required this.value, required this.onChanged});
+  final AppSettings settings;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  double get _step => value.abs() >= 20 ? 5 : 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = '${value > 0 ? '+' : ''}${value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1)} ms';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Mm6Button(
+          icon: Mm6Icons.minus,
+          semanticLabel: '-1 ms',
+          iconSize: 14,
+          onPressed: value > -maxLatencyOffsetMs ? () => onChanged(value - _step) : null,
+        ),
+        Container(
+          width: 72,
+          height: 26,
+          margin: const EdgeInsets.symmetric(horizontal: Sp.x1),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: c.bg,
+            borderRadius: Radii.controlBr,
+            border: Border.all(color: c.hairline),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(settings.uiDigits(text), style: context.type.mono(12).copyWith(color: c.text1)),
+          ),
+        ),
+        Mm6Button(
+          icon: Mm6Icons.plus,
+          semanticLabel: '+1 ms',
+          iconSize: 14,
+          onPressed: value < maxLatencyOffsetMs ? () => onChanged(value + _step) : null,
+        ),
+        const SizedBox(width: Sp.x1),
+        Mm6Button(label: settings.uiDigits('0'), dense: true, onPressed: value == 0 ? null : () => onChanged(0)),
       ],
     );
   }

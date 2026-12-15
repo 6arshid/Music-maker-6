@@ -8,6 +8,8 @@ import '../core/theme/theme.dart';
 import '../design/grain.dart';
 import '../engine/engine_sync.dart';
 import '../engine/live_input.dart';
+import '../features/automation/automation_state.dart';
+import '../features/recording/recording_state.dart';
 import '../features/settings/settings_dialog.dart';
 import '../features/transport/transport_bar.dart';
 import '../features/transport/transport_state.dart';
@@ -26,6 +28,9 @@ class Shell extends ConsumerWidget {
     ref.watch(engineSyncProvider);
     // MIDI, computer keyboard and recording follow the selected channel.
     ref.watch(liveInputProvider);
+    // Automation: MIDI-controller links, touch, recording, stop commits.
+    ref.watch(automationProvider);
+    ref.watch(recordingProvider);
     final pn = ref.read(projectProvider.notifier);
     final ws = ref.read(workspaceProvider.notifier);
     final settings = ref.read(settingsProvider.notifier);
@@ -41,6 +46,7 @@ class Shell extends ConsumerWidget {
         const SingleActivator(LogicalKeyboardKey.equal, control: true): () => settings.setUiScale(scale() + 0.05),
         const SingleActivator(LogicalKeyboardKey.minus, control: true): () => settings.setUiScale(scale() - 0.05),
         const SingleActivator(LogicalKeyboardKey.digit0, control: true): () => settings.setUiScale(1.0),
+        const SingleActivator(LogicalKeyboardKey.escape): () => ref.read(midiLearnProvider.notifier).cancel(),
       },
       child: const Focus(
         autofocus: true,

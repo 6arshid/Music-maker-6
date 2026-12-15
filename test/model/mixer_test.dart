@@ -66,6 +66,55 @@ void main() {
       expect(back[5].routes, isEmpty, reason: 'an unrouted insert stays unrouted');
     });
 
+    test('inputs, arm and monitor are saved; bad ones are dropped', () {
+      var m = const Mixer();
+      m = m.update(3, (x) => x.copyWith(inputLeft: 0, inputRight: 1, arm: true, monitor: true));
+      m = m.update(4, (x) => x.copyWith(inputLeft: 5));
+      final j = viaText(m.toJson());
+      expect((j as List)[3], containsPair('input', [0, 1]));
+      final back = Mixer.fromJson(j);
+      expect(back, m);
+      expect((back[3].stereoInput, back[3].arm, back[3].monitor), (true, true, true));
+      expect((back[4].inputLeft, back[4].stereoInput, back[4].arm), (5, false, false));
+      MixerInsert load(Map<String, Object?> x, {bool master = false}) => MixerInsert.fromJson(x, isMaster: master);
+      expect(
+        load({
+          'input': [999, 2],
+        }).inputLeft,
+        MixerInsert.maxInputChannel,
+        reason: 'clamped',
+      );
+      expect(
+        load({
+          'input': ['x', 1],
+          'arm': true,
+        }).hasInput,
+        isFalse,
+      );
+      expect(
+        load({
+          'input': ['x', 1],
+          'arm': true,
+        }).arm,
+        isFalse,
+        reason: 'no arm without an input',
+      );
+      expect(
+        load({
+          'input': [0, 1],
+          'arm': true,
+        }, master: true).hasInput,
+        isFalse,
+        reason: 'the master has no input',
+      );
+      expect(
+        load({
+          'input': [-1, 3],
+        }).inputRight,
+        -1,
+      );
+    });
+
     test('default values are left out of the file', () {
       final j = const Mixer().toJson();
       expect(j.first, {'routes': <Object?>[]});
@@ -235,6 +284,22 @@ void main() {
       expect(text(FxKind.contour, ContourP.band(3, ContourP.freq), 80), '80.0 Hz');
       expect(text(FxKind.contour, ContourP.band(3, ContourP.type), 5), 'Notch');
       expect(param(FxKind.contour, ContourP.band(3, ContourP.type)).valueText(5, persian: true), 'ناچ');
+    });
+
+    test('round-off never changes the unit or the decimals', () {
+      String text(int kind, int index, double v) => param(kind, index).valueText(v, persian: false);
+      final freq = param(FxKind.contour, ContourP.band(3, ContourP.freq));
+      final attack = param(FxKind.press, PressP.attack);
+      // A knob or an automation lane hands back the value through 0..1.
+      expect(text(FxKind.contour, ContourP.band(3, ContourP.freq), freq.fromNorm(freq.toNorm(1000))), '1.00 kHz');
+      expect(text(FxKind.press, PressP.attack, attack.fromNorm(attack.toNorm(10))), '10.0 ms');
+      expect(text(FxKind.contour, ContourP.band(3, ContourP.freq), 999.9999), '1.00 kHz');
+      expect(text(FxKind.contour, ContourP.band(3, ContourP.freq), 9999.7), '10.0 kHz');
+      expect(text(FxKind.contour, ContourP.band(3, ContourP.freq), 99.97), '100 Hz');
+      expect(text(FxKind.press, PressP.attack, 9.99999), '10.0 ms');
+      expect(text(FxKind.press, PressP.release, 999.97), '1.00 s');
+      expect(text(FxKind.press, PressP.makeup, -0.04), '0.0 dB');
+      expect(text(FxKind.press, PressP.makeup, 9.98), '+10 dB');
     });
 
     test('an effect slot keeps its settings by key in JSON', () {

@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `status`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `device_dto`, `input_status`, `status`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<AudioDevice>> audioDevices() => RustLib.instance.api.crateApiAudioAudioDevices();
 
@@ -25,6 +25,46 @@ int meterBusCount() => RustLib.instance.api.crateApiAudioMeterBusCount();
 
 /// Streams telemetry at ~60 Hz until the Dart side cancels.
 Stream<TelemetryFrame> telemetryStream() => RustLib.instance.api.crateApiAudioTelemetryStream();
+
+/// Capture devices.
+Future<List<AudioDevice>> audioInputDevices() => RustLib.instance.api.crateApiAudioAudioInputDevices();
+
+/// Opens an input device (None = system default). Needs the output
+/// running; asked while it is not, the input opens when it starts.
+Future<AudioInputStatus> audioInputOpen({String? deviceId}) =>
+    RustLib.instance.api.crateApiAudioAudioInputOpen(deviceId: deviceId);
+
+Future<AudioInputStatus> audioInputClose() => RustLib.instance.api.crateApiAudioAudioInputClose();
+
+AudioInputStatus audioInputStatus() => RustLib.instance.api.crateApiAudioAudioInputStatus();
+
+/// The input of a mixer insert: device channels `left` (negative = none)
+/// and `right` (negative = mono), monitoring and record arm.
+void audioSetInsertInput({
+  required int index,
+  required int left,
+  required int right,
+  required bool monitor,
+  required bool arm,
+}) => RustLib.instance.api.crateApiAudioAudioSetInsertInput(
+  index: index,
+  left: left,
+  right: right,
+  monitor: monitor,
+  arm: arm,
+);
+
+/// Audio recording on / off (with the transport's record switch) and the
+/// punch range in ticks (both None = record wherever playback runs).
+void audioSetCapture({required bool audio, double? punchStart, double? punchEnd}) =>
+    RustLib.instance.api.crateApiAudioAudioSetCapture(audio: audio, punchStart: punchStart, punchEnd: punchEnd);
+
+/// Where takes go and how their files are named.
+void recorderConfigure({required String folder, required String prefix}) =>
+    RustLib.instance.api.crateApiAudioRecorderConfigure(folder: folder, prefix: prefix);
+
+/// Every recording finished since the last call.
+List<RecordedTake> recorderTake() => RustLib.instance.api.crateApiAudioRecorderTake();
 
 class AudioDevice {
   final String id;
@@ -67,6 +107,45 @@ class AudioDevice {
           channels == other.channels &&
           bufferMin == other.bufferMin &&
           bufferMax == other.bufferMax;
+}
+
+class AudioInputStatus {
+  final bool open;
+  final String? deviceId;
+  final String? deviceName;
+  final int sampleRate;
+  final int channels;
+  final String? error;
+
+  const AudioInputStatus({
+    required this.open,
+    this.deviceId,
+    this.deviceName,
+    required this.sampleRate,
+    required this.channels,
+    this.error,
+  });
+
+  @override
+  int get hashCode =>
+      open.hashCode ^
+      deviceId.hashCode ^
+      deviceName.hashCode ^
+      sampleRate.hashCode ^
+      channels.hashCode ^
+      error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AudioInputStatus &&
+          runtimeType == other.runtimeType &&
+          open == other.open &&
+          deviceId == other.deviceId &&
+          deviceName == other.deviceName &&
+          sampleRate == other.sampleRate &&
+          channels == other.channels &&
+          error == other.error;
 }
 
 class AudioStatus {
@@ -114,6 +193,107 @@ class AudioStatus {
           error == other.error;
 }
 
+class RecordedFileInfo {
+  /// Mixer insert the file was recorded for.
+  final int insert;
+  final String path;
+  final int channels;
+
+  const RecordedFileInfo({required this.insert, required this.path, required this.channels});
+
+  @override
+  int get hashCode => insert.hashCode ^ path.hashCode ^ channels.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecordedFileInfo &&
+          runtimeType == other.runtimeType &&
+          insert == other.insert &&
+          path == other.path &&
+          channels == other.channels;
+}
+
+/// A part of a recording that belongs on the timeline: stream frame
+/// `frame_start` was played at tick `tick_start`, and so on.
+class RecordedRegion {
+  final double frameStart;
+  final double tickStart;
+  final double frameEnd;
+  final double tickEnd;
+
+  const RecordedRegion({
+    required this.frameStart,
+    required this.tickStart,
+    required this.frameEnd,
+    required this.tickEnd,
+  });
+
+  @override
+  int get hashCode => frameStart.hashCode ^ tickStart.hashCode ^ frameEnd.hashCode ^ tickEnd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecordedRegion &&
+          runtimeType == other.runtimeType &&
+          frameStart == other.frameStart &&
+          tickStart == other.tickStart &&
+          frameEnd == other.frameEnd &&
+          tickEnd == other.tickEnd;
+}
+
+/// One finished capture: a file per armed insert, and the regions that
+/// become clips.
+class RecordedTake {
+  final List<RecordedFileInfo> files;
+  final List<RecordedRegion> regions;
+  final int sampleRate;
+
+  /// Stream length in frames.
+  final double frames;
+
+  /// Measured round trip in seconds; negative = unknown.
+  final double latency;
+
+  /// Frames lost to a full buffer (written as silence).
+  final int lostFrames;
+  final String? error;
+
+  const RecordedTake({
+    required this.files,
+    required this.regions,
+    required this.sampleRate,
+    required this.frames,
+    required this.latency,
+    required this.lostFrames,
+    this.error,
+  });
+
+  @override
+  int get hashCode =>
+      files.hashCode ^
+      regions.hashCode ^
+      sampleRate.hashCode ^
+      frames.hashCode ^
+      latency.hashCode ^
+      lostFrames.hashCode ^
+      error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecordedTake &&
+          runtimeType == other.runtimeType &&
+          files == other.files &&
+          regions == other.regions &&
+          sampleRate == other.sampleRate &&
+          frames == other.frames &&
+          latency == other.latency &&
+          lostFrames == other.lostFrames &&
+          error == other.error;
+}
+
 /// One ~60 Hz telemetry frame.
 class TelemetryFrame {
   final double positionTicks;
@@ -128,6 +308,20 @@ class TelemetryFrame {
   final Float32List meters;
   final String? deviceError;
 
+  /// Audio recording is capturing for the timeline.
+  final bool recording;
+
+  /// Measured round trip (output → speaker → input) and output latency,
+  /// seconds; negative = unknown.
+  final double inputLatency;
+  final double outputLatency;
+
+  /// Peak per input channel since the last frame.
+  final Float32List inputPeaks;
+
+  /// Finished recordings waiting for [`recorder_take`].
+  final int takesReady;
+
   const TelemetryFrame({
     required this.positionTicks,
     required this.playing,
@@ -136,6 +330,11 @@ class TelemetryFrame {
     required this.voices,
     required this.meters,
     this.deviceError,
+    required this.recording,
+    required this.inputLatency,
+    required this.outputLatency,
+    required this.inputPeaks,
+    required this.takesReady,
   });
 
   @override
@@ -146,7 +345,12 @@ class TelemetryFrame {
       cpuLoad.hashCode ^
       voices.hashCode ^
       meters.hashCode ^
-      deviceError.hashCode;
+      deviceError.hashCode ^
+      recording.hashCode ^
+      inputLatency.hashCode ^
+      outputLatency.hashCode ^
+      inputPeaks.hashCode ^
+      takesReady.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -159,5 +363,10 @@ class TelemetryFrame {
           cpuLoad == other.cpuLoad &&
           voices == other.voices &&
           meters == other.meters &&
-          deviceError == other.deviceError;
+          deviceError == other.deviceError &&
+          recording == other.recording &&
+          inputLatency == other.inputLatency &&
+          outputLatency == other.outputLatency &&
+          inputPeaks == other.inputPeaks &&
+          takesReady == other.takesReady;
 }

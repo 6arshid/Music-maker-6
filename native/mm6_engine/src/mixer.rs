@@ -378,6 +378,50 @@ impl Mixer {
         }
     }
 
+    // ---- automation (audio thread) -----------------------------------------
+
+    /// Insert and slot of the effect unit with `id`.
+    pub fn find_unit(&self, id: u32) -> Option<(usize, usize)> {
+        for (b, slots) in self.slots.iter().enumerate() {
+            for (s, u) in slots.iter().enumerate() {
+                if u.as_ref().is_some_and(|u| u.id == id) {
+                    return Some((b, s));
+                }
+            }
+        }
+        None
+    }
+
+    /// Whether slot (b, s) holds the unit `id`.
+    pub fn holds(&self, b: usize, s: usize, id: u32) -> bool {
+        self.unit(b, s).is_some_and(|u| u.id == id)
+    }
+
+    /// Changes the slot's mix and keeps its bypass state.
+    pub fn set_slot_mix(&mut self, b: usize, s: usize, mix: f32) {
+        if let Some(Some(u)) = self.slots.get_mut(b).and_then(|x| x.get_mut(s)) {
+            let enabled = u.enabled();
+            u.set_state(enabled, mix);
+            self.idle[b] = 0;
+        }
+    }
+
+    /// Level, pan or width of one insert (mute, solo and polarity stay):
+    /// only that insert's smoothed gains are retargeted.
+    pub fn automate_insert(&mut self, b: usize, p: InsertParams) {
+        if b >= NUM_INSERTS {
+            return;
+        }
+        let cur = self.params[b];
+        self.params[b] = InsertParams { mute: cur.mute, solo: cur.solo, invert: cur.invert, ..p };
+        let g = volume_to_gain(self.params[b].volume);
+        let (pl, pr) = pan_gains(self.params[b].pan);
+        self.gain_l[b].set_target(g * pl);
+        self.gain_r[b].set_target(g * pr);
+        self.width[b].set_target(self.params[b].width.clamp(0.0, 2.0));
+        self.idle[b] = 0;
+    }
+
     // ---- processing ------------------------------------------------------
 
     /// Mixes the insert buses (filled by voices) down to the master in

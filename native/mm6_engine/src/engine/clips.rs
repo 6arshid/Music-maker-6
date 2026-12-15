@@ -174,6 +174,7 @@ impl Engine {
             if a < le && b >= le {
                 self.schedule_song(a, le, frame0, tpf, n, le);
                 let wrap = frame0 + (le - a) / tpf;
+                self.block_wrap = Some((wrap, le, ls));
                 let wrap_frame = frame_at(wrap, n);
                 self.release_clip_voices_at(wrap_frame);
                 let len = le - ls;
@@ -193,6 +194,7 @@ impl Engine {
         if end > 0.0 && a < end && b >= end {
             // Not looping: play to the end, stop on the next block.
             self.schedule_song(a, end, frame0, tpf, n, end);
+            self.block_end = Some((frame0 + (end - a) / tpf, end));
             self.t.position = end;
             self.stop_pending = true;
             return;

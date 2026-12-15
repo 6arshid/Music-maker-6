@@ -14,11 +14,15 @@ import '../src/rust/api/samples.dart' as samples;
 import '../src/rust/api/transport.dart' as transport;
 import '../src/rust/frb_generated.dart';
 
-export '../src/rust/api/audio.dart' show AudioDevice, AudioStatus, TelemetryFrame;
+export '../src/rust/api/audio.dart'
+    show AudioDevice, AudioInputStatus, AudioStatus, RecordedFileInfo, RecordedRegion, RecordedTake, TelemetryFrame;
 export '../src/rust/api/project.dart'
     show
         ArrangementSync,
         AudioClipSync,
+        AutoClipSync,
+        AutoLaneSync,
+        AutoPointSync,
         ChannelNotes,
         ChannelParamsDto,
         ChannelSync,
@@ -26,7 +30,8 @@ export '../src/rust/api/project.dart'
         PatternClipSync,
         PatternSync,
         ProjectSync,
-        TrackSync;
+        TrackSync,
+        ValueMapDto;
 export '../src/rust/api/samples.dart' show SampleInfo;
 export '../src/rust/api/instruments.dart'
     show
@@ -68,6 +73,29 @@ abstract interface class EngineApi {
   audio.AudioStatus audioStatus();
   Stream<audio.TelemetryFrame> telemetry();
 
+  // Audio input and recording.
+  Future<List<audio.AudioDevice>> audioInputDevices();
+
+  /// Opens an input (null = the system default). Asked while the output
+  /// is not running, it opens when the output starts.
+  Future<audio.AudioInputStatus> audioInputOpen(String? deviceId);
+  Future<audio.AudioInputStatus> audioInputClose();
+  audio.AudioInputStatus audioInputStatus();
+
+  /// The input of mixer insert [index]: device channels [left] (−1 = none)
+  /// and [right] (−1 = mono), monitoring and record arm.
+  void setInsertInput(int index, int left, int right, {required bool monitor, required bool arm});
+
+  /// Audio recording on / off and the punch range in ticks (null = record
+  /// wherever playback runs).
+  void setCapture({required bool audio, double? punchStart, double? punchEnd});
+
+  /// Where takes go and how their files are named.
+  void recorderConfigure(String folder, String prefix);
+
+  /// Recordings finished since the last call.
+  List<audio.RecordedTake> recorderTake();
+
   // Transport.
   void play();
   void pause();
@@ -89,6 +117,11 @@ abstract interface class EngineApi {
   bool setChannelParams(int channelId, project.ChannelParamsDto params);
   void setCurrentPattern(int index);
   void setSwing(double swing);
+
+  /// While [touched], the automation lane of [target] (a key such as
+  /// `ch:3:vol`) stops writing its parameter, so a hand on the control
+  /// wins; releasing it lets the lane take over again.
+  void touchAutomation(String target, bool touched);
   void noteOn(int channelId, int key, double velocity);
   void noteOff(int channelId, int key);
   void allNotesOff();
@@ -151,6 +184,10 @@ abstract interface class EngineApi {
   Future<mixer.PitchDto> fxPitch(int insert, int slotId);
 }
 
+// The `audio` parameter of [EngineApi.setCapture] hides the import prefix.
+void _setCapture(bool on, double? start, double? end) =>
+    audio.audioSetCapture(audio: on, punchStart: start, punchEnd: end);
+
 class RustEngineApi implements EngineApi {
   RustEngineApi._(this.info, this.loadError);
 
@@ -182,6 +219,32 @@ class RustEngineApi implements EngineApi {
   Future<audio.AudioStatus> audioStop() => audio.audioStop();
   @override
   audio.AudioStatus audioStatus() => audio.audioStatus();
+
+  @override
+  Future<List<audio.AudioDevice>> audioInputDevices() => audio.audioInputDevices();
+  @override
+  Future<audio.AudioInputStatus> audioInputOpen(String? deviceId) => audio.audioInputOpen(deviceId: deviceId);
+  @override
+  Future<audio.AudioInputStatus> audioInputClose() => audio.audioInputClose();
+  @override
+  audio.AudioInputStatus audioInputStatus() => audio.audioInputStatus();
+  @override
+  void setInsertInput(int index, int left, int right, {required bool monitor, required bool arm}) {
+    if (_ok) audio.audioSetInsertInput(index: index, left: left, right: right, monitor: monitor, arm: arm);
+  }
+
+  @override
+  void setCapture({required bool audio, double? punchStart, double? punchEnd}) {
+    if (_ok) _setCapture(audio, punchStart, punchEnd);
+  }
+
+  @override
+  void recorderConfigure(String folder, String prefix) {
+    if (_ok) audio.recorderConfigure(folder: folder, prefix: prefix);
+  }
+
+  @override
+  List<audio.RecordedTake> recorderTake() => _ok ? audio.recorderTake() : const [];
   @override
   Stream<audio.TelemetryFrame> telemetry() => _ok ? audio.telemetryStream() : const Stream.empty();
 
@@ -218,6 +281,11 @@ class RustEngineApi implements EngineApi {
   void setCurrentPattern(int index) => project.setCurrentPattern(index: index);
   @override
   void setSwing(double swing) => project.setSwing(swing: swing);
+  @override
+  void touchAutomation(String target, bool touched) {
+    if (_ok) project.touchAutomation(target: target, touched: touched);
+  }
+
   @override
   void noteOn(int channelId, int key, double velocity) =>
       project.noteOn(channelId: channelId, key: key, velocity: velocity);
@@ -404,6 +472,110 @@ class FakeEngineApi implements EngineApi {
 
   @override
   audio.AudioStatus audioStatus() => _status;
+
+  /// A telemetry frame for tests.
+  static audio.TelemetryFrame frame(
+    double ticks, {
+    bool playing = true,
+    bool countIn = false,
+    bool recording = false,
+    int takesReady = 0,
+    Float32List? inputPeaks,
+    double inputLatency = -1,
+    double outputLatency = -1,
+  }) => audio.TelemetryFrame(
+    positionTicks: ticks,
+    playing: playing,
+    countIn: countIn,
+    cpuLoad: 0,
+    voices: 0,
+    meters: Float32List(0),
+    recording: recording,
+    inputLatency: inputLatency,
+    outputLatency: outputLatency,
+    inputPeaks: inputPeaks ?? Float32List(0),
+    takesReady: takesReady,
+  );
+
+  // Input: a two-channel test interface.
+  static const fakeInput = audio.AudioDevice(
+    id: 'fake:in',
+    name: 'Test Input',
+    isDefault: true,
+    defaultSampleRate: 48000,
+    channels: 2,
+    bufferMin: null,
+    bufferMax: null,
+  );
+
+  /// The input asked for (null = closed; '' = system default) and whether
+  /// opening it fails.
+  String? inputWanted;
+  String? inputError;
+
+  /// Insert → (left, right, monitor, arm) as last sent.
+  final Map<int, (int, int, bool, bool)> insertInputs = {};
+  ({bool audio, double? punchStart, double? punchEnd}) capture = (audio: true, punchStart: null, punchEnd: null);
+  (String, String)? recorderConfig;
+
+  /// Recordings [recorderTake] hands out next.
+  final List<audio.RecordedTake> pendingTakes = [];
+
+  audio.AudioInputStatus get _inputStatus {
+    final open = inputWanted != null && running && inputError == null;
+    return audio.AudioInputStatus(
+      open: open,
+      deviceId: open ? fakeInput.id : (inputWanted?.isEmpty ?? true ? null : inputWanted),
+      deviceName: open ? fakeInput.name : null,
+      sampleRate: open ? 48000 : 0,
+      channels: open ? fakeInput.channels : 0,
+      error: inputWanted != null ? inputError : null,
+    );
+  }
+
+  @override
+  Future<List<audio.AudioDevice>> audioInputDevices() async => [fakeInput];
+  @override
+  Future<audio.AudioInputStatus> audioInputOpen(String? deviceId) async {
+    calls.add('inputOpen:${deviceId ?? ''}');
+    inputWanted = deviceId ?? '';
+    return _inputStatus;
+  }
+
+  @override
+  Future<audio.AudioInputStatus> audioInputClose() async {
+    calls.add('inputClose');
+    inputWanted = null;
+    return _inputStatus;
+  }
+
+  @override
+  audio.AudioInputStatus audioInputStatus() => _inputStatus;
+  @override
+  void setInsertInput(int index, int left, int right, {required bool monitor, required bool arm}) {
+    calls.add('insertInput:$index:$left:$right:$monitor:$arm');
+    insertInputs[index] = (left, right, monitor, arm);
+  }
+
+  @override
+  void setCapture({required bool audio, double? punchStart, double? punchEnd}) {
+    calls.add('capture:$audio:$punchStart:$punchEnd');
+    capture = (audio: audio, punchStart: punchStart, punchEnd: punchEnd);
+  }
+
+  @override
+  void recorderConfigure(String folder, String prefix) {
+    calls.add('recorderConfigure');
+    recorderConfig = (folder, prefix);
+  }
+
+  @override
+  List<audio.RecordedTake> recorderTake() {
+    final t = [...pendingTakes];
+    pendingTakes.clear();
+    return t;
+  }
+
   @override
   Stream<audio.TelemetryFrame> telemetry() => telemetryController.stream;
 
@@ -527,6 +699,15 @@ class FakeEngineApi implements EngineApi {
   void setCurrentPattern(int index) => calls.add('pattern:$index');
   @override
   void setSwing(double swing) => calls.add('swing:$swing');
+
+  /// Automation lanes the user holds.
+  final Set<String> touchedLanes = {};
+  @override
+  void touchAutomation(String target, bool touched) {
+    calls.add('touch:$target:$touched');
+    touched ? touchedLanes.add(target) : touchedLanes.remove(target);
+  }
+
   @override
   void noteOn(int channelId, int key, double velocity) => calls.add('noteOn:$channelId:$key');
   @override

@@ -85,6 +85,7 @@ class Mm6Knob extends StatefulWidget {
     this.valueText,
     this.hint,
     this.color,
+    this.automated = false,
   });
 
   final double value;
@@ -92,6 +93,10 @@ class Mm6Knob extends StatefulWidget {
   final ValueChanged<double>? onChangeEnd;
   final double defaultValue;
   final double size;
+
+  /// An automation lane drives the parameter: a mark sits in the gap at
+  /// the bottom of the ring.
+  final bool automated;
 
   /// Arc grows from 12 o'clock (pan, detune) instead of from the minimum.
   final bool bipolar;
@@ -142,6 +147,7 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
           rim: _focused ? c.accent : c.hairline,
           ticks: c.text3,
           pointer: c.text1,
+          mark: widget.automated ? c.accent : null,
         ),
       ),
     );
@@ -202,11 +208,15 @@ class KnobPainter extends CustomPainter {
     required this.rim,
     required this.ticks,
     required this.pointer,
+    this.mark,
   });
 
   final double value;
   final bool bipolar;
   final Color track, arc, body, rim, ticks, pointer;
+
+  /// Automation mark colour (null = none).
+  final Color? mark;
 
   static const double _start = 135 * math.pi / 180; // 7:30 o'clock
   static const double _sweep = 270 * math.pi / 180;
@@ -255,6 +265,15 @@ class KnobPainter extends CustomPainter {
         ..color = rim,
     );
 
+    // Automation mark: a square in the gap at the bottom of the ring.
+    if (mark case final m?) {
+      final side = math.max(3.0, arcStroke + 1);
+      canvas.drawRect(
+        Rect.fromCenter(center: center + Offset(0, ringR), width: side, height: side),
+        Paint()..color = m,
+      );
+    }
+
     // Pointer line.
     final a = _start + _sweep * v;
     final dir = Offset(math.cos(a), math.sin(a));
@@ -276,5 +295,6 @@ class KnobPainter extends CustomPainter {
       old.body != body ||
       old.rim != rim ||
       old.track != track ||
-      old.pointer != pointer;
+      old.pointer != pointer ||
+      old.mark != mark;
 }

@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' show Material, MaterialType;
 import 'package:flutter/services.dart';
@@ -345,16 +343,7 @@ void main() {
     await pumpPlaylist(tester);
     c.read(transportProvider.notifier).setSongMode(true);
     await tester.pump();
-    engine.telemetryController.add(
-      TelemetryFrame(
-        positionTicks: 200.0 * bar,
-        playing: true,
-        countIn: false,
-        cpuLoad: 0,
-        voices: 0,
-        meters: Float32List(0),
-      ),
-    );
+    engine.telemetryController.add(FakeEngineApi.frame(200.0 * bar));
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     final v = c.read(playlistProvider);

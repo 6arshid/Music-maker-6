@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
+import '../../design/dropdown.dart';
 import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../design/logo.dart';
@@ -17,8 +18,10 @@ import '../../design/meter.dart';
 import '../../design/seven_segment.dart';
 import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
+import '../../model/automation.dart' show tempoMap, tempoTarget;
 import '../../model/project_notifier.dart';
 import '../about/about_dialog.dart';
+import '../automation/auto_control.dart';
 import '../design_board/design_board.dart';
 import '../settings/settings_dialog.dart';
 import '../workspace/workspace_state.dart';
@@ -87,6 +90,26 @@ class TransportBar extends ConsumerWidget {
             semanticLabel: l.transportRecord,
             height: 30,
             minWidth: 34,
+          ),
+          Mm6MenuButton(
+            icon: Mm6Icons.chevronDown,
+            height: 30,
+            minWidth: 16,
+            hint: l.recFilterHint,
+            semanticLabel: l.recFilterHint,
+            entries: () {
+              final t = ref.read(transportProvider);
+              return [
+                Mm6MenuEntry(label: l.recNotes, checked: t.recordNotes, onSelected: tn.toggleRecordNotes),
+                Mm6MenuEntry(
+                  label: l.recAutomation,
+                  checked: t.recordAutomation,
+                  onSelected: tn.toggleRecordAutomation,
+                ),
+                Mm6MenuEntry(label: l.recAudio, checked: t.recordAudio, onSelected: tn.toggleRecordAudio),
+                Mm6MenuEntry(label: l.recPunch, checked: t.punch, onSelected: tn.togglePunch),
+              ];
+            },
           ),
           const _Divider(),
           _TimeReadout(state: tr),
@@ -170,11 +193,14 @@ class _Divider extends StatelessWidget {
 /// Dark display window with a tiny caption, like a lit readout set into
 /// the console. Always LTR: numbers read left-to-right.
 class DisplayWindow extends StatelessWidget {
-  const DisplayWindow({super.key, required this.caption, required this.child, this.minWidth = 0});
+  const DisplayWindow({super.key, required this.caption, required this.child, this.minWidth = 0, this.marked = false});
 
   final String caption;
   final Widget child;
   final double minWidth;
+
+  /// An accent mark after the caption (the value is automated).
+  final bool marked;
 
   @override
   Widget build(BuildContext context) {
@@ -191,16 +217,22 @@ class DisplayWindow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            caption,
-            style: context.type
-                .mono(9, weight: FontWeight.w600)
-                .copyWith(
-                  // Readouts are always dark, in both themes.
-                  color: Mm6Colors.dark.text2,
-                  letterSpacing: 0.8,
-                  height: 1.1,
-                ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                caption,
+                style: context.type
+                    .mono(9, weight: FontWeight.w600)
+                    .copyWith(
+                      // Readouts are always dark, in both themes.
+                      color: Mm6Colors.dark.text2,
+                      letterSpacing: 0.8,
+                      height: 1.1,
+                    ),
+              ),
+              if (marked) ...[const SizedBox(width: Sp.x1), Container(width: 5, height: 5, color: c.accent)],
+            ],
           ),
           const SizedBox(height: 2),
           Directionality(textDirection: TextDirection.ltr, child: child),
@@ -253,41 +285,55 @@ class _TempoReadoutState extends ConsumerState<_TempoReadout> {
     final s = ref.watch(settingsProvider);
     final l = L10n.of(context);
     final tn = ref.read(transportProvider.notifier);
-    return Hint(
-      message: l.transportTempoHint,
-      child: Semantics(
-        slider: true,
-        label: l.transportTempo,
-        value: widget.state.tempo.toStringAsFixed(3),
-        increasedValue: (widget.state.tempo + 1).clamp(20.0, 400.0).toStringAsFixed(3),
-        decreasedValue: (widget.state.tempo - 1).clamp(20.0, 400.0).toStringAsFixed(3),
-        onIncrease: () => tn.setTempo(widget.state.tempo + 1),
-        onDecrease: () => tn.setTempo(widget.state.tempo - 1),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.resizeUpDown,
-          child: Listener(
-            onPointerSignal: (e) {
-              if (e is PointerScrollEvent) {
-                final step = isShiftHeld ? 0.01 : 1.0;
-                tn.setTempo(widget.state.tempo + (e.scrollDelta.dy < 0 ? step : -step));
-              }
-            },
-            child: GestureDetector(
-              onVerticalDragStart: (_) => _dragTempo = widget.state.tempo,
-              onVerticalDragUpdate: (d) {
-                _dragTempo -= d.delta.dy * (isShiftHeld ? 0.01 : 0.25);
-                tn.setTempo(_dragTempo);
-              },
-              onDoubleTap: () => tn.setTempo(TransportState.defaultTempo),
-              child: DisplayWindow(
-                caption: 'BPM',
-                minWidth: 96,
-                child: SegmentDisplay(s.displayDigits(widget.state.tempoText), digitHeight: 18),
+    // Automatable: the readout follows a tempo lane while the song plays,
+    // and moves go through the automation binding (touch, recording).
+    return AutoControl(
+      target: tempoTarget,
+      name: l.transportTempo,
+      value: tempoMap.norm(widget.state.tempo),
+      onChanged: (n) => tn.setTempo(tempoMap.value(n)),
+      builder: (context, b) {
+        final tempo = tempoMap.value(b.value);
+        void set(double bpm) => b.onChanged(tempoMap.norm(bpm.clamp(TransportState.minTempo, TransportState.maxTempo)));
+        return Hint(
+          message: l.transportTempoHint,
+          child: Semantics(
+            slider: true,
+            label: l.transportTempo,
+            value: tempo.toStringAsFixed(3),
+            increasedValue: (tempo + 1).clamp(20.0, 400.0).toStringAsFixed(3),
+            decreasedValue: (tempo - 1).clamp(20.0, 400.0).toStringAsFixed(3),
+            onIncrease: () => set(tempo + 1),
+            onDecrease: () => set(tempo - 1),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeUpDown,
+              child: Listener(
+                onPointerSignal: (e) {
+                  if (e is PointerScrollEvent) {
+                    final step = isShiftHeld ? 0.01 : 1.0;
+                    set(tempo + (e.scrollDelta.dy < 0 ? step : -step));
+                  }
+                },
+                child: GestureDetector(
+                  onVerticalDragStart: (_) => _dragTempo = tempo,
+                  onVerticalDragUpdate: (d) {
+                    _dragTempo -= d.delta.dy * (isShiftHeld ? 0.01 : 0.25);
+                    set(_dragTempo);
+                  },
+                  onVerticalDragEnd: (_) => b.onChangeEnd(b.value),
+                  onDoubleTap: () => set(TransportState.defaultTempo),
+                  child: DisplayWindow(
+                    caption: 'BPM',
+                    marked: b.automated,
+                    minWidth: 96,
+                    child: SegmentDisplay(s.displayDigits(tempo.toStringAsFixed(3).padLeft(7, ' ')), digitHeight: 18),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

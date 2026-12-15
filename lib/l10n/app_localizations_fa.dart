@@ -1792,4 +1792,202 @@ class L10nFa extends L10n {
 
   @override
   String get fxClose => 'بستن ویرایشگر';
+
+  @override
+  String get histAddAutomation => 'ساخت کلیپ اتوماسیون';
+
+  @override
+  String get histRecordAutomation => 'ضبط اتوماسیون';
+
+  @override
+  String get histEditAutomation => 'ویرایش اتوماسیون';
+
+  @override
+  String get histMidiControl => 'کنترل MIDI';
+
+  @override
+  String get histMidiLearn => 'اتصال کنترلر MIDI';
+
+  @override
+  String get histMidiForget => 'حذف اتصال MIDI';
+
+  @override
+  String get autoCreateClip => 'ساخت کلیپ اتوماسیون';
+
+  @override
+  String get autoMidiLearn => 'یادگیری MIDI';
+
+  @override
+  String autoMidiForget(String source) {
+    return 'حذف اتصال MIDI ($source)';
+  }
+
+  @override
+  String autoMidiCc(String number) {
+    return 'CC $number';
+  }
+
+  @override
+  String get autoMidiPitchBend => 'پیچ‌بند';
+
+  @override
+  String autoMidiLearning(String name) {
+    return 'یادگیری MIDI: یک دکمه، فیدر یا چرخ روی دستگاه MIDI را حرکت دهید تا $name را کنترل کند.';
+  }
+
+  @override
+  String get autoMidiCancel => 'لغو';
+
+  @override
+  String get autoAutomated => 'دارای اتوماسیون';
+
+  @override
+  String autoEditorTitle(String name) {
+    return 'اتوماسیون · $name';
+  }
+
+  @override
+  String get autoEditorHint =>
+      'دوبار کلیک یک نقطه اضافه می‌کند. نقطه‌ها را بکشید تا جابه‌جا شوند؛ با کلیک راست روی نقطه، شکل منحنی را عوض یا آن را حذف کنید.';
+
+  @override
+  String get autoCurve => 'منحنی';
+
+  @override
+  String get autoCurveLinear => 'خطی';
+
+  @override
+  String get autoCurveStep => 'پله‌ای';
+
+  @override
+  String get autoCurveSmooth => 'نرم';
+
+  @override
+  String get autoDeletePoint => 'حذف نقطه';
+
+  @override
+  String get autoTargetMissing => 'پارامتری که این کلیپ کنترل می‌کرد دیگر وجود ندارد.';
+
+  @override
+  String get playlistEditAutomation => 'ویرایش اتوماسیون…';
+
+  @override
+  String get recFilterHint => 'چه چیزی ضبط شود، و پانچ این/اوت.';
+
+  @override
+  String get recNotes => 'نت‌ها (حالت الگو)';
+
+  @override
+  String get recAutomation => 'اتوماسیون (حالت آهنگ)';
+
+  @override
+  String get recAudio => 'صدا (حالت آهنگ)';
+
+  @override
+  String get recPunch => 'پانچ این/اوت در بازه حلقه';
+
+  @override
+  String get histRecordAudio => 'ضبط صدا';
+
+  @override
+  String recTakeName(String insert, String n) {
+    return '$insert برداشت $n';
+  }
+
+  @override
+  String get recNoArmed => 'برای ضبط صدا، یک کانال میکسر دارای ورودی را آماده ضبط کنید.';
+
+  @override
+  String get recInputClosed => 'هیچ دستگاه ورودی‌ای باز نیست. در تنظیمات › ضبط یکی را انتخاب کنید.';
+
+  @override
+  String recWriteError(String error) {
+    return 'ذخیره فایل ضبط ممکن نشد: $error';
+  }
+
+  @override
+  String recLostAudio(String ms) {
+    return '$ms میلی‌ثانیه از ضبط از دست رفت، چون ذخیره‌سازی عقب افتاد؛ آن بخش ساکت است.';
+  }
+
+  @override
+  String get mixInput => 'ورودی';
+
+  @override
+  String get mixInputHint => 'ورودی صوتی‌ای که این کانال ضبط و مانیتور می‌کند.';
+
+  @override
+  String get mixInputNone => 'بدون ورودی';
+
+  @override
+  String mixInputMono(String n) {
+    return 'ورودی $n';
+  }
+
+  @override
+  String mixInputStereo(String a, String b) {
+    return 'ورودی $a–$b';
+  }
+
+  @override
+  String get mixArm => 'آماده ضبط';
+
+  @override
+  String get mixArmHint => 'هنگام ضبط در حالت آهنگ، ورودی این کانال در پلی‌لیست ضبط شود.';
+
+  @override
+  String get mixMonitor => 'مانیتور ورودی';
+
+  @override
+  String get mixMonitorHint => 'ورودی را از طریق این کانال بشنوید. برای جلوگیری از فیدبک از هدفون استفاده کنید.';
+
+  @override
+  String get setRecording => 'ضبط';
+
+  @override
+  String get setInputDevice => 'دستگاه ورودی';
+
+  @override
+  String get setInputDeviceHint =>
+      'میکروفون یا کارت صدا برای ضبط و مانیتورینگ. وقتی کانالی ورودی داشته باشد باز می‌شود.';
+
+  @override
+  String get setInputNone => 'هیچ';
+
+  @override
+  String setInputStatus(String name, String rate, String channels) {
+    return '$name · $rate هرتز · $channels کانال';
+  }
+
+  @override
+  String get setInputIdle => 'تا وقتی کانالی ورودی نداشته باشد بسته است.';
+
+  @override
+  String setInputError(String error) {
+    return 'خطای ورودی: $error';
+  }
+
+  @override
+  String get setRecordingsFolder => 'پوشه ضبط‌ها';
+
+  @override
+  String get setChooseFolder => 'انتخاب…';
+
+  @override
+  String get setLatency => 'جبران تأخیر';
+
+  @override
+  String setLatencyMeasured(String input, String output) {
+    return 'اندازه‌گیری‌شده: ورودی $input میلی‌ثانیه + خروجی $output میلی‌ثانیه';
+  }
+
+  @override
+  String get setLatencyUnknown => 'وقتی ورودی باز باشد اندازه‌گیری می‌شود.';
+
+  @override
+  String get setLatencyOffset => 'جابه‌جایی دستی';
+
+  @override
+  String get setLatencyOffsetHint =>
+      'به تأخیر اندازه‌گیری‌شده اضافه می‌شود. اگر ضبط‌ها دیر قرار می‌گیرند زیادش کنید و اگر زود، کمش کنید.';
 }

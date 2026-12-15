@@ -20,6 +20,7 @@ import '../../l10n/app_localizations.dart';
 import '../../model/arrange_tools.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../automation/automation_editor.dart';
 import '../channel_rack/channel_rack.dart' show pickAndLoadSample;
 import '../channel_rack/rack_state.dart';
 import '../mixer/mixer_state.dart' show insertName;
@@ -756,6 +757,8 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
   void _openClip(Clip c) {
     if (c.isAudio) {
       showAudioClipDialog(context, c.id);
+    } else if (c.isAutomation) {
+      ref.read(automationEditorProvider.notifier).open(c.id);
     } else {
       _openPattern(c);
     }
@@ -810,6 +813,11 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
     return [
       if (clip.isAudio)
         Mm6MenuEntry(label: l.plClipProperties, onSelected: () => showAudioClipDialog(context, clip.id)),
+      if (clip.isAutomation)
+        Mm6MenuEntry(
+          label: l.playlistEditAutomation,
+          onSelected: () => ref.read(automationEditorProvider.notifier).open(clip.id),
+        ),
       if (clip.isPattern) Mm6MenuEntry(label: l.plClipOpenPattern, onSelected: () => _openPattern(clip)),
       if (clip.isPattern) Mm6MenuEntry(label: l.plClipMakeUnique, onSelected: () => _pn.makeUnique(clip.id)),
       Mm6MenuEntry(

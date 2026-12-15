@@ -263,6 +263,10 @@ impl FxUnit {
         self.enabled
     }
 
+    pub fn mix(&self) -> f32 {
+        self.mix
+    }
+
     /// Processes a block in place. `dry` is scratch space for the mix.
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32], ctx: &FxContext, dry: &mut [[f32; BLOCK]; 2]) {
         let n = l.len();

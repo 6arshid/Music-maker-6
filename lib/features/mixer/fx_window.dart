@@ -9,7 +9,9 @@ import '../../design/buttons.dart';
 import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../l10n/app_localizations.dart';
+import '../../model/automation.dart' show fxMixTarget;
 import '../../model/project_notifier.dart';
+import '../automation/auto_control.dart';
 import 'fx_editors.dart';
 import 'mixer_state.dart';
 
@@ -99,15 +101,23 @@ class FxWindowFrame extends ConsumerWidget {
                 ),
               ),
               const Spacer(),
-              Mm6Knob(
+              AutoControl(
+                target: fxMixTarget(id),
+                name: '${fx.spec.name} · ${l.mixSlotMix}',
                 value: fx.mix,
-                defaultValue: 1,
-                size: 20,
-                label: l.mixSlotMix,
-                showLabel: false,
-                valueText: (v) => s.uiDigits('${(v * 100).round()}%'),
                 onChanged: (v) => pn.setEffectMix(id, v),
                 onChangeEnd: (_) => pn.seal(),
+                builder: (context, b) => Mm6Knob(
+                  value: b.value,
+                  automated: b.automated,
+                  defaultValue: 1,
+                  size: 20,
+                  label: l.mixSlotMix,
+                  showLabel: false,
+                  valueText: (v) => s.uiDigits('${(v * 100).round()}%'),
+                  onChanged: b.onChanged,
+                  onChangeEnd: b.onChangeEnd,
+                ),
               ),
               const SizedBox(width: Sp.x1),
               Mm6Button(

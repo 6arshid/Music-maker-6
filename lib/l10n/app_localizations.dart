@@ -3463,6 +3463,348 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Close editor'**
   String get fxClose;
+
+  /// No description provided for @histAddAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Create automation clip'**
+  String get histAddAutomation;
+
+  /// No description provided for @histRecordAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Record automation'**
+  String get histRecordAutomation;
+
+  /// No description provided for @histEditAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit automation'**
+  String get histEditAutomation;
+
+  /// No description provided for @histMidiControl.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI control'**
+  String get histMidiControl;
+
+  /// No description provided for @histMidiLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Link MIDI controller'**
+  String get histMidiLearn;
+
+  /// No description provided for @histMidiForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove MIDI link'**
+  String get histMidiForget;
+
+  /// No description provided for @autoCreateClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Create automation clip'**
+  String get autoCreateClip;
+
+  /// No description provided for @autoMidiLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI learn'**
+  String get autoMidiLearn;
+
+  /// No description provided for @autoMidiForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget MIDI link ({source})'**
+  String autoMidiForget(String source);
+
+  /// No description provided for @autoMidiCc.
+  ///
+  /// In en, this message translates to:
+  /// **'CC {number}'**
+  String autoMidiCc(String number);
+
+  /// No description provided for @autoMidiPitchBend.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch bend'**
+  String get autoMidiPitchBend;
+
+  /// No description provided for @autoMidiLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI learn: move a knob, fader or wheel on your MIDI device to control {name}.'**
+  String autoMidiLearning(String name);
+
+  /// No description provided for @autoMidiCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get autoMidiCancel;
+
+  /// No description provided for @autoAutomated.
+  ///
+  /// In en, this message translates to:
+  /// **'automated'**
+  String get autoAutomated;
+
+  /// No description provided for @autoEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation · {name}'**
+  String autoEditorTitle(String name);
+
+  /// No description provided for @autoEditorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-click adds a point. Drag points to move them; right-click a point to change its curve or delete it.'**
+  String get autoEditorHint;
+
+  /// No description provided for @autoCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Curve'**
+  String get autoCurve;
+
+  /// No description provided for @autoCurveLinear.
+  ///
+  /// In en, this message translates to:
+  /// **'Linear'**
+  String get autoCurveLinear;
+
+  /// No description provided for @autoCurveStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get autoCurveStep;
+
+  /// No description provided for @autoCurveSmooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth'**
+  String get autoCurveSmooth;
+
+  /// No description provided for @autoDeletePoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete point'**
+  String get autoDeletePoint;
+
+  /// No description provided for @autoTargetMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The parameter this clip controlled no longer exists.'**
+  String get autoTargetMissing;
+
+  /// No description provided for @playlistEditAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit automation…'**
+  String get playlistEditAutomation;
+
+  /// No description provided for @recFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What recording captures, and punch in/out.'**
+  String get recFilterHint;
+
+  /// No description provided for @recNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (pattern mode)'**
+  String get recNotes;
+
+  /// No description provided for @recAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation (song mode)'**
+  String get recAutomation;
+
+  /// No description provided for @recAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio (song mode)'**
+  String get recAudio;
+
+  /// No description provided for @recPunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Punch in/out at the loop range'**
+  String get recPunch;
+
+  /// No description provided for @histRecordAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Record audio'**
+  String get histRecordAudio;
+
+  /// No description provided for @recTakeName.
+  ///
+  /// In en, this message translates to:
+  /// **'{insert} take {n}'**
+  String recTakeName(String insert, String n);
+
+  /// No description provided for @recNoArmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm a mixer insert that has an input to record audio.'**
+  String get recNoArmed;
+
+  /// No description provided for @recInputClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'No input device is open. Choose one in Settings › Recording.'**
+  String get recInputClosed;
+
+  /// No description provided for @recWriteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the recording: {error}'**
+  String recWriteError(String error);
+
+  /// No description provided for @recLostAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'{ms} ms of the recording was lost because saving fell behind; that part is silent.'**
+  String recLostAudio(String ms);
+
+  /// No description provided for @mixInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get mixInput;
+
+  /// No description provided for @mixInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio input this insert records and monitors.'**
+  String get mixInputHint;
+
+  /// No description provided for @mixInputNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No input'**
+  String get mixInputNone;
+
+  /// No description provided for @mixInputMono.
+  ///
+  /// In en, this message translates to:
+  /// **'In {n}'**
+  String mixInputMono(String n);
+
+  /// No description provided for @mixInputStereo.
+  ///
+  /// In en, this message translates to:
+  /// **'In {a}–{b}'**
+  String mixInputStereo(String a, String b);
+
+  /// No description provided for @mixArm.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm for recording'**
+  String get mixArm;
+
+  /// No description provided for @mixArmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record this insert\'s input into the playlist when recording in song mode.'**
+  String get mixArmHint;
+
+  /// No description provided for @mixMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitor input'**
+  String get mixMonitor;
+
+  /// No description provided for @mixMonitorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear the input through this insert. Use headphones to avoid feedback.'**
+  String get mixMonitorHint;
+
+  /// No description provided for @setRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get setRecording;
+
+  /// No description provided for @setInputDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Input device'**
+  String get setInputDevice;
+
+  /// No description provided for @setInputDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone or audio interface for recording and monitoring. It opens when an insert has an input.'**
+  String get setInputDeviceHint;
+
+  /// No description provided for @setInputNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get setInputNone;
+
+  /// No description provided for @setInputStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {rate} Hz · {channels} ch'**
+  String setInputStatus(String name, String rate, String channels);
+
+  /// No description provided for @setInputIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed until an insert has an input.'**
+  String get setInputIdle;
+
+  /// No description provided for @setInputError.
+  ///
+  /// In en, this message translates to:
+  /// **'Input error: {error}'**
+  String setInputError(String error);
+
+  /// No description provided for @setRecordingsFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings folder'**
+  String get setRecordingsFolder;
+
+  /// No description provided for @setChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose…'**
+  String get setChooseFolder;
+
+  /// No description provided for @setLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency compensation'**
+  String get setLatency;
+
+  /// No description provided for @setLatencyMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured: input {input} ms + output {output} ms'**
+  String setLatencyMeasured(String input, String output);
+
+  /// No description provided for @setLatencyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured when the input is open.'**
+  String get setLatencyUnknown;
+
+  /// No description provided for @setLatencyOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual offset'**
+  String get setLatencyOffset;
+
+  /// No description provided for @setLatencyOffsetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the measured latency. Raise it if recordings land late, lower it if early.'**
+  String get setLatencyOffsetHint;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

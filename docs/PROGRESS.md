@@ -8,12 +8,96 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 1 — Engine core, Channel Rack, step sequencer | done |
 | 2 — Piano roll, synths, MIDI | done |
 | 3 — Playlist, song mode, audio clips | done |
-| 4 — Mixer, effects, routing, sidechain | **done** |
-| 5 — Automation, audio recording | not started |
+| 4 — Mixer, effects, routing, sidechain | done |
+| 5 — Automation, audio recording | **done** |
 | 6 — Project files, undo/redo, browser, export | not started |
 | 7 — VoiceStudio narration | not started |
 | 8 — Polish, installer | not started |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 5 — 2026-12-15
+
+### Built
+- **Automation clips.** The playlist's automation clips of one parameter form a lane.
+  - Points hold knob positions (0..1). Each segment is linear, step or smooth (cosine). A value map turns positions into the parameter's real value exactly as its knob does (linear, logarithmic, square, stepped, or table values such as the FM ratios), so a curve sounds the way it looks.
+  - Lane rules, the same in the engine (`src/automation.rs`) and the UI (`lib/model/automation.dart`): inside clips, the clip that starts last wins; between clips, the value at the end of the clip that ended last holds; before the first clip, its start value. Muted clips and muted tracks do not play.
+  - Automatable: channel volume and pan, and the sampler's pitch, envelope and filter; every synth parameter; drum-machine pads; insert fader, pan and width; send levels; every effect parameter and slot mix; swing; tempo.
+  - The engine sets every lane once per block while the song plays (the count-in included). A lane is re-applied when its value changes or an edit overwrites the parameter. Effect lanes follow their effect when it moves to another slot.
+- **On every automatable control:**
+  - Right-click → "Create automation clip". The new clip holds the current value and covers the loop range (or four bars from the playhead). It goes on a free track, preferring one that already automates that parameter, and its editor opens.
+  - While the song plays, an automated knob or fader moves with its lane and is marked automated. Grabbing it wins over the lane (touch) until you let go.
+  - When playback stops, the project keeps the values the lanes set, without an undo step.
+- **Automation editor**: a floating window. Double-click adds a point; drag moves points (snapped to the grid, Shift for free); right-click a point to change its curve or delete it. It shows the parameter's real values on its scale. Double-clicking an automation clip in the playlist (or its menu → "Edit automation…") opens it. The playlist draws the curve inside each automation clip.
+- **Live automation recording**: in song mode with record on and "Automation" in the record filter, moving any automatable control while playing writes a clip. It replaces the range it covers, and each loop pass replaces the previous one. Recorded moves are thinned (corners kept, points on straight lines dropped) and become one undo step.
+- **MIDI learn**: right-click a control → "MIDI learn", then move a knob, fader or the pitch wheel on a MIDI device. Links (CC or pitch bend → parameter) are saved with the project. A linked controller moves its parameter, and on an automated parameter it acts as touch. "Forget MIDI link" removes it.
+- **Audio input** (`src/input.rs`):
+  - WASAPI capture through cpal at the device's own format, converted to float.
+  - The engine reads the input through a lock-free ring and converts it to the output sample rate (Hermite interpolation). A small controller follows the clock drift between the two devices (at most ±0.2 % rate change, inaudible).
+  - Underruns give silence and re-prime; a stall backlog is skipped.
+  - The input opens only while some insert has an input, and reopens with the output device.
+- **Mixer strips: input, arm and monitor.**
+  - Each insert can take a mono input channel or a stereo pair (up to 16 channels), shown with a live input level.
+  - Arm records the insert's input.
+  - Monitor plays the input through the insert's effects and fader (a mono input goes to both sides).
+  - All three are project edits with undo, saved with the project.
+- **Audio recording** (`src/engine/input.rs`, `src/recorder.rs`):
+  - In song mode with record on and "Audio" in the record filter, Play records every armed insert. Each take is one continuous stream; loop passes and punch cuts become regions of it, sample-accurate.
+  - A writer thread saves one 32-bit float WAV per armed insert into the recordings folder (default `Music\Music Maker 6\Recordings`) without touching the audio thread.
+  - After Stop, the recording runs on briefly (latency + 0.25 s) so the end is not cut off. Stop, Pause, moving the playhead, switching mode or disarming closes the open region where it is.
+- **Placing takes**: every region becomes an audio clip on the first track routed to the insert (or a new track named after it). It is shifted by the measured latency plus the manual offset. A new take replaces what it covers on that track: earlier clips are split at the take's edges, and the covered parts are muted and kept as alternative takes (unmute one to bring it back). The whole take is one undo step.
+- **Punch in/out**: with "Punch in/out at the loop range" on, only the loop range is recorded, both audio and automation. Loop recording with punch stacks passes.
+- **Latency compensation**: the round trip is measured from the device clocks (WASAPI capture and playback timestamps), smoothed, and shown in Settings › Recording together with the output latency. A manual offset (±250 ms) is added on top.
+- **Record filter**: the arrow next to the record button chooses what recording captures: notes (pattern mode), automation and audio (song mode), and punch.
+- **Settings › Recording**: input device (system default, a device, or None), status (device, rate, channels or the error), recordings folder (Choose…), measured latency, and manual offset.
+- **Notices** in the hint bar:
+  - recording with an input but nothing armed;
+  - armed but no input open;
+  - a take that could not be saved;
+  - audio lost because saving fell behind (that part is silent).
+- **Value readouts** (effects, synths, channel settings, automation editor) choose their unit and decimals on the value as it prints. A knob or lane that hands back 999.9999 Hz now reads "1.00 kHz", not "1000 Hz", and zero never shows as "-0.0".
+
+### How to try
+1. **Automation**: in song mode, place a pattern in the playlist. Right-click the Channel Rack volume knob of a channel → "Create automation clip". In the editor, double-click to add points and right-click a point to make it step or smooth. Press Play and watch the knob follow.
+2. **Live automation**: turn on record (the dot), open its arrow menu and keep "Automation" on. Play in song mode and move a filter or effect knob; stop and a new automation clip holds your moves.
+3. **MIDI learn**: with a MIDI controller chosen as MIDI input (Settings › Audio), right-click any knob → "MIDI learn" and move a controller knob.
+4. **Audio recording**: in Settings › Recording, choose the input device. On a mixer strip, open the microphone menu and pick "In 1" (or a stereo pair). Press its arm button (dot), and its headphones button if you want to hear yourself (use headphones). In song mode, turn on record and press Play. After Stop, the take appears on the track routed to that insert, and the WAV is in the recordings folder.
+5. **Punch**: set a loop range in the playlist ruler, enable "Punch in/out at the loop range" in the record arrow menu, and record over an earlier take. Only the range is replaced; the old part is muted and kept.
+6. If takes land early or late, adjust "Manual offset" in Settings › Recording.
+
+### Deviations from the spec (and why)
+1. **What records where**: notes record in pattern mode (into the pattern, as in stage 2). Automation and audio record only in song mode, because they land in the playlist.
+2. **Punch in/out uses the loop range** instead of separate punch markers: one range to set, and loop recording with punch works the same way.
+3. **Latency compensation uses the device clocks plus a manual offset**, with no loopback calibration (that needs a cable from output to input). The measurement is the round trip WASAPI reports, so a device that reports wrong timestamps needs the manual offset.
+4. **WASAPI shared mode only** (no ASIO or exclusive mode). Monitoring through the app has the device's shared-mode latency (typically tens of milliseconds); recorded takes are still placed correctly. ASIO stays optional (see stage 0).
+5. **The input is resampled in the engine**, because WASAPI capture runs at the device's own format. This needs drift control between the two clocks (at most ±0.2 % rate change).
+6. **Limits**: 16 input channels, 16 armed channels per take. One 32-bit float WAV per armed insert; the WAV format caps a file at 4 GB (about 3 hours of stereo at 48 kHz).
+7. **Take file names** are "Recording - Take NNN - Insert II.wav", because projects have no names until stage 6. Stage 6 project files will gather the audio they use.
+8. **A stalled input records silence in place** instead of stopping: the take keeps its timing and the user is told about any lost audio.
+9. **Solo does not silence automation**: soloing a track to hear it should not freeze other parameters' moves. Muting an automation clip or its track does stop it.
+10. **Tempo automation**: the tempo lane changes the tempo once per block. Tempo-locked audio clips follow it; other audio clips keep their own speed. The playlist still draws and edits audio clips at the project tempo, so under a tempo lane an unlocked clip's drawing can differ from what plays.
+11. **Automation resolution** is one value per engine block (256 frames, about 5 ms at 48 kHz). The parameters' own smoothing removes steps, so moves never click.
+
+### Verification (stage 5 gate)
+- `cargo test`: 219 passed, 1 ignored (real device). New:
+  - Automation: curves interpolate by shape; equal ticks jump; the later start wins and gaps hold; equal starts take the later clip; empty clips are dropped; value maps match the knobs; target keys resolve; setters clamp like the sync.
+  - Lanes in the engine: a channel lane follows the playhead; lanes wait while touched and outside song mode; a lane re-applies after a command overwrites its parameter; insert and tempo lanes; effect lanes follow their unit between slots.
+  - Input: same-rate input passes through after priming; unmonitored input stays silent; a different input rate is resampled; underrun gives silence and primes again; drift control follows a fast input clock; the round trip is measured from the clocks; the input feed converts formats, stamps and counts overruns.
+  - Capture: a take from Play to Stop plus the tail; punch cuts regions sample-accurately; Stop inside the punch range ends the region there; loop passes become regions of one stream; no capture in pattern mode, unarmed, or with audio off; arming another input starts a new capture; closing the input ends the capture.
+  - Writer: mono and stereo takes with regions; data of the next capture waits for its start; gaps become silence in place; the engine going away mid-capture keeps the audio; an unwritable folder reports an error; the file prefix is made file-safe.
+  - `cargo clippy --all-targets`: clean.
+- `flutter analyze`: no issues. `flutter test`: 275 passed. New:
+  - Automation model: value maps, targets (channel, synth, pads, inserts, sends, effects, swing, tempo, malformed keys), lane rules, trimmed clips keep their curve, mute and solo, absolute ticks, the arrangement sync carries the lanes, stop applies lanes but not the tempo, curve thinning, recorded passes, punching cuts the range, track choice, JSON and MIDI links.
+  - Automation widgets: a new clip holds the current value; stopping keeps the lanes' values without an undo step; recording replaces the range; nothing is recorded in pattern mode or when filtered out; MIDI learn and MIDI touch; an automated knob follows its lane and a drag holds it; the right-click menu creates a clip and opens the editor.
+  - Recording: take placement (new track, latency shift, reuse of the insert's track, loop passes, punch-in replaces only the covered part, several inserts, slivers dropped, failed takes); the controller (collecting takes with the manual offset, lost-audio notice, record filter and punch to the engine, input open/close lifecycle, arm and monitor, notices); the mixer strip input menu, arm and monitor.
+  - Mixer model: inputs, arm and monitor saved; bad ones dropped.
+  - Value readouts: round-off never changes the unit or decimals; zero has no sign.
+  - Goldens: the shell (mixer strips with the input row; the record filter arrow in the transport) and the effect editors, updated after checking the diffs.
+- `flutter build windows --release`: succeeded. The release exe starts and stays responsive (private memory settles near 535 MB, with a peak of about 640 MB in the first seconds; memory is profiled in stage 8).
+
+### Next: stage 6
+Project and output: `.mm6` project files (zip with the project and its audio, recordings included), autosave and crash recovery, recent projects, templates, undo history panel, the browser (tree, preview, drag-and-drop, favourites, search), and export (WAV 16/24/32-bit float at 44.1/48 kHz, FLAC, MP3 via ffmpeg, stems, MIDI import/export, normalize, reverb tail).
 
 ---
 

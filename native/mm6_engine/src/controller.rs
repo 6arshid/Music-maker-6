@@ -14,7 +14,9 @@ use rustysynth::SoundFont;
 use crate::device::{self, Output};
 use crate::drumkit;
 use crate::dsp::stretch;
-use crate::engine::{Command, Engine, Garbage, TransportSnapshot, BLOCK};
+use crate::engine::{Command, Engine, Garbage, InputRoute, TransportSnapshot, BLOCK};
+use crate::input::{self, Input};
+use crate::recorder::{RecorderConfig, RecorderShared};
 use crate::fx::{self, FxTap, FxUnit, FX_SLOTS, MAX_PARAMS};
 use crate::instruments::sf2::{self, PresetInfo, Sf2Runtime};
 use crate::instruments::{Instrument, SynthChange};
@@ -116,11 +118,23 @@ pub struct Controller {
     peaks: HashMap<String, Pyramid>,
     /// Stretched variants by last use, oldest first.
     recent_variants: VecDeque<String>,
+    /// Automation targets the user holds (or records): their lanes wait,
+    /// also in songs built later.
+    touched: HashSet<String>,
     pub telemetry: Arc<Telemetry>,
     tx: Option<Producer<Command>>,
     garbage: Option<Consumer<Garbage>>,
     output: Option<Output>,
     last_error: Option<String>,
+    /// Audio input: the open stream, the device asked for (None = closed,
+    /// "" = system default), and what every insert records / monitors
+    /// and the recording settings, kept across device restarts.
+    input: Option<Input>,
+    input_want: Option<String>,
+    input_error: Option<String>,
+    input_routes: [InputRoute; NUM_INSERTS],
+    capture: (bool, Option<(f64, f64)>),
+    pub recorder: Arc<RecorderShared>,
 }
 
 pub struct TelemetrySnapshot {
@@ -132,6 +146,15 @@ pub struct TelemetrySnapshot {
     /// [peak_l, peak_r, rms_l, rms_r] per bus (0 = master).
     pub meters: Vec<f32>,
     pub device_error: Option<String>,
+    /// Capturing for the timeline now.
+    pub recording: bool,
+    /// Round trip and output latency in seconds (< 0 = unknown).
+    pub input_latency: f32,
+    pub output_latency: f32,
+    /// Peak per input channel.
+    pub input_peaks: Vec<f32>,
+    /// Finished recordings waiting for `take_recordings`.
+    pub takes_ready: u32,
 }
 
 impl Default for Controller {
@@ -155,11 +178,18 @@ impl Controller {
             sf2_live: Vec::new(),
             peaks: HashMap::new(),
             recent_variants: VecDeque::new(),
+            touched: HashSet::new(),
             telemetry: Arc::new(Telemetry::default()),
             tx: None,
             garbage: None,
             output: None,
             last_error: None,
+            input: None,
+            input_want: None,
+            input_error: None,
+            input_routes: [InputRoute::NONE; NUM_INSERTS],
+            capture: (true, None),
+            recorder: Arc::new(RecorderShared::default()),
         }
     }
 
@@ -214,6 +244,18 @@ impl Controller {
                 self.tx = Some(tx);
                 self.garbage = Some(grx);
                 self.last_error = None;
+                // The new engine starts without inputs: hand them over again.
+                for index in 1..NUM_INSERTS {
+                    let route = self.input_routes[index];
+                    if route != InputRoute::NONE {
+                        self.send(Command::SetInsertInput { index, route });
+                    }
+                }
+                let (audio, punch) = self.capture;
+                self.send(Command::SetCapture { audio, punch });
+                if self.input_want.is_some() {
+                    let _ = self.reopen_input();
+                }
                 Ok(info)
             }
             Err(e) => {
@@ -225,6 +267,8 @@ impl Controller {
 
     pub fn stop_device(&mut self) {
         self.sync_transport_from_telemetry();
+        // The input goes with the engine that reads it (reopened on start).
+        self.input = None;
         // Dropping the stream joins the audio thread, then the engine (and
         // everything it owns) is freed here, off the audio thread.
         self.output = None;
@@ -251,6 +295,88 @@ impl Controller {
             }
         }
         n
+    }
+
+    // ---- input and recording ------------------------------------------
+
+    /// Opens an input (None or "" = the system default). It needs the
+    /// output running (the engine reads it); otherwise it opens with it.
+    pub fn open_input(&mut self, device_id: Option<&str>) -> anyhow::Result<device::OpenedInfo> {
+        self.input_want = Some(device_id.unwrap_or_default().to_owned());
+        self.reopen_input()
+    }
+
+    fn reopen_input(&mut self) -> anyhow::Result<device::OpenedInfo> {
+        self.drop_input();
+        let Some(want) = self.input_want.clone() else {
+            anyhow::bail!("no input requested");
+        };
+        let Some(rate) = self.output.as_ref().map(|o| o.info.sample_rate) else {
+            anyhow::bail!("audio output is not running");
+        };
+        let id = Some(want.as_str()).filter(|s| !s.is_empty());
+        match input::open(id, rate, self.recorder.clone()) {
+            Ok((stream, port)) => {
+                let info = stream.info.clone();
+                self.send(Command::SetInput(Some(port)));
+                self.input = Some(stream);
+                self.input_error = None;
+                Ok(info)
+            }
+            Err(e) => {
+                self.input_error = Some(e.to_string());
+                Err(e)
+            }
+        }
+    }
+
+    pub fn close_input(&mut self) {
+        self.input_want = None;
+        self.input_error = None;
+        self.drop_input();
+    }
+
+    fn drop_input(&mut self) {
+        if self.input.take().is_some() {
+            // The engine ends a capture and frees the port.
+            self.send(Command::SetInput(None));
+        }
+    }
+
+    pub fn input_info(&self) -> Option<device::OpenedInfo> {
+        self.input.as_ref().map(|i| i.info.clone())
+    }
+
+    /// The device asked for while closed or failed: Some("") = default.
+    pub fn input_wanted(&self) -> Option<&str> {
+        self.input_want.as_deref()
+    }
+
+    pub fn input_error(&self) -> Option<String> {
+        self.input
+            .as_ref()
+            .and_then(|i| i.error.lock().ok().and_then(|e| e.clone()))
+            .or_else(|| self.input_error.clone())
+    }
+
+    pub fn set_insert_input(&mut self, index: usize, route: InputRoute) {
+        if index == 0 || index >= NUM_INSERTS || self.input_routes[index] == route {
+            return;
+        }
+        self.input_routes[index] = route;
+        self.send(Command::SetInsertInput { index, route });
+    }
+
+    pub fn set_capture(&mut self, audio: bool, punch: Option<(f64, f64)>) {
+        if self.capture == (audio, punch) {
+            return;
+        }
+        self.capture = (audio, punch);
+        self.send(Command::SetCapture { audio, punch });
+    }
+
+    pub fn configure_recorder(&mut self, folder: &str, prefix: &str) {
+        self.recorder.configure(RecorderConfig { folder: folder.into(), prefix: prefix.to_owned() });
     }
 
     // ---- transport ----------------------------------------------------
@@ -316,6 +442,9 @@ impl Controller {
 
     pub fn replace_song(&mut self, mut song: Song) {
         song.normalize();
+        for lane in song.arrangement.lanes.iter_mut() {
+            lane.touched = self.touched.contains(&lane.key);
+        }
         self.song = song.clone();
         if let Some(sr) = self.output.as_ref().map(|o| o.info.sample_rate) {
             self.sf2_live = build_sf2_runtimes(&mut song, sr, &self.sf2_live);
@@ -334,6 +463,20 @@ impl Controller {
         }
         self.send(Command::SetSynth { index, change });
         true
+    }
+
+    /// Holds (or releases) the automation lane of `key` while the user
+    /// moves or records its control.
+    pub fn touch_automation(&mut self, key: &str, touched: bool) {
+        if touched {
+            self.touched.insert(key.to_owned());
+        } else {
+            self.touched.remove(key);
+        }
+        if let Some(index) = self.song.arrangement.lanes.iter().position(|l| l.key == key) {
+            self.song.arrangement.lanes[index].touched = touched;
+            self.send(Command::TouchLane { index, touched });
+        }
     }
 
     pub fn set_current_pattern(&mut self, index: usize) {
@@ -596,6 +739,14 @@ impl Controller {
             voices: if running { t.voices() } else { 0 },
             meters,
             device_error: self.last_error(),
+            recording: running && t.recording(),
+            input_latency: if running && self.input.is_some() { t.latency() } else { -1.0 },
+            output_latency: if running { t.out_latency() } else { -1.0 },
+            input_peaks: match &self.input {
+                Some(i) if running => t.take_input_peaks((i.info.channels as usize).min(input::MAX_IN_CH)),
+                _ => Vec::new(),
+            },
+            takes_ready: self.recorder.finished_count() as u32,
         }
     }
 }

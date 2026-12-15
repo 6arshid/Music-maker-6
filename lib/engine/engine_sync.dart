@@ -88,6 +88,12 @@ class EngineSync {
       mixerSyncs++;
       engine.syncMixer(next.toSync());
     }
+    // Inputs, record arm and monitoring.
+    for (var i = masterInsert + 1; i < next.inserts.length; i++) {
+      final b = next[i];
+      if (prev != null ? prev[i].sameInput(b) : b.sameInput(const MixerInsert())) continue;
+      engine.setInsertInput(i, b.inputLeft, b.inputRight, monitor: b.monitor, arm: b.arm);
+    }
   }
 
   static bool _sameMixerStructure(Mixer a, Mixer b) {

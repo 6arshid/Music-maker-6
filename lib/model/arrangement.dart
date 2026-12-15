@@ -18,7 +18,73 @@ enum StretchMode {
   stretch,
 }
 
-enum ClipKind { pattern, audio }
+enum ClipKind { pattern, audio, automation }
+
+/// Shape of an automation curve from a point to the next one. The index is
+/// the engine's code.
+enum AutoCurve {
+  linear,
+
+  /// Holds the point's value until the next point.
+  step,
+
+  /// Eases in and out (cosine).
+  smooth,
+}
+
+/// One point of an automation curve.
+@immutable
+class AutoPoint {
+  const AutoPoint(this.tick, this.value, [this.curve = AutoCurve.linear]);
+
+  /// Ticks from the start of the curve (the clip start minus its offset).
+  final int tick;
+
+  /// Knob position 0..1.
+  final double value;
+
+  /// Shape of the segment to the next point.
+  final AutoCurve curve;
+
+  AutoPoint copyWith({int? tick, double? value, AutoCurve? curve}) =>
+      AutoPoint(tick ?? this.tick, value ?? this.value, curve ?? this.curve);
+
+  List<Object> toJson() => [tick, value, if (curve != AutoCurve.linear) curve.index];
+
+  static AutoPoint? fromJson(Object? j) {
+    if (j is! List || j.length < 2 || j[0] is! num || j[1] is! num) return null;
+    final v = (j[1] as num).toDouble();
+    if (!v.isFinite) return null;
+    final c = j.length > 2 && j[2] is num ? (j[2] as num).toInt() : 0;
+    return AutoPoint(
+      (j[0] as num).toInt(),
+      v.clamp(0.0, 1.0),
+      AutoCurve.values[c.clamp(0, AutoCurve.values.length - 1)],
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is AutoPoint && tick == other.tick && value == other.value && curve == other.curve;
+
+  @override
+  int get hashCode => Object.hash(tick, value, curve);
+
+  @override
+  String toString() => 'AutoPoint($tick, $value, ${curve.name})';
+}
+
+/// Points sorted by tick (equal ticks keep their order: a vertical jump).
+List<AutoPoint> sortPoints(Iterable<AutoPoint> points) {
+  final list = [...points];
+  // List.sort is not stable; sort indices to keep equal ticks in order.
+  final idx = List.generate(list.length, (i) => i)
+    ..sort((a, b) {
+      final c = list[a].tick.compareTo(list[b].tick);
+      return c != 0 ? c : a.compareTo(b);
+    });
+  return List.unmodifiable([for (final i in idx) list[i]]);
+}
 
 /// Limits shared with the engine.
 const double minTimeRatio = 0.25;
@@ -116,6 +182,8 @@ class Clip {
     this.sourceBpm = 0,
     this.muted = false,
     this.color = -1,
+    this.target,
+    this.points = const [],
   });
 
   final int id;
@@ -154,9 +222,16 @@ class Clip {
   /// Palette index; −1 = the track's color.
   final int color;
 
+  /// Automation clips: the parameter they control (a key such as
+  /// `ch:3:vol`, see automation.dart) and the curve, sorted by tick. The
+  /// pattern-clip [offset] is reused: curve ticks skipped at the start.
+  final String? target;
+  final List<AutoPoint> points;
+
   int get end => start + length;
   bool get isAudio => kind == ClipKind.audio;
   bool get isPattern => kind == ClipKind.pattern;
+  bool get isAutomation => kind == ClipKind.automation;
   bool get tempoLocked => sourceBpm > 0;
 
   /// The time ratio after the tempo lock (mirrors the engine).
@@ -200,6 +275,8 @@ class Clip {
     double? sourceBpm,
     bool? muted,
     int? color,
+    String? target,
+    List<AutoPoint>? points,
   }) => Clip(
     id: id ?? this.id,
     trackId: trackId ?? this.trackId,
@@ -220,6 +297,8 @@ class Clip {
     sourceBpm: sourceBpm ?? this.sourceBpm,
     muted: muted ?? this.muted,
     color: color ?? this.color,
+    target: target ?? this.target,
+    points: points ?? this.points,
   );
 
   Map<String, Object?> toJson() => {
@@ -241,6 +320,11 @@ class Clip {
       'mode': mode.name,
       'ratio': timeRatio,
       'bpm': sourceBpm,
+    },
+    if (isAutomation) ...{
+      'target': target,
+      'name': name,
+      'points': [for (final p in points) p.toJson()],
     },
     if (muted) 'muted': true,
     if (color >= 0) 'color': color,
@@ -269,6 +353,8 @@ class Clip {
       sourceBpm: d('bpm', 0).clamp(0, 999),
       muted: j['muted'] as bool? ?? false,
       color: i('color', -1),
+      target: j['target'] as String?,
+      points: sortPoints([for (final p in (j['points'] as List? ?? const [])) ?AutoPoint.fromJson(p)]),
     );
   }
 
@@ -293,7 +379,9 @@ class Clip {
       timeRatio == other.timeRatio &&
       sourceBpm == other.sourceBpm &&
       muted == other.muted &&
-      color == other.color;
+      color == other.color &&
+      target == other.target &&
+      listEquals(points, other.points);
 
   @override
   int get hashCode => Object.hashAll([
@@ -316,6 +404,8 @@ class Clip {
     sourceBpm,
     muted,
     color,
+    target,
+    Object.hashAll(points),
   ]);
 }
 
@@ -410,7 +500,7 @@ class Arrangement {
 
   /// What the engine plays. Pattern clips refer to patterns by index;
   /// clips on unknown tracks or patterns are left out.
-  ArrangementSync toSync(List<Pattern> patterns) {
+  ArrangementSync toSync(List<Pattern> patterns, {List<AutoLaneSync> automation = const []}) {
     final patternIndex = {for (var i = 0; i < patterns.length; i++) patterns[i].id: i};
     final trackIndex = {for (var i = 0; i < tracks.length; i++) tracks[i].id: i};
     final pattern = <PatternClipSync>[];
@@ -424,7 +514,7 @@ class Arrangement {
         pattern.add(
           PatternClipSync(track: t, start: c.start, length: c.length, pattern: p, offset: c.offset, muted: c.muted),
         );
-      } else if (c.sampleId != null) {
+      } else if (c.isAudio && c.sampleId != null) {
         audio.add(
           AudioClipSync(
             id: c.id,
@@ -451,6 +541,7 @@ class Arrangement {
       audioClips: audio,
       loopStart: loopStart,
       loopEnd: loopEnd,
+      automation: automation,
     );
   }
 

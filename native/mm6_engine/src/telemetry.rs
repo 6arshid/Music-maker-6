@@ -2,6 +2,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
+use crate::input::MAX_IN_CH;
 use crate::song::NUM_INSERTS;
 
 #[derive(Default)]
@@ -41,6 +42,13 @@ pub struct Telemetry {
     cpu: AtomicU32,
     voices: AtomicU32,
     pub meters: [MeterCell; NUM_INSERTS],
+    /// Peak per input channel since the last read.
+    input_peaks: [AtomicU32; MAX_IN_CH],
+    recording: AtomicBool,
+    input_live: AtomicBool,
+    /// Measured round trip and output latency (f32 seconds; < 0 unknown).
+    latency: AtomicU32,
+    out_latency: AtomicU32,
 }
 
 impl Default for Telemetry {
@@ -52,6 +60,11 @@ impl Default for Telemetry {
             cpu: AtomicU32::new(0),
             voices: AtomicU32::new(0),
             meters: std::array::from_fn(|_| MeterCell::default()),
+            input_peaks: std::array::from_fn(|_| AtomicU32::new(0)),
+            recording: AtomicBool::new(false),
+            input_live: AtomicBool::new(false),
+            latency: AtomicU32::new((-1.0f32).to_bits()),
+            out_latency: AtomicU32::new((-1.0f32).to_bits()),
         }
     }
 }
@@ -89,6 +102,43 @@ impl Telemetry {
 
     pub fn voices(&self) -> u32 {
         self.voices.load(Ordering::Relaxed)
+    }
+
+    /// Audio thread: peaks accumulate until [`Telemetry::take_input_peaks`].
+    #[inline]
+    pub fn publish_input_peak(&self, channel: usize, peak: f32) {
+        if let Some(c) = self.input_peaks.get(channel) {
+            c.fetch_max(peak.max(0.0).to_bits(), Ordering::Relaxed);
+        }
+    }
+
+    /// Peaks of the first `channels` inputs; resets them.
+    pub fn take_input_peaks(&self, channels: usize) -> Vec<f32> {
+        self.input_peaks.iter().take(channels).map(|c| f32::from_bits(c.swap(0, Ordering::Relaxed))).collect()
+    }
+
+    pub fn set_input_state(&self, recording: bool, live: bool, latency: f32, out_latency: f32) {
+        self.recording.store(recording, Ordering::Relaxed);
+        self.input_live.store(live, Ordering::Relaxed);
+        self.latency.store(latency.to_bits(), Ordering::Relaxed);
+        self.out_latency.store(out_latency.to_bits(), Ordering::Relaxed);
+    }
+
+    pub fn recording(&self) -> bool {
+        self.recording.load(Ordering::Relaxed)
+    }
+
+    pub fn input_live(&self) -> bool {
+        self.input_live.load(Ordering::Relaxed)
+    }
+
+    /// Measured round trip (output → speaker → input), seconds; < 0 unknown.
+    pub fn latency(&self) -> f32 {
+        f32::from_bits(self.latency.load(Ordering::Relaxed))
+    }
+
+    pub fn out_latency(&self) -> f32 {
+        f32::from_bits(self.out_latency.load(Ordering::Relaxed))
     }
 }
 

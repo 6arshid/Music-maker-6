@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
+import '../../core/units.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
@@ -20,6 +21,7 @@ import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
+import '../automation/auto_control.dart';
 import '../transport/transport_state.dart';
 import '../instruments/instrument_editor.dart';
 import '../mixer/mixer_state.dart' show insertName;
@@ -259,16 +261,24 @@ class RackToolbar extends ConsumerWidget {
               onChanged: pn.setPatternSteps,
             ),
             divider(),
-            Mm6Knob(
+            AutoControl(
+              target: swingTarget,
+              name: l.rackSwing,
               value: p.swing,
-              defaultValue: 0,
-              size: 24,
-              label: l.rackSwing,
-              showLabel: false,
-              hint: l.rackSwingHint,
-              valueText: (v) => s.uiDigits('${(v * 100).round()}%'),
               onChanged: (v) => pn.setSwing(v),
               onChangeEnd: (_) => pn.seal(),
+              builder: (context, b) => Mm6Knob(
+                value: b.value,
+                automated: b.automated,
+                defaultValue: 0,
+                size: 24,
+                label: l.rackSwing,
+                showLabel: false,
+                hint: l.rackSwingHint,
+                valueText: (v) => s.uiDigits('${(v * 100).round()}%'),
+                onChanged: b.onChanged,
+                onChangeEnd: b.onChangeEnd,
+              ),
             ),
             gap(Sp.x1),
             _Caption(l.rackSwing),
@@ -513,29 +523,45 @@ class ChannelRow extends ConsumerWidget {
                   onToggleSolo: () => pn.toggleSolo(id),
                 ),
                 const SizedBox(width: Sp.x2),
-                Mm6Knob(
+                AutoControl(
+                  target: channelTarget(id, 'pan'),
+                  name: '${channel.name} · ${l.csPan}',
                   value: (p.pan + 1) / 2,
-                  defaultValue: 0.5,
-                  bipolar: true,
-                  size: 22,
-                  label: l.csPan,
-                  showLabel: false,
-                  hint: l.rackPanHint,
-                  valueText: (v) => panText(s, v * 2 - 1),
                   onChanged: (v) => pn.setParams(id, (x) => x.copyWith(pan: v * 2 - 1), mergeKey: 'pan:$id'),
                   onChangeEnd: (_) => pn.seal(),
+                  builder: (context, b) => Mm6Knob(
+                    value: b.value,
+                    automated: b.automated,
+                    defaultValue: 0.5,
+                    bipolar: true,
+                    size: 22,
+                    label: l.csPan,
+                    showLabel: false,
+                    hint: l.rackPanHint,
+                    valueText: (v) => panText(s, v * 2 - 1),
+                    onChanged: b.onChanged,
+                    onChangeEnd: b.onChangeEnd,
+                  ),
                 ),
                 const SizedBox(width: Sp.x1),
-                Mm6Knob(
+                AutoControl(
+                  target: channelTarget(id, 'vol'),
+                  name: '${channel.name} · ${l.csVolume}',
                   value: p.volume,
-                  defaultValue: 0.78,
-                  size: 22,
-                  label: l.csVolume,
-                  showLabel: false,
-                  hint: l.rackVolumeHint,
-                  valueText: (v) => volumeText(s, v),
                   onChanged: (v) => pn.setParams(id, (x) => x.copyWith(volume: v), mergeKey: 'vol:$id'),
                   onChangeEnd: (_) => pn.seal(),
+                  builder: (context, b) => Mm6Knob(
+                    value: b.value,
+                    automated: b.automated,
+                    defaultValue: 0.78,
+                    size: 22,
+                    label: l.csVolume,
+                    showLabel: false,
+                    hint: l.rackVolumeHint,
+                    valueText: (v) => volumeText(s, v),
+                    onChanged: b.onChanged,
+                    onChangeEnd: b.onChangeEnd,
+                  ),
                 ),
                 const SizedBox(width: Sp.x2),
                 InsertBox(
@@ -578,7 +604,7 @@ String volumeText(AppSettings s, double v) {
   final g = (v / 0.8) * (v / 0.8);
   if (g <= 1e-5) return '-∞ dB';
   final db = 20 * math.log(g) / math.ln10;
-  return s.uiDigits('${db >= 0 ? '+' : ''}${db.toStringAsFixed(1)} dB');
+  return s.uiDigits('${plusSigned(fixedBy(db, (_) => 1))} dB');
 }
 
 String insertText(AppSettings s, int insert) => insert == 0 ? '—' : s.uiDigits(insert.toString().padLeft(2, '0'));

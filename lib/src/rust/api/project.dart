@@ -8,8 +8,8 @@ import 'instruments.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_project`, `build_arrangement`, `finite_or`, `resolve_instrument`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These functions are ignored because they are not marked as `pub`: `apply_project`, `build_arrangement`, `build_lanes`, `finite_or`, `resolve_instrument`, `value_map`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Builds the engine song from a full project description. Unknown
 /// sample / SoundFont ids leave the channel silent and are returned so the
@@ -22,6 +22,11 @@ Future<List<String>> syncProject({required ProjectSync project}) =>
 /// is unknown to the engine (the caller should run a full sync).
 bool setChannelParams({required int channelId, required ChannelParamsDto params}) =>
     RustLib.instance.api.crateApiProjectSetChannelParams(channelId: channelId, params: params);
+
+/// Holds the automation of `target` while the user moves (or records)
+/// its control, so the move is heard; false lets the automation play again.
+void touchAutomation({required String target, required bool touched}) =>
+    RustLib.instance.api.crateApiProjectTouchAutomation(target: target, touched: touched);
 
 void setCurrentPattern({required int index}) => RustLib.instance.api.crateApiProjectSetCurrentPattern(index: index);
 
@@ -44,6 +49,7 @@ class ArrangementSync {
   /// Loop range in ticks; end ≤ start loops the whole song.
   final int loopStart;
   final int loopEnd;
+  final List<AutoLaneSync> automation;
 
   const ArrangementSync({
     required this.tracks,
@@ -51,11 +57,17 @@ class ArrangementSync {
     required this.audioClips,
     required this.loopStart,
     required this.loopEnd,
+    required this.automation,
   });
 
   @override
   int get hashCode =>
-      tracks.hashCode ^ patternClips.hashCode ^ audioClips.hashCode ^ loopStart.hashCode ^ loopEnd.hashCode;
+      tracks.hashCode ^
+      patternClips.hashCode ^
+      audioClips.hashCode ^
+      loopStart.hashCode ^
+      loopEnd.hashCode ^
+      automation.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -66,7 +78,8 @@ class ArrangementSync {
           patternClips == other.patternClips &&
           audioClips == other.audioClips &&
           loopStart == other.loopStart &&
-          loopEnd == other.loopEnd;
+          loopEnd == other.loopEnd &&
+          automation == other.automation;
 }
 
 class AudioClipSync {
@@ -153,6 +166,74 @@ class AudioClipSync {
           ratio == other.ratio &&
           sourceBpm == other.sourceBpm &&
           muted == other.muted;
+}
+
+/// An automation clip, active from `start` for `length` ticks. Its points
+/// may lie outside that range (trimmed edges).
+class AutoClipSync {
+  final int start;
+  final int length;
+  final List<AutoPointSync> points;
+
+  const AutoClipSync({required this.start, required this.length, required this.points});
+
+  @override
+  int get hashCode => start.hashCode ^ length.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AutoClipSync &&
+          runtimeType == other.runtimeType &&
+          start == other.start &&
+          length == other.length &&
+          points == other.points;
+}
+
+/// All automation clips of one target, in playlist order.
+class AutoLaneSync {
+  /// `ch:<id>:vol`, `syn:<id>:<param>`, `pad:<id>:<pad>:<field>`,
+  /// `ins:<n>:<field>`, `send:<from>:<to>`, `fx:<id>:<param>`,
+  /// `fxmix:<id>`, `swing` or `tempo`.
+  final String target;
+  final ValueMapDto map;
+  final List<AutoClipSync> clips;
+
+  const AutoLaneSync({required this.target, required this.map, required this.clips});
+
+  @override
+  int get hashCode => target.hashCode ^ map.hashCode ^ clips.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AutoLaneSync &&
+          runtimeType == other.runtimeType &&
+          target == other.target &&
+          map == other.map &&
+          clips == other.clips;
+}
+
+/// One automation point: absolute timeline tick, knob position 0..1 and
+/// the shape of the segment to the next point (0 linear, 1 step, 2 smooth).
+class AutoPointSync {
+  final double tick;
+  final double value;
+  final int curve;
+
+  const AutoPointSync({required this.tick, required this.value, required this.curve});
+
+  @override
+  int get hashCode => tick.hashCode ^ value.hashCode ^ curve.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AutoPointSync &&
+          runtimeType == other.runtimeType &&
+          tick == other.tick &&
+          value == other.value &&
+          curve == other.curve;
 }
 
 class ChannelNotes {
@@ -424,4 +505,41 @@ class TrackSync {
           mute == other.mute &&
           solo == other.solo &&
           insert == other.insert;
+}
+
+/// Knob position → parameter value, as the UI's knob maps it.
+class ValueMapDto {
+  /// 0 linear, 1 logarithmic, 2 square, 3 cube.
+  final int curve;
+  final double min;
+  final double max;
+
+  /// Rounding step (0 = continuous).
+  final double step;
+
+  /// Engine values of a stepped parameter's positions (empty = the
+  /// rounded value itself).
+  final Float32List table;
+
+  const ValueMapDto({
+    required this.curve,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.table,
+  });
+
+  @override
+  int get hashCode => curve.hashCode ^ min.hashCode ^ max.hashCode ^ step.hashCode ^ table.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ValueMapDto &&
+          runtimeType == other.runtimeType &&
+          curve == other.curve &&
+          min == other.min &&
+          max == other.max &&
+          step == other.step &&
+          table == other.table;
 }

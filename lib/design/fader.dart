@@ -18,9 +18,13 @@ class Mm6Fader extends StatefulWidget {
     this.label,
     this.valueText,
     this.hint,
+    this.automated = false,
   });
 
   final double value;
+
+  /// An automation lane drives the parameter: a mark above the slot.
+  final bool automated;
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
   final double defaultValue;
@@ -68,6 +72,7 @@ class _Mm6FaderState extends State<Mm6Fader> with ContinuousControl {
           capEdge: _focused ? c.accent : c.hairline,
           capLine: c.accent,
           unity: widget.defaultValue,
+          mark: widget.automated ? c.accent : null,
         ),
       ),
     );
@@ -117,10 +122,12 @@ class _FaderPainter extends CustomPainter {
     required this.capEdge,
     required this.capLine,
     required this.unity,
+    this.mark,
   });
 
   final double value, unity;
   final Color slot, slotEdge, tick, cap, capEdge, capLine;
+  final Color? mark;
 
   static const capH = 18.0;
 
@@ -155,6 +162,11 @@ class _FaderPainter extends CustomPainter {
         ..color = slotEdge,
     );
 
+    // Automation mark above the slot.
+    if (mark case final m?) {
+      canvas.drawRect(Rect.fromCenter(center: Offset(cx, 3), width: 5, height: 5), Paint()..color = m);
+    }
+
     // Cap.
     final y = yFor(value.clamp(0.0, 1.0));
     final capRect = RRect.fromRectAndRadius(
@@ -180,5 +192,5 @@ class _FaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FaderPainter old) =>
-      old.value != value || old.cap != cap || old.capEdge != capEdge || old.slot != slot;
+      old.value != value || old.cap != cap || old.capEdge != capEdge || old.slot != slot || old.mark != mark;
 }

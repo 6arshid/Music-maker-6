@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,16 +33,7 @@ void main() {
   }
 
   Future<void> frame(WidgetTester tester, double ticks, {bool playing = true}) async {
-    engine.telemetryController.add(
-      TelemetryFrame(
-        positionTicks: ticks,
-        playing: playing,
-        countIn: false,
-        cpuLoad: 0,
-        voices: 0,
-        meters: Float32List(0),
-      ),
-    );
+    engine.telemetryController.add(FakeEngineApi.frame(ticks, playing: playing));
     await tester.pump(const Duration(milliseconds: 16));
   }
 

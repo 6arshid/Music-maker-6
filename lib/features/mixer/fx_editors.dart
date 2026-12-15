@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../model/eq_response.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../automation/auto_control.dart';
 import 'fx_displays.dart';
 import 'mixer_state.dart';
 
@@ -173,26 +174,38 @@ class FxParamControl extends ConsumerWidget {
         );
       case FxParamKind.continuous:
       case FxParamKind.integer:
-        return SizedBox(
-          width: width,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Mm6Knob(
-                value: spec.toNorm(value),
-                defaultValue: spec.toNorm(spec.def),
-                size: size,
-                bipolar: spec.min < 0 && spec.max > 0,
-                label: label,
-                showLabel: false,
-                valueText: (n) => fxValueText(context, s, spec, spec.fromNorm(n)),
-                onChanged: (n) => pn.setEffectParam(effectId, index, spec.fromNorm(n)),
-                onChangeEnd: (_) => pn.seal(),
-              ),
-              const SizedBox(height: 2),
-              caption,
-              Text(fxValueText(context, s, spec, value), maxLines: 1, style: t.mono(10).copyWith(color: c.text2)),
-            ],
+        return AutoControl(
+          target: fxTarget(effectId, index),
+          name: '${fx.spec.name} · $label',
+          value: spec.toNorm(value),
+          onChanged: (n) => pn.setEffectParam(effectId, index, spec.fromNorm(n)),
+          onChangeEnd: (_) => pn.seal(),
+          builder: (context, b) => SizedBox(
+            width: width,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Mm6Knob(
+                  value: b.value,
+                  automated: b.automated,
+                  defaultValue: spec.toNorm(spec.def),
+                  size: size,
+                  bipolar: spec.min < 0 && spec.max > 0,
+                  label: label,
+                  showLabel: false,
+                  valueText: (n) => fxValueText(context, s, spec, spec.fromNorm(n)),
+                  onChanged: b.onChanged,
+                  onChangeEnd: b.onChangeEnd,
+                ),
+                const SizedBox(height: 2),
+                caption,
+                Text(
+                  fxValueText(context, s, spec, spec.fromNorm(b.value)),
+                  maxLines: 1,
+                  style: t.mono(10).copyWith(color: c.text2),
+                ),
+              ],
+            ),
           ),
         );
     }

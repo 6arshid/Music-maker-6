@@ -1791,4 +1791,202 @@ class L10nEn extends L10n {
 
   @override
   String get fxClose => 'Close editor';
+
+  @override
+  String get histAddAutomation => 'Create automation clip';
+
+  @override
+  String get histRecordAutomation => 'Record automation';
+
+  @override
+  String get histEditAutomation => 'Edit automation';
+
+  @override
+  String get histMidiControl => 'MIDI control';
+
+  @override
+  String get histMidiLearn => 'Link MIDI controller';
+
+  @override
+  String get histMidiForget => 'Remove MIDI link';
+
+  @override
+  String get autoCreateClip => 'Create automation clip';
+
+  @override
+  String get autoMidiLearn => 'MIDI learn';
+
+  @override
+  String autoMidiForget(String source) {
+    return 'Forget MIDI link ($source)';
+  }
+
+  @override
+  String autoMidiCc(String number) {
+    return 'CC $number';
+  }
+
+  @override
+  String get autoMidiPitchBend => 'Pitch bend';
+
+  @override
+  String autoMidiLearning(String name) {
+    return 'MIDI learn: move a knob, fader or wheel on your MIDI device to control $name.';
+  }
+
+  @override
+  String get autoMidiCancel => 'Cancel';
+
+  @override
+  String get autoAutomated => 'automated';
+
+  @override
+  String autoEditorTitle(String name) {
+    return 'Automation · $name';
+  }
+
+  @override
+  String get autoEditorHint =>
+      'Double-click adds a point. Drag points to move them; right-click a point to change its curve or delete it.';
+
+  @override
+  String get autoCurve => 'Curve';
+
+  @override
+  String get autoCurveLinear => 'Linear';
+
+  @override
+  String get autoCurveStep => 'Step';
+
+  @override
+  String get autoCurveSmooth => 'Smooth';
+
+  @override
+  String get autoDeletePoint => 'Delete point';
+
+  @override
+  String get autoTargetMissing => 'The parameter this clip controlled no longer exists.';
+
+  @override
+  String get playlistEditAutomation => 'Edit automation…';
+
+  @override
+  String get recFilterHint => 'What recording captures, and punch in/out.';
+
+  @override
+  String get recNotes => 'Notes (pattern mode)';
+
+  @override
+  String get recAutomation => 'Automation (song mode)';
+
+  @override
+  String get recAudio => 'Audio (song mode)';
+
+  @override
+  String get recPunch => 'Punch in/out at the loop range';
+
+  @override
+  String get histRecordAudio => 'Record audio';
+
+  @override
+  String recTakeName(String insert, String n) {
+    return '$insert take $n';
+  }
+
+  @override
+  String get recNoArmed => 'Arm a mixer insert that has an input to record audio.';
+
+  @override
+  String get recInputClosed => 'No input device is open. Choose one in Settings › Recording.';
+
+  @override
+  String recWriteError(String error) {
+    return 'Could not save the recording: $error';
+  }
+
+  @override
+  String recLostAudio(String ms) {
+    return '$ms ms of the recording was lost because saving fell behind; that part is silent.';
+  }
+
+  @override
+  String get mixInput => 'Input';
+
+  @override
+  String get mixInputHint => 'Audio input this insert records and monitors.';
+
+  @override
+  String get mixInputNone => 'No input';
+
+  @override
+  String mixInputMono(String n) {
+    return 'In $n';
+  }
+
+  @override
+  String mixInputStereo(String a, String b) {
+    return 'In $a–$b';
+  }
+
+  @override
+  String get mixArm => 'Arm for recording';
+
+  @override
+  String get mixArmHint => 'Record this insert\'s input into the playlist when recording in song mode.';
+
+  @override
+  String get mixMonitor => 'Monitor input';
+
+  @override
+  String get mixMonitorHint => 'Hear the input through this insert. Use headphones to avoid feedback.';
+
+  @override
+  String get setRecording => 'Recording';
+
+  @override
+  String get setInputDevice => 'Input device';
+
+  @override
+  String get setInputDeviceHint =>
+      'Microphone or audio interface for recording and monitoring. It opens when an insert has an input.';
+
+  @override
+  String get setInputNone => 'None';
+
+  @override
+  String setInputStatus(String name, String rate, String channels) {
+    return '$name · $rate Hz · $channels ch';
+  }
+
+  @override
+  String get setInputIdle => 'Closed until an insert has an input.';
+
+  @override
+  String setInputError(String error) {
+    return 'Input error: $error';
+  }
+
+  @override
+  String get setRecordingsFolder => 'Recordings folder';
+
+  @override
+  String get setChooseFolder => 'Choose…';
+
+  @override
+  String get setLatency => 'Latency compensation';
+
+  @override
+  String setLatencyMeasured(String input, String output) {
+    return 'Measured: input $input ms + output $output ms';
+  }
+
+  @override
+  String get setLatencyUnknown => 'Measured when the input is open.';
+
+  @override
+  String get setLatencyOffset => 'Manual offset';
+
+  @override
+  String get setLatencyOffsetHint =>
+      'Added to the measured latency. Raise it if recordings land late, lower it if early.';
 }

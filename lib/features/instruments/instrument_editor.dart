@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
+import '../../core/units.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
@@ -18,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
+import '../automation/auto_control.dart';
 import '../channel_rack/channel_rack.dart';
 import '../channel_rack/channel_settings.dart';
 import '../channel_rack/rack_state.dart';
@@ -66,15 +68,18 @@ Future<Instrument?> pickSoundFont(BuildContext context, WidgetRef ref) async {
 
 /// Text for a parameter value in its unit.
 String paramText(AppSettings s, ParamSpec spec, double v) {
-  String sign(String t, double x) => x > 0 ? '+$t' : t;
+  final pct = '${(v * 100).round()}';
+  final ms = (v * 1000).round();
+  final whole = plusSigned('${v.round()}');
+  int hzPlaces(double size) => size < 10 ? 2 : 0;
   final text = switch (spec.unit) {
-    ParamUnit.percent => spec.min < 0 ? sign('${(v * 100).round()}%', v) : '${(v * 100).round()}%',
+    ParamUnit.percent => spec.min < 0 ? '${plusSigned(pct)}%' : '$pct%',
     ParamUnit.hz =>
-      v < 1000 ? '${v < 10 ? v.toStringAsFixed(2) : v.round()} Hz' : '${(v / 1000).toStringAsFixed(2)} kHz',
-    ParamUnit.seconds => v < 1 ? '${(v * 1000).round()} ms' : '${v.toStringAsFixed(2)} s',
-    ParamUnit.semitones => sign('${v.round()} st', v),
-    ParamUnit.cents => sign('${v.round()} ct', v),
-    ParamUnit.octaves => sign('${v.round()} oct', v),
+      roundedTo(v, hzPlaces(v)) < 1000 ? '${fixedBy(v, hzPlaces)} Hz' : '${fixedBy(v / 1000, (_) => 2)} kHz',
+    ParamUnit.seconds => ms < 1000 ? '$ms ms' : '${fixedBy(v, (_) => 2)} s',
+    ParamUnit.semitones => '$whole st',
+    ParamUnit.cents => '$whole ct',
+    ParamUnit.octaves => '$whole oct',
     ParamUnit.ratio => '×${_ratio(orbitRatios[v.round().clamp(0, orbitRatios.length - 1)])}',
     ParamUnit.plain || ParamUnit.choice => '${v.round()}',
   };
@@ -96,34 +101,46 @@ class ParamKnob extends ConsumerWidget {
     final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)?.instrument));
     final spec = inst?.specs[param];
     if (inst == null || spec == null) return const SizedBox.shrink();
+    final channelName = ref.watch(projectProvider.select((p) => p.channelById(channelId)?.name ?? ''));
     final s = ref.watch(settingsProvider);
     final pn = ref.read(projectProvider.notifier);
     final value = inst.v(param);
-    return SizedBox(
-      width: 58,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Mm6Knob(
-            value: spec.toNorm(value),
-            defaultValue: spec.toNorm(spec.def),
-            size: size,
-            bipolar: spec.min < 0,
-            label: label,
-            showLabel: false,
-            valueText: (n) => paramText(s, spec, spec.fromNorm(n)),
-            onChanged: (n) => pn.setInstrumentValue(channelId, param, spec.fromNorm(n)),
-            onChangeEnd: (_) => pn.seal(),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            context.type.isPersian ? label : label.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.type.label.copyWith(color: context.colors.text3, fontSize: 10),
-          ),
-          Text(paramText(s, spec, value), style: context.type.mono(10).copyWith(color: context.colors.text2)),
-        ],
+    return AutoControl(
+      target: synthTarget(channelId, param),
+      name: '$channelName · $label',
+      value: spec.toNorm(value),
+      onChanged: (n) => pn.setInstrumentValue(channelId, param, spec.fromNorm(n)),
+      onChangeEnd: (_) => pn.seal(),
+      builder: (context, b) => SizedBox(
+        width: 58,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Mm6Knob(
+              value: b.value,
+              automated: b.automated,
+              defaultValue: spec.toNorm(spec.def),
+              size: size,
+              bipolar: spec.min < 0,
+              label: label,
+              showLabel: false,
+              valueText: (n) => paramText(s, spec, spec.fromNorm(n)),
+              onChanged: b.onChanged,
+              onChangeEnd: b.onChangeEnd,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              context.type.isPersian ? label : label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.type.label.copyWith(color: context.colors.text3, fontSize: 10),
+            ),
+            Text(
+              paramText(s, spec, spec.fromNorm(b.value)),
+              style: context.type.mono(10).copyWith(color: context.colors.text2),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -587,6 +604,10 @@ class _KitBodyState extends ConsumerState<_KitBody> {
     void setPad(KitPad p, [String? key]) =>
         pn.setKitPad(id, _pad, p, mergeKey: key == null ? null : 'kit:$key:$id:$_pad');
 
+    final channelName = ref.watch(projectProvider.select((p) => p.channelById(id)?.name ?? ''));
+    final padLabel = l.kitPad(s.uiDigits('${_pad + 1}'), noteName(kitBaseKey + _pad));
+
+    /// [key] is also the automation field (`pad:<id>:<pad>:<key>`).
     Widget knob(
       String key,
       String label,
@@ -595,28 +616,36 @@ class _KitBodyState extends ConsumerState<_KitBody> {
       KitPad Function(double) f,
       String Function(double) txt, {
       bool bipolar = false,
-    }) => SizedBox(
-      width: 62,
-      child: Column(
-        children: [
-          Mm6Knob(
-            value: norm,
-            defaultValue: def,
-            size: 36,
-            bipolar: bipolar,
-            label: label,
-            showLabel: false,
-            valueText: txt,
-            onChanged: (v) => setPad(f(v), key),
-            onChangeEnd: (_) => pn.seal(),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            context.type.isPersian ? label : label.toUpperCase(),
-            style: context.type.label.copyWith(color: c.text3, fontSize: 10),
-          ),
-          Text(txt(norm), style: context.type.mono(10).copyWith(color: c.text2)),
-        ],
+    }) => AutoControl(
+      target: padTarget(id, _pad, key),
+      name: '$channelName · $padLabel · $label',
+      value: norm,
+      onChanged: (v) => setPad(f(v), key),
+      onChangeEnd: (_) => pn.seal(),
+      builder: (context, b) => SizedBox(
+        width: 62,
+        child: Column(
+          children: [
+            Mm6Knob(
+              value: b.value,
+              automated: b.automated,
+              defaultValue: def,
+              size: 36,
+              bipolar: bipolar,
+              label: label,
+              showLabel: false,
+              valueText: txt,
+              onChanged: b.onChanged,
+              onChangeEnd: b.onChangeEnd,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              context.type.isPersian ? label : label.toUpperCase(),
+              style: context.type.label.copyWith(color: c.text3, fontSize: 10),
+            ),
+            Text(txt(b.value), style: context.type.mono(10).copyWith(color: c.text2)),
+          ],
+        ),
       ),
     );
 
@@ -920,25 +949,41 @@ class _MixRow extends ConsumerWidget {
     final id = channel.id;
     return Row(
       children: [
-        Mm6Knob(
+        AutoControl(
+          target: channelTarget(id, 'vol'),
+          name: '${channel.name} · ${l.csVolume}',
           value: p.volume,
-          defaultValue: 0.78,
-          size: 36,
-          label: l.csVolume,
-          valueText: (v) => volumeText(s, v),
           onChanged: (v) => pn.setParams(id, (x) => x.copyWith(volume: v), mergeKey: 'ie:vol:$id'),
           onChangeEnd: (_) => pn.seal(),
+          builder: (context, b) => Mm6Knob(
+            value: b.value,
+            automated: b.automated,
+            defaultValue: 0.78,
+            size: 36,
+            label: l.csVolume,
+            valueText: (v) => volumeText(s, v),
+            onChanged: b.onChanged,
+            onChangeEnd: b.onChangeEnd,
+          ),
         ),
         const SizedBox(width: Sp.x4),
-        Mm6Knob(
+        AutoControl(
+          target: channelTarget(id, 'pan'),
+          name: '${channel.name} · ${l.csPan}',
           value: (p.pan + 1) / 2,
-          defaultValue: 0.5,
-          size: 36,
-          bipolar: true,
-          label: l.csPan,
-          valueText: (v) => panText(s, v * 2 - 1),
           onChanged: (v) => pn.setParams(id, (x) => x.copyWith(pan: v * 2 - 1), mergeKey: 'ie:pan:$id'),
           onChangeEnd: (_) => pn.seal(),
+          builder: (context, b) => Mm6Knob(
+            value: b.value,
+            automated: b.automated,
+            defaultValue: 0.5,
+            size: 36,
+            bipolar: true,
+            label: l.csPan,
+            valueText: (v) => panText(s, v * 2 - 1),
+            onChanged: b.onChanged,
+            onChangeEnd: b.onChangeEnd,
+          ),
         ),
         const SizedBox(width: Sp.x4),
         Text(l.csInsert, style: context.type.sm.copyWith(color: context.colors.text2)),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' show MenuAnchor, MenuController;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -14,11 +16,14 @@ import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../design/meter.dart';
 import '../../design/panel.dart';
+import '../../engine/audio_input.dart';
 import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../automation/auto_control.dart';
 import '../channel_rack/channel_rack.dart' show panText;
+import '../recording/recording_state.dart' show inputPeaksProvider;
 import 'mixer_state.dart';
 
 /// Mixer panel: the master and 32 insert strips, and for the selected
@@ -114,28 +119,44 @@ class MixerStrip extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Mm6Knob(
+            AutoControl(
+              target: insertTarget(index, 'pan'),
+              name: '$name · ${l.mixPan}',
               value: (ins.pan + 1) / 2,
-              defaultValue: 0.5,
-              bipolar: true,
-              size: 24,
-              label: l.mixPan,
-              showLabel: false,
-              valueText: (v) => panText(s, v * 2 - 1),
               onChanged: (v) => pn.setInsertPan(index, v * 2 - 1),
               onChangeEnd: (_) => pn.seal(),
+              builder: (context, b) => Mm6Knob(
+                value: b.value,
+                automated: b.automated,
+                defaultValue: 0.5,
+                bipolar: true,
+                size: 24,
+                label: l.mixPan,
+                showLabel: false,
+                valueText: (v) => panText(s, v * 2 - 1),
+                onChanged: b.onChanged,
+                onChangeEnd: b.onChangeEnd,
+              ),
             ),
             const SizedBox(width: 2),
-            Mm6Knob(
+            AutoControl(
+              target: insertTarget(index, 'width'),
+              name: '$name · ${l.mixWidth}',
               value: ins.width / 2,
-              defaultValue: 0.5,
-              bipolar: true,
-              size: 24,
-              label: l.mixWidth,
-              showLabel: false,
-              valueText: (v) => s.uiDigits('${(v * 200).round()}%'),
               onChanged: (v) => pn.setInsertWidth(index, v * 2),
               onChangeEnd: (_) => pn.seal(),
+              builder: (context, b) => Mm6Knob(
+                value: b.value,
+                automated: b.automated,
+                defaultValue: 0.5,
+                bipolar: true,
+                size: 24,
+                label: l.mixWidth,
+                showLabel: false,
+                valueText: (v) => s.uiDigits('${(v * 200).round()}%'),
+                onChanged: b.onChanged,
+                onChangeEnd: b.onChangeEnd,
+              ),
             ),
           ],
         ),
@@ -147,16 +168,24 @@ class MixerStrip extends ConsumerWidget {
               return Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Mm6Fader(
+                  AutoControl(
+                    target: insertTarget(index, 'vol'),
+                    name: '$name · ${l.csVolume}',
                     value: ins.volume,
-                    defaultValue: unityVolume,
-                    height: h,
-                    width: 24,
-                    label: name,
-                    hint: l.mixFaderHint,
-                    valueText: (v) => '${faderDbText(s, v)} dB',
                     onChanged: (v) => pn.setInsertVolume(index, v),
                     onChangeEnd: (_) => pn.seal(),
+                    builder: (context, b) => Mm6Fader(
+                      value: b.value,
+                      automated: b.automated,
+                      defaultValue: unityVolume,
+                      height: h,
+                      width: 24,
+                      label: name,
+                      hint: l.mixFaderHint,
+                      valueText: (v) => '${faderDbText(s, v)} dB',
+                      onChanged: b.onChanged,
+                      onChangeEnd: b.onChangeEnd,
+                    ),
                   ),
                   const SizedBox(width: 3),
                   LiveLedMeter(
@@ -178,6 +207,7 @@ class MixerStrip extends ConsumerWidget {
             style: context.type.mono(10).copyWith(color: dim ? c.text3 : c.text2),
           ),
         ),
+        if (!isMaster) ...[_InputRow(index: index), const SizedBox(height: 2)],
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -360,6 +390,127 @@ class _FxDotsPainter extends CustomPainter {
   }
 }
 
+/// A strip's audio input (menu), record arm, monitoring and input level.
+class _InputRow extends ConsumerWidget {
+  const _InputRow({required this.index});
+  final int index;
+
+  /// Channels the input menu offers at most.
+  static const maxChannels = 16;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final s = ref.watch(settingsProvider);
+    final ins = ref.watch(projectProvider.select((p) => p.mixer[index]));
+    final input = ref.watch(audioInputProvider);
+    final pn = ref.read(projectProvider.notifier);
+    String ch(int c) => s.uiDigits('${c + 1}');
+    final label = !ins.hasInput
+        ? '—'
+        : ins.stereoInput
+        ? '${ch(ins.inputLeft)}–${ch(ins.inputRight)}'
+        : ch(ins.inputLeft);
+    final channels = (input.channels > 0 ? input.channels : 2).clamp(1, maxChannels);
+    final hint = ins.hasInput && !input.open ? '${l.mixInputHint} ${l.recInputClosed}' : l.mixInputHint;
+    return Column(
+      children: [
+        Mm6MenuButton(
+          icon: Mm6Icons.mic,
+          label: label,
+          height: 18,
+          minWidth: 58,
+          hint: hint,
+          semanticLabel: l.mixInput,
+          entries: () => [
+            Mm6MenuEntry(
+              label: l.mixInputNone,
+              checked: !ins.hasInput,
+              onSelected: () => pn.setInsertInput(index, -1, -1),
+            ),
+            for (var c = 0; c < channels; c++)
+              Mm6MenuEntry(
+                label: l.mixInputMono(ch(c)),
+                checked: ins.inputLeft == c && !ins.stereoInput,
+                onSelected: () => pn.setInsertInput(index, c, -1),
+              ),
+            for (var c = 0; c + 1 < channels; c += 2)
+              Mm6MenuEntry(
+                label: l.mixInputStereo(ch(c), ch(c + 1)),
+                checked: ins.inputLeft == c && ins.inputRight == c + 1,
+                onSelected: () => pn.setInsertInput(index, c, c + 1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _SwitchButton(
+              icon: Mm6Icons.record,
+              on: ins.arm,
+              tone: Mm6ButtonTone.record,
+              hint: l.mixArmHint,
+              label: l.mixArm,
+              onTap: ins.hasInput ? () => pn.toggleInsertArm(index) : null,
+            ),
+            const SizedBox(width: 2),
+            _SwitchButton(
+              icon: Mm6Icons.headphones,
+              on: ins.monitor,
+              tone: Mm6ButtonTone.accent,
+              hint: l.mixMonitorHint,
+              label: l.mixMonitor,
+              onTap: ins.hasInput ? () => pn.toggleInsertMonitor(index) : null,
+            ),
+            const SizedBox(width: 2),
+            _InputLevel(left: ins.inputLeft, right: ins.inputRight),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Peak of a strip's input channel(s): an 18 px bar.
+class _InputLevel extends ConsumerWidget {
+  const _InputLevel({required this.left, required this.right});
+  final int left;
+  final int right;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    var peak = 0.0;
+    if (left >= 0) {
+      final peaks = ref.watch(inputPeaksProvider);
+      for (final ch in [left, right]) {
+        if (ch >= 0 && ch < peaks.length && peaks[ch] > peak) peak = peaks[ch];
+      }
+    }
+    final level = peak <= 0 ? 0.0 : ((20 * _log10(peak) + 60) / 60).clamp(0.0, 1.0);
+    final color = peak >= 0.99 ? c.meterHigh : (peak >= 0.5 ? c.meterMid : c.meterLow);
+    return Container(
+      width: 18,
+      height: 18,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: c.bg,
+        borderRadius: Radii.controlBr,
+        border: Border.all(color: c.hairline),
+      ),
+      alignment: Alignment.bottomCenter,
+      child: FractionallySizedBox(
+        heightFactor: level,
+        widthFactor: 1,
+        child: ColoredBox(color: left < 0 ? c.meterOff : color),
+      ),
+    );
+  }
+
+  static double _log10(double x) => x <= 0 ? -10 : (math.log(x) / math.ln10);
+}
+
 class _SwitchButton extends StatelessWidget {
   const _SwitchButton({
     required this.icon,
@@ -367,13 +518,17 @@ class _SwitchButton extends StatelessWidget {
     required this.hint,
     required this.onTap,
     this.tone = Mm6ButtonTone.normal,
+    this.label,
   });
 
   final Mm6Icons icon;
   final bool on;
   final String hint;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Mm6ButtonTone tone;
+
+  /// Accessible name (defaults to [hint]).
+  final String? label;
 
   @override
   Widget build(BuildContext context) => Mm6Button(
@@ -382,7 +537,7 @@ class _SwitchButton extends StatelessWidget {
     selected: on,
     tone: tone,
     hint: hint,
-    semanticLabel: hint,
+    semanticLabel: label ?? hint,
     height: 18,
     minWidth: 18,
     dense: true,
@@ -438,16 +593,24 @@ class _RouteControl extends ConsumerWidget {
             ),
             if (route != null) ...[
               const SizedBox(width: 2),
-              Mm6Knob(
+              AutoControl(
+                target: sendTarget(from, target),
+                name: '$source → $dest',
                 value: route.level / 2,
-                defaultValue: 0.5,
-                size: 18,
-                color: route.sidechain ? c.accent : null,
-                label: l.mixSendLevel,
-                showLabel: false,
-                valueText: (v) => s.uiDigits('${(v * 200).round()}%'),
                 onChanged: (v) => pn.setRouteLevel(from, target, v * 2),
                 onChangeEnd: (_) => pn.seal(),
+                builder: (context, b) => Mm6Knob(
+                  value: b.value,
+                  automated: b.automated,
+                  defaultValue: 0.5,
+                  size: 18,
+                  color: route.sidechain ? c.accent : null,
+                  label: l.mixSendLevel,
+                  showLabel: false,
+                  valueText: (v) => s.uiDigits('${(v * 200).round()}%'),
+                  onChanged: b.onChanged,
+                  onChangeEnd: b.onChangeEnd,
+                ),
               ),
             ],
           ],
@@ -690,15 +853,23 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
           width: 18,
           child: fx == null
               ? null
-              : Mm6Knob(
+              : AutoControl(
+                  target: fxMixTarget(fx.id),
+                  name: '${fx.spec.name} · ${l.mixSlotMix}',
                   value: fx.mix,
-                  defaultValue: 1,
-                  size: 18,
-                  label: l.mixSlotMix,
-                  showLabel: false,
-                  valueText: (v) => s.uiDigits('${(v * 100).round()}%'),
                   onChanged: (v) => pn.setEffectMix(fx.id, v),
                   onChangeEnd: (_) => pn.seal(),
+                  builder: (context, b) => Mm6Knob(
+                    value: b.value,
+                    automated: b.automated,
+                    defaultValue: 1,
+                    size: 18,
+                    label: l.mixSlotMix,
+                    showLabel: false,
+                    valueText: (v) => s.uiDigits('${(v * 100).round()}%'),
+                    onChanged: b.onChanged,
+                    onChangeEnd: b.onChangeEnd,
+                  ),
                 ),
         ),
         const SizedBox(width: 2),
@@ -910,15 +1081,23 @@ class _RoutingList extends ConsumerWidget {
                     padding: const EdgeInsetsDirectional.only(end: Sp.x1),
                     child: Text(l.mixSidechainTag, style: t.mono(9).copyWith(color: c.accentText)),
                   ),
-                Mm6Knob(
+                AutoControl(
+                  target: sendTarget(i, r.to),
+                  name: '${insertName(l, s, ins, i)} → ${insertName(l, s, mixer[r.to], r.to)}',
                   value: r.level / 2,
-                  defaultValue: 0.5,
-                  size: 18,
-                  label: l.mixSendLevel,
-                  showLabel: false,
-                  valueText: (v) => s.uiDigits('${(v * 200).round()}%'),
                   onChanged: (v) => pn.setRouteLevel(i, r.to, v * 2),
                   onChangeEnd: (_) => pn.seal(),
+                  builder: (context, b) => Mm6Knob(
+                    value: b.value,
+                    automated: b.automated,
+                    defaultValue: 0.5,
+                    size: 18,
+                    label: l.mixSendLevel,
+                    showLabel: false,
+                    valueText: (v) => s.uiDigits('${(v * 200).round()}%'),
+                    onChanged: b.onChanged,
+                    onChangeEnd: b.onChangeEnd,
+                  ),
                 ),
                 const SizedBox(width: 2),
                 Mm6Button(

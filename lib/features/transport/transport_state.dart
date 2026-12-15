@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
+import '../automation/automation_state.dart';
 
 enum TimeFormat { barsBeats, minutesSeconds }
 
@@ -21,6 +22,10 @@ class TransportState {
     this.countIn = false,
     this.loop = true,
     this.timeFormat = TimeFormat.barsBeats,
+    this.recordNotes = true,
+    this.recordAutomation = true,
+    this.recordAudio = true,
+    this.punch = false,
   });
 
   final bool playing;
@@ -33,6 +38,15 @@ class TransportState {
   final bool countIn;
   final bool loop;
   final TimeFormat timeFormat;
+
+  /// Record filter: what recording captures (notes in pattern mode;
+  /// automation and audio in song mode).
+  final bool recordNotes;
+  final bool recordAutomation;
+  final bool recordAudio;
+
+  /// Audio recording only inside the loop range (punch in / out).
+  final bool punch;
 
   static const minTempo = 20.0;
   static const maxTempo = 400.0;
@@ -51,6 +65,10 @@ class TransportState {
     bool? countIn,
     bool? loop,
     TimeFormat? timeFormat,
+    bool? recordNotes,
+    bool? recordAutomation,
+    bool? recordAudio,
+    bool? punch,
   }) => TransportState(
     playing: playing ?? this.playing,
     recording: recording ?? this.recording,
@@ -62,6 +80,10 @@ class TransportState {
     countIn: countIn ?? this.countIn,
     loop: loop ?? this.loop,
     timeFormat: timeFormat ?? this.timeFormat,
+    recordNotes: recordNotes ?? this.recordNotes,
+    recordAutomation: recordAutomation ?? this.recordAutomation,
+    recordAudio: recordAudio ?? this.recordAudio,
+    punch: punch ?? this.punch,
   );
 
   /// Ticks per beat of the time signature (a beat is 1/beatUnit note).
@@ -110,6 +132,7 @@ class TransportNotifier extends Notifier<TransportState> {
     // The engine stops by itself at the end of the song (loop off).
     ref.listen<bool>(enginePlayingProvider, (prev, next) {
       if (prev == true && !next && state.playing) {
+        ref.read(automationProvider).stopping();
         if (state.recording) _engine.setRecordArmed(false);
         state = state.copyWith(playing: false, recording: false);
       }
@@ -120,6 +143,7 @@ class TransportNotifier extends Notifier<TransportState> {
   /// Play button: play / pause (keeps the position).
   void togglePlay() {
     if (state.playing) {
+      ref.read(automationProvider).stopping();
       _engine.pause();
     } else {
       _engine.play();
@@ -131,10 +155,16 @@ class TransportNotifier extends Notifier<TransportState> {
   void togglePlayStop() => state.playing ? stop() : togglePlay();
 
   void stop() {
+    if (state.playing) ref.read(automationProvider).stopping();
     _engine.stop();
     if (state.recording) _engine.setRecordArmed(false);
     state = state.copyWith(playing: false, recording: false);
   }
+
+  void toggleRecordNotes() => state = state.copyWith(recordNotes: !state.recordNotes);
+  void toggleRecordAutomation() => state = state.copyWith(recordAutomation: !state.recordAutomation);
+  void toggleRecordAudio() => state = state.copyWith(recordAudio: !state.recordAudio);
+  void togglePunch() => state = state.copyWith(punch: !state.punch);
 
   void toggleRecord() {
     _engine.setRecordArmed(!state.recording);
@@ -143,6 +173,8 @@ class TransportNotifier extends Notifier<TransportState> {
 
   void setSongMode(bool song) {
     if (song == state.songMode) return;
+    // Leaving the song while it plays: its lanes stop, their values stay.
+    if (!song && state.playing) ref.read(automationProvider).stopping();
     _engine.setSongMode(song);
     state = state.copyWith(songMode: song);
   }

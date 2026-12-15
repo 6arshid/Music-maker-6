@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use crate::automation::Lane;
 use crate::instruments::Instrument;
 use crate::sample::Sample;
 
@@ -260,6 +261,8 @@ pub struct Arrangement {
     /// End of the last clip in ticks (0 = empty song).
     pub end: u64,
     pub any_solo: bool,
+    /// Automation, one lane per automated parameter.
+    pub lanes: Vec<Lane>,
 }
 
 impl Arrangement {

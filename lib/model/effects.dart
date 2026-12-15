@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../core/units.dart';
 import '../engine/engine_api.dart';
 import 'fx_specs.g.dart';
 
@@ -63,7 +64,6 @@ extension FxParamMath on FxParamSpec {
 
   /// The value as text in its unit, with Latin digits (callers localize).
   String valueText(double v, {required bool persian, String on = 'On', String off = 'Off'}) {
-    String signed(String t) => v > 0 ? '+$t' : t;
     switch (kind) {
       case FxParamKind.toggle:
         return v >= 0.5 ? on : off;
@@ -74,26 +74,31 @@ extension FxParamMath on FxParamSpec {
       case FxParamKind.continuous:
         break;
     }
+    final pct = '${(v * 100).round()}';
     return switch (unit) {
-      FxUnit.db => signed('${v.toStringAsFixed(v.abs() < 10 ? 1 : 0)} dB'),
+      FxUnit.db => '${plusSigned(fixedBy(v, (x) => x < 10 ? 1 : 0))} dB',
       FxUnit.hz => hzText(v),
       FxUnit.ms =>
-        v >= 1000 ? '${(v / 1000).toStringAsFixed(2)} s' : '${v.toStringAsFixed(v < 10 ? 2 : (v < 100 ? 1 : 0))} ms',
-      FxUnit.s => '${v.toStringAsFixed(v < 10 ? 2 : 1)} s',
-      FxUnit.pct => min < 0 ? signed('${(v * 100).round()}%') : '${(v * 100).round()}%',
+        roundedTo(v, _msPlaces(v)) >= 1000 ? '${fixedBy(v / 1000, (_) => 2)} s' : '${fixedBy(v, _msPlaces)} ms',
+      FxUnit.s => '${fixedBy(v, (x) => x < 10 ? 2 : 1)} s',
+      FxUnit.pct => min < 0 ? '${plusSigned(pct)}%' : '$pct%',
       FxUnit.ratio => v >= 19.95 ? '∞:1' : '${v.toStringAsFixed(1)}:1',
-      FxUnit.oct => signed('${v.toStringAsFixed(1)} oct'),
+      FxUnit.oct => '${plusSigned(fixedBy(v, (_) => 1))} oct',
       FxUnit.bits => '${v.toStringAsFixed(1)} bit',
-      FxUnit.factor => '×${v.toStringAsFixed(v < 10 ? 1 : 0)}',
-      FxUnit.none => v.toStringAsFixed(2),
+      FxUnit.factor => '×${fixedBy(v, (x) => x < 10 ? 1 : 0)}',
+      FxUnit.none => fixedBy(v, (_) => 2),
     };
   }
 }
 
+int _msPlaces(double size) => size < 10 ? 2 : (size < 100 ? 1 : 0);
+
+int _hzPlaces(double size) => size < 100 ? 1 : 0;
+
 /// "800 Hz", "2.40 kHz", "12.0 kHz".
 String hzText(double v) {
-  if (v < 1000) return '${v.toStringAsFixed(v < 100 ? 1 : 0)} Hz';
-  return '${(v / 1000).toStringAsFixed(v < 10000 ? 2 : 1)} kHz';
+  if (roundedTo(v, _hzPlaces(v)) < 1000) return '${fixedBy(v, _hzPlaces)} Hz';
+  return '${fixedBy(v / 1000, (x) => x < 10 ? 2 : 1)} kHz';
 }
 
 /// One effect in a mixer slot. [params] are in table order and real units.

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/digits.dart';
 import '../core/settings/app_settings.dart';
+import '../engine/engine_api.dart' show RecordedTake;
 import '../l10n/app_localizations.dart';
 import 'arrange_tools.dart';
 import 'history.dart';
@@ -629,6 +630,103 @@ class ProjectNotifier extends Notifier<Project> {
     }, mergeKey: mergeKey);
   }
 
+  // ---- automation -----------------------------------------------------------
+
+  /// Sets values the engine already plays (automation lanes, at a stop)
+  /// without an undo step.
+  void applyAutomation(Project Function(Project) f) {
+    final next = f(state);
+    if (!identical(next, state)) state = next;
+  }
+
+  /// A new automation clip of [target] holding knob position [value] over
+  /// [start, start + length), on a free track. Returns its id.
+  int addAutomationClip(String target, String name, double value, int start, int length) {
+    var id = -1;
+    final len = math.max(minClipTicks, length);
+    final s = math.max(0, start);
+    edit(_l.histAddAutomation, (p0) {
+      final row = automationRow(p0.arrangement, target, s, s + len);
+      final p = _ensureRows(p0, row + 1);
+      id = p.nextId;
+      final v = value.clamp(0.0, 1.0);
+      final clip = Clip(
+        id: id,
+        trackId: p.arrangement.tracks[row].id,
+        kind: ClipKind.automation,
+        start: s,
+        length: len,
+        target: target,
+        name: name,
+        points: List.unmodifiable([AutoPoint(0, v), AutoPoint(len, v)]),
+      );
+      return p.copyWith(arrangement: p.arrangement.withClips([...p.arrangement.clips, clip]), nextId: id + 1);
+    });
+    return id;
+  }
+
+  /// [p] with recorded automation: every pass becomes a clip that replaces
+  /// what its target's clips held over its range (later passes win).
+  Project withAutomationTakes(
+    Project p0,
+    List<({String target, String name, List<List<(double, double)>> passes})> takes,
+  ) {
+    var p = p0;
+    for (final take in takes) {
+      for (final pass in take.passes) {
+        final clip = clipFromPass(pass, take.target, take.name);
+        if (clip == null) continue;
+        final cut = punchAutomation(p.arrangement.clips, take.target, clip.start, clip.end, nextId: p.nextId);
+        p = p.copyWith(arrangement: p.arrangement.withClips(cut.clips), nextId: cut.nextId);
+        final row = automationRow(p.arrangement, take.target, clip.start, clip.end);
+        p = _ensureRows(p, row + 1);
+        final id = p.nextId;
+        final placed = clip.copyWith(id: id, trackId: p.arrangement.tracks[row].id);
+        p = p.copyWith(arrangement: p.arrangement.withClips([...p.arrangement.clips, placed]), nextId: id + 1);
+      }
+    }
+    return p;
+  }
+
+  /// Adds recorded automation as one undo step.
+  void addAutomationTakes(List<({String target, String name, List<List<(double, double)>> passes})> takes) =>
+      edit(_l.histRecordAutomation, (p) => withAutomationTakes(p, takes));
+
+  /// Sets an automatable parameter to knob position [norm] (MIDI
+  /// controllers). Moves of one parameter merge into one undo step.
+  void setAutomatedValue(String target, double norm) {
+    final t = AutoTarget.resolve(target, state);
+    if (t == null || t.isTempo) return;
+    edit(_l.histMidiControl, (p) => t.write(p, norm), mergeKey: 'midi:$target');
+  }
+
+  /// Binds MIDI controller [source] to [target]; a controller drives one
+  /// parameter and a parameter listens to one controller.
+  void setMidiLink(int source, String target, String name) => edit(_l.histMidiLearn, (p) {
+    final link = MidiLink(source: source, target: target, name: name);
+    if (p.midiLinks.contains(link)) return p;
+    return p.copyWith(
+      midiLinks: List.unmodifiable([
+        for (final m in p.midiLinks)
+          if (m.source != source && m.target != target) m,
+        link,
+      ]),
+    );
+  });
+
+  void removeMidiLinks(String target) => edit(_l.histMidiForget, (p) {
+    if (!p.midiLinks.any((m) => m.target == target)) return p;
+    return p.copyWith(midiLinks: List.unmodifiable(p.midiLinks.where((m) => m.target != target)));
+  });
+
+  /// Replaces an automation clip's points (the curve editor).
+  void setAutomationPoints(int clipId, List<AutoPoint> points, {Object? mergeKey}) => _clips(
+    _l.histEditAutomation,
+    [clipId],
+    (c) => c.isAutomation ? c.copyWith(points: sortPoints(points)) : c,
+    mergeKey: mergeKey,
+  );
+
   // ---- playlist: markers and loop -------------------------------------------
 
   int addMarker(int tick, {String? name}) {
@@ -711,6 +809,105 @@ class ProjectNotifier extends Notifier<Project> {
   void renameInsert(int i, String name) => _insert(_l.histMixerRename, i, (x) => x.copyWith(name: name.trim()));
 
   void setInsertColor(int i, int color) => _insert(_l.histMixerColor, i, (x) => x.copyWith(color: color));
+
+  // ---- mixer: audio input and recording ------------------------------------
+
+  /// The input of insert [i]: device channel [left] (−1 = none) and
+  /// [right] (−1 = mono). Taking the input away also disarms.
+  void setInsertInput(int i, int left, int right) => _insert(_l.histRouting, i, (x) {
+    if (i <= masterInsert) return x;
+    final l = left.clamp(-1, MixerInsert.maxInputChannel);
+    final r = l < 0 ? -1 : right.clamp(-1, MixerInsert.maxInputChannel);
+    return x.copyWith(inputLeft: l, inputRight: r, arm: l < 0 ? false : null, monitor: l < 0 ? false : null);
+  });
+
+  void toggleInsertArm(int i) => _insert(_l.histMixerSwitch, i, (x) => i <= masterInsert ? x : x.copyWith(arm: !x.arm));
+
+  void toggleInsertMonitor(int i) =>
+      _insert(_l.histMixerSwitch, i, (x) => i <= masterInsert ? x : x.copyWith(monitor: !x.monitor));
+
+  String _insertLabel(Project p, int i) {
+    final ins = p.mixer[i];
+    return ins.name.isNotEmpty ? ins.name : _digits(_l.mixInsertN('$i'));
+  }
+
+  /// [p] with finished recordings: every region of a take becomes an audio
+  /// clip on the first track that plays through the take's insert (a new
+  /// one if none does). The clip skips the measured round trip plus
+  /// [offsetSecs] of its file, so what was played lands where it was
+  /// heard. A new take replaces what it covers: the covered parts of
+  /// earlier clips stay, muted, as alternative takes ([tempo] places the
+  /// cuts in their audio).
+  Project withRecordedTakes(Project p0, List<RecordedTake> takes, {double offsetSecs = 0, required double tempo}) {
+    var p = p0;
+    for (final take in takes) {
+      final rate = take.sampleRate > 0 ? take.sampleRate : 48000;
+      final shift = math.max(0.0, take.latency) + offsetSecs;
+      for (final f in take.files) {
+        final insert = f.insert;
+        if (insert <= masterInsert || insert >= mixerInsertCount) continue;
+        var a = p.arrangement;
+        var row = a.tracks.indexWhere((t) => t.insert == insert);
+        if (row < 0) {
+          final id = p.nextId;
+          final track = Track(id: id, name: _insertLabel(p, insert), color: a.tracks.length % 8, insert: insert);
+          a = a.copyWith(tracks: List.unmodifiable([...a.tracks, track]));
+          p = p.copyWith(arrangement: a, nextId: id + 1);
+          row = a.tracks.length - 1;
+        }
+        final trackId = a.tracks[row].id;
+        var n = a.clips.where((c) => c.trackId == trackId && c.isAudio).length + 1;
+        for (final r in take.regions) {
+          final start = math.max(0, r.tickStart.round());
+          final end = r.tickEnd.round();
+          if (end - start < minClipTicks) continue;
+          final clip = Clip(
+            id: p.nextId,
+            trackId: trackId,
+            kind: ClipKind.audio,
+            start: start,
+            length: end - start,
+            sampleId: 'file:${f.path}',
+            name: _l.recTakeName(_insertLabel(p, insert), _digits('$n')),
+            sourceOffset: math.max(0.0, r.frameStart / rate + shift),
+          );
+          var next = clip.id + 1;
+          final out = <Clip>[];
+          for (final c in p.arrangement.clips) {
+            if (c.trackId != trackId || !c.isAudio || c.muted || c.start >= clip.end || c.end <= clip.start) {
+              out.add(c);
+              continue;
+            }
+            final parts = [c];
+            for (final cut in [clip.start, clip.end]) {
+              final last = parts.removeLast();
+              final split = splitClip(last, cut, newId: next, tempo: tempo);
+              if (split == null) {
+                parts.add(last);
+              } else {
+                parts
+                  ..add(split.$1)
+                  ..add(split.$2);
+                next++;
+              }
+            }
+            for (final part in parts) {
+              final covered = math.min(part.end, clip.end) - math.max(part.start, clip.start);
+              out.add(covered * 2 >= part.length ? part.copyWith(muted: true) : part);
+            }
+          }
+          out.add(clip);
+          p = p.copyWith(arrangement: p.arrangement.withClips(out), nextId: next);
+          n++;
+        }
+      }
+    }
+    return p;
+  }
+
+  /// Adds finished recordings as one undo step.
+  void addRecordedTakes(List<RecordedTake> takes, {double offsetSecs = 0, required double tempo}) =>
+      edit(_l.histRecordAudio, (p) => withRecordedTakes(p, takes, offsetSecs: offsetSecs, tempo: tempo));
 
   // ---- mixer: routing -------------------------------------------------------
 

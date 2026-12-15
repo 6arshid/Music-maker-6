@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../automation/automation_editor.dart';
 import '../channel_rack/channel_rack.dart';
 import '../mixer/fx_window.dart';
 import '../mixer/mixer_panel.dart';
@@ -44,6 +45,7 @@ class WorkspaceView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ws = ref.watch(workspaceProvider);
     final fxWindows = ref.watch(fxWindowsProvider);
+    final autoEditor = ref.watch(automationEditorProvider);
     return LayoutBuilder(
       builder: (context, box) {
         final docked = ws.maximized != null && ws.isDocked(ws.maximized!)
@@ -61,6 +63,12 @@ class WorkspaceView extends ConsumerWidget {
                 window: fxWindows[i],
                 bounds: box.biggest,
                 front: i == fxWindows.length - 1,
+              ),
+            if (autoEditor != null)
+              AutomationEditorFrame(
+                key: ValueKey('auto-${autoEditor.clipId}'),
+                window: autoEditor,
+                bounds: box.biggest,
               ),
           ],
         );

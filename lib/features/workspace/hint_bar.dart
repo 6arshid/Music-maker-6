@@ -7,6 +7,8 @@ import '../../design/hint.dart';
 import '../../engine/audio_device.dart';
 import '../../engine/engine_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../automation/automation_state.dart';
+import '../recording/recording_state.dart';
 import '../settings/settings_dialog.dart';
 
 /// Bottom bar: explains whatever control is under the pointer.
@@ -18,7 +20,9 @@ class HintBar extends ConsumerWidget {
     final c = context.colors;
     final t = context.type;
     final l = L10n.of(context);
-    final hint = ref.watch(hintProvider);
+    final learning = ref.watch(midiLearnProvider);
+    final notice = ref.watch(recordingNoticeProvider);
+    final hint = learning != null ? l.autoMidiLearning(learning.name) : (notice ?? ref.watch(hintProvider));
     final s = ref.watch(settingsProvider);
     final engine = ref.watch(engineApiProvider).info;
     final audio = ref.watch(audioDeviceProvider);
@@ -39,7 +43,11 @@ class HintBar extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Container(width: 6, height: 6, color: hint == null ? c.hairline : c.accent),
+          Container(
+            width: 6,
+            height: 6,
+            color: learning != null || notice != null ? c.record : (hint == null ? c.hairline : c.accent),
+          ),
           const SizedBox(width: Sp.x2),
           Expanded(
             child: AnimatedSwitcher(
@@ -55,6 +63,16 @@ class HintBar extends ConsumerWidget {
               ),
             ),
           ),
+          if (learning != null) ...[
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => ref.read(midiLearnProvider.notifier).cancel(),
+                child: Text(l.autoMidiCancel, style: t.xs.copyWith(color: c.accentText)),
+              ),
+            ),
+            const SizedBox(width: Sp.x3),
+          ],
           Text(s.uiDigits('${(s.uiScale * 100).round()}%'), style: t.mono(10).copyWith(color: c.text3)),
           const SizedBox(width: Sp.x3),
           Hint(

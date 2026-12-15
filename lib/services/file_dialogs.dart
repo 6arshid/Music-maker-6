@@ -22,3 +22,13 @@ final soundFontPickerProvider = Provider<AudioFilePicker>(
     return f?.path;
   },
 );
+
+/// Opens a native "choose folder" dialog; null when cancelled.
+typedef FolderPicker = Future<String?> Function({String? title, String? initial});
+
+final folderPickerProvider = Provider<FolderPicker>(
+  (ref) => ({String? title, String? initial}) async {
+    final uri = await FilePicker.pickDirectory(dialogTitle: title, initialDirectory: initial);
+    return uri == null || uri.scheme != 'file' ? null : uri.toFilePath();
+  },
+);

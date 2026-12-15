@@ -914,5 +914,161 @@
       }
     }
   },
-  "fxClose": "Close editor"
+  "fxClose": "Close editor",
+  "histAddAutomation": "Create automation clip",
+  "histRecordAutomation": "Record automation",
+  "histEditAutomation": "Edit automation",
+  "histMidiControl": "MIDI control",
+  "histMidiLearn": "Link MIDI controller",
+  "histMidiForget": "Remove MIDI link",
+  "autoCreateClip": "Create automation clip",
+  "autoMidiLearn": "MIDI learn",
+  "autoMidiForget": "Forget MIDI link ({source})",
+  "@autoMidiForget": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "autoMidiCc": "CC {number}",
+  "@autoMidiCc": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "autoMidiPitchBend": "Pitch bend",
+  "autoMidiLearning": "MIDI learn: move a knob, fader or wheel on your MIDI device to control {name}.",
+  "@autoMidiLearning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoMidiCancel": "Cancel",
+  "autoAutomated": "automated",
+  "autoEditorTitle": "Automation · {name}",
+  "@autoEditorTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoEditorHint": "Double-click adds a point. Drag points to move them; right-click a point to change its curve or delete it.",
+  "autoCurve": "Curve",
+  "autoCurveLinear": "Linear",
+  "autoCurveStep": "Step",
+  "autoCurveSmooth": "Smooth",
+  "autoDeletePoint": "Delete point",
+  "autoTargetMissing": "The parameter this clip controlled no longer exists.",
+  "playlistEditAutomation": "Edit automation…",
+  "recFilterHint": "What recording captures, and punch in/out.",
+  "recNotes": "Notes (pattern mode)",
+  "recAutomation": "Automation (song mode)",
+  "recAudio": "Audio (song mode)",
+  "recPunch": "Punch in/out at the loop range",
+  "histRecordAudio": "Record audio",
+  "recTakeName": "{insert} take {n}",
+  "@recTakeName": {
+    "placeholders": {
+      "insert": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "recNoArmed": "Arm a mixer insert that has an input to record audio.",
+  "recInputClosed": "No input device is open. Choose one in Settings › Recording.",
+  "recWriteError": "Could not save the recording: {error}",
+  "@recWriteError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recLostAudio": "{ms} ms of the recording was lost because saving fell behind; that part is silent.",
+  "@recLostAudio": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "mixInput": "Input",
+  "mixInputHint": "Audio input this insert records and monitors.",
+  "mixInputNone": "No input",
+  "mixInputMono": "In {n}",
+  "@mixInputMono": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mixInputStereo": "In {a}–{b}",
+  "@mixInputStereo": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "mixArm": "Arm for recording",
+  "mixArmHint": "Record this insert's input into the playlist when recording in song mode.",
+  "mixMonitor": "Monitor input",
+  "mixMonitorHint": "Hear the input through this insert. Use headphones to avoid feedback.",
+  "setRecording": "Recording",
+  "setInputDevice": "Input device",
+  "setInputDeviceHint": "Microphone or audio interface for recording and monitoring. It opens when an insert has an input.",
+  "setInputNone": "None",
+  "setInputStatus": "{name} · {rate} Hz · {channels} ch",
+  "@setInputStatus": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "channels": {
+        "type": "String"
+      }
+    }
+  },
+  "setInputIdle": "Closed until an insert has an input.",
+  "setInputError": "Input error: {error}",
+  "@setInputError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "setRecordingsFolder": "Recordings folder",
+  "setChooseFolder": "Choose…",
+  "setLatency": "Latency compensation",
+  "setLatencyMeasured": "Measured: input {input} ms + output {output} ms",
+  "@setLatencyMeasured": {
+    "placeholders": {
+      "input": {
+        "type": "String"
+      },
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "setLatencyUnknown": "Measured when the input is open.",
+  "setLatencyOffset": "Manual offset",
+  "setLatencyOffsetHint": "Added to the measured latency. Raise it if recordings land late, lower it if early."
 }

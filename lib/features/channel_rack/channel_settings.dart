@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
+import '../../core/units.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
@@ -16,6 +17,7 @@ import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../automation/auto_control.dart';
 import '../settings/settings_dialog.dart' show SettingsSection;
 import 'channel_rack.dart';
 
@@ -35,11 +37,13 @@ double secondsToKnob(double s) => math.pow((s / 5).clamp(0.0, 1.0), 1 / 3).toDou
 double knobToHz(double v) => 20 * math.pow(1000, v).toDouble();
 double hzToKnob(double hz) => (math.log(hz.clamp(20, 20000) / 20) / math.log(1000)).clamp(0.0, 1.0);
 
-String secondsText(AppSettings s, double sec) =>
-    s.uiDigits(sec < 1 ? '${(sec * 1000).round()} ms' : '${sec.toStringAsFixed(2)} s');
+String secondsText(AppSettings s, double sec) {
+  final ms = (sec * 1000).round();
+  return s.uiDigits(ms < 1000 ? '$ms ms' : '${fixedBy(sec, (_) => 2)} s');
+}
 
 String hzText(AppSettings s, double hz) =>
-    s.uiDigits(hz < 1000 ? '${hz.round()} Hz' : '${(hz / 1000).toStringAsFixed(hz < 10000 ? 2 : 1)} kHz');
+    s.uiDigits(hz.round() < 1000 ? '${hz.round()} Hz' : '${fixedBy(hz / 1000, (size) => size < 10 ? 2 : 1)} kHz');
 
 /// Sampler channel settings: sample, playback, envelope, filter, mix.
 /// Edits apply live and are undoable like any other edit.
@@ -62,6 +66,7 @@ class ChannelSettingsDialog extends ConsumerWidget {
     void set(String key, ChannelParams Function(ChannelParams) f) => pn.setParams(id, f, mergeKey: 'cs:$key:$id');
     void sealEdit(double _) => pn.seal();
 
+    /// [key] is also the automation field (`ch:<id>:<key>`).
     Widget knob(
       String key,
       String label,
@@ -70,27 +75,35 @@ class ChannelSettingsDialog extends ConsumerWidget {
       ValueChanged<double> on,
       String Function(double) text, {
       bool bipolar = false,
-    }) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Mm6Knob(
-          value: value,
-          defaultValue: def,
-          size: 40,
-          bipolar: bipolar,
-          label: label,
-          showLabel: false,
-          valueText: text,
-          onChanged: on,
-          onChangeEnd: sealEdit,
-        ),
-        const SizedBox(height: Sp.x1),
-        Text(
-          context.type.isPersian ? label : label.toUpperCase(),
-          style: context.type.label.copyWith(color: context.colors.text3, fontSize: 10),
-        ),
-        Text(text(value), style: context.type.mono(10).copyWith(color: context.colors.text2)),
-      ],
+    }) => AutoControl(
+      target: channelTarget(id, key),
+      name: '${ch.name} · $label',
+      value: value,
+      onChanged: on,
+      onChangeEnd: sealEdit,
+      builder: (context, b) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Mm6Knob(
+            value: b.value,
+            automated: b.automated,
+            defaultValue: def,
+            size: 40,
+            bipolar: bipolar,
+            label: label,
+            showLabel: false,
+            valueText: text,
+            onChanged: b.onChanged,
+            onChangeEnd: b.onChangeEnd,
+          ),
+          const SizedBox(height: Sp.x1),
+          Text(
+            context.type.isPersian ? label : label.toUpperCase(),
+            style: context.type.label.copyWith(color: context.colors.text3, fontSize: 10),
+          ),
+          Text(text(b.value), style: context.type.mono(10).copyWith(color: context.colors.text2)),
+        ],
+      ),
     );
 
     return Mm6Dialog(
@@ -152,7 +165,7 @@ class ChannelSettingsDialog extends ConsumerWidget {
                   (v) => set('pitch', (x) => x.copyWith(pitch: ((v * 48 - 24) * 100).round() / 100)),
                   (v) {
                     final st = v * 48 - 24;
-                    return s.uiDigits('${st >= 0 ? '+' : ''}${st.toStringAsFixed(2)} st');
+                    return s.uiDigits('${plusSigned(fixedBy(st, (_) => 2))} st');
                   },
                   bipolar: true,
                 ),

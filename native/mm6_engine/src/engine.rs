@@ -18,6 +18,7 @@ use crate::dsp::smooth::Smoothed;
 use crate::dsp::svf::{FilterMode, Svf};
 use crate::dsp::{pan_gains, sanitize, volume_to_gain};
 use crate::fx::{FxUnit, FX_SLOTS};
+use crate::input::InputPort;
 use crate::instruments::orbit::OrbitVoice;
 use crate::instruments::sf2::Sf2Event;
 use crate::instruments::trio::{Glide, TrioVoice};
@@ -29,7 +30,11 @@ use crate::telemetry::Telemetry;
 use crate::PPQ;
 
 mod clips;
+mod input;
+mod lanes;
 use clips::{ClipVoice, MAX_CLIP_VOICES};
+pub use input::InputRoute;
+use input::{Capture, InputReader};
 
 /// Internal processing block (scheduling resolution is still per sample:
 /// voices start at an exact frame offset inside a block).
@@ -81,6 +86,14 @@ pub enum Command {
     NoteOn { channel: usize, key: u8, velocity: f32 },
     NoteOff { channel: usize, key: u8 },
     AllNotesOff,
+    /// The user holds (or records) an automated control: its lane waits.
+    TouchLane { index: usize, touched: bool },
+    /// Hands the engine an audio input (None closes it); the old port
+    /// goes to the garbage queue.
+    SetInput(Option<Box<InputPort>>),
+    SetInsertInput { index: usize, route: InputRoute },
+    /// Audio recording on / off, and the punch range in ticks.
+    SetCapture { audio: bool, punch: Option<(f64, f64)> },
 }
 
 pub enum Garbage {
@@ -88,6 +101,7 @@ pub enum Garbage {
     Sample(Arc<Sample>),
     Effect(Box<FxUnit>),
     Routing(Box<Routing>),
+    Input(Box<InputPort>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -264,6 +278,25 @@ pub struct Engine {
     scratch_r: [f32; BLOCK],
     mixer: Mixer,
     cpu: f32,
+    /// Bumped by every command: automation re-applies its values after a
+    /// command may have overwritten them.
+    auto_gen: u64,
+
+    /// Audio input, the input of every insert, and recording.
+    input: InputReader,
+    input_routes: [InputRoute; NUM_INSERTS],
+    capture: Capture,
+    /// Output clock of the current callback: when its first frame is heard
+    /// (stream clock ns, 0 = unknown), the same for the current block, the
+    /// output latency (s) and the callback size (frames).
+    playback_ns: u64,
+    block_heard_at: u64,
+    out_latency: f32,
+    cb_frames: usize,
+    /// Set by the transport inside the current block: a loop wrap (frame,
+    /// from tick, to tick) or the song end (frame, tick).
+    block_wrap: Option<(f64, f64, f64)>,
+    block_end: Option<(f64, f64)>,
 }
 
 #[inline]
@@ -330,6 +363,16 @@ impl Engine {
             scratch_r: [0.0; BLOCK],
             mixer: Mixer::new(sr, mixer),
             cpu: 0.0,
+            auto_gen: 0,
+            input: InputReader::new(),
+            input_routes: [InputRoute::NONE; NUM_INSERTS],
+            capture: Capture::new(),
+            playback_ns: 0,
+            block_heard_at: 0,
+            out_latency: 0.0,
+            cb_frames: BLOCK,
+            block_wrap: None,
+            block_end: None,
         };
         e.snap_sf2_gains();
         if transport.playing {
@@ -340,6 +383,10 @@ impl Engine {
 
     pub fn transport(&self) -> TransportSnapshot {
         self.t
+    }
+
+    pub fn sample_rate(&self) -> u32 {
+        self.sr as u32
     }
 
     pub fn song(&self) -> &Song {
@@ -446,6 +493,7 @@ impl Engine {
     }
 
     fn handle(&mut self, cmd: Command) {
+        self.auto_gen = self.auto_gen.wrapping_add(1);
         match cmd {
             Command::ReplaceSong(song) => {
                 let mut old = std::mem::replace(&mut self.song, song);
@@ -487,12 +535,14 @@ impl Engine {
                 }
             }
             Command::Pause => {
+                self.capture_cut();
                 self.t.playing = false;
                 self.count_in_left = 0.0;
                 self.stop_pending = false;
                 self.release_song_voices();
             }
             Command::Stop => {
+                self.capture_cut();
                 self.t.playing = false;
                 self.count_in_left = 0.0;
                 self.stop_pending = false;
@@ -500,6 +550,9 @@ impl Engine {
                 self.release_song_voices();
             }
             Command::SetPosition(p) => {
+                if self.t.playing {
+                    self.capture_cut();
+                }
                 self.t.position = if p.is_finite() { p.max(0.0) } else { 0.0 };
                 if !self.t.song_mode {
                     let len = self.pattern_len();
@@ -518,6 +571,7 @@ impl Engine {
             }
             Command::SetSongMode(on) => {
                 if self.t.song_mode != on {
+                    self.capture_cut();
                     self.t.song_mode = on;
                     self.t.position = 0.0;
                     self.stop_pending = false;
@@ -528,7 +582,12 @@ impl Engine {
             Command::SetLoop(on) => self.t.looping = on,
             Command::SetMetronome(on) => self.t.metronome = on,
             Command::SetCountIn(on) => self.t.count_in = on,
-            Command::SetRecordArmed(on) => self.t.record_armed = on,
+            Command::SetRecordArmed(on) => {
+                if !on {
+                    self.capture_cut();
+                }
+                self.t.record_armed = on;
+            }
             Command::SetCurrentPattern(i) => {
                 if i < self.song.patterns.len() && i != self.song.current_pattern {
                     self.song.current_pattern = i;
@@ -575,6 +634,15 @@ impl Engine {
                     }
                 }
             }
+            Command::TouchLane { index, touched } => {
+                if let Some(lane) = self.song.arrangement.lanes.get_mut(index) {
+                    lane.touched = touched;
+                    lane.applied = f32::NAN;
+                }
+            }
+            Command::SetInput(port) => self.set_input(port),
+            Command::SetInsertInput { index, route } => self.set_insert_input(index, route),
+            Command::SetCapture { audio, punch } => self.set_capture(audio, punch),
             Command::AllNotesOff => {
                 let sr = self.sr;
                 for v in self.voices.iter_mut().filter(|v| v.active) {
@@ -860,15 +928,26 @@ impl Engine {
 
     /// Fills `out` (interleaved, `channels` per frame).
     pub fn process(&mut self, out: &mut [f32], channels: usize) {
+        self.process_at(out, channels, 0, 0.0);
+    }
+
+    /// [`Engine::process`] with the output clock: `heard_at` is when the
+    /// first frame reaches the speaker (stream clock ns, 0 = unknown) and
+    /// `latency` how far ahead of the callback that is (seconds).
+    pub fn process_at(&mut self, out: &mut [f32], channels: usize, heard_at: u64, latency: f32) {
         let started = Instant::now();
         while let Ok(cmd) = self.commands.pop() {
             self.handle(cmd);
         }
         let channels = channels.max(1);
         let total = out.len() / channels;
+        self.playback_ns = heard_at;
+        self.out_latency = latency;
+        self.cb_frames = total.max(1);
         let mut done = 0;
         while done < total {
             let n = (total - done).min(BLOCK);
+            self.block_heard_at = if heard_at != 0 { heard_at + (done as f64 * 1e9 / self.sr as f64) as u64 } else { 0 };
             self.render_block(n);
             let frames = &mut out[done * channels..(done + n) * channels];
             for (i, f) in frames.chunks_exact_mut(channels).enumerate() {
@@ -906,6 +985,8 @@ impl Engine {
             active += v.is_active() as u32;
         }
         self.telemetry.set_voices(active);
+        let latency = if self.input.port.is_some() { self.input.latency as f32 } else { -1.0 };
+        self.telemetry.set_input_state(self.capture.recording(), self.input.live, latency, self.out_latency);
     }
 
     /// Renders `n` (≤ BLOCK) frames into the bus buffers; master ends in bus 0.
@@ -915,6 +996,12 @@ impl Engine {
             self.bus_r[b][..n].fill(0.0);
         }
 
+        // Automation first: notes, effects and the tempo use its values.
+        self.apply_automation();
+
+        // Input: read, resample and meter.
+        self.input_block(n);
+
         // Transport as the effects see it: the position at block start.
         let mix_t = MixTransport { tempo: self.t.tempo, position: self.t.position, playing: self.t.playing && self.count_in_left <= 0.0 };
 
@@ -922,8 +1009,12 @@ impl Engine {
         if self.t.playing && self.stop_pending {
             self.finish_song();
         }
+        self.block_wrap = None;
+        self.block_end = None;
+        let running = self.t.playing && self.count_in_left <= 0.0;
+        let a0 = self.t.position;
+        let tpf = self.ticks_per_frame();
         if self.t.playing {
-            let tpf = self.ticks_per_frame();
             let span = n as f64 * tpf;
             if self.count_in_left > 0.0 {
                 // Pre-roll: clicks only, position frozen.
@@ -948,8 +1039,13 @@ impl Engine {
         self.render_sf2(n);
         self.render_clip_voices(n);
 
-        // 3. Mixer: inserts, effects, routing, master (ends in bus 0).
+        // 3. Monitored inputs join their inserts; then the mixer: inserts,
+        // effects, routing, master (ends in bus 0).
+        self.monitor_input(n);
         self.mixer.process(&mut self.bus_l, &mut self.bus_r, n, mix_t);
+
+        // Recording: the block's input and where it sits on the timeline.
+        self.capture_block(n, running, a0, tpf);
 
         // 4. Metronome after the master: monitoring only, not processed.
         for c in self.clicks.iter_mut() {
