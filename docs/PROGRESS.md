@@ -7,13 +7,92 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 0 — Setup, design system, shell | done (design approved) |
 | 1 — Engine core, Channel Rack, step sequencer | done |
 | 2 — Piano roll, synths, MIDI | done |
-| 3 — Playlist, song mode, audio clips | **done** |
-| 4 — Mixer, effects, routing, sidechain | not started |
+| 3 — Playlist, song mode, audio clips | done |
+| 4 — Mixer, effects, routing, sidechain | **done** |
 | 5 — Automation, audio recording | not started |
 | 6 — Project files, undo/redo, browser, export | not started |
 | 7 — VoiceStudio narration | not started |
 | 8 — Polish, installer | not started |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 4 — 2026-12-15
+
+### Built
+- **Mixer engine** (`native/mm6_engine/src/mixer.rs`): the master and 32 inserts, ten effect slots each.
+  - Per insert: fader (unity at 0.8, up to +3.9 dB), pan, stereo width (mono … 200 %), polarity, mute and solo (exclusive; Ctrl adds). Every knob is smoothed, so moves never click; mute fades.
+  - Signal chain: polarity → ten effects → width → fader and pan → sidechain sends → mute/solo → meter → audio routes.
+  - Routing: an insert can send audio to any number of inserts, each with its own level (0–200 %), or feed another insert's sidechain input. The graph is processed in dependency order and is always loop-free: the UI never offers a route that would loop, and the engine drops loops and duplicates from damaged files.
+  - Silent inserts sleep and wake on signal (cheap with 33 buses). Peak and RMS meters with peak-hold for every bus reach the UI at 60 Hz.
+  - Effects are created and freed off the audio thread; a moved effect keeps running (its reverb tail, filter state). Bypass crossfades; every slot has its own dry/wet mix.
+- **18 effects under our own names** (`src/fx/`). One table (`tool/gen_fx_specs.py`) generates the parameter lists for Rust and Dart, with English and Persian labels:
+  - **Contour**: 8-band parametric EQ. Bell, low/high shelf, low/high cut (12–48 dB/oct, resonance), notch, band-pass. The curve on screen is the exact digital response, drawn over a live spectrum.
+  - **Press**: compressor with soft knee, peak/RMS detection, makeup and mix, and a sidechain key with high-pass.
+  - **Ceiling**: limiter (input gain, ceiling, release, stereo link), zero latency.
+  - **Sluice**: gate with range, hold and hysteresis, and a sidechain key with filters and listen.
+  - **Nave**: algorithmic reverb (pre-delay, size, decay, damping, diffusion, modulation, early reflections, cuts, width).
+  - **Relay**: stereo / ping-pong delay with tempo divisions or milliseconds, filters, tape warmth and wow.
+  - **Tandem** (chorus, up to 4 voices), **Jet** (flanger), **Swirl** (phaser, 2–12 stages).
+  - **Ember**: saturation and distortion (tape, tube, hard clip, fold), 2× oversampled.
+  - **Mosaic**: bit and sample-rate reduction.
+  - **Sweep**: multimode filter (LP/HP 12 and 24, band-pass, notch) with drive, envelope and an LFO with tempo sync.
+  - **Span**: stereo widener with width, mono bass and a Haas widener.
+  - **Tide**: sidechain compressor / ducker, either keyed by another insert or pumping in tempo.
+  - **Prism**: spectrum analyzer, up to 16384-point FFT; mid / side / left / right; slope, floor and hold.
+  - **Trace**: oscilloscope with trigger, and vectorscope.
+  - **Fork**: tuner with A4 reference and output mute.
+  - **Tame**: de-esser, split band or wide band, with listen. Prepared for the narration chain in stage 7.
+- **Mixer panel** (F9):
+  - Strips: header (number, name, colour; double-click renames, right-click for name and colour), effect-slot dots, pan and width knobs, fader with a live LED meter, dB readout, and mute / solo / polarity.
+  - The selected insert's ten slots sit beside the strips. An empty slot opens the effect picker, grouped by category. A filled slot shows power, name, slot mix and a menu (open, replace, move up/down, reset, remove). Effects drag between slots.
+  - Routing: every strip has a route switch for the selected insert. A click toggles an audio send, the knob next to it sets the level, and right-click offers sidechain or "route only here". A blocked route (one that would loop) is shown disabled.
+  - The routing column lists the sends (level, remove, add-route menu), warns when an insert reaches no output, and shows what feeds the insert (runs fold, e.g. "Inserts 1–32").
+- **Effect editors**: movable, resizable windows over the workspace. Several can be open; a click brings one to the front.
+  - The header has power, title, insert, slot mix and close. A window follows its effect when it moves and closes itself when the effect is removed or undone.
+  - Contour: draggable band handles (frequency and gain), wheel for Q, double-click toggles a band.
+  - Dynamics (Press, Sluice, Ceiling, Tide, Tame): transfer curve or pump shape, gain-reduction and level meters, gate LED, and sidechain status ("Sidechain from Kick" / how to connect one).
+  - Prism: analyzer with peak hold. Trace: scope. Fork: tuner needle with note and cents.
+  - Every other effect gets a knob grid that hides parameters with no effect, for example delay time when tempo sync is on.
+  - Each editor has a minimum size; on a workspace smaller than that it scrolls.
+- **Insert names** are used in the playlist track menu and headers, and in the channel's insert-box hint.
+- Every mixer edit is a project edit with undo/redo; a knob drag is one step. Knob moves take fast paths to the engine (insert parameters, send level, one effect slot); structural edits send the mixer, which the engine diffs. The mixer is saved in the project; effects are saved by parameter name, so later versions open old projects.
+
+### How to try
+1. The mixer sits at the bottom of the window (**F9** shows or hides it). Program a beat in the Channel Rack and set the kick's insert box to 1, the snare's to 2 (drag or scroll the small box next to the volume knob).
+2. Click strip 1. In the slot list on the right, click "Empty" → Dynamics → Press. The compressor window opens: lower the threshold and watch the gain-reduction meter while it plays.
+3. Click "Empty" → Space → Nave on insert 2 for a snare reverb. Drag the window by its header and resize it from the corner.
+4. Sidechain: add **Tide** to insert 3 (route a bass channel there). Select insert 1 (kick), right-click the route switch at the bottom of strip 3 → "Sidechain to this insert". The bass now ducks under the kick. Tide's "Tempo" source pumps without a key.
+5. On the master, add **Contour**, drag its points, and watch the spectrum behind the curve. Add **Prism**, **Trace** or **Fork** to look at and tune any insert.
+
+### Deviations from the spec (and why)
+1. **Arming an insert for recording from an input moves to stage 5**, with audio recording itself (devices, monitoring, latency compensation). An arm button without recording would be a placeholder.
+2. **No delay compensation yet.** Every effect is zero-latency except Ember (23 samples, from 2× oversampling; its editor says so), and Ceiling limits without look-ahead. Compensation arrives when latency-adding processing does: audio-input latency in stage 5, plug-ins in stage 9.
+3. **Effect editors are floating windows inside the main window**, not separate OS windows (the same reason as the detachable panels, see stage 0).
+4. **One connection per pair of inserts:** a route is either audio or sidechain, not both. This matches the engine's routing graph, and the route menu converts one into the other.
+5. **Sidechain sends are taken before mute/solo**, so a muted kick still ducks the bass, as in common DAW practice. Audio sends are post-fader; there are no pre-fader sends yet.
+6. **Effect parameter labels** (English and Persian) live in the generated effect table, next to their ranges, rather than in the ARB files; the rest of the mixer UI is in the ARB files.
+
+### Verification (stage 4 gate)
+- `cargo test`: 184 passed, 1 ignored (real device).
+  - New, mixer: default routing into the master; insert → insert → master with send level; cycles and self-routes dropped; fader / pan / width / polarity; mute fade and solo keeps the chain; effects run in slot order and reorder; send-level ramps; sidechain ducks the target and adds no audio; silent inserts sleep and wake; commands reach the audio thread (a limiter on an insert, freed effects go to the garbage queue, fader ratio); controller sync moves, updates and removes effects; master effects shape an offline render.
+  - New, filters, delay lines and oversampler: bell / shelf / cut / notch response matches measurement; one-pole and DC blocker; fractional delay reads; LFO shapes; half-band oversampler is flat, rejects images and has the stated latency.
+  - New, every effect: builds with defaults, stays finite under abuse, clamps parameters; bypass crossfades; slot mix; the analysis tap. Plus per-effect behaviour (EQ bands and slopes, compressor curve / attack / external key / makeup, limiter never exceeds the ceiling and releases, gate hold / range / key, reverb RT60 and width, delay timing / ping-pong / tempo sync, chorus / flanger / phaser, saturation harmonics and bounds, bitcrusher, filter slopes / LFO / envelope, widener, ducker key and tempo pump, de-esser).
+  - New, analysis: a full-scale sine reads 0 dB at its frequency; silence is the floor; a 440 Hz pitch is detected within a cent, including the fundamental of a rich low tone; noise has no pitch.
+  - `cargo clippy --all-targets`: clean.
+- `flutter analyze`: no issues. `flutter test`: 224 passed. New:
+  - Mixer model: defaults, JSON round trip, compact defaults, loading drops loops / duplicates / unknown effects and clamps settings, loop checks through sidechains, engine description, structure vs. settings.
+  - Effect parameters: every table default in range, clamping, knob mapping on every curve, value texts.
+  - EQ curve: flat defaults, bell gain at centre, 24 dB/oct cut at −3 dB / −24 dB, shelves, notch, output gain.
+  - Routing text; project edits (fader drag is one undo step, solo, routes and conversion, route-only, effect add / edit / move / reset / undo, mixer saved with the project).
+  - Engine sync fast paths vs. full mixer sync, including a refused fast path falling back.
+  - Mixer widget tests: selection, switches, fader, picker → editor, slot drag, route and sidechain, rename, window follows / closes, window stacking and dragging.
+  - Every effect editor in English and Persian at its default and its smallest size.
+  - Goldens: the shell (now with the mixer) and the new `docs/design/effects_{dark,light}_{en,fa}.png`.
+- `flutter build windows --release`: succeeded (the first attempt hit a transient MSBuild crash; the rerun was clean). The release exe starts and stays responsive (≈ 510 MB private memory at start-up).
+
+### Next: stage 5
+Automation (clips with linear / step / smooth curves, "Create automation clip" on every knob, live recording, MIDI learn) and audio recording (input devices, arming inserts, punch in/out, monitoring, latency compensation).
 
 ---
 

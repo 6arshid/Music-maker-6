@@ -2,6 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../channel_rack/channel_rack.dart';
+import '../mixer/fx_window.dart';
+import '../mixer/mixer_panel.dart';
+import '../mixer/mixer_state.dart';
 import '../piano_roll/piano_roll.dart';
 import '../playlist/playlist.dart';
 import '../../core/settings/app_settings.dart';
@@ -40,6 +43,7 @@ class WorkspaceView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ws = ref.watch(workspaceProvider);
+    final fxWindows = ref.watch(fxWindowsProvider);
     return LayoutBuilder(
       builder: (context, box) {
         final docked = ws.maximized != null && ws.isDocked(ws.maximized!)
@@ -50,6 +54,14 @@ class WorkspaceView extends ConsumerWidget {
             Positioned.fill(child: docked),
             for (final e in ws.floating.entries)
               if (ws.isOpen(e.key)) _FloatingPanel(id: e.key, rect: e.value, bounds: box.biggest),
+            // Effect editors float above the panels.
+            for (var i = 0; i < fxWindows.length; i++)
+              FxWindowFrame(
+                key: ValueKey('fx-${fxWindows[i].effectId}'),
+                window: fxWindows[i],
+                bounds: box.biggest,
+                front: i == fxWindows.length - 1,
+              ),
           ],
         );
       },
@@ -362,6 +374,7 @@ class PanelBody extends ConsumerWidget {
     if (id == PanelId.channelRack) return const ChannelRack();
     if (id == PanelId.pianoRoll) return const PianoRoll();
     if (id == PanelId.playlist) return const Playlist();
+    if (id == PanelId.mixer) return const MixerPanel();
     final c = context.colors;
     final l = L10n.of(context);
     final s = ref.watch(settingsProvider);

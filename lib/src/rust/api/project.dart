@@ -9,7 +9,7 @@ import 'instruments.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `apply_project`, `build_arrangement`, `finite_or`, `resolve_instrument`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Builds the engine song from a full project description. Unknown
 /// sample / SoundFont ids leave the channel silent and are returned so the
@@ -22,9 +22,6 @@ Future<List<String>> syncProject({required ProjectSync project}) =>
 /// is unknown to the engine (the caller should run a full sync).
 bool setChannelParams({required int channelId, required ChannelParamsDto params}) =>
     RustLib.instance.api.crateApiProjectSetChannelParams(channelId: channelId, params: params);
-
-void setInsertParams({required int index, required double volume, required double pan, required bool mute}) =>
-    RustLib.instance.api.crateApiProjectSetInsertParams(index: index, volume: volume, pan: pan, mute: mute);
 
 void setCurrentPattern({required int index}) => RustLib.instance.api.crateApiProjectSetCurrentPattern(index: index);
 
@@ -282,26 +279,6 @@ class ChannelSync {
           instrument == other.instrument;
 }
 
-class InsertSync {
-  final double volume;
-  final double pan;
-  final bool mute;
-
-  const InsertSync({required this.volume, required this.pan, required this.mute});
-
-  @override
-  int get hashCode => volume.hashCode ^ pan.hashCode ^ mute.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is InsertSync &&
-          runtimeType == other.runtimeType &&
-          volume == other.volume &&
-          pan == other.pan &&
-          mute == other.mute;
-}
-
 class NoteSync {
   final BigInt start;
   final BigInt length;
@@ -401,9 +378,6 @@ class ProjectSync {
   final List<PatternSync> patterns;
   final int currentPattern;
   final double swing;
-
-  /// Up to 33 entries (0 = master); missing entries keep defaults.
-  final List<InsertSync> inserts;
   final ArrangementSync arrangement;
 
   const ProjectSync({
@@ -411,18 +385,12 @@ class ProjectSync {
     required this.patterns,
     required this.currentPattern,
     required this.swing,
-    required this.inserts,
     required this.arrangement,
   });
 
   @override
   int get hashCode =>
-      channels.hashCode ^
-      patterns.hashCode ^
-      currentPattern.hashCode ^
-      swing.hashCode ^
-      inserts.hashCode ^
-      arrangement.hashCode;
+      channels.hashCode ^ patterns.hashCode ^ currentPattern.hashCode ^ swing.hashCode ^ arrangement.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -433,7 +401,6 @@ class ProjectSync {
           patterns == other.patterns &&
           currentPattern == other.currentPattern &&
           swing == other.swing &&
-          inserts == other.inserts &&
           arrangement == other.arrangement;
 }
 

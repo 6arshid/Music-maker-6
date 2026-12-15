@@ -22,6 +22,7 @@ import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
 import '../transport/transport_state.dart';
 import '../instruments/instrument_editor.dart';
+import '../mixer/mixer_state.dart' show insertName;
 import '../workspace/workspace_state.dart';
 import 'mini_roll.dart';
 import 'rack_state.dart';
@@ -629,7 +630,7 @@ class MuteLed extends StatelessWidget {
 }
 
 /// Mixer insert number: drag vertically or scroll to change (— = master).
-class InsertBox extends StatefulWidget {
+class InsertBox extends ConsumerStatefulWidget {
   const InsertBox({super.key, required this.value, required this.text, required this.onChanged, this.hint});
 
   final int value;
@@ -638,17 +639,23 @@ class InsertBox extends StatefulWidget {
   final String? hint;
 
   @override
-  State<InsertBox> createState() => _InsertBoxState();
+  ConsumerState<InsertBox> createState() => _InsertBoxState();
 }
 
-class _InsertBoxState extends State<InsertBox> {
+class _InsertBoxState extends ConsumerState<InsertBox> {
   double _drag = 0;
 
-  void _set(int v) => widget.onChanged(v.clamp(0, 32));
+  void _set(int v) => widget.onChanged(v.clamp(0, mixerInsertCount - 1));
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final l = L10n.of(context);
+    final s = ref.watch(settingsProvider);
+    // The box shows the number; its hint and screen-reader value name the
+    // insert as the mixer does ("Drums", "Insert 3", "Master").
+    final insert = widget.value.clamp(0, mixerInsertCount - 1);
+    final name = ref.watch(projectProvider.select((p) => insertName(l, s, p.mixer[insert], insert)));
     Widget box = MouseRegion(
       cursor: SystemMouseCursors.resizeUpDown,
       child: Listener(
@@ -681,12 +688,12 @@ class _InsertBoxState extends State<InsertBox> {
         ),
       ),
     );
-    if (widget.hint != null) box = Hint(message: widget.hint!, child: box);
+    box = Hint(message: widget.hint == null ? name : '$name · ${widget.hint}', child: box);
     return Semantics(
       slider: true,
-      value: widget.text,
-      increasedValue: '${(widget.value + 1).clamp(0, 32)}',
-      decreasedValue: '${(widget.value - 1).clamp(0, 32)}',
+      value: name,
+      increasedValue: '${(widget.value + 1).clamp(0, mixerInsertCount - 1)}',
+      decreasedValue: '${(widget.value - 1).clamp(0, mixerInsertCount - 1)}',
       onIncrease: () => _set(widget.value + 1),
       onDecrease: () => _set(widget.value - 1),
       child: box,

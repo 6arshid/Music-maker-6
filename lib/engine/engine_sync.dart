@@ -22,6 +22,9 @@ class EngineSync {
 
   final EngineApi engine;
 
+  /// Whole-mixer syncs sent (routing or effect slots changed).
+  int mixerSyncs = 0;
+
   /// Receives the sample ids the engine could not find at each full sync.
   final void Function(List<String>)? onMissing;
 
@@ -56,6 +59,7 @@ class EngineSync {
 
   void update(Project? prev, Project next) {
     _latest = next;
+    if (prev == null || !identical(prev.mixer, next.mixer)) _mixer(prev?.mixer, next.mixer);
     if (prev == null || !_sameStructure(prev, next)) {
       _full(next);
       return;
@@ -74,6 +78,42 @@ class EngineSync {
     }
     if (prev.currentPattern != next.currentPattern) engine.setCurrentPattern(next.currentPattern);
     if (prev.swing != next.swing) engine.setSwing(next.swing);
+  }
+
+  /// Mirrors the mixer: knob moves take the fast paths; new routes or
+  /// effects (or a fast path the engine refuses) send the whole mixer,
+  /// which the engine diffs itself.
+  void _mixer(Mixer? prev, Mixer next) {
+    if (prev == null || !_sameMixerStructure(prev, next) || !_mixerFast(prev, next)) {
+      mixerSyncs++;
+      engine.syncMixer(next.toSync());
+    }
+  }
+
+  static bool _sameMixerStructure(Mixer a, Mixer b) {
+    if (a.inserts.length != b.inserts.length) return false;
+    for (var i = 0; i < a.inserts.length; i++) {
+      if (!identical(a[i], b[i]) && !a[i].sameStructure(b[i])) return false;
+    }
+    return true;
+  }
+
+  bool _mixerFast(Mixer prev, Mixer next) {
+    for (var i = 0; i < next.inserts.length; i++) {
+      final a = prev[i], b = next[i];
+      if (identical(a, b)) continue;
+      if (!a.sameParams(b)) engine.setInsertParams(i, b.toParamsDto());
+      for (var k = 0; k < b.routes.length; k++) {
+        if (a.routes[k].level != b.routes[k].level && !engine.setRouteLevel(i, b.routes[k].to, b.routes[k].level)) {
+          return false;
+        }
+      }
+      for (var k = 0; k < fxSlotCount; k++) {
+        final fx = b.slot(k);
+        if (fx != null && fx != a.slot(k) && !engine.setFxSlot(i, fx.toDto(k))) return false;
+      }
+    }
+    return true;
   }
 
   /// Sends an instrument knob change; false when it needs a full sync.
@@ -306,6 +346,36 @@ class MeterBank {
     return MeterReading(peakDb: _peak[i], rmsDb: rms, holdDb: _hold[i]);
   }
 }
+
+/// Meter readings of every mixer insert, fed by telemetry. Meters listen
+/// to it and repaint without rebuilding their strips.
+class MixerMeters extends ChangeNotifier {
+  final _bank = MeterBank(mixerInsertCount);
+  Float32List _frame = Float32List(0);
+  Duration? _last;
+  final _clock = Stopwatch()..start();
+
+  void feed(Float32List meters) {
+    final now = _clock.elapsed;
+    final dt = _last == null ? 1 / 60 : (now - _last!).inMicroseconds / 1e6;
+    _last = now;
+    _bank.feed(meters, dt.clamp(0.0, 0.25));
+    _frame = meters;
+    notifyListeners();
+  }
+
+  MeterReading reading(int bus, int ch) => _bank.reading(bus, ch, _frame);
+}
+
+final mixerMetersProvider = Provider<MixerMeters>((ref) {
+  final m = MixerMeters();
+  ref.listen(telemetryProvider, (_, next) {
+    final f = next.value;
+    if (f != null) m.feed(f.meters);
+  });
+  ref.onDispose(m.dispose);
+  return m;
+});
 
 /// Master bus meter readings (left, right), updated with telemetry.
 final masterMeterProvider = NotifierProvider<MasterMeterNotifier, List<MeterReading>>(MasterMeterNotifier.new);

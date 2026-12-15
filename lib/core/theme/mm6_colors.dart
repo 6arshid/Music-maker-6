@@ -29,6 +29,7 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
     required this.meterLow,
     required this.meterMid,
     required this.meterHigh,
+    required this.meterOff,
     required this.segmentOn,
     required this.segmentOff,
     required this.displayBg,
@@ -53,6 +54,9 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
   final Color meterLow;
   final Color meterMid;
   final Color meterHigh;
+
+  /// Unlit meter segments and empty gain-reduction scales.
+  final Color meterOff;
 
   /// Lit and unlit segments of the seven-segment displays.
   final Color segmentOn;
@@ -96,6 +100,7 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
     meterLow: Color(0xFF7FC15E),
     meterMid: Color(0xFFE8B04A),
     meterHigh: Color(0xFFE5483B),
+    meterOff: Color(0xFF26231F),
     segmentOn: Color(0xFFFF6A2B),
     segmentOff: Color(0xFF2A2522),
     displayBg: Color(0xFF0E0D0C),
@@ -122,6 +127,7 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
     meterLow: Color(0xFF7FC15E),
     meterMid: Color(0xFFE8B04A),
     meterHigh: Color(0xFFE5483B),
+    meterOff: Color(0xFFCFC8BB),
     // Displays stay dark in the light theme, like a lit LCD/LED window
     // set into a pale console.
     segmentOn: Color(0xFFFF6A2B),
@@ -154,6 +160,7 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
     meterLow: meterLow,
     meterMid: meterMid,
     meterHigh: meterHigh,
+    meterOff: meterOff,
     segmentOn: segmentOn,
     segmentOff: segmentOff,
     displayBg: displayBg,

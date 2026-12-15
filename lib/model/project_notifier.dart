@@ -24,6 +24,10 @@ class ProjectNotifier extends Notifier<Project> {
   /// Bumps on every undo-stack change so menus can rebuild.
   int revision = 0;
 
+  /// Bumps when another project replaces this one (open, new): ids of the
+  /// old project mean nothing any more.
+  int generation = 0;
+
   @override
   Project build() => _localizedInitial();
 
@@ -79,6 +83,7 @@ class ProjectNotifier extends Notifier<Project> {
   void replace(Project p) {
     history.clear();
     revision++;
+    generation++;
     state = p;
   }
 
@@ -668,6 +673,178 @@ class ProjectNotifier extends Notifier<Project> {
       arrangement: a.copyWith(loopStart: s2, loopEnd: e),
     );
   }, mergeKey: mergeKey);
+
+  // ---- mixer: inserts -------------------------------------------------------
+
+  void _insert(String label, int index, MixerInsert Function(MixerInsert) f, {Object? mergeKey}) => edit(label, (p) {
+    final m = p.mixer.update(index, f);
+    return identical(m, p.mixer) ? p : p.copyWith(mixer: m);
+  }, mergeKey: mergeKey);
+
+  void setInsertVolume(int i, double v, {Object? mergeKey}) =>
+      _insert(_l.histMixerLevel, i, (x) => x.copyWith(volume: v.clamp(0.0, 1.0)), mergeKey: mergeKey ?? 'ins-vol:$i');
+
+  void setInsertPan(int i, double v, {Object? mergeKey}) =>
+      _insert(_l.histMixerLevel, i, (x) => x.copyWith(pan: v.clamp(-1.0, 1.0)), mergeKey: mergeKey ?? 'ins-pan:$i');
+
+  void setInsertWidth(int i, double v, {Object? mergeKey}) =>
+      _insert(_l.histMixerLevel, i, (x) => x.copyWith(width: v.clamp(0.0, 2.0)), mergeKey: mergeKey ?? 'ins-width:$i');
+
+  void toggleInsertInvert(int i) => _insert(_l.histMixerSwitch, i, (x) => x.copyWith(invert: !x.invert));
+
+  void toggleInsertMute(int i) => _insert(_l.histMixerSwitch, i, (x) => x.copyWith(mute: !x.mute));
+
+  /// Solo exclusively (or un-solo if [i] is the only solo); [additive]
+  /// toggles [i] alone and leaves the others. The master has no solo.
+  void toggleInsertSolo(int i, {bool additive = false}) => edit(_l.histMixerSwitch, (p) {
+    if (i <= masterInsert || i >= mixerInsertCount) return p;
+    final m = p.mixer;
+    final on = !m[i].solo;
+    var next = m;
+    for (var k = 1; k < mixerInsertCount; k++) {
+      final want = k == i ? on : (additive ? m[k].solo : false);
+      next = next.update(k, (x) => x.copyWith(solo: want));
+    }
+    return identical(next, m) ? p : p.copyWith(mixer: next);
+  });
+
+  void renameInsert(int i, String name) => _insert(_l.histMixerRename, i, (x) => x.copyWith(name: name.trim()));
+
+  void setInsertColor(int i, int color) => _insert(_l.histMixerColor, i, (x) => x.copyWith(color: color));
+
+  // ---- mixer: routing -------------------------------------------------------
+
+  /// Adds or removes the route from → to. A new route is audio unless
+  /// [sidechain]; removing the last route silences the insert (as asked).
+  void setRoute(int from, int to, {required bool on, bool sidechain = false}) => edit(_l.histRouting, (p) {
+    final m = p.mixer;
+    final existing = m[from].route(to);
+    if (on) {
+      if (existing != null && existing.sidechain == sidechain) return p;
+      if (existing == null && !m.canRoute(from, to)) return p;
+      final route = MixerRoute(to: to, level: existing?.level ?? 1, sidechain: sidechain);
+      return p.copyWith(
+        mixer: m.update(
+          from,
+          (x) => x.copyWith(
+            routes: List.unmodifiable(
+              existing == null ? [...x.routes, route] : [for (final r in x.routes) r.to == to ? route : r],
+            ),
+          ),
+        ),
+      );
+    }
+    if (existing == null) return p;
+    return p.copyWith(
+      mixer: m.update(from, (x) => x.copyWith(routes: List.unmodifiable(x.routes.where((r) => r.to != to)))),
+    );
+  });
+
+  void toggleRoute(int from, int to) => setRoute(from, to, on: _mixer[from].route(to) == null);
+
+  /// The selected insert feeds only [to] (its other audio routes go;
+  /// sidechain feeds stay).
+  void routeOnly(int from, int to) => edit(_l.histRouting, (p) {
+    final m = p.mixer;
+    if (from <= masterInsert || from == to) return p;
+    final keep = [
+      for (final r in m[from].routes)
+        if (r.sidechain && r.to != to) r,
+    ];
+    final cleared = m.update(from, (x) => x.copyWith(routes: List.unmodifiable(keep)));
+    if (!cleared.canRoute(from, to)) return p;
+    final level = m[from].route(to)?.level ?? 1;
+    return p.copyWith(
+      mixer: cleared.update(
+        from,
+        (x) => x.copyWith(
+          routes: List.unmodifiable([...x.routes, MixerRoute(to: to, level: level)]),
+        ),
+      ),
+    );
+  });
+
+  void setRouteLevel(int from, int to, double level, {Object? mergeKey}) => _insert(
+    _l.histRouting,
+    from,
+    (x) => x.copyWith(
+      routes: List.unmodifiable([for (final r in x.routes) r.to == to ? r.copyWith(level: level.clamp(0.0, 2.0)) : r]),
+    ),
+    mergeKey: mergeKey ?? 'route:$from:$to',
+  );
+
+  Mixer get _mixer => state.mixer;
+
+  // ---- mixer: effects -------------------------------------------------------
+
+  /// Puts a new effect of [kind] into a slot (replacing what was there);
+  /// returns its id.
+  int addEffect(int insert, int slot, int kind) {
+    final id = state.nextId;
+    edit(_l.histAddEffect, (p) {
+      if (insert < 0 || insert >= mixerInsertCount || slot < 0 || slot >= fxSlotCount) return p;
+      return p.copyWith(
+        mixer: p.mixer.update(insert, (x) => x.withSlot(slot, EffectSlot.create(id, kind))),
+        nextId: p.nextId + 1,
+      );
+    });
+    return id;
+  }
+
+  void removeEffect(int insert, int slot) =>
+      _insert(_l.histRemoveEffect, insert, (x) => x.slot(slot) == null ? x : x.withSlot(slot, null));
+
+  /// Moves the effect in slot [from] to slot [to] of the same insert; the
+  /// effect there takes its place.
+  void moveEffect(int insert, int from, int to) => _insert(_l.histMoveEffect, insert, (x) {
+    if (from == to || to < 0 || to >= fxSlotCount) return x;
+    final a = x.slot(from), b = x.slot(to);
+    return x.withSlot(from, b).withSlot(to, a);
+  });
+
+  /// Moves an effect to another insert's slot (drag between strips).
+  void moveEffectTo(int effectId, int insert, int slot) => edit(_l.histMoveEffect, (p) {
+    final at = p.mixer.locate(effectId);
+    if (at == null || (at.$1 == insert && at.$2 == slot)) return p;
+    final fx = p.mixer[at.$1].slot(at.$2)!;
+    final there = p.mixer[insert].slot(slot);
+    var m = p.mixer.update(at.$1, (x) => x.withSlot(at.$2, at.$1 == insert ? there : null));
+    m = m.update(insert, (x) => x.withSlot(slot, fx));
+    return p.copyWith(mixer: m);
+  });
+
+  void _effect(String label, int id, EffectSlot Function(EffectSlot) f, {Object? mergeKey}) => edit(label, (p) {
+    final at = p.mixer.locate(id);
+    if (at == null) return p;
+    final fx = p.mixer[at.$1].slot(at.$2)!;
+    final next = f(fx);
+    if (next == fx) return p;
+    return p.copyWith(mixer: p.mixer.update(at.$1, (x) => x.withSlot(at.$2, next)));
+  }, mergeKey: mergeKey);
+
+  void setEffectParam(int id, int index, double value, {Object? mergeKey}) =>
+      _effect(_l.histEffectParam, id, (fx) => fx.withParam(index, value), mergeKey: mergeKey ?? 'fx:$id:$index');
+
+  /// Several parameters as one step (an EQ band drag moves frequency and
+  /// gain together).
+  void setEffectParams(int id, Map<int, double> values, {Object? mergeKey}) =>
+      _effect(_l.histEffectParam, id, (fx) => fx.withParams(values), mergeKey: mergeKey);
+
+  void setEffectEnabled(int id, bool on) => _effect(_l.histEffectBypass, id, (fx) => fx.copyWith(enabled: on));
+
+  void setEffectMix(int id, double mix, {Object? mergeKey}) => _effect(
+    _l.histEffectParam,
+    id,
+    (fx) => fx.copyWith(mix: mix.clamp(0.0, 1.0)),
+    mergeKey: mergeKey ?? 'fx-mix:$id',
+  );
+
+  /// Back to the effect's default settings.
+  void resetEffect(int id) => _effect(
+    _l.histEffectParam,
+    id,
+    (fx) => EffectSlot.create(fx.id, fx.kind).copyWith(enabled: fx.enabled, mix: fx.mix),
+  );
 
   void moveChannel(int channelId, int delta) => edit(_l.histMoveChannel, (p) {
     final i = p.indexOfChannel(channelId);

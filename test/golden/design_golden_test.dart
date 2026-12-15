@@ -1,14 +1,23 @@
-// Renders the design board and the main shell in both themes and both
-// languages into docs/design/ for design review.
+// Renders the design board, the main shell and the effect editors in both
+// themes and both languages into docs/design/ for design review.
 //
 // Regenerate after intentional visual changes:
 //   flutter test --update-goldens test/golden
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart' show Material, MaterialType;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/design/grain.dart';
 import 'package:music_maker_6/design/logo.dart';
+import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/design_board/design_board.dart';
+import 'package:music_maker_6/features/mixer/mixer_panel.dart';
+import 'package:music_maker_6/features/mixer/mixer_state.dart';
+import 'package:music_maker_6/model/project.dart';
+import 'package:music_maker_6/model/project_notifier.dart';
 
 import '../helpers/test_app.dart';
 
@@ -56,6 +65,63 @@ void main() {
         find.byType(Directionality).first,
         matchesGoldenFile('../../docs/design/shell_${theme}_$lang.png'),
       );
+    });
+
+    testWidgets('effects · $theme · $lang', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 900);
+      addTearDown(tester.view.reset);
+      await prepareAssets(tester);
+      // What the fake engine's effects "hear".
+      final engine = FakeEngineApi()
+        ..spectrumShape = ((i, n) => -34 - 30 * i / n + 9 * math.sin(i / 9) * math.exp(-2.5 * i / n))
+        ..readouts = Float32List.fromList([6.5, -9, -15.5, 1, 0, 0, 0, 0])
+        ..pitch = const PitchDto(hz: 442.3, clarity: 0.95, level: 0.3)
+        ..scope = Float32List.fromList([
+          for (var k = 0; k < 4096; k++) ...[0.62 * math.sin(k / 15), 0.48 * math.sin(k / 15 + 0.7)],
+        ]);
+      await tester.pumpWidget(
+        testApp(
+          await testPrefs(lang: lang, theme: theme),
+          engine: engine,
+        ),
+      );
+      await settleSvgs(tester);
+      final c = ProviderScope.containerOf(tester.element(find.byType(MixerPanel)));
+      final pn = c.read(projectProvider.notifier);
+      final windows = c.read(fxWindowsProvider.notifier);
+      void show(int slot, int kind, Rect rect, [Map<int, double> params = const {}]) {
+        final id = pn.addEffect(1, slot, kind);
+        pn.setEffectParams(id, params);
+        windows.open(id, kind, const Size(1440, 820));
+        windows.move(id, rect);
+      }
+
+      final b = ContourP.band;
+      show(0, FxKind.contour, const Rect.fromLTWH(8, 8, 700, 430), {
+        b(0, ContourP.on): 1,
+        b(0, ContourP.freq): 40,
+        b(1, ContourP.gain): 3,
+        b(3, ContourP.gain): -4.5,
+        b(3, ContourP.q): 1.8,
+        b(5, ContourP.gain): 3.5,
+        b(6, ContourP.gain): 2,
+      });
+      show(1, FxKind.press, const Rect.fromLTWH(716, 8, 716, 300), {PressP.threshold: -24, PressP.makeup: 3});
+      show(2, FxKind.nave, const Rect.fromLTWH(716, 316, 716, 210));
+      show(3, FxKind.prism, const Rect.fromLTWH(8, 446, 700, 366));
+      show(4, FxKind.trace, const Rect.fromLTWH(716, 534, 400, 278));
+      show(5, FxKind.fork, const Rect.fromLTWH(1124, 534, 308, 278));
+      // Let the live displays poll.
+      for (var k = 0; k < 6; k++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await expectLater(
+        find.byType(Directionality).first,
+        matchesGoldenFile('../../docs/design/effects_${theme}_$lang.png'),
+      );
+      windows.closeAll();
+      await tester.pump();
     });
   }
 

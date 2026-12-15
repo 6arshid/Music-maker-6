@@ -1533,4 +1533,263 @@ class L10nFa extends L10n {
 
   @override
   String get plUnitBpm => 'BPM';
+
+  @override
+  String get histMixerLevel => 'تغییر سطح میکسر';
+
+  @override
+  String get histMixerSwitch => 'تغییر کلید میکسر';
+
+  @override
+  String get histMixerRename => 'تغییر نام اینسرت';
+
+  @override
+  String get histMixerColor => 'تغییر رنگ اینسرت';
+
+  @override
+  String get histRouting => 'تغییر مسیردهی';
+
+  @override
+  String get histAddEffect => 'افزودن افکت';
+
+  @override
+  String get histRemoveEffect => 'حذف افکت';
+
+  @override
+  String get histMoveEffect => 'جابه‌جایی افکت';
+
+  @override
+  String get histEffectParam => 'تغییر تنظیم افکت';
+
+  @override
+  String get histEffectBypass => 'روشن یا خاموش کردن افکت';
+
+  @override
+  String get mixMaster => 'مستر';
+
+  @override
+  String mixInsertN(String n) {
+    return 'اینسرت $n';
+  }
+
+  @override
+  String mixInsertRange(String from, String to) {
+    return 'اینسرت‌های $from تا $to';
+  }
+
+  @override
+  String get mixFaderHint => 'فیدر. بکشید یا اسکرول کنید؛ Shift برای گام ریز؛ دوبار کلیک برای ۰ دسی‌بل.';
+
+  @override
+  String get mixPan => 'پن';
+
+  @override
+  String get mixWidth => 'پهنای استریو';
+
+  @override
+  String get mixMute => 'بی‌صدا';
+
+  @override
+  String get mixSolo => 'سولو. با Ctrl کلیک به گروه سولو اضافه می‌شود.';
+
+  @override
+  String get mixInvert => 'وارونه‌سازی فاز';
+
+  @override
+  String get mixSelectHint => 'برای انتخاب کلیک کنید. دوبار کلیک برای تغییر نام. کلیک راست برای گزینه‌های بیشتر.';
+
+  @override
+  String mixRouteHint(String source, String target) {
+    return 'ارسال $source به $target. کلیک راست: سایدچین، فقط همین مسیر.';
+  }
+
+  @override
+  String mixRouteBlocked(String source, String target) {
+    return '$target خودش به $source می‌رسد: این مسیر حلقه می‌سازد.';
+  }
+
+  @override
+  String get mixSendLevel => 'سطح ارسال';
+
+  @override
+  String get mixSidechainTo => 'سایدچین به این اینسرت';
+
+  @override
+  String get mixAudioTo => 'ارسال صدا به این اینسرت';
+
+  @override
+  String get mixRouteOnly => 'فقط به این اینسرت بفرست';
+
+  @override
+  String get mixRemoveRoute => 'حذف مسیر';
+
+  @override
+  String get mixRename => 'تغییر نام…';
+
+  @override
+  String get mixRenameTitle => 'تغییر نام اینسرت';
+
+  @override
+  String get mixColor => 'رنگ';
+
+  @override
+  String get mixNoColor => 'بدون رنگ';
+
+  @override
+  String get mixEffects => 'افکت‌ها';
+
+  @override
+  String get mixSlotEmpty => 'خالی';
+
+  @override
+  String mixSlotHint(String n) {
+    return 'جایگاه افکت $n. روی جای خالی کلیک کنید تا افکت اضافه شود؛ روی افکت کلیک کنید تا باز شود.';
+  }
+
+  @override
+  String get mixAddEffect => 'افزودن افکت';
+
+  @override
+  String get mixReplaceEffect => 'جایگزینی با';
+
+  @override
+  String get mixRemoveEffect => 'حذف';
+
+  @override
+  String get mixMoveUp => 'انتقال به بالا';
+
+  @override
+  String get mixMoveDown => 'انتقال به پایین';
+
+  @override
+  String get mixOpenEditor => 'باز کردن ویرایشگر';
+
+  @override
+  String get mixResetEffect => 'بازگشت به پیش‌فرض';
+
+  @override
+  String get mixEffectPower => 'روشن / دور زدن';
+
+  @override
+  String get mixSlotMix => 'ترکیب جایگاه (خشک/خیس)';
+
+  @override
+  String get mixRouting => 'مسیردهی';
+
+  @override
+  String get mixSendsTo => 'ارسال به';
+
+  @override
+  String get mixReceivesFrom => 'دریافت از';
+
+  @override
+  String get mixNothing => 'هیچ';
+
+  @override
+  String get mixNotRouted => 'مسیری ندارد: این اینسرت شنیده نمی‌شود.';
+
+  @override
+  String get mixAddRoute => 'افزودن مسیر';
+
+  @override
+  String get mixSidechainTag => 'SC';
+
+  @override
+  String get mixSidechainShort => 'سایدچین';
+
+  @override
+  String get mixMasterNoRoutes => 'مستر به خروجی صدا می‌رود.';
+
+  @override
+  String get mixNoEngine => 'موتور صدا اجرا نمی‌شود: تغییرات پس از اجرا اعمال می‌شوند.';
+
+  @override
+  String get fxCatEqFilter => 'اکولایزر و فیلتر';
+
+  @override
+  String get fxCatDynamics => 'دینامیک';
+
+  @override
+  String get fxCatSpace => 'فضا';
+
+  @override
+  String get fxCatModulation => 'مدولاسیون';
+
+  @override
+  String get fxCatColor => 'رنگ صدا';
+
+  @override
+  String get fxCatStereo => 'استریو';
+
+  @override
+  String get fxCatAnalysis => 'آنالیز';
+
+  @override
+  String get fxOn => 'روشن';
+
+  @override
+  String get fxOff => 'خاموش';
+
+  @override
+  String get fxGainReduction => 'کاهش بهره';
+
+  @override
+  String get fxIn => 'ورودی';
+
+  @override
+  String get fxOut => 'خروجی';
+
+  @override
+  String get fxKey => 'کلید';
+
+  @override
+  String get fxGateOpen => 'باز';
+
+  @override
+  String get fxGateClosed => 'بسته';
+
+  @override
+  String get fxEqHint =>
+      'نقطه را بکشید تا فرکانس و بهره تنظیم شود؛ چرخ ماوس Q را تغییر می‌دهد؛ دوبار کلیک باند را روشن یا خاموش می‌کند.';
+
+  @override
+  String fxBandN(String n) {
+    return 'باند $n';
+  }
+
+  @override
+  String get fxNoSidechain =>
+      'ورودی سایدچین ندارد. روی دکمهٔ مسیر یک اینسرت دیگر کلیک راست کنید و «سایدچین به این اینسرت» را بزنید.';
+
+  @override
+  String fxSidechainFrom(String names) {
+    return 'سایدچین از $names';
+  }
+
+  @override
+  String get fxTunerNoPitch => 'نت واضحی نیست';
+
+  @override
+  String fxTunerCents(String cents) {
+    return '$cents سنت';
+  }
+
+  @override
+  String get fxPump => 'منحنی پمپ';
+
+  @override
+  String get fxTransfer => 'منحنی انتقال';
+
+  @override
+  String fxLatency(String n) {
+    return '$n نمونه تأخیر اضافه می‌کند (اُوِرسمپلینگ).';
+  }
+
+  @override
+  String fxWindowHint(String effect, String insert) {
+    return '$effect روی $insert';
+  }
+
+  @override
+  String get fxClose => 'بستن ویرایشگر';
 }

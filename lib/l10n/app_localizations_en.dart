@@ -1533,4 +1533,262 @@ class L10nEn extends L10n {
 
   @override
   String get plUnitBpm => 'BPM';
+
+  @override
+  String get histMixerLevel => 'Change mixer level';
+
+  @override
+  String get histMixerSwitch => 'Change mixer switch';
+
+  @override
+  String get histMixerRename => 'Rename insert';
+
+  @override
+  String get histMixerColor => 'Change insert color';
+
+  @override
+  String get histRouting => 'Change routing';
+
+  @override
+  String get histAddEffect => 'Add effect';
+
+  @override
+  String get histRemoveEffect => 'Remove effect';
+
+  @override
+  String get histMoveEffect => 'Move effect';
+
+  @override
+  String get histEffectParam => 'Change effect setting';
+
+  @override
+  String get histEffectBypass => 'Turn effect on or off';
+
+  @override
+  String get mixMaster => 'Master';
+
+  @override
+  String mixInsertN(String n) {
+    return 'Insert $n';
+  }
+
+  @override
+  String mixInsertRange(String from, String to) {
+    return 'Inserts $from–$to';
+  }
+
+  @override
+  String get mixFaderHint => 'Fader. Drag or scroll; Shift for fine steps; double-click for 0 dB.';
+
+  @override
+  String get mixPan => 'Pan';
+
+  @override
+  String get mixWidth => 'Stereo width';
+
+  @override
+  String get mixMute => 'Mute';
+
+  @override
+  String get mixSolo => 'Solo. Ctrl-click adds to the solo group.';
+
+  @override
+  String get mixInvert => 'Invert polarity';
+
+  @override
+  String get mixSelectHint => 'Click to select. Double-click to rename. Right-click for more.';
+
+  @override
+  String mixRouteHint(String source, String target) {
+    return 'Route $source to $target. Right-click: sidechain, route only.';
+  }
+
+  @override
+  String mixRouteBlocked(String source, String target) {
+    return '$target already feeds $source: this route would make a loop.';
+  }
+
+  @override
+  String get mixSendLevel => 'Send level';
+
+  @override
+  String get mixSidechainTo => 'Sidechain to this insert';
+
+  @override
+  String get mixAudioTo => 'Send audio to this insert';
+
+  @override
+  String get mixRouteOnly => 'Route to this insert only';
+
+  @override
+  String get mixRemoveRoute => 'Remove route';
+
+  @override
+  String get mixRename => 'Rename…';
+
+  @override
+  String get mixRenameTitle => 'Rename insert';
+
+  @override
+  String get mixColor => 'Color';
+
+  @override
+  String get mixNoColor => 'No color';
+
+  @override
+  String get mixEffects => 'Effects';
+
+  @override
+  String get mixSlotEmpty => 'Empty';
+
+  @override
+  String mixSlotHint(String n) {
+    return 'Effect slot $n. Click an empty slot to add an effect; click an effect to open it.';
+  }
+
+  @override
+  String get mixAddEffect => 'Add effect';
+
+  @override
+  String get mixReplaceEffect => 'Replace with';
+
+  @override
+  String get mixRemoveEffect => 'Remove';
+
+  @override
+  String get mixMoveUp => 'Move up';
+
+  @override
+  String get mixMoveDown => 'Move down';
+
+  @override
+  String get mixOpenEditor => 'Open editor';
+
+  @override
+  String get mixResetEffect => 'Reset to defaults';
+
+  @override
+  String get mixEffectPower => 'On / bypass';
+
+  @override
+  String get mixSlotMix => 'Slot mix (dry/wet)';
+
+  @override
+  String get mixRouting => 'Routing';
+
+  @override
+  String get mixSendsTo => 'Sends to';
+
+  @override
+  String get mixReceivesFrom => 'Receives from';
+
+  @override
+  String get mixNothing => 'Nothing';
+
+  @override
+  String get mixNotRouted => 'Not routed: this insert is silent.';
+
+  @override
+  String get mixAddRoute => 'Add route';
+
+  @override
+  String get mixSidechainTag => 'SC';
+
+  @override
+  String get mixSidechainShort => 'sidechain';
+
+  @override
+  String get mixMasterNoRoutes => 'The master goes to the audio output.';
+
+  @override
+  String get mixNoEngine => 'The audio engine is not running: changes apply when it starts.';
+
+  @override
+  String get fxCatEqFilter => 'EQ and filter';
+
+  @override
+  String get fxCatDynamics => 'Dynamics';
+
+  @override
+  String get fxCatSpace => 'Space';
+
+  @override
+  String get fxCatModulation => 'Modulation';
+
+  @override
+  String get fxCatColor => 'Color';
+
+  @override
+  String get fxCatStereo => 'Stereo';
+
+  @override
+  String get fxCatAnalysis => 'Analysis';
+
+  @override
+  String get fxOn => 'On';
+
+  @override
+  String get fxOff => 'Off';
+
+  @override
+  String get fxGainReduction => 'Gain reduction';
+
+  @override
+  String get fxIn => 'In';
+
+  @override
+  String get fxOut => 'Out';
+
+  @override
+  String get fxKey => 'Key';
+
+  @override
+  String get fxGateOpen => 'Open';
+
+  @override
+  String get fxGateClosed => 'Closed';
+
+  @override
+  String get fxEqHint => 'Drag a point to set frequency and gain; wheel sets Q; double-click turns the band on or off.';
+
+  @override
+  String fxBandN(String n) {
+    return 'Band $n';
+  }
+
+  @override
+  String get fxNoSidechain =>
+      'No sidechain input. Right-click another insert\'s route button and choose \"Sidechain to this insert\".';
+
+  @override
+  String fxSidechainFrom(String names) {
+    return 'Sidechain from $names';
+  }
+
+  @override
+  String get fxTunerNoPitch => 'No clear pitch';
+
+  @override
+  String fxTunerCents(String cents) {
+    return '$cents cents';
+  }
+
+  @override
+  String get fxPump => 'Pump curve';
+
+  @override
+  String get fxTransfer => 'Transfer curve';
+
+  @override
+  String fxLatency(String n) {
+    return 'Adds $n samples of latency (oversampled).';
+  }
+
+  @override
+  String fxWindowHint(String effect, String insert) {
+    return '$effect on $insert';
+  }
+
+  @override
+  String get fxClose => 'Close editor';
 }

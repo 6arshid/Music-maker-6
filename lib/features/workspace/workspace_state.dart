@@ -30,7 +30,7 @@ class WorkspaceState {
     this.floating = const {},
     this.browserWidth = 240,
     this.rackFraction = 0.58,
-    this.mixerHeight = 260,
+    this.mixerHeight = 300,
   });
 
   final Set<PanelId> visible;

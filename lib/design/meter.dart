@@ -71,11 +71,85 @@ class LedMeter extends StatelessWidget {
           low: c.meterLow,
           mid: c.meterMid,
           high: c.meterHigh,
-          off: c.isDark ? const Color(0xFF26231F) : const Color(0xFFCFC8BB),
+          off: c.meterOff,
         ),
       ),
     );
   }
+}
+
+/// An [LedMeter] fed at telemetry rate: it repaints when [repaint] fires
+/// and reads its values at paint time, so its parent does not rebuild.
+class LiveLedMeter extends StatelessWidget {
+  const LiveLedMeter({
+    super.key,
+    required this.repaint,
+    required this.read,
+    this.segments = 28,
+    this.width = 12,
+    this.height = 140,
+    this.gap = 1,
+  });
+
+  final Listenable repaint;
+  final List<MeterReading> Function() read;
+  final int segments;
+  final double width;
+  final double height;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size(width, height),
+        painter: _LiveLedPainter(
+          repaint: repaint,
+          read: read,
+          segments: segments,
+          gap: gap,
+          low: c.meterLow,
+          mid: c.meterMid,
+          high: c.meterHigh,
+          off: c.meterOff,
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveLedPainter extends CustomPainter {
+  _LiveLedPainter({
+    required Listenable repaint,
+    required this.read,
+    required this.segments,
+    required this.gap,
+    required this.low,
+    required this.mid,
+    required this.high,
+    required this.off,
+  }) : super(repaint: repaint);
+
+  final List<MeterReading> Function() read;
+  final int segments;
+  final double gap;
+  final Color low, mid, high, off;
+
+  @override
+  void paint(Canvas canvas, Size size) => LedMeterPainter(
+    channels: read(),
+    segments: segments,
+    gap: gap,
+    low: low,
+    mid: mid,
+    high: high,
+    off: off,
+  ).paint(canvas, size);
+
+  @override
+  bool shouldRepaint(_LiveLedPainter old) =>
+      old.segments != segments || old.off != off || old.low != low || old.read != read;
 }
 
 class LedMeterPainter extends CustomPainter {

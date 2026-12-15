@@ -8,6 +8,7 @@ import '../src/rust/api/audio.dart' as audio;
 import '../src/rust/api/engine.dart' as rust;
 import '../src/rust/api/instruments.dart' as inst;
 import '../src/rust/api/midi.dart' as midi;
+import '../src/rust/api/mixer.dart' as mixer;
 import '../src/rust/api/project.dart' as project;
 import '../src/rust/api/samples.dart' as samples;
 import '../src/rust/api/transport.dart' as transport;
@@ -21,7 +22,6 @@ export '../src/rust/api/project.dart'
         ChannelNotes,
         ChannelParamsDto,
         ChannelSync,
-        InsertSync,
         NoteSync,
         PatternClipSync,
         PatternSync,
@@ -42,6 +42,8 @@ export '../src/rust/api/instruments.dart'
         SoundFontInfo,
         TrioDto;
 export '../src/rust/api/midi.dart' show MidiEvent, MidiPort;
+export '../src/rust/api/mixer.dart'
+    show FxSlotDto, InsertParamsDto, MixerInsertSync, MixerSync, PitchDto, RouteDto, SpectrumDto;
 
 /// Facts about the native engine as the UI needs them.
 class EngineInfoData {
@@ -126,6 +128,27 @@ abstract interface class EngineApi {
   /// Channel MIDI notes play on (null = UI only).
   void midiSetTarget(int? channelId);
   Stream<midi.MidiEvent> midiEvents();
+
+  // Mixer. The engine follows the whole mixer on [syncMixer] (it keeps
+  // effects that only moved); the setters are fast paths for knob moves.
+  void syncMixer(mixer.MixerSync sync);
+  void setInsertParams(int index, mixer.InsertParamsDto params);
+
+  /// false = the route does not exist in the engine yet (sync instead).
+  bool setRouteLevel(int from, int to, double level);
+
+  /// false = the slot holds another effect in the engine (sync instead).
+  bool setFxSlot(int insert, mixer.FxSlotDto slot);
+
+  /// Live readouts of an effect (gain reduction, levels…).
+  Float32List fxReadouts(int insert, int slotId);
+
+  /// Latest [frames] frames (interleaved stereo) at an analyzer slot.
+  Float32List fxScope(int insert, int slotId, int frames);
+
+  /// Spectrum (dB at [points] log-spaced frequencies, 20 Hz–20 kHz).
+  Future<mixer.SpectrumDto> fxSpectrum(int insert, int slotId, {int fftSize = 8192, int points = 256, int channel = 0});
+  Future<mixer.PitchDto> fxPitch(int insert, int slotId);
 }
 
 class RustEngineApi implements EngineApi {
@@ -256,6 +279,41 @@ class RustEngineApi implements EngineApi {
   Stream<midi.MidiEvent>? _midi;
   @override
   Stream<midi.MidiEvent> midiEvents() => _ok ? (_midi ??= midi.midiStream().asBroadcastStream()) : const Stream.empty();
+
+  @override
+  void syncMixer(mixer.MixerSync sync) {
+    if (_ok) mixer.syncMixer(sync_: sync);
+  }
+
+  @override
+  void setInsertParams(int index, mixer.InsertParamsDto params) {
+    if (_ok) mixer.setInsertParams(index: index, params: params);
+  }
+
+  @override
+  bool setRouteLevel(int from, int to, double level) => _ok && mixer.setRouteLevel(from: from, to: to, level: level);
+  @override
+  bool setFxSlot(int insert, mixer.FxSlotDto slot) => _ok && mixer.setFxSlot(insert: insert, slot: slot);
+  @override
+  Float32List fxReadouts(int insert, int slotId) =>
+      _ok ? mixer.fxReadouts(insert: insert, slotId: slotId) : Float32List(0);
+  @override
+  Float32List fxScope(int insert, int slotId, int frames) =>
+      _ok ? mixer.fxScope(insert: insert, slotId: slotId, frames: frames) : Float32List(0);
+  @override
+  Future<mixer.SpectrumDto> fxSpectrum(
+    int insert,
+    int slotId, {
+    int fftSize = 8192,
+    int points = 256,
+    int channel = 0,
+  }) => _ok
+      ? mixer.fxSpectrum(insert: insert, slotId: slotId, fftSize: fftSize, points: points, channel: channel)
+      : Future.value(FakeEngineApi.silentSpectrum(points));
+  @override
+  Future<mixer.PitchDto> fxPitch(int insert, int slotId) => _ok
+      ? mixer.fxPitch(insert: insert, slotId: slotId)
+      : Future.value(const mixer.PitchDto(hz: 0, clarity: 0, level: 0));
 }
 
 /// In-memory engine for tests, the design board, and for running the UI
@@ -588,6 +646,86 @@ class FakeEngineApi implements EngineApi {
 
   @override
   Stream<midi.MidiEvent> midiEvents() => midiController.stream;
+
+  /// Last mixer sync, and insert params / slots sent by the fast paths.
+  mixer.MixerSync? lastMixer;
+  final Map<int, mixer.InsertParamsDto> insertUpdates = {};
+  final Map<(int, int), double> routeUpdates = {};
+  final Map<(int, int), mixer.FxSlotDto> slotUpdates = {};
+
+  /// Readouts and scope data the fake effects report.
+  Float32List readouts = Float32List(8);
+  Float32List scope = Float32List(0);
+
+  /// What the fake pitch detector hears.
+  mixer.PitchDto pitch = const mixer.PitchDto(hz: 0, clarity: 0, level: 0);
+
+  /// dB per point the fake analyzer returns (null = silence).
+  double Function(int point, int points)? spectrumShape;
+
+  static mixer.SpectrumDto silentSpectrum(int points) =>
+      mixer.SpectrumDto(sampleRate: 48000, db: Float32List(points)..fillRange(0, points, -160));
+
+  bool _routeExists(int from, int to) =>
+      lastMixer != null && from < lastMixer!.inserts.length && lastMixer!.inserts[from].routes.any((r) => r.to == to);
+
+  bool _slotHolds(int insert, mixer.FxSlotDto s) =>
+      lastMixer != null &&
+      insert < lastMixer!.inserts.length &&
+      lastMixer!.inserts[insert].slots.any((x) => x.slot == s.slot && x.id == s.id && x.kind == s.kind);
+
+  @override
+  void syncMixer(mixer.MixerSync sync) {
+    calls.add('mixer');
+    lastMixer = sync;
+  }
+
+  @override
+  void setInsertParams(int index, mixer.InsertParamsDto params) {
+    calls.add('insert:$index');
+    insertUpdates[index] = params;
+  }
+
+  @override
+  bool setRouteLevel(int from, int to, double level) {
+    if (!_routeExists(from, to)) return false;
+    calls.add('route:$from:$to');
+    routeUpdates[(from, to)] = level;
+    return true;
+  }
+
+  @override
+  bool setFxSlot(int insert, mixer.FxSlotDto slot) {
+    if (!_slotHolds(insert, slot)) return false;
+    calls.add('fx:$insert:${slot.slot}');
+    slotUpdates[(insert, slot.slot)] = slot;
+    return true;
+  }
+
+  @override
+  Float32List fxReadouts(int insert, int slotId) => readouts;
+  @override
+  Float32List fxScope(int insert, int slotId, int frames) => scope;
+  @override
+  Future<mixer.SpectrumDto> fxSpectrum(
+    int insert,
+    int slotId, {
+    int fftSize = 8192,
+    int points = 256,
+    int channel = 0,
+  }) {
+    final shape = spectrumShape;
+    if (shape == null) return Future.value(silentSpectrum(points));
+    return Future.value(
+      mixer.SpectrumDto(
+        sampleRate: 48000,
+        db: Float32List.fromList([for (var i = 0; i < points; i++) shape(i, points)]),
+      ),
+    );
+  }
+
+  @override
+  Future<mixer.PitchDto> fxPitch(int insert, int slotId) => Future.value(pitch);
 
   @override
   Future<Float32List> samplePeaks(String id, int buckets) async {

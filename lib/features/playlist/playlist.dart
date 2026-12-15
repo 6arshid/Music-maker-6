@@ -22,6 +22,7 @@ import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../channel_rack/channel_rack.dart' show pickAndLoadSample;
 import '../channel_rack/rack_state.dart';
+import '../mixer/mixer_state.dart' show insertName;
 import '../piano_roll/note_tools.dart';
 import '../piano_roll/piano_roll.dart' show snapLabel;
 import '../transport/transport_state.dart';
@@ -1120,9 +1121,9 @@ class _TrackHeader extends ConsumerWidget {
         label: l.plTrackInsert,
         children: [
           Mm6MenuEntry(label: l.plInsertMaster, checked: t.insert == 0, onSelected: () => pn.setTrackInsert(t.id, 0)),
-          for (var n = 1; n <= 32; n++)
+          for (var n = 1; n < mixerInsertCount; n++)
             Mm6MenuEntry(
-              label: l.plInsertN(s.uiDigits('$n')),
+              label: insertName(l, s, ref.read(projectProvider).mixer[n], n),
               checked: t.insert == n,
               onSelected: () => pn.setTrackInsert(t.id, n),
             ),
@@ -1145,6 +1146,11 @@ class _TrackHeader extends ConsumerWidget {
     final l = L10n.of(context);
     final s = ref.watch(settingsProvider);
     final anySolo = ref.watch(projectProvider.select((p) => p.arrangement.anySolo));
+    final insertLabel = ref.watch(
+      projectProvider.select(
+        (p) => insertName(l, s, p.mixer[track.insert.clamp(0, mixerInsertCount - 1)], track.insert),
+      ),
+    );
     final pn = ref.read(projectProvider.notifier);
     final audible = !track.mute && (!anySolo || track.solo);
     return Mm6ContextMenu(
@@ -1179,8 +1185,9 @@ class _TrackHeader extends ConsumerWidget {
                           ),
                           if (!compact && track.insert > 0)
                             Text(
-                              l.plInsertN(s.uiDigits('${track.insert}')),
+                              insertLabel,
                               maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: t.mono(10).copyWith(color: c.text3),
                             ),
                         ],

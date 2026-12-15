@@ -752,5 +752,167 @@
   "plUnitDb": "dB",
   "plUnitSemitones": "st",
   "plUnitMs": "ms",
-  "plUnitBpm": "BPM"
+  "plUnitBpm": "BPM",
+  "histMixerLevel": "Change mixer level",
+  "histMixerSwitch": "Change mixer switch",
+  "histMixerRename": "Rename insert",
+  "histMixerColor": "Change insert color",
+  "histRouting": "Change routing",
+  "histAddEffect": "Add effect",
+  "histRemoveEffect": "Remove effect",
+  "histMoveEffect": "Move effect",
+  "histEffectParam": "Change effect setting",
+  "histEffectBypass": "Turn effect on or off",
+  "mixMaster": "Master",
+  "mixInsertN": "Insert {n}",
+  "@mixInsertN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mixInsertRange": "Inserts {from}–{to}",
+  "@mixInsertRange": {
+    "description": "A run of consecutive inserts in a list, e.g. Inserts 1–32.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "mixFaderHint": "Fader. Drag or scroll; Shift for fine steps; double-click for 0 dB.",
+  "mixPan": "Pan",
+  "mixWidth": "Stereo width",
+  "mixMute": "Mute",
+  "mixSolo": "Solo. Ctrl-click adds to the solo group.",
+  "mixInvert": "Invert polarity",
+  "mixSelectHint": "Click to select. Double-click to rename. Right-click for more.",
+  "mixRouteHint": "Route {source} to {target}. Right-click: sidechain, route only.",
+  "@mixRouteHint": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "mixRouteBlocked": "{target} already feeds {source}: this route would make a loop.",
+  "@mixRouteBlocked": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "mixSendLevel": "Send level",
+  "mixSidechainTo": "Sidechain to this insert",
+  "mixAudioTo": "Send audio to this insert",
+  "mixRouteOnly": "Route to this insert only",
+  "mixRemoveRoute": "Remove route",
+  "mixRename": "Rename…",
+  "mixRenameTitle": "Rename insert",
+  "mixColor": "Color",
+  "mixNoColor": "No color",
+  "mixEffects": "Effects",
+  "mixSlotEmpty": "Empty",
+  "mixSlotHint": "Effect slot {n}. Click an empty slot to add an effect; click an effect to open it.",
+  "@mixSlotHint": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mixAddEffect": "Add effect",
+  "mixReplaceEffect": "Replace with",
+  "mixRemoveEffect": "Remove",
+  "mixMoveUp": "Move up",
+  "mixMoveDown": "Move down",
+  "mixOpenEditor": "Open editor",
+  "mixResetEffect": "Reset to defaults",
+  "mixEffectPower": "On / bypass",
+  "mixSlotMix": "Slot mix (dry/wet)",
+  "mixRouting": "Routing",
+  "mixSendsTo": "Sends to",
+  "mixReceivesFrom": "Receives from",
+  "mixNothing": "Nothing",
+  "mixNotRouted": "Not routed: this insert is silent.",
+  "mixAddRoute": "Add route",
+  "mixSidechainTag": "SC",
+  "mixSidechainShort": "sidechain",
+  "mixMasterNoRoutes": "The master goes to the audio output.",
+  "mixNoEngine": "The audio engine is not running: changes apply when it starts.",
+  "fxCatEqFilter": "EQ and filter",
+  "fxCatDynamics": "Dynamics",
+  "fxCatSpace": "Space",
+  "fxCatModulation": "Modulation",
+  "fxCatColor": "Color",
+  "fxCatStereo": "Stereo",
+  "fxCatAnalysis": "Analysis",
+  "fxOn": "On",
+  "fxOff": "Off",
+  "fxGainReduction": "Gain reduction",
+  "fxIn": "In",
+  "fxOut": "Out",
+  "fxKey": "Key",
+  "fxGateOpen": "Open",
+  "fxGateClosed": "Closed",
+  "fxEqHint": "Drag a point to set frequency and gain; wheel sets Q; double-click turns the band on or off.",
+  "fxBandN": "Band {n}",
+  "@fxBandN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fxNoSidechain": "No sidechain input. Right-click another insert's route button and choose \"Sidechain to this insert\".",
+  "fxSidechainFrom": "Sidechain from {names}",
+  "@fxSidechainFrom": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "fxTunerNoPitch": "No clear pitch",
+  "fxTunerCents": "{cents} cents",
+  "@fxTunerCents": {
+    "placeholders": {
+      "cents": {
+        "type": "String"
+      }
+    }
+  },
+  "fxPump": "Pump curve",
+  "fxTransfer": "Transfer curve",
+  "fxLatency": "Adds {n} samples of latency (oversampled).",
+  "@fxLatency": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fxWindowHint": "{effect} on {insert}",
+  "@fxWindowHint": {
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      },
+      "insert": {
+        "type": "String"
+      }
+    }
+  },
+  "fxClose": "Close editor"
 }

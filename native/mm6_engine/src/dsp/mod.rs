@@ -2,7 +2,10 @@
 //! after construction.
 
 pub mod adsr;
+pub mod delay;
+pub mod filter;
 pub mod interp;
+pub mod oversample;
 pub mod smooth;
 pub mod stretch;
 pub mod svf;

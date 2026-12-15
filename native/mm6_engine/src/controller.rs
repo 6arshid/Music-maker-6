@@ -15,8 +15,10 @@ use crate::device::{self, Output};
 use crate::drumkit;
 use crate::dsp::stretch;
 use crate::engine::{Command, Engine, Garbage, TransportSnapshot, BLOCK};
+use crate::fx::{self, FxTap, FxUnit, FX_SLOTS, MAX_PARAMS};
 use crate::instruments::sf2::{self, PresetInfo, Sf2Runtime};
 use crate::instruments::{Instrument, SynthChange};
+use crate::mixer::{MixerInit, Route, Routing};
 use crate::sample::{self, Sample};
 use crate::song::{ChannelParams, InsertParams, Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
@@ -29,8 +31,79 @@ const KEEP_UNUSED_VARIANTS: usize = 4;
 
 type Pyramid = Arc<Vec<Vec<f32>>>;
 
+/// What the controller knows about one effect slot. The tap is shared
+/// with the running unit (and survives device restarts).
+#[derive(Clone)]
+pub struct SlotMirror {
+    pub id: u32,
+    pub kind: u8,
+    pub enabled: bool,
+    pub mix: f32,
+    pub params: [f32; MAX_PARAMS],
+    pub tap: Arc<FxTap>,
+}
+
+/// Desired state of one slot, as the UI sends it.
+#[derive(Clone, Debug)]
+pub struct SlotWant {
+    pub id: u32,
+    pub kind: u8,
+    pub enabled: bool,
+    pub mix: f32,
+    pub params: Vec<f32>,
+}
+
+/// Desired state of one insert.
+#[derive(Clone, Debug, Default)]
+pub struct InsertWant {
+    pub params: InsertParams,
+    pub routes: Vec<Route>,
+    pub slots: [Option<SlotWant>; FX_SLOTS],
+}
+
+#[derive(Clone)]
+pub struct MixerMirror {
+    pub params: [InsertParams; NUM_INSERTS],
+    pub routes: Vec<Vec<Route>>,
+    pub slots: Vec<[Option<SlotMirror>; FX_SLOTS]>,
+}
+
+impl Default for MixerMirror {
+    fn default() -> Self {
+        let mut routes = vec![Vec::new(); NUM_INSERTS];
+        for r in routes.iter_mut().skip(1) {
+            r.push(Route { to: 0, level: 1.0, sidechain: false });
+        }
+        Self { params: [InsertParams::default(); NUM_INSERTS], routes, slots: (0..NUM_INSERTS).map(|_| std::array::from_fn(|_| None)).collect() }
+    }
+}
+
+impl MixerMirror {
+    /// A new engine's mixer: every slot built for `sr`.
+    pub fn init(&self, sr: u32) -> MixerInit {
+        let mut units = Vec::new();
+        for (b, slots) in self.slots.iter().enumerate() {
+            for (s, slot) in slots.iter().enumerate() {
+                if let Some(u) = slot.as_ref().and_then(|m| build_unit(m, sr)) {
+                    units.push((b, s, u));
+                }
+            }
+        }
+        MixerInit { params: self.params, routing: Box::new(Routing::build(&self.routes)), units }
+    }
+
+    pub fn tap(&self, insert: usize, id: u32) -> Option<Arc<FxTap>> {
+        self.slots.get(insert)?.iter().flatten().find(|s| s.id == id).map(|s| s.tap.clone())
+    }
+}
+
+fn build_unit(m: &SlotMirror, sr: u32) -> Option<Box<FxUnit>> {
+    FxUnit::new(m.id, m.kind, &m.params, m.enabled, m.mix, sr as f32, m.tap.clone()).map(Box::new)
+}
+
 pub struct Controller {
     pub song: Song,
+    pub mixer: MixerMirror,
     pub transport: TransportSnapshot,
     pub bank: HashMap<String, Arc<Sample>>,
     /// Loaded SoundFonts by id (`sf2:<path>`).
@@ -75,6 +148,7 @@ impl Controller {
         }
         Self {
             song: Song::default(),
+            mixer: MixerMirror::default(),
             transport: TransportSnapshot::default(),
             bank,
             fonts: HashMap::new(),
@@ -127,9 +201,10 @@ impl Controller {
         let lo = self.bank.get("builtin:metro_lo").cloned();
         let live = std::sync::Arc::new(Mutex::new(Vec::new()));
         let live_out = live.clone();
+        let mixer = self.mixer.clone();
         let result = device::open(device_id, buffer_size, move |sr| {
             *live_out.lock().unwrap_or_else(|p| p.into_inner()) = build_sf2_runtimes(&mut song, sr, &[]);
-            Engine::new(sr, song, transport, rx, gtx, telemetry, hi, lo)
+            Engine::new(sr, song, transport, rx, gtx, telemetry, hi, lo, mixer.init(sr))
         });
         match result {
             Ok(out) => {
@@ -283,11 +358,142 @@ impl Controller {
         true
     }
 
+    // ---- mixer --------------------------------------------------------
+
+    fn sample_rate(&self) -> Option<u32> {
+        self.output.as_ref().map(|o| o.info.sample_rate)
+    }
+
     pub fn set_insert_params(&mut self, index: usize, params: InsertParams) {
-        if index < NUM_INSERTS {
-            self.song.inserts[index] = params;
+        if index < NUM_INSERTS && self.mixer.params[index] != params {
+            self.mixer.params[index] = params;
             self.send(Command::SetInsertParams { index, params });
         }
+    }
+
+    /// Mirrors the whole mixer: sends only what changed. Effects whose id
+    /// and kind stay keep running (moved if their slot changed), so tails
+    /// and analyzers are not interrupted.
+    pub fn sync_mixer(&mut self, want: &[InsertWant]) {
+        for (b, w) in want.iter().enumerate().take(NUM_INSERTS) {
+            self.set_insert_params(b, w.params);
+        }
+        let mut routes: Vec<Vec<Route>> = want.iter().take(NUM_INSERTS).map(|w| w.routes.clone()).collect();
+        routes.resize(NUM_INSERTS, Vec::new());
+        routes[0].clear();
+        if routes != self.mixer.routes {
+            self.send(Command::SetRouting(Box::new(Routing::build(&routes))));
+            self.mixer.routes = routes;
+        }
+        for (b, w) in want.iter().enumerate().take(NUM_INSERTS) {
+            self.sync_slots(b, &w.slots);
+        }
+    }
+
+    fn sync_slots(&mut self, b: usize, want: &[Option<SlotWant>; FX_SLOTS]) {
+        // 1. Move surviving units to their new slots.
+        let cur = &self.mixer.slots[b];
+        let mut perm = [u8::MAX; FX_SLOTS];
+        let mut used = [false; FX_SLOTS];
+        for (i, w) in want.iter().enumerate() {
+            let Some(w) = w else { continue };
+            if let Some(j) = (0..FX_SLOTS).find(|&j| !used[j] && cur[j].as_ref().is_some_and(|c| c.id == w.id && c.kind == w.kind)) {
+                perm[i] = j as u8;
+                used[j] = true;
+            }
+        }
+        let mut free = (0..FX_SLOTS).filter(|j| !used[*j]);
+        for p in perm.iter_mut() {
+            if *p == u8::MAX {
+                *p = free.next().unwrap_or(0) as u8;
+            }
+        }
+        if perm.iter().enumerate().any(|(i, p)| *p as usize != i) {
+            let mut old: [Option<SlotMirror>; FX_SLOTS] = std::array::from_fn(|i| self.mixer.slots[b][i].take());
+            for (i, p) in perm.iter().enumerate() {
+                self.mixer.slots[b][i] = old[*p as usize].take();
+            }
+            self.send(Command::ReorderSlots { insert: b, perm });
+        }
+        // 2. Create, remove or update each slot.
+        for (i, w) in want.iter().enumerate() {
+            match (w, self.mixer.slots[b][i].as_ref()) {
+                (None, None) => {}
+                (None, Some(_)) => {
+                    self.mixer.slots[b][i] = None;
+                    self.send(Command::SetEffect { insert: b, slot: i, unit: None });
+                }
+                (Some(w), Some(c)) if c.id == w.id && c.kind == w.kind => {
+                    self.update_slot(b, i, w);
+                }
+                (Some(w), _) => {
+                    let m = SlotMirror {
+                        id: w.id,
+                        kind: w.kind,
+                        enabled: w.enabled,
+                        mix: w.mix.clamp(0.0, 1.0),
+                        params: fx::sanitize_params(w.kind, &w.params),
+                        tap: Arc::new(FxTap::new(fx::specs::VISUAL.get(w.kind as usize).copied().unwrap_or(false))),
+                    };
+                    let unit = self.sample_rate().and_then(|sr| build_unit(&m, sr));
+                    self.mixer.slots[b][i] = Some(m);
+                    if unit.is_some() {
+                        self.send(Command::SetEffect { insert: b, slot: i, unit });
+                    } else if self.is_running() {
+                        // Unknown kind: make sure the slot is empty.
+                        self.send(Command::SetEffect { insert: b, slot: i, unit: None });
+                    }
+                }
+            }
+        }
+    }
+
+    /// Sends the parameter, enable and mix changes of an existing slot.
+    fn update_slot(&mut self, b: usize, i: usize, w: &SlotWant) {
+        let Some(m) = self.mixer.slots[b][i].as_mut() else { return };
+        let next = fx::sanitize_params(w.kind, &w.params);
+        let count = fx::specs::PARAMS.get(w.kind as usize).map_or(0, |p| p.len());
+        let mut changes = Vec::new();
+        for k in 0..count {
+            if next[k] != m.params[k] {
+                m.params[k] = next[k];
+                changes.push((k, next[k]));
+            }
+        }
+        let mix = w.mix.clamp(0.0, 1.0);
+        let state = (m.enabled != w.enabled || m.mix != mix).then(|| {
+            m.enabled = w.enabled;
+            m.mix = mix;
+        });
+        for (index, value) in changes {
+            self.send(Command::SetEffectParam { insert: b, slot: i, index, value });
+        }
+        if state.is_some() {
+            self.send(Command::SetSlotState { insert: b, slot: i, enabled: w.enabled, mix });
+        }
+    }
+
+    /// Fast path for knob moves on one slot. False when the slot does not
+    /// hold that effect (the caller should sync the mixer).
+    pub fn set_fx_slot(&mut self, b: usize, i: usize, w: &SlotWant) -> bool {
+        let ok = self.mixer.slots.get(b).and_then(|s| s.get(i)).and_then(|s| s.as_ref()).is_some_and(|c| c.id == w.id && c.kind == w.kind);
+        if ok {
+            self.update_slot(b, i, w);
+        }
+        ok
+    }
+
+    /// Fast path for send knobs. False when the route does not exist.
+    pub fn set_route_level(&mut self, from: usize, to: usize, level: f32) -> bool {
+        let Some(r) = self.mixer.routes.get_mut(from).and_then(|rs| rs.iter_mut().find(|r| r.to as usize == to)) else {
+            return false;
+        };
+        let level = if level.is_finite() { level.clamp(0.0, 2.0) } else { 0.0 };
+        if r.level != level {
+            r.level = level;
+            self.send(Command::SetRouteLevel { from, to, level });
+        }
+        true
     }
 
     pub fn note_on(&mut self, channel_id: u32, key: u8, velocity: f32) {
@@ -658,6 +864,65 @@ mod tests {
         assert!(c.sample(&variant_id("file:t", 1.75)).is_some(), "newest unused is kept");
         assert!(c.sample(&variant_id("file:t", 1.15)).is_none(), "old unused is dropped");
         assert!(c.sample("file:t").is_some(), "sources stay");
+    }
+
+    fn mixer_want() -> Vec<InsertWant> {
+        let mut want: Vec<InsertWant> = (0..NUM_INSERTS).map(|_| InsertWant::default()).collect();
+        for w in want.iter_mut().skip(1) {
+            w.routes = vec![Route { to: 0, level: 1.0, sidechain: false }];
+        }
+        want
+    }
+
+    fn slot(id: u32, kind: u8) -> Option<SlotWant> {
+        Some(SlotWant { id, kind, enabled: true, mix: 1.0, params: vec![] })
+    }
+
+    #[test]
+    fn mixer_sync_moves_updates_and_removes_effects() {
+        use crate::fx::kind;
+        let mut c = Controller::new();
+        let mut want = mixer_want();
+        want[1].slots[0] = slot(10, kind::PRESS);
+        want[1].slots[1] = slot(11, kind::NAVE);
+        c.sync_mixer(&want);
+        let tap10 = c.mixer.tap(1, 10).unwrap();
+        assert!(!tap10.has_audio() && c.mixer.tap(1, 11).is_some());
+
+        // Swapping slots moves the effects instead of rebuilding them.
+        want[1].slots.swap(0, 1);
+        c.sync_mixer(&want);
+        assert_eq!(c.mixer.slots[1][0].as_ref().unwrap().id, 11);
+        assert!(Arc::ptr_eq(&tap10, &c.mixer.tap(1, 10).unwrap()));
+
+        // Knob fast path: only for the effect that is really there.
+        let w = SlotWant { id: 10, kind: kind::PRESS, enabled: false, mix: 0.5, params: vec![-30.0] };
+        assert!(c.set_fx_slot(1, 1, &w));
+        let m = c.mixer.slots[1][1].as_ref().unwrap();
+        assert_eq!((m.params[0], m.enabled, m.mix), (-30.0, false, 0.5));
+        assert!(!c.set_fx_slot(1, 0, &w));
+
+        // A new kind in a slot replaces the effect; removing empties it.
+        want[1].slots[0] = slot(11, kind::RELAY);
+        c.sync_mixer(&want);
+        assert_eq!(c.mixer.slots[1][0].as_ref().unwrap().kind, kind::RELAY);
+        want[1].slots[0] = None;
+        c.sync_mixer(&want);
+        assert!(c.mixer.tap(1, 11).is_none());
+
+        // Routes and the send fast path.
+        want[2].routes = vec![Route { to: 3, level: 0.5, sidechain: false }];
+        c.sync_mixer(&want);
+        assert!(c.set_route_level(2, 3, 0.25));
+        assert!(!c.set_route_level(2, 0, 1.0), "2 no longer goes to the master");
+        let init = c.mixer.init(48_000);
+        assert_eq!(init.units.len(), 1);
+        assert_eq!(init.routing.level[2][3], 0.25);
+        assert!(!init.routing.connected[2][0]);
+        // Visual effects keep an audio tap.
+        want[4].slots[9] = slot(40, kind::PRISM);
+        c.sync_mixer(&want);
+        assert!(c.mixer.tap(4, 40).unwrap().has_audio());
     }
 
     #[test]

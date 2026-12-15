@@ -89,6 +89,11 @@ ICONS = {
     'scissors': '<circle cx="5.5" cy="14" r="2.25"/><circle cx="14.5" cy="14" r="2.25"/><path d="M7.25 12.5L14 3M12.75 12.5L6 3"/>',
     'zoom_in': '<circle cx="8.5" cy="8.5" r="4.75"/><path d="M12 12l4.75 4.75M8.5 6.5v4M6.5 8.5h4"/>',
     'zoom_out': '<circle cx="8.5" cy="8.5" r="4.75"/><path d="M12 12l4.75 4.75M6.5 8.5h4"/>',
+    # mixer routing / effects
+    'power': '<path d="M10 3v6.75"/><path d="M6.25 5.75a6 6 0 1 0 7.5 0"/>',
+    'polarity': '<circle cx="10" cy="10" r="5.25"/><path d="M15.75 4.25L4.25 15.75"/>',
+    'route': '<path d="M3 10h9.5"/><path d="M9.5 6.75L12.75 10 9.5 13.25"/><path d="M16.25 4v12"/>',
+    'sidechain': '<circle cx="6.5" cy="10" r="3.25"/><path d="M9.75 10h7.25M14.25 10v3M17 10v2.25"/>',
     # appearance / system
     'sun': '<circle cx="10" cy="10" r="3.25"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
     'moon': '<path d="M15.75 12.5A6.5 6.5 0 0 1 7.5 4.25a6.5 6.5 0 1 0 8.25 8.25z"/>',

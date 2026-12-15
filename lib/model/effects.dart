@@ -1,0 +1,202 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
+import '../engine/engine_api.dart';
+import 'fx_specs.g.dart';
+
+export 'fx_specs.g.dart';
+
+/// Effect slots per mixer insert.
+const int fxSlotCount = 10;
+
+/// The effect kind whose product name is [name], or null.
+FxKindSpec? fxKindByName(String? name) {
+  for (final k in fxKindSpecs) {
+    if (k.name == name) return k;
+  }
+  return null;
+}
+
+/// Value ↔ knob-position mapping and clamping, shared by every effect
+/// control. Values are in the engine's real units.
+extension FxParamMath on FxParamSpec {
+  bool get stepped => kind != FxParamKind.continuous;
+
+  /// Clamped to the range; stepped kinds snap to whole numbers (the engine
+  /// does the same).
+  double clamp(double v) {
+    if (!v.isFinite) return def;
+    final c = v.clamp(min, max).toDouble();
+    return stepped ? c.roundToDouble() : c;
+  }
+
+  bool get _logScale => curve == FxCurve.log && min > 0;
+
+  /// Knob position 0..1 for [v].
+  double toNorm(double v) {
+    if (max <= min) return 0;
+    final x = clamp(v);
+    if (_logScale) return math.log(x / min) / math.log(max / min);
+    if (curve == FxCurve.square) return math.sqrt((x - min) / (max - min));
+    return (x - min) / (max - min);
+  }
+
+  /// Value at knob position [n] (0..1).
+  double fromNorm(double n) {
+    final t = n.clamp(0.0, 1.0);
+    final v = _logScale
+        ? min * math.pow(max / min, t)
+        : curve == FxCurve.square
+        ? min + (max - min) * t * t
+        : min + (max - min) * t;
+    return clamp(v.toDouble());
+  }
+
+  String label({required bool persian}) => persian ? fa : en;
+
+  String choiceLabel(int i, {required bool persian}) {
+    if (choices.isEmpty) return '$i';
+    final c = choices[i.clamp(0, choices.length - 1)];
+    return persian ? c.fa : c.en;
+  }
+
+  /// The value as text in its unit, with Latin digits (callers localize).
+  String valueText(double v, {required bool persian, String on = 'On', String off = 'Off'}) {
+    String signed(String t) => v > 0 ? '+$t' : t;
+    switch (kind) {
+      case FxParamKind.toggle:
+        return v >= 0.5 ? on : off;
+      case FxParamKind.choice:
+        return choiceLabel(v.round(), persian: persian);
+      case FxParamKind.integer:
+        return '${v.round()}';
+      case FxParamKind.continuous:
+        break;
+    }
+    return switch (unit) {
+      FxUnit.db => signed('${v.toStringAsFixed(v.abs() < 10 ? 1 : 0)} dB'),
+      FxUnit.hz => hzText(v),
+      FxUnit.ms =>
+        v >= 1000 ? '${(v / 1000).toStringAsFixed(2)} s' : '${v.toStringAsFixed(v < 10 ? 2 : (v < 100 ? 1 : 0))} ms',
+      FxUnit.s => '${v.toStringAsFixed(v < 10 ? 2 : 1)} s',
+      FxUnit.pct => min < 0 ? signed('${(v * 100).round()}%') : '${(v * 100).round()}%',
+      FxUnit.ratio => v >= 19.95 ? '∞:1' : '${v.toStringAsFixed(1)}:1',
+      FxUnit.oct => signed('${v.toStringAsFixed(1)} oct'),
+      FxUnit.bits => '${v.toStringAsFixed(1)} bit',
+      FxUnit.factor => '×${v.toStringAsFixed(v < 10 ? 1 : 0)}',
+      FxUnit.none => v.toStringAsFixed(2),
+    };
+  }
+}
+
+/// "800 Hz", "2.40 kHz", "12.0 kHz".
+String hzText(double v) {
+  if (v < 1000) return '${v.toStringAsFixed(v < 100 ? 1 : 0)} Hz';
+  return '${(v / 1000).toStringAsFixed(v < 10000 ? 2 : 1)} kHz';
+}
+
+/// One effect in a mixer slot. [params] are in table order and real units.
+@immutable
+class EffectSlot {
+  const EffectSlot({required this.id, required this.kind, this.enabled = true, this.mix = 1, required this.params});
+
+  /// A new effect of [kind] with default settings.
+  factory EffectSlot.create(int id, int kind) =>
+      EffectSlot(id: id, kind: kind, params: List.unmodifiable([for (final p in fxKindSpecs[kind].params) p.def]));
+
+  /// Project-unique id: the engine keeps an effect running (its tails,
+  /// filter memory) when it moves to another slot.
+  final int id;
+
+  /// Engine kind code (index into [fxKindSpecs]).
+  final int kind;
+
+  /// false = bypassed.
+  final bool enabled;
+
+  /// Slot dry/wet 0..1 (on top of the effect's own mix).
+  final double mix;
+  final List<double> params;
+
+  FxKindSpec get spec => fxKindSpecs[kind];
+
+  double v(int index) => index < params.length ? params[index] : spec.params[index].def;
+
+  /// Choice / toggle / integer parameter as an int.
+  int i(int index) => v(index).round();
+
+  bool on(int index) => v(index) >= 0.5;
+
+  /// Sets one parameter (clamped); returns this when nothing changes.
+  EffectSlot withParam(int index, double value) {
+    if (index < 0 || index >= spec.params.length) return this;
+    final c = spec.params[index].clamp(value);
+    if (c == v(index)) return this;
+    final next = [for (var k = 0; k < spec.params.length; k++) k == index ? c : v(k)];
+    return copyWith(params: List.unmodifiable(next));
+  }
+
+  /// Sets several parameters at once (e.g. dragging an EQ band).
+  EffectSlot withParams(Map<int, double> values) {
+    var out = this;
+    for (final e in values.entries) {
+      out = out.withParam(e.key, e.value);
+    }
+    return out;
+  }
+
+  EffectSlot copyWith({int? id, bool? enabled, double? mix, List<double>? params}) => EffectSlot(
+    id: id ?? this.id,
+    kind: kind,
+    enabled: enabled ?? this.enabled,
+    mix: mix ?? this.mix,
+    params: params ?? this.params,
+  );
+
+  FxSlotDto toDto(int slot) => FxSlotDto(
+    slot: slot,
+    id: id,
+    kind: kind,
+    enabled: enabled,
+    mix: mix,
+    params: Float32List.fromList([for (var k = 0; k < spec.params.length; k++) v(k)]),
+  );
+
+  /// Parameters are saved by key, so a later table that adds or reorders
+  /// parameters still opens old projects.
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': spec.name,
+    if (!enabled) 'on': false,
+    if (mix != 1) 'mix': mix,
+    'params': {for (var k = 0; k < spec.params.length; k++) spec.params[k].key: v(k)},
+  };
+
+  /// null for an effect this version does not know.
+  static EffectSlot? fromJson(Map<String, Object?> j) {
+    final spec = fxKindByName(j['kind'] as String?);
+    final id = (j['id'] as num?)?.toInt();
+    if (spec == null || id == null) return null;
+    final raw = (j['params'] as Map?)?.cast<String, Object?>() ?? const {};
+    return EffectSlot(
+      id: id,
+      kind: spec.code,
+      enabled: j['on'] as bool? ?? true,
+      mix: ((j['mix'] as num?)?.toDouble() ?? 1).clamp(0.0, 1.0),
+      params: List.unmodifiable([for (final p in spec.params) p.clamp((raw[p.key] as num?)?.toDouble() ?? p.def)]),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is EffectSlot &&
+      id == other.id &&
+      kind == other.kind &&
+      enabled == other.enabled &&
+      mix == other.mix &&
+      listEquals(params, other.params);
+
+  @override
+  int get hashCode => Object.hash(id, kind, enabled, mix, Object.hashAll(params));
+}

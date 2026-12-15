@@ -216,6 +216,105 @@ void main() {
     });
   });
 
+  group('mixer', () {
+    late ProjectNotifier pn;
+    setUp(() {
+      pn = c.read(projectProvider.notifier);
+      engine.calls.clear();
+    });
+    List<String> mixerCalls() => [
+      for (final x in engine.calls)
+        if (x == 'mixer' || x.startsWith('insert:') || x.startsWith('route:') || x.startsWith('fx:')) x,
+    ];
+
+    test('the first read sends the whole mixer', () {
+      final fresh = FakeEngineApi();
+      final c2 = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(c.read(sharedPreferencesProvider)),
+          engineApiProvider.overrideWithValue(fresh),
+        ],
+      );
+      addTearDown(c2.dispose);
+      c2.read(engineSyncProvider);
+      expect(fresh.calls.where((x) => x == 'mixer'), hasLength(1));
+      expect(fresh.lastMixer!.inserts, hasLength(mixerInsertCount));
+      expect(fresh.lastMixer!.inserts[3].routes.single.to, masterInsert);
+    });
+
+    test('faders, pans and switches take the insert fast path', () {
+      pn.setInsertVolume(2, 0.5);
+      pn.setInsertPan(2, 0.25);
+      pn.toggleInsertMute(4);
+      pn.toggleInsertSolo(5);
+      expect(mixerCalls(), ['insert:2', 'insert:2', 'insert:4', 'insert:5']);
+      expect(engine.insertUpdates[2]!.volume, 0.5);
+      expect(engine.insertUpdates[2]!.pan, 0.25);
+      expect(engine.insertUpdates[4]!.mute, isTrue);
+      expect(engine.insertUpdates[5]!.solo, isTrue);
+    });
+
+    test('an exclusive solo updates every insert whose solo changed', () {
+      pn.toggleInsertSolo(2);
+      engine.calls.clear();
+      pn.toggleInsertSolo(3);
+      expect(mixerCalls(), unorderedEquals(['insert:2', 'insert:3']));
+    });
+
+    test('send levels take the route fast path, new routes resync', () {
+      pn.setRouteLevel(6, masterInsert, 1.25);
+      expect(mixerCalls(), ['route:6:0']);
+      expect(engine.routeUpdates[(6, 0)], 1.25);
+      engine.calls.clear();
+      pn.setRoute(6, 7, on: true);
+      expect(mixerCalls(), ['mixer']);
+      expect([for (final r in engine.lastMixer!.inserts[6].routes) r.to], [0, 7]);
+      engine.calls.clear();
+      pn.setRoute(6, 7, on: true, sidechain: true);
+      expect(mixerCalls(), ['mixer'], reason: 'audio → sidechain changes the graph');
+      expect(engine.lastMixer!.inserts[6].routes.last.sidechain, isTrue);
+    });
+
+    test('effect settings take the slot fast path, new effects resync', () {
+      final id = pn.addEffect(2, 3, FxKind.press);
+      expect(mixerCalls(), ['mixer']);
+      expect(engine.lastMixer!.inserts[2].slots.single.id, id);
+      engine.calls.clear();
+      pn.setEffectParam(id, PressP.threshold, -30);
+      pn.setEffectEnabled(id, false);
+      pn.setEffectMix(id, 0.5);
+      expect(mixerCalls(), ['fx:2:3', 'fx:2:3', 'fx:2:3']);
+      final sent = engine.slotUpdates[(2, 3)]!;
+      expect(sent.params[PressP.threshold], -30);
+      expect((sent.enabled, sent.mix), (false, 0.5));
+      engine.calls.clear();
+      pn.moveEffect(2, 3, 4);
+      expect(mixerCalls(), ['mixer'], reason: 'a move changes the slot layout');
+      expect(engine.lastMixer!.inserts[2].slots.single.slot, 4);
+      engine.calls.clear();
+      pn.undo();
+      pn.undo();
+      expect(mixerCalls(), ['mixer', 'fx:2:3']);
+    });
+
+    test('a fast path the engine refuses falls back to a full sync', () {
+      final id = pn.addEffect(1, 0, FxKind.nave);
+      engine.lastMixer = null; // the engine lost its copy (e.g. restarted)
+      engine.calls.clear();
+      pn.setEffectParam(id, NaveP.size, 0.2);
+      expect(mixerCalls(), ['mixer']);
+      engine.calls.clear();
+      pn.setRouteLevel(1, masterInsert, 0.5);
+      expect(mixerCalls(), ['route:1:0'], reason: 'the resync restored the route');
+    });
+
+    test('mixer edits leave the channel sync alone', () {
+      pn.setInsertWidth(3, 0.2);
+      pn.addEffect(3, 0, FxKind.span);
+      expect(engine.calls.where((x) => x == 'sync'), isEmpty);
+    });
+  });
+
   test('meter bank holds peaks and falls back slowly', () {
     final bank = MeterBank(1);
     final hit = Float32List.fromList([1.0, 0.5, 0.2, 0.1]);

@@ -119,16 +119,24 @@ pub struct Pattern {
     pub notes: Vec<Vec<Note>>,
 }
 
+/// Mixer insert strip settings (see `mixer`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InsertParams {
+    /// 0..1 fader, 0.8 = unity (see `dsp::volume_to_gain`).
     pub volume: f32,
+    /// −1..1.
     pub pan: f32,
+    /// Stereo width 0 (mono) .. 1 (unchanged) .. 2 (extra wide).
+    pub width: f32,
+    /// Polarity (phase) invert.
+    pub invert: bool,
     pub mute: bool,
+    pub solo: bool,
 }
 
 impl Default for InsertParams {
     fn default() -> Self {
-        Self { volume: 0.8, pan: 0.0, mute: false }
+        Self { volume: 0.8, pan: 0.0, width: 1.0, invert: false, mute: false, solo: false }
     }
 }
 
@@ -298,7 +306,6 @@ pub struct Song {
     pub current_pattern: usize,
     /// 0..1.
     pub swing: f32,
-    pub inserts: Vec<InsertParams>,
     pub arrangement: Arrangement,
 }
 
@@ -309,7 +316,6 @@ impl Default for Song {
             patterns: vec![Pattern { length: STEP_TICKS * 16, notes: Vec::new() }],
             current_pattern: 0,
             swing: 0.0,
-            inserts: vec![InsertParams::default(); NUM_INSERTS],
             arrangement: Arrangement::default(),
         }
     }
@@ -340,7 +346,6 @@ impl Song {
                 p.length = STEP_TICKS * 16;
             }
         }
-        self.inserts.resize(NUM_INSERTS, InsertParams::default());
         self.current_pattern = self.current_pattern.min(self.patterns.len() - 1);
         self.arrangement.normalize(self.patterns.len());
     }

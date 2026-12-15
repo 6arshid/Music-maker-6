@@ -802,11 +802,12 @@ mod tests {
     fn audio_clips_route_to_their_track_insert() {
         let mut song = song_with(1, vec![], vec![audio(1, 0, 0, 3840, dc(SR as usize * 3, 0.5))]);
         song.arrangement.tracks[0].insert = 3;
-        song.inserts[3].mute = true;
         let (mut e, mut tx, _g) = rig(song, song_t());
+        tx.push(Command::SetInsertParams { index: 3, params: crate::song::InsertParams { mute: true, ..Default::default() } }).ok();
         tx.push(Command::Play).ok();
-        let l = render(&mut e, 4_000);
-        assert!(peak(&l[2_000..]) < 1e-4, "muted insert silences the clip");
+        let l = render(&mut e, 8_000);
+        // The mute fades over a few ms (no click), then the clip is silent.
+        assert!(peak(&l[6_000..]) < 1e-4, "muted insert silences the clip");
     }
 
     #[test]

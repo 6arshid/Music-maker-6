@@ -8,7 +8,7 @@ use crate::controller::{self, Controller};
 use crate::dsp::db_to_gain;
 use crate::instruments::{Instrument, KitParams, KitPad, Sf2Instrument, KIT_PADS};
 use crate::song::{
-    Arrangement, AudioClip, Channel, ChannelParams, InsertParams, Note, Pattern, PatternClip, Song, StretchMode, Track,
+    Arrangement, AudioClip, Channel, ChannelParams, Note, Pattern, PatternClip, Song, StretchMode, Track,
     MAX_TIME_RATIO, MIN_TIME_RATIO,
 };
 
@@ -91,13 +91,6 @@ pub struct PatternSync {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct InsertSync {
-    pub volume: f32,
-    pub pan: f32,
-    pub mute: bool,
-}
-
-#[derive(Debug, Clone, Copy)]
 pub struct TrackSync {
     pub mute: bool,
     pub solo: bool,
@@ -161,8 +154,6 @@ pub struct ProjectSync {
     pub patterns: Vec<PatternSync>,
     pub current_pattern: u32,
     pub swing: f32,
-    /// Up to 33 entries (0 = master); missing entries keep defaults.
-    pub inserts: Vec<InsertSync>,
     pub arrangement: ArrangementSync,
 }
 
@@ -334,9 +325,6 @@ fn apply_project(c: &mut Controller, project: ProjectSync) -> Vec<String> {
         .collect();
     song.current_pattern = project.current_pattern as usize;
     song.swing = project.swing.clamp(0.0, 1.0);
-    for (i, ins) in project.inserts.iter().enumerate().take(song.inserts.len()) {
-        song.inserts[i] = InsertParams { volume: ins.volume.clamp(0.0, 1.0), pan: ins.pan.clamp(-1.0, 1.0), mute: ins.mute };
-    }
     song.arrangement = build_arrangement(c, &project.arrangement, &mut missing);
     c.replace_song(song);
     missing.sort();
@@ -349,11 +337,6 @@ fn apply_project(c: &mut Controller, project: ProjectSync) -> Vec<String> {
 #[flutter_rust_bridge::frb(sync)]
 pub fn set_channel_params(channel_id: u32, params: ChannelParamsDto) -> bool {
     controller::lock().set_channel_params(channel_id, params.into())
-}
-
-#[flutter_rust_bridge::frb(sync)]
-pub fn set_insert_params(index: u32, volume: f32, pan: f32, mute: bool) {
-    controller::lock().set_insert_params(index as usize, InsertParams { volume, pan, mute });
 }
 
 #[flutter_rust_bridge::frb(sync)]
@@ -417,7 +400,6 @@ mod tests {
             patterns: vec![PatternSync { length_ticks: 3840, channel_notes: vec![] }],
             current_pattern: 0,
             swing: 0.0,
-            inserts: vec![],
             arrangement: ArrangementSync {
                 tracks: vec![TrackSync { mute: false, solo: false, insert: 0 }],
                 pattern_clips: vec![PatternClipSync { track: 0, start: 0, length: 3840, pattern: 0, offset: 0, muted: false }],

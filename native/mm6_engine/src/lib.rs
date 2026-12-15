@@ -3,14 +3,17 @@
 //! Real-time rule: code that runs inside the audio callback never allocates,
 //! locks, performs I/O or logs. See CLAUDE.md at the repository root.
 
+pub mod analysis;
 pub mod api;
 pub mod controller;
 pub mod device;
 pub mod drumkit;
 pub mod dsp;
 pub mod engine;
+pub mod fx;
 pub mod instruments;
 pub mod midi;
+pub mod mixer;
 mod frb_generated;
 pub mod render;
 pub mod sample;

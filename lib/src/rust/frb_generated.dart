@@ -7,6 +7,7 @@ import 'api/audio.dart';
 import 'api/engine.dart';
 import 'api/instruments.dart';
 import 'api/midi.dart';
+import 'api/mixer.dart';
 import 'api/project.dart';
 import 'api/samples.dart';
 import 'api/transport.dart';
@@ -71,7 +72,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 1862486397;
+  int get rustContentHash => 1881543410;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'mm6_engine',
@@ -95,6 +96,20 @@ abstract class RustLibApi extends BaseApi {
   List<SampleInfo> crateApiSamplesBuiltinSounds();
 
   EngineInfo crateApiEngineEngineInfo();
+
+  Future<PitchDto> crateApiMixerFxPitch({required int insert, required int slotId});
+
+  Float32List crateApiMixerFxReadouts({required int insert, required int slotId});
+
+  Float32List crateApiMixerFxScope({required int insert, required int slotId, required int frames});
+
+  Future<SpectrumDto> crateApiMixerFxSpectrum({
+    required int insert,
+    required int slotId,
+    required int fftSize,
+    required int points,
+    required int channel,
+  });
 
   Future<void> crateApiEngineInitApp();
 
@@ -134,12 +149,9 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiProjectSetCurrentPattern({required int index});
 
-  void crateApiProjectSetInsertParams({
-    required int index,
-    required double volume,
-    required double pan,
-    required bool mute,
-  });
+  bool crateApiMixerSetFxSlot({required int insert, required FxSlotDto slot});
+
+  void crateApiMixerSetInsertParams({required int index, required InsertParamsDto params});
 
   bool crateApiInstrumentsSetKitPad({
     required int channelId,
@@ -153,6 +165,8 @@ abstract class RustLibApi extends BaseApi {
 
   bool crateApiInstrumentsSetOrbitParams({required int channelId, required OrbitDto params});
 
+  bool crateApiMixerSetRouteLevel({required int from, required int to, required double level});
+
   bool crateApiInstrumentsSetSf2Program({required int channelId, required int bank, required int preset});
 
   void crateApiProjectSetSwing({required double swing});
@@ -160,6 +174,8 @@ abstract class RustLibApi extends BaseApi {
   bool crateApiInstrumentsSetTrioParams({required int channelId, required TrioDto params});
 
   List<Sf2PresetDto> crateApiInstrumentsSoundfontPresets({required String fontId});
+
+  void crateApiMixerSyncMixer({required MixerSync sync_});
 
   Future<List<String>> crateApiProjectSyncProject({required ProjectSync project});
 
@@ -329,12 +345,106 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiEngineEngineInfoConstMeta => const TaskConstMeta(debugName: "engine_info", argNames: []);
 
   @override
+  Future<PitchDto> crateApiMixerFxPitch({required int insert, required int slotId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(insert, serializer);
+          sse_encode_u_32(slotId, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_pitch_dto, decodeErrorData: null),
+        constMeta: kCrateApiMixerFxPitchConstMeta,
+        argValues: [insert, slotId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMixerFxPitchConstMeta =>
+      const TaskConstMeta(debugName: "fx_pitch", argNames: ["insert", "slotId"]);
+
+  @override
+  Float32List crateApiMixerFxReadouts({required int insert, required int slotId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(insert, serializer);
+          sse_encode_u_32(slotId, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_prim_f_32_strict, decodeErrorData: null),
+        constMeta: kCrateApiMixerFxReadoutsConstMeta,
+        argValues: [insert, slotId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMixerFxReadoutsConstMeta =>
+      const TaskConstMeta(debugName: "fx_readouts", argNames: ["insert", "slotId"]);
+
+  @override
+  Float32List crateApiMixerFxScope({required int insert, required int slotId, required int frames}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(insert, serializer);
+          sse_encode_u_32(slotId, serializer);
+          sse_encode_u_32(frames, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_list_prim_f_32_strict, decodeErrorData: null),
+        constMeta: kCrateApiMixerFxScopeConstMeta,
+        argValues: [insert, slotId, frames],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMixerFxScopeConstMeta =>
+      const TaskConstMeta(debugName: "fx_scope", argNames: ["insert", "slotId", "frames"]);
+
+  @override
+  Future<SpectrumDto> crateApiMixerFxSpectrum({
+    required int insert,
+    required int slotId,
+    required int fftSize,
+    required int points,
+    required int channel,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(insert, serializer);
+          sse_encode_u_32(slotId, serializer);
+          sse_encode_u_32(fftSize, serializer);
+          sse_encode_u_32(points, serializer);
+          sse_encode_u_32(channel, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11, port: port_);
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_spectrum_dto, decodeErrorData: null),
+        constMeta: kCrateApiMixerFxSpectrumConstMeta,
+        argValues: [insert, slotId, fftSize, points, channel],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMixerFxSpectrumConstMeta =>
+      const TaskConstMeta(debugName: "fx_spectrum", argNames: ["insert", "slotId", "fftSize", "points", "channel"]);
+
+  @override
   Future<void> crateApiEngineInitApp() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiEngineInitAppConstMeta,
@@ -353,7 +463,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_sample_info, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiSamplesLoadSampleConstMeta,
@@ -373,7 +483,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_sound_font_info, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiInstrumentsLoadSoundfontConstMeta,
@@ -392,7 +502,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_u_32, decodeErrorData: null),
         constMeta: kCrateApiAudioMeterBusCountConstMeta,
@@ -411,7 +521,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiMidiMidiCloseConstMeta,
@@ -429,7 +539,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_midi_port, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiMidiMidiInputsConstMeta,
@@ -448,7 +558,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(portId, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_String, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiMidiMidiOpenConstMeta,
@@ -466,7 +576,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_opt_String, decodeErrorData: null),
         constMeta: kCrateApiMidiMidiOpenPortConstMeta,
@@ -486,7 +596,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_opt_box_autoadd_u_32(channelId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiMidiMidiSetTargetConstMeta,
@@ -508,7 +618,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
             sse_encode_StreamSink_midi_event_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
           },
           codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
           constMeta: kCrateApiMidiMidiStreamConstMeta,
@@ -531,7 +641,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(channelId, serializer);
           sse_encode_u_8(key, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiProjectNoteOffConstMeta,
@@ -553,7 +663,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_u_32(channelId, serializer);
           sse_encode_u_8(key, serializer);
           sse_encode_f_32(velocity, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiProjectNoteOnConstMeta,
@@ -572,7 +682,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_prim_u_32_strict, decodeErrorData: null),
         constMeta: kCrateApiSamplesPeakLevelSizesConstMeta,
@@ -592,7 +702,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(id, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: sse_decode_AnyhowException),
         constMeta: kCrateApiSamplesPrepareAudioVariantConstMeta,
@@ -612,7 +722,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(id, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_opt_box_autoadd_sample_info, decodeErrorData: null),
         constMeta: kCrateApiSamplesSampleInfoConstMeta,
@@ -633,7 +743,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(id, serializer);
           sse_encode_u_32(level, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_prim_f_32_strict, decodeErrorData: null),
         constMeta: kCrateApiSamplesSamplePeakLevelConstMeta,
@@ -654,7 +764,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(id, serializer);
           sse_encode_u_32(buckets, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_prim_f_32_strict, decodeErrorData: null),
         constMeta: kCrateApiSamplesSamplePeaksConstMeta,
@@ -675,7 +785,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(channelId, serializer);
           sse_encode_box_autoadd_channel_params_dto(params, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiProjectSetChannelParamsConstMeta,
@@ -695,7 +805,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(index, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiProjectSetCurrentPatternConstMeta,
@@ -709,32 +819,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "set_current_pattern", argNames: ["index"]);
 
   @override
-  void crateApiProjectSetInsertParams({
-    required int index,
-    required double volume,
-    required double pan,
-    required bool mute,
-  }) {
+  bool crateApiMixerSetFxSlot({required int insert, required FxSlotDto slot}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_u_32(index, serializer);
-          sse_encode_f_32(volume, serializer);
-          sse_encode_f_32(pan, serializer);
-          sse_encode_bool(mute, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+          sse_encode_u_32(insert, serializer);
+          sse_encode_box_autoadd_fx_slot_dto(slot, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
-        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
-        constMeta: kCrateApiProjectSetInsertParamsConstMeta,
-        argValues: [index, volume, pan, mute],
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
+        constMeta: kCrateApiMixerSetFxSlotConstMeta,
+        argValues: [insert, slot],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiProjectSetInsertParamsConstMeta =>
-      const TaskConstMeta(debugName: "set_insert_params", argNames: ["index", "volume", "pan", "mute"]);
+  TaskConstMeta get kCrateApiMixerSetFxSlotConstMeta =>
+      const TaskConstMeta(debugName: "set_fx_slot", argNames: ["insert", "slot"]);
+
+  @override
+  void crateApiMixerSetInsertParams({required int index, required InsertParamsDto params}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(index, serializer);
+          sse_encode_box_autoadd_insert_params_dto(params, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiMixerSetInsertParamsConstMeta,
+        argValues: [index, params],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMixerSetInsertParamsConstMeta =>
+      const TaskConstMeta(debugName: "set_insert_params", argNames: ["index", "params"]);
 
   @override
   bool crateApiInstrumentsSetKitPad({
@@ -757,7 +881,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_f_32(level, serializer);
           sse_encode_f_32(pan, serializer);
           sse_encode_u_8(choke, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiInstrumentsSetKitPadConstMeta,
@@ -780,7 +904,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(channelId, serializer);
           sse_encode_box_autoadd_orbit_dto(params, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiInstrumentsSetOrbitParamsConstMeta,
@@ -794,6 +918,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "set_orbit_params", argNames: ["channelId", "params"]);
 
   @override
+  bool crateApiMixerSetRouteLevel({required int from, required int to, required double level}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(from, serializer);
+          sse_encode_u_32(to, serializer);
+          sse_encode_f_32(level, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
+        constMeta: kCrateApiMixerSetRouteLevelConstMeta,
+        argValues: [from, to, level],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMixerSetRouteLevelConstMeta =>
+      const TaskConstMeta(debugName: "set_route_level", argNames: ["from", "to", "level"]);
+
+  @override
   bool crateApiInstrumentsSetSf2Program({required int channelId, required int bank, required int preset}) {
     return handler.executeSync(
       SyncTask(
@@ -802,7 +948,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_u_32(channelId, serializer);
           sse_encode_i_32(bank, serializer);
           sse_encode_i_32(preset, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiInstrumentsSetSf2ProgramConstMeta,
@@ -822,7 +968,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_f_32(swing, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiProjectSetSwingConstMeta,
@@ -843,7 +989,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(channelId, serializer);
           sse_encode_box_autoadd_trio_dto(params, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_bool, decodeErrorData: null),
         constMeta: kCrateApiInstrumentsSetTrioParamsConstMeta,
@@ -863,7 +1009,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(fontId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_sf_2_preset_dto, decodeErrorData: null),
         constMeta: kCrateApiInstrumentsSoundfontPresetsConstMeta,
@@ -877,13 +1023,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "soundfont_presets", argNames: ["fontId"]);
 
   @override
+  void crateApiMixerSyncMixer({required MixerSync sync_}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_mixer_sync(sync_, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
+        },
+        codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
+        constMeta: kCrateApiMixerSyncMixerConstMeta,
+        argValues: [sync_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMixerSyncMixerConstMeta =>
+      const TaskConstMeta(debugName: "sync_mixer", argNames: ["sync_"]);
+
+  @override
   Future<List<String>> crateApiProjectSyncProject({required ProjectSync project}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_project_sync(project, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41, port: port_);
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_String, decodeErrorData: null),
         constMeta: kCrateApiProjectSyncProjectConstMeta,
@@ -905,7 +1071,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
             sse_encode_StreamSink_telemetry_frame_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42, port: port_);
           },
           codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
           constMeta: kCrateApiAudioTelemetryStreamConstMeta,
@@ -926,7 +1092,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportPauseConstMeta,
@@ -945,7 +1111,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportPlayConstMeta,
@@ -965,7 +1131,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(on_, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetCountInConstMeta,
@@ -985,7 +1151,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(on_, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetLoopConstMeta,
@@ -1005,7 +1171,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(on_, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetMetronomeConstMeta,
@@ -1025,7 +1191,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_f_64(ticks, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetPositionConstMeta,
@@ -1045,7 +1211,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(on_, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetRecordArmedConstMeta,
@@ -1066,7 +1232,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(numerator, serializer);
           sse_encode_u_32(denominator, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetSignatureConstMeta,
@@ -1086,7 +1252,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_bool(on_, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetSongModeConstMeta,
@@ -1106,7 +1272,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_f_64(bpm, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportSetTempoConstMeta,
@@ -1125,7 +1291,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_unit, decodeErrorData: null),
         constMeta: kCrateApiTransportTransportStopConstMeta,
@@ -1241,6 +1407,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ChannelParamsDto dco_decode_box_autoadd_channel_params_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_channel_params_dto(raw);
+  }
+
+  @protected
+  FxSlotDto dco_decode_box_autoadd_fx_slot_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_fx_slot_dto(raw);
+  }
+
+  @protected
+  InsertParamsDto dco_decode_box_autoadd_insert_params_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_insert_params_dto(raw);
+  }
+
+  @protected
+  MixerSync dco_decode_box_autoadd_mixer_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mixer_sync(raw);
   }
 
   @protected
@@ -1364,6 +1548,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FxSlotDto dco_decode_fx_slot_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return FxSlotDto(
+      slot: dco_decode_u_32(arr[0]),
+      id: dco_decode_u_32(arr[1]),
+      kind: dco_decode_u_32(arr[2]),
+      enabled: dco_decode_bool(arr[3]),
+      mix: dco_decode_f_32(arr[4]),
+      params: dco_decode_list_prim_f_32_strict(arr[5]),
+    );
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -1376,11 +1575,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  InsertSync dco_decode_insert_sync(dynamic raw) {
+  InsertParamsDto dco_decode_insert_params_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return InsertSync(volume: dco_decode_f_32(arr[0]), pan: dco_decode_f_32(arr[1]), mute: dco_decode_bool(arr[2]));
+    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return InsertParamsDto(
+      volume: dco_decode_f_32(arr[0]),
+      pan: dco_decode_f_32(arr[1]),
+      width: dco_decode_f_32(arr[2]),
+      invert: dco_decode_bool(arr[3]),
+      mute: dco_decode_bool(arr[4]),
+      solo: dco_decode_bool(arr[5]),
+    );
   }
 
   @protected
@@ -1456,9 +1662,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<InsertSync> dco_decode_list_insert_sync(dynamic raw) {
+  List<FxSlotDto> dco_decode_list_fx_slot_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_insert_sync).toList();
+    return (raw as List<dynamic>).map(dco_decode_fx_slot_dto).toList();
   }
 
   @protected
@@ -1477,6 +1683,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<MidiPort> dco_decode_list_midi_port(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_midi_port).toList();
+  }
+
+  @protected
+  List<MixerInsertSync> dco_decode_list_mixer_insert_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_mixer_insert_sync).toList();
   }
 
   @protected
@@ -1528,6 +1740,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RouteDto> dco_decode_list_route_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_route_dto).toList();
+  }
+
+  @protected
   List<SampleInfo> dco_decode_list_sample_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_sample_info).toList();
@@ -1559,6 +1777,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     final arr = raw as List<dynamic>;
     if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
     return MidiPort(id: dco_decode_String(arr[0]), name: dco_decode_String(arr[1]));
+  }
+
+  @protected
+  MixerInsertSync dco_decode_mixer_insert_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return MixerInsertSync(
+      params: dco_decode_insert_params_dto(arr[0]),
+      routes: dco_decode_list_route_dto(arr[1]),
+      slots: dco_decode_list_fx_slot_dto(arr[2]),
+    );
+  }
+
+  @protected
+  MixerSync dco_decode_mixer_sync(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1) throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return MixerSync(inserts: dco_decode_list_mixer_insert_sync(arr[0]));
   }
 
   @protected
@@ -1685,18 +1923,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PitchDto dco_decode_pitch_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return PitchDto(hz: dco_decode_f_32(arr[0]), clarity: dco_decode_f_32(arr[1]), level: dco_decode_f_32(arr[2]));
+  }
+
+  @protected
   ProjectSync dco_decode_project_sync(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return ProjectSync(
       channels: dco_decode_list_channel_sync(arr[0]),
       patterns: dco_decode_list_pattern_sync(arr[1]),
       currentPattern: dco_decode_u_32(arr[2]),
       swing: dco_decode_f_32(arr[3]),
-      inserts: dco_decode_list_insert_sync(arr[4]),
-      arrangement: dco_decode_arrangement_sync(arr[5]),
+      arrangement: dco_decode_arrangement_sync(arr[4]),
     );
+  }
+
+  @protected
+  RouteDto dco_decode_route_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RouteDto(to: dco_decode_u_32(arr[0]), level: dco_decode_f_32(arr[1]), sidechain: dco_decode_bool(arr[2]));
   }
 
   @protected
@@ -1742,6 +1995,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     final arr = raw as List<dynamic>;
     if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
     return SoundFontInfo(id: dco_decode_String(arr[0]), presets: dco_decode_list_sf_2_preset_dto(arr[1]));
+  }
+
+  @protected
+  SpectrumDto dco_decode_spectrum_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SpectrumDto(sampleRate: dco_decode_u_32(arr[0]), db: dco_decode_list_prim_f_32_strict(arr[1]));
   }
 
   @protected
@@ -1954,6 +2215,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FxSlotDto sse_decode_box_autoadd_fx_slot_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_fx_slot_dto(deserializer));
+  }
+
+  @protected
+  InsertParamsDto sse_decode_box_autoadd_insert_params_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_insert_params_dto(deserializer));
+  }
+
+  @protected
+  MixerSync sse_decode_box_autoadd_mixer_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mixer_sync(deserializer));
+  }
+
+  @protected
   OrbitDto sse_decode_box_autoadd_orbit_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_orbit_dto(deserializer));
@@ -2080,6 +2359,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FxSlotDto sse_decode_fx_slot_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_slot = sse_decode_u_32(deserializer);
+    var var_id = sse_decode_u_32(deserializer);
+    var var_kind = sse_decode_u_32(deserializer);
+    var var_enabled = sse_decode_bool(deserializer);
+    var var_mix = sse_decode_f_32(deserializer);
+    var var_params = sse_decode_list_prim_f_32_strict(deserializer);
+    return FxSlotDto(
+      slot: var_slot,
+      id: var_id,
+      kind: var_kind,
+      enabled: var_enabled,
+      mix: var_mix,
+      params: var_params,
+    );
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
@@ -2092,12 +2390,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  InsertSync sse_decode_insert_sync(SseDeserializer deserializer) {
+  InsertParamsDto sse_decode_insert_params_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_volume = sse_decode_f_32(deserializer);
     var var_pan = sse_decode_f_32(deserializer);
+    var var_width = sse_decode_f_32(deserializer);
+    var var_invert = sse_decode_bool(deserializer);
     var var_mute = sse_decode_bool(deserializer);
-    return InsertSync(volume: var_volume, pan: var_pan, mute: var_mute);
+    var var_solo = sse_decode_bool(deserializer);
+    return InsertParamsDto(
+      volume: var_volume,
+      pan: var_pan,
+      width: var_width,
+      invert: var_invert,
+      mute: var_mute,
+      solo: var_solo,
+    );
   }
 
   @protected
@@ -2201,13 +2509,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<InsertSync> sse_decode_list_insert_sync(SseDeserializer deserializer) {
+  List<FxSlotDto> sse_decode_list_fx_slot_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <InsertSync>[];
+    var ans_ = <FxSlotDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_insert_sync(deserializer));
+      ans_.add(sse_decode_fx_slot_dto(deserializer));
     }
     return ans_;
   }
@@ -2244,6 +2552,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <MidiPort>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_midi_port(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<MixerInsertSync> sse_decode_list_mixer_insert_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MixerInsertSync>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mixer_insert_sync(deserializer));
     }
     return ans_;
   }
@@ -2330,6 +2650,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RouteDto> sse_decode_list_route_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RouteDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_route_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<SampleInfo> sse_decode_list_sample_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2380,6 +2712,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_id = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
     return MidiPort(id: var_id, name: var_name);
+  }
+
+  @protected
+  MixerInsertSync sse_decode_mixer_insert_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_params = sse_decode_insert_params_dto(deserializer);
+    var var_routes = sse_decode_list_route_dto(deserializer);
+    var var_slots = sse_decode_list_fx_slot_dto(deserializer);
+    return MixerInsertSync(params: var_params, routes: var_routes, slots: var_slots);
+  }
+
+  @protected
+  MixerSync sse_decode_mixer_sync(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_inserts = sse_decode_list_mixer_insert_sync(deserializer);
+    return MixerSync(inserts: var_inserts);
   }
 
   @protected
@@ -2547,22 +2895,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PitchDto sse_decode_pitch_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_hz = sse_decode_f_32(deserializer);
+    var var_clarity = sse_decode_f_32(deserializer);
+    var var_level = sse_decode_f_32(deserializer);
+    return PitchDto(hz: var_hz, clarity: var_clarity, level: var_level);
+  }
+
+  @protected
   ProjectSync sse_decode_project_sync(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_channels = sse_decode_list_channel_sync(deserializer);
     var var_patterns = sse_decode_list_pattern_sync(deserializer);
     var var_currentPattern = sse_decode_u_32(deserializer);
     var var_swing = sse_decode_f_32(deserializer);
-    var var_inserts = sse_decode_list_insert_sync(deserializer);
     var var_arrangement = sse_decode_arrangement_sync(deserializer);
     return ProjectSync(
       channels: var_channels,
       patterns: var_patterns,
       currentPattern: var_currentPattern,
       swing: var_swing,
-      inserts: var_inserts,
       arrangement: var_arrangement,
     );
+  }
+
+  @protected
+  RouteDto sse_decode_route_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_to = sse_decode_u_32(deserializer);
+    var var_level = sse_decode_f_32(deserializer);
+    var var_sidechain = sse_decode_bool(deserializer);
+    return RouteDto(to: var_to, level: var_level, sidechain: var_sidechain);
   }
 
   @protected
@@ -2612,6 +2976,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_id = sse_decode_String(deserializer);
     var var_presets = sse_decode_list_sf_2_preset_dto(deserializer);
     return SoundFontInfo(id: var_id, presets: var_presets);
+  }
+
+  @protected
+  SpectrumDto sse_decode_spectrum_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sampleRate = sse_decode_u_32(deserializer);
+    var var_db = sse_decode_list_prim_f_32_strict(deserializer);
+    return SpectrumDto(sampleRate: var_sampleRate, db: var_db);
   }
 
   @protected
@@ -2808,6 +3180,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_fx_slot_dto(FxSlotDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_fx_slot_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_insert_params_dto(InsertParamsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_insert_params_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_mixer_sync(MixerSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mixer_sync(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_orbit_dto(OrbitDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_orbit_dto(self, serializer);
@@ -2911,6 +3301,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_fx_slot_dto(FxSlotDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.slot, serializer);
+    sse_encode_u_32(self.id, serializer);
+    sse_encode_u_32(self.kind, serializer);
+    sse_encode_bool(self.enabled, serializer);
+    sse_encode_f_32(self.mix, serializer);
+    sse_encode_list_prim_f_32_strict(self.params, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
@@ -2923,11 +3324,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_insert_sync(InsertSync self, SseSerializer serializer) {
+  void sse_encode_insert_params_dto(InsertParamsDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.volume, serializer);
     sse_encode_f_32(self.pan, serializer);
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_bool(self.invert, serializer);
     sse_encode_bool(self.mute, serializer);
+    sse_encode_bool(self.solo, serializer);
   }
 
   @protected
@@ -3006,11 +3410,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_insert_sync(List<InsertSync> self, SseSerializer serializer) {
+  void sse_encode_list_fx_slot_dto(List<FxSlotDto> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
-      sse_encode_insert_sync(item, serializer);
+      sse_encode_fx_slot_dto(item, serializer);
     }
   }
 
@@ -3038,6 +3442,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_midi_port(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_mixer_insert_sync(List<MixerInsertSync> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mixer_insert_sync(item, serializer);
     }
   }
 
@@ -3108,6 +3521,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_route_dto(List<RouteDto> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_route_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_sample_info(List<SampleInfo> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -3147,6 +3569,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.name, serializer);
+  }
+
+  @protected
+  void sse_encode_mixer_insert_sync(MixerInsertSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_insert_params_dto(self.params, serializer);
+    sse_encode_list_route_dto(self.routes, serializer);
+    sse_encode_list_fx_slot_dto(self.slots, serializer);
+  }
+
+  @protected
+  void sse_encode_mixer_sync(MixerSync self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_mixer_insert_sync(self.inserts, serializer);
   }
 
   @protected
@@ -3280,14 +3716,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_pitch_dto(PitchDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.hz, serializer);
+    sse_encode_f_32(self.clarity, serializer);
+    sse_encode_f_32(self.level, serializer);
+  }
+
+  @protected
   void sse_encode_project_sync(ProjectSync self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_channel_sync(self.channels, serializer);
     sse_encode_list_pattern_sync(self.patterns, serializer);
     sse_encode_u_32(self.currentPattern, serializer);
     sse_encode_f_32(self.swing, serializer);
-    sse_encode_list_insert_sync(self.inserts, serializer);
     sse_encode_arrangement_sync(self.arrangement, serializer);
+  }
+
+  @protected
+  void sse_encode_route_dto(RouteDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.to, serializer);
+    sse_encode_f_32(self.level, serializer);
+    sse_encode_bool(self.sidechain, serializer);
   }
 
   @protected
@@ -3324,6 +3775,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
     sse_encode_list_sf_2_preset_dto(self.presets, serializer);
+  }
+
+  @protected
+  void sse_encode_spectrum_dto(SpectrumDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.sampleRate, serializer);
+    sse_encode_list_prim_f_32_strict(self.db, serializer);
   }
 
   @protected

@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import '../engine/engine_api.dart';
 import 'arrangement.dart';
 import 'instrument.dart';
+import 'mixer.dart';
 
 export 'arrangement.dart';
 export 'instrument.dart';
+export 'mixer.dart';
 
 /// Ticks per quarter note (shared with the engine).
 const int ppq = 960;
@@ -449,6 +451,7 @@ class Project {
     this.currentPattern = 0,
     this.swing = 0,
     this.arrangement = const Arrangement(),
+    this.mixer = const Mixer(),
     this.nextId = 2,
   });
 
@@ -462,7 +465,11 @@ class Project {
   /// The playlist (song mode).
   final Arrangement arrangement;
 
-  /// Next unused id for channels, patterns, tracks, clips and markers.
+  /// Inserts, effects and routing.
+  final Mixer mixer;
+
+  /// Next unused id for channels, patterns, tracks, clips, markers and
+  /// effects.
   final int nextId;
 
   Pattern get pattern => patterns[currentPattern.clamp(0, patterns.length - 1)];
@@ -499,6 +506,7 @@ class Project {
     int? currentPattern,
     double? swing,
     Arrangement? arrangement,
+    Mixer? mixer,
     int? nextId,
   }) => Project(
     channels: channels ?? this.channels,
@@ -506,6 +514,7 @@ class Project {
     currentPattern: currentPattern ?? this.currentPattern,
     swing: swing ?? this.swing,
     arrangement: arrangement ?? this.arrangement,
+    mixer: mixer ?? this.mixer,
     nextId: nextId ?? this.nextId,
   );
 
@@ -533,7 +542,6 @@ class Project {
     ],
     currentPattern: currentPattern,
     swing: swing,
-    inserts: const [],
     arrangement: arrangement.toSync(patterns),
   );
 
@@ -543,6 +551,7 @@ class Project {
     'currentPattern': currentPattern,
     'swing': swing,
     'arrangement': arrangement.toJson(),
+    'mixer': mixer.toJson(),
     'nextId': nextId,
   };
 
@@ -558,6 +567,7 @@ class Project {
       currentPattern: (j['currentPattern'] as num?)?.toInt() ?? 0,
       swing: (j['swing'] as num?)?.toDouble() ?? 0,
       arrangement: Arrangement.fromJson((j['arrangement'] as Map?)?.cast<String, Object?>()),
+      mixer: Mixer.fromJson(j['mixer']),
       nextId: (j['nextId'] as num?)?.toInt() ?? 1000,
     );
   }

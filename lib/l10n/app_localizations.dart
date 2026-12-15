@@ -2989,6 +2989,480 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'BPM'**
   String get plUnitBpm;
+
+  /// No description provided for @histMixerLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Change mixer level'**
+  String get histMixerLevel;
+
+  /// No description provided for @histMixerSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Change mixer switch'**
+  String get histMixerSwitch;
+
+  /// No description provided for @histMixerRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename insert'**
+  String get histMixerRename;
+
+  /// No description provided for @histMixerColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Change insert color'**
+  String get histMixerColor;
+
+  /// No description provided for @histRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Change routing'**
+  String get histRouting;
+
+  /// No description provided for @histAddEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Add effect'**
+  String get histAddEffect;
+
+  /// No description provided for @histRemoveEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove effect'**
+  String get histRemoveEffect;
+
+  /// No description provided for @histMoveEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Move effect'**
+  String get histMoveEffect;
+
+  /// No description provided for @histEffectParam.
+  ///
+  /// In en, this message translates to:
+  /// **'Change effect setting'**
+  String get histEffectParam;
+
+  /// No description provided for @histEffectBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn effect on or off'**
+  String get histEffectBypass;
+
+  /// No description provided for @mixMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Master'**
+  String get mixMaster;
+
+  /// No description provided for @mixInsertN.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert {n}'**
+  String mixInsertN(String n);
+
+  /// A run of consecutive inserts in a list, e.g. Inserts 1–32.
+  ///
+  /// In en, this message translates to:
+  /// **'Inserts {from}–{to}'**
+  String mixInsertRange(String from, String to);
+
+  /// No description provided for @mixFaderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fader. Drag or scroll; Shift for fine steps; double-click for 0 dB.'**
+  String get mixFaderHint;
+
+  /// No description provided for @mixPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan'**
+  String get mixPan;
+
+  /// No description provided for @mixWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo width'**
+  String get mixWidth;
+
+  /// No description provided for @mixMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mixMute;
+
+  /// No description provided for @mixSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo. Ctrl-click adds to the solo group.'**
+  String get mixSolo;
+
+  /// No description provided for @mixInvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert polarity'**
+  String get mixInvert;
+
+  /// No description provided for @mixSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to select. Double-click to rename. Right-click for more.'**
+  String get mixSelectHint;
+
+  /// No description provided for @mixRouteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Route {source} to {target}. Right-click: sidechain, route only.'**
+  String mixRouteHint(String source, String target);
+
+  /// No description provided for @mixRouteBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{target} already feeds {source}: this route would make a loop.'**
+  String mixRouteBlocked(String source, String target);
+
+  /// No description provided for @mixSendLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Send level'**
+  String get mixSendLevel;
+
+  /// No description provided for @mixSidechainTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sidechain to this insert'**
+  String get mixSidechainTo;
+
+  /// No description provided for @mixAudioTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send audio to this insert'**
+  String get mixAudioTo;
+
+  /// No description provided for @mixRouteOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Route to this insert only'**
+  String get mixRouteOnly;
+
+  /// No description provided for @mixRemoveRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove route'**
+  String get mixRemoveRoute;
+
+  /// No description provided for @mixRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename…'**
+  String get mixRename;
+
+  /// No description provided for @mixRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename insert'**
+  String get mixRenameTitle;
+
+  /// No description provided for @mixColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get mixColor;
+
+  /// No description provided for @mixNoColor.
+  ///
+  /// In en, this message translates to:
+  /// **'No color'**
+  String get mixNoColor;
+
+  /// No description provided for @mixEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get mixEffects;
+
+  /// No description provided for @mixSlotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get mixSlotEmpty;
+
+  /// No description provided for @mixSlotHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect slot {n}. Click an empty slot to add an effect; click an effect to open it.'**
+  String mixSlotHint(String n);
+
+  /// No description provided for @mixAddEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Add effect'**
+  String get mixAddEffect;
+
+  /// No description provided for @mixReplaceEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get mixReplaceEffect;
+
+  /// No description provided for @mixRemoveEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mixRemoveEffect;
+
+  /// No description provided for @mixMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mixMoveUp;
+
+  /// No description provided for @mixMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mixMoveDown;
+
+  /// No description provided for @mixOpenEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Open editor'**
+  String get mixOpenEditor;
+
+  /// No description provided for @mixResetEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get mixResetEffect;
+
+  /// No description provided for @mixEffectPower.
+  ///
+  /// In en, this message translates to:
+  /// **'On / bypass'**
+  String get mixEffectPower;
+
+  /// No description provided for @mixSlotMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot mix (dry/wet)'**
+  String get mixSlotMix;
+
+  /// No description provided for @mixRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing'**
+  String get mixRouting;
+
+  /// No description provided for @mixSendsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends to'**
+  String get mixSendsTo;
+
+  /// No description provided for @mixReceivesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Receives from'**
+  String get mixReceivesFrom;
+
+  /// No description provided for @mixNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get mixNothing;
+
+  /// No description provided for @mixNotRouted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not routed: this insert is silent.'**
+  String get mixNotRouted;
+
+  /// No description provided for @mixAddRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Add route'**
+  String get mixAddRoute;
+
+  /// No description provided for @mixSidechainTag.
+  ///
+  /// In en, this message translates to:
+  /// **'SC'**
+  String get mixSidechainTag;
+
+  /// No description provided for @mixSidechainShort.
+  ///
+  /// In en, this message translates to:
+  /// **'sidechain'**
+  String get mixSidechainShort;
+
+  /// No description provided for @mixMasterNoRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'The master goes to the audio output.'**
+  String get mixMasterNoRoutes;
+
+  /// No description provided for @mixNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'The audio engine is not running: changes apply when it starts.'**
+  String get mixNoEngine;
+
+  /// No description provided for @fxCatEqFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'EQ and filter'**
+  String get fxCatEqFilter;
+
+  /// No description provided for @fxCatDynamics.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamics'**
+  String get fxCatDynamics;
+
+  /// No description provided for @fxCatSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get fxCatSpace;
+
+  /// No description provided for @fxCatModulation.
+  ///
+  /// In en, this message translates to:
+  /// **'Modulation'**
+  String get fxCatModulation;
+
+  /// No description provided for @fxCatColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get fxCatColor;
+
+  /// No description provided for @fxCatStereo.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo'**
+  String get fxCatStereo;
+
+  /// No description provided for @fxCatAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis'**
+  String get fxCatAnalysis;
+
+  /// No description provided for @fxOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get fxOn;
+
+  /// No description provided for @fxOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fxOff;
+
+  /// No description provided for @fxGainReduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain reduction'**
+  String get fxGainReduction;
+
+  /// No description provided for @fxIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get fxIn;
+
+  /// No description provided for @fxOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get fxOut;
+
+  /// No description provided for @fxKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get fxKey;
+
+  /// No description provided for @fxGateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get fxGateOpen;
+
+  /// No description provided for @fxGateClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get fxGateClosed;
+
+  /// No description provided for @fxEqHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a point to set frequency and gain; wheel sets Q; double-click turns the band on or off.'**
+  String get fxEqHint;
+
+  /// No description provided for @fxBandN.
+  ///
+  /// In en, this message translates to:
+  /// **'Band {n}'**
+  String fxBandN(String n);
+
+  /// No description provided for @fxNoSidechain.
+  ///
+  /// In en, this message translates to:
+  /// **'No sidechain input. Right-click another insert\'s route button and choose \"Sidechain to this insert\".'**
+  String get fxNoSidechain;
+
+  /// No description provided for @fxSidechainFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Sidechain from {names}'**
+  String fxSidechainFrom(String names);
+
+  /// No description provided for @fxTunerNoPitch.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear pitch'**
+  String get fxTunerNoPitch;
+
+  /// No description provided for @fxTunerCents.
+  ///
+  /// In en, this message translates to:
+  /// **'{cents} cents'**
+  String fxTunerCents(String cents);
+
+  /// No description provided for @fxPump.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump curve'**
+  String get fxPump;
+
+  /// No description provided for @fxTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer curve'**
+  String get fxTransfer;
+
+  /// No description provided for @fxLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds {n} samples of latency (oversampled).'**
+  String fxLatency(String n);
+
+  /// No description provided for @fxWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{effect} on {insert}'**
+  String fxWindowHint(String effect, String insert);
+
+  /// No description provided for @fxClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close editor'**
+  String get fxClose;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

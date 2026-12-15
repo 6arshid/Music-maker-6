@@ -4,6 +4,7 @@ pub mod audio;
 pub mod engine;
 pub mod instruments;
 pub mod midi;
+pub mod mixer;
 pub mod project;
 pub mod samples;
 pub mod transport;

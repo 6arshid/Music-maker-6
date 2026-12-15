@@ -1,6 +1,6 @@
 //! The real-time engine: transport, sample-accurate pattern scheduler,
 //! instrument voices (sampler, drum kit, subtractive, FM, SoundFont),
-//! insert buses, metronome and metering.
+//! the mixer (see `mixer`), metronome and metering.
 //!
 //! Everything here runs on the audio thread. All buffers are allocated in
 //! `Engine::new`; `process` never allocates, locks, logs or performs I/O.
@@ -17,10 +17,12 @@ use crate::dsp::interp::hermite;
 use crate::dsp::smooth::Smoothed;
 use crate::dsp::svf::{FilterMode, Svf};
 use crate::dsp::{pan_gains, sanitize, volume_to_gain};
+use crate::fx::{FxUnit, FX_SLOTS};
 use crate::instruments::orbit::OrbitVoice;
 use crate::instruments::sf2::Sf2Event;
 use crate::instruments::trio::{Glide, TrioVoice};
 use crate::instruments::{osc, Instrument, KitParams, OrbitParams, SynthChange, TrioParams};
+use crate::mixer::{MixTransport, Mixer, MixerInit, Routing};
 use crate::sample::Sample;
 use crate::song::{ChannelParams, InsertParams, Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
@@ -67,6 +69,15 @@ pub enum Command {
     SetChannelParams { index: usize, params: ChannelParams },
     SetSynth { index: usize, change: SynthChange },
     SetInsertParams { index: usize, params: InsertParams },
+    SetRouting(Box<Routing>),
+    SetRouteLevel { from: usize, to: usize, level: f32 },
+    /// Puts a unit into a mixer slot (None empties it); the old unit goes
+    /// to the garbage queue.
+    SetEffect { insert: usize, slot: usize, unit: Option<Box<FxUnit>> },
+    /// Slot i of the insert receives the unit of old slot `perm[i]`.
+    ReorderSlots { insert: usize, perm: [u8; FX_SLOTS] },
+    SetEffectParam { insert: usize, slot: usize, index: usize, value: f32 },
+    SetSlotState { insert: usize, slot: usize, enabled: bool, mix: f32 },
     NoteOn { channel: usize, key: u8, velocity: f32 },
     NoteOff { channel: usize, key: u8 },
     AllNotesOff,
@@ -75,6 +86,8 @@ pub enum Command {
 pub enum Garbage {
     Song(Box<Song>),
     Sample(Arc<Sample>),
+    Effect(Box<FxUnit>),
+    Routing(Box<Routing>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -249,12 +262,7 @@ pub struct Engine {
     /// Synth voice render buffers.
     scratch_l: [f32; BLOCK],
     scratch_r: [f32; BLOCK],
-    insert_gain_l: Vec<Smoothed>,
-    insert_gain_r: Vec<Smoothed>,
-
-    meter_peak: [[f32; 2]; NUM_INSERTS],
-    meter_sq: [[f64; 2]; NUM_INSERTS],
-    meter_frames: usize,
+    mixer: Mixer,
     cpu: f32,
 }
 
@@ -292,6 +300,7 @@ impl Engine {
         telemetry: Arc<Telemetry>,
         click_hi: Option<Arc<Sample>>,
         click_lo: Option<Arc<Sample>>,
+        mixer: MixerInit,
     ) -> Self {
         osc::warm_up();
         let sr = sample_rate as f32;
@@ -319,14 +328,9 @@ impl Engine {
             bus_r: vec![[0.0; BLOCK]; NUM_INSERTS],
             scratch_l: [0.0; BLOCK],
             scratch_r: [0.0; BLOCK],
-            insert_gain_l: (0..NUM_INSERTS).map(|_| Smoothed::new(1.0, 0.01, sr)).collect(),
-            insert_gain_r: (0..NUM_INSERTS).map(|_| Smoothed::new(1.0, 0.01, sr)).collect(),
-            meter_peak: [[0.0; 2]; NUM_INSERTS],
-            meter_sq: [[0.0; 2]; NUM_INSERTS],
-            meter_frames: 0,
+            mixer: Mixer::new(sr, mixer),
             cpu: 0.0,
         };
-        e.snap_insert_gains();
         e.snap_sf2_gains();
         if transport.playing {
             e.start_playback();
@@ -363,21 +367,8 @@ impl Engine {
         self.song.patterns[self.song.current_pattern].length as f64
     }
 
-    fn insert_targets(p: &InsertParams) -> (f32, f32) {
-        if p.mute {
-            return (0.0, 0.0);
-        }
-        let g = volume_to_gain(p.volume);
-        let (l, r) = pan_gains(p.pan);
-        (g * l, g * r)
-    }
-
-    fn snap_insert_gains(&mut self) {
-        for i in 0..NUM_INSERTS {
-            let (l, r) = Self::insert_targets(&self.song.inserts[i]);
-            self.insert_gain_l[i].snap(l);
-            self.insert_gain_r[i].snap(r);
-        }
+    pub fn mixer(&self) -> &Mixer {
+        &self.mixer
     }
 
     fn snap_sf2_gains(&mut self) {
@@ -487,11 +478,6 @@ impl Engine {
                         }
                     }
                 }
-                for i in 0..NUM_INSERTS {
-                    let (l, r) = Self::insert_targets(&self.song.inserts[i]);
-                    self.insert_gain_l[i].set_target(l);
-                    self.insert_gain_r[i].set_target(r);
-                }
                 self.rebind_clip_voices();
                 push_garbage(&mut self.garbage, Garbage::Song(old));
             }
@@ -563,14 +549,20 @@ impl Engine {
                     c.instrument.apply(&change);
                 }
             }
-            Command::SetInsertParams { index, params } => {
-                if index < NUM_INSERTS {
-                    self.song.inserts[index] = params;
-                    let (l, r) = Self::insert_targets(&params);
-                    self.insert_gain_l[index].set_target(l);
-                    self.insert_gain_r[index].set_target(r);
+            Command::SetInsertParams { index, params } => self.mixer.set_params(index, params),
+            Command::SetRouting(routing) => {
+                let old = self.mixer.set_routing(routing);
+                push_garbage(&mut self.garbage, Garbage::Routing(old));
+            }
+            Command::SetRouteLevel { from, to, level } => self.mixer.set_route_level(from, to, level),
+            Command::SetEffect { insert, slot, unit } => {
+                if let Some(old) = self.mixer.set_unit(insert, slot, unit) {
+                    push_garbage(&mut self.garbage, Garbage::Effect(old));
                 }
             }
+            Command::ReorderSlots { insert, perm } => self.mixer.reorder(insert, perm),
+            Command::SetEffectParam { insert, slot, index, value } => self.mixer.set_effect_param(insert, slot, index, value),
+            Command::SetSlotState { insert, slot, enabled, mix } => self.mixer.set_slot_state(insert, slot, enabled, mix),
             Command::NoteOn { channel, key, velocity } => {
                 if channel < self.song.channels.len() {
                     self.start_voice(channel, key, velocity, 0.0, 0, PREVIEW_GATE, true);
@@ -899,17 +891,7 @@ impl Engine {
 
     fn publish(&mut self, started: Instant, frames: usize) {
         self.telemetry.set_transport(self.t.position, self.t.playing, self.count_in_left > 0.0);
-        if self.meter_frames > 0 {
-            let inv = 1.0 / self.meter_frames as f64;
-            for i in 0..NUM_INSERTS {
-                let rl = (self.meter_sq[i][0] * inv).sqrt() as f32;
-                let rr = (self.meter_sq[i][1] * inv).sqrt() as f32;
-                self.telemetry.meters[i].publish(self.meter_peak[i][0], self.meter_peak[i][1], rl, rr);
-                self.meter_peak[i] = [0.0; 2];
-                self.meter_sq[i] = [0.0; 2];
-            }
-            self.meter_frames = 0;
-        }
+        self.mixer.publish_meters(&self.telemetry);
         if frames > 0 {
             let budget = frames as f64 / self.sr as f64;
             let load = (started.elapsed().as_secs_f64() / budget) as f32;
@@ -932,6 +914,9 @@ impl Engine {
             self.bus_l[b][..n].fill(0.0);
             self.bus_r[b][..n].fill(0.0);
         }
+
+        // Transport as the effects see it: the position at block start.
+        let mix_t = MixTransport { tempo: self.t.tempo, position: self.t.position, playing: self.t.playing && self.count_in_left <= 0.0 };
 
         // 1. Transport + scheduling.
         if self.t.playing && self.stop_pending {
@@ -963,7 +948,10 @@ impl Engine {
         self.render_sf2(n);
         self.render_clip_voices(n);
 
-        // 3. Metronome into master.
+        // 3. Mixer: inserts, effects, routing, master (ends in bus 0).
+        self.mixer.process(&mut self.bus_l, &mut self.bus_r, n, mix_t);
+
+        // 4. Metronome after the master: monitoring only, not processed.
         for c in self.clicks.iter_mut() {
             if !c.active {
                 continue;
@@ -988,41 +976,6 @@ impl Engine {
                 i += 1;
             }
         }
-
-        // 4. Inserts → master, metering.
-        for b in 1..NUM_INSERTS {
-            let (gl, gr) = (&mut self.insert_gain_l[b], &mut self.insert_gain_r[b]);
-            let mut pk = self.meter_peak[b];
-            let mut sq = self.meter_sq[b];
-            for i in 0..n {
-                let l = sanitize(self.bus_l[b][i] * gl.next());
-                let r = sanitize(self.bus_r[b][i] * gr.next());
-                pk[0] = pk[0].max(l.abs());
-                pk[1] = pk[1].max(r.abs());
-                sq[0] += (l * l) as f64;
-                sq[1] += (r * r) as f64;
-                self.bus_l[0][i] += l;
-                self.bus_r[0][i] += r;
-            }
-            self.meter_peak[b] = pk;
-            self.meter_sq[b] = sq;
-        }
-        let (gl, gr) = (&mut self.insert_gain_l[0], &mut self.insert_gain_r[0]);
-        let mut pk = self.meter_peak[0];
-        let mut sq = self.meter_sq[0];
-        for i in 0..n {
-            let l = sanitize(self.bus_l[0][i] * gl.next());
-            let r = sanitize(self.bus_r[0][i] * gr.next());
-            self.bus_l[0][i] = l;
-            self.bus_r[0][i] = r;
-            pk[0] = pk[0].max(l.abs());
-            pk[1] = pk[1].max(r.abs());
-            sq[0] += (l * l) as f64;
-            sq[1] += (r * r) as f64;
-        }
-        self.meter_peak[0] = pk;
-        self.meter_sq[0] = sq;
-        self.meter_frames += n;
     }
 
     /// Advances the play position by `span` ticks starting at block frame
@@ -1299,7 +1252,7 @@ mod tests {
     pub(crate) fn rig(song: Song, t: TransportSnapshot) -> (Engine, Producer<Command>, Consumer<Garbage>) {
         let (ctx, crx) = rtrb::RingBuffer::new(1024);
         let (gtx, grx) = rtrb::RingBuffer::new(4096);
-        let e = Engine::new(SR, Box::new(song), t, crx, gtx, Arc::new(Telemetry::default()), None, None);
+        let e = Engine::new(SR, Box::new(song), t, crx, gtx, Arc::new(Telemetry::default()), None, None, MixerInit::default());
         (e, ctx, grx)
     }
 
@@ -1322,6 +1275,49 @@ mod tests {
 
     fn first_nonzero(out: &[f32]) -> Option<usize> {
         out.iter().step_by(2).position(|x| x.abs() > 1e-6)
+    }
+
+    #[test]
+    fn mixer_commands_reach_the_audio_thread() {
+        use crate::fx::{kind, sanitize_params, FxTap};
+        // The channel plays into insert 2, where a limiter holds −12 dB.
+        let params = ChannelParams { insert: 2, ..Default::default() };
+        let song = one_channel_song(vec![Note::new(0, 960, 60, 1.0)], params);
+        let (mut e, mut tx, mut g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+        let p = sanitize_params(kind::CEILING, &[0.0, -12.0]);
+        let unit = FxUnit::new(1, kind::CEILING, &p, true, 1.0, SR as f32, Arc::new(FxTap::new(false))).unwrap();
+        tx.push(Command::SetEffect { insert: 2, slot: 0, unit: Some(Box::new(unit)) }).ok();
+        tx.push(Command::Play).ok();
+        let out = render(&mut e, 1500);
+        let pk = out.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!(pk <= 0.2512 && pk > 0.2, "limited to −12 dB: {pk}");
+        assert_eq!(e.mixer().unit(2, 0).map(|u| u.id), Some(1));
+        // Emptying the slot sends the unit to the garbage queue.
+        tx.push(Command::SetEffect { insert: 2, slot: 0, unit: None }).ok();
+        render(&mut e, 256);
+        let mut freed = false;
+        while let Ok(x) = g.pop() {
+            freed |= matches!(x, Garbage::Effect(_));
+        }
+        assert!(freed);
+        // Insert fader: volume 0.4 is a quarter of the gain of a twin engine at unity.
+        let window = |volume: Option<f32>| {
+            // A long DC sample, so the fader has settled well inside it.
+            let long = Arc::new(Sample { id: "dc".into(), name: "dc".into(), sample_rate: SR, channels: vec![vec![0.5; 20_000]] });
+            let mut song = Song::default();
+            song.channels.push(Channel::sampler(1, params, Some(long)));
+            song.patterns = vec![Pattern { length: STEP_TICKS * 32, notes: vec![vec![Note::new(0, 960, 60, 1.0)]] }];
+            song.normalize();
+            let (mut e, mut tx, _g) = rig(song, TransportSnapshot { tempo: 120.0, ..Default::default() });
+            if let Some(volume) = volume {
+                tx.push(Command::SetInsertParams { index: 2, params: InsertParams { volume, ..Default::default() } }).ok();
+            }
+            tx.push(Command::Play).ok();
+            let out = render(&mut e, 10_000);
+            out[2 * 8000..2 * 9000].iter().fold(0.0f32, |m, x| m.max(x.abs()))
+        };
+        let (unity, quiet) = (window(None), window(Some(0.4)));
+        assert!(unity > 0.05 && (quiet / unity - 0.25).abs() < 0.005, "{quiet} / {unity}");
     }
 
     #[test]
