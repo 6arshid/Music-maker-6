@@ -5,10 +5,13 @@ import '../../core/theme/theme.dart';
 import '../../design/hint.dart';
 import 'browser_model.dart';
 
-/// Takes browser rows dropped on [child]. [accept] picks which entries;
+/// Takes browser rows, and files from outside the app (see `FileDropArea`),
+/// dropped on [child]. [accept] picks which entries;
 /// while one hovers, the hint bar says what dropping does and (with
 /// [frame]) an accent hairline marks the zone. [onHover] follows the
 /// pointer (null when it leaves); points are local to [child].
+///
+/// Several files at once only go to a target with [onDropAll].
 class BrowserDropTarget extends ConsumerStatefulWidget {
   const BrowserDropTarget({
     super.key,
@@ -16,6 +19,7 @@ class BrowserDropTarget extends ConsumerStatefulWidget {
     required this.accept,
     required this.hint,
     required this.onDrop,
+    this.onDropAll,
     this.onHover,
     this.frame = true,
   });
@@ -24,17 +28,54 @@ class BrowserDropTarget extends ConsumerStatefulWidget {
   final bool Function(BrowserEntry entry) accept;
   final String Function(BrowserEntry entry) hint;
   final void Function(BrowserEntry entry, Offset local) onDrop;
+  final void Function(List<BrowserEntry> entries, Offset local)? onDropAll;
   final void Function(BrowserEntry entry, Offset? local)? onHover;
   final bool frame;
 
   @override
-  ConsumerState<BrowserDropTarget> createState() => _BrowserDropTargetState();
+  ConsumerState<BrowserDropTarget> createState() => BrowserDropTargetState();
 }
 
-class _BrowserDropTargetState extends ConsumerState<BrowserDropTarget> {
+class BrowserDropTargetState extends ConsumerState<BrowserDropTarget> {
   final _key = GlobalKey();
   String? _hint;
   HintNotifier? _hints;
+
+  /// The first of the files from outside that are over this target.
+  BrowserEntry? _outside;
+
+  /// Those of [entries] dropping them here would take.
+  List<BrowserEntry> wanted(List<BrowserEntry> entries) {
+    final taken = entries.where(widget.accept).toList();
+    return taken.length > 1 && widget.onDropAll == null ? const [] : taken;
+  }
+
+  /// Files from outside are over this target, at [global].
+  void offer(List<BrowserEntry> entries, Offset global) {
+    final first = entries.first;
+    if (_outside != first) {
+      setState(() => _outside = first);
+      _setHint(widget.hint(first));
+    }
+    widget.onHover?.call(first, _local(global));
+  }
+
+  /// They have left it.
+  void withdraw() {
+    final was = _outside;
+    if (was == null || !mounted) return;
+    setState(() => _outside = null);
+    _setHint(null);
+    widget.onHover?.call(was, null);
+  }
+
+  void take(List<BrowserEntry> entries, Offset global) {
+    withdraw();
+    final at = _local(global);
+    if (at == null || entries.isEmpty) return;
+    if (entries.length == 1) return widget.onDrop(entries.single, at);
+    widget.onDropAll?.call(entries, at);
+  }
 
   Offset? _local(Offset global) {
     final box = _key.currentContext?.findRenderObject() as RenderBox?;
@@ -83,19 +124,23 @@ class _BrowserDropTargetState extends ConsumerState<BrowserDropTarget> {
         final at = _local(d.offset);
         if (at != null) widget.onDrop(d.data, at);
       },
-      builder: (context, candidates, _) => Stack(
-        fit: StackFit.passthrough,
-        children: [
-          KeyedSubtree(key: _key, child: widget.child),
-          if (widget.frame && candidates.isNotEmpty)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(border: Border.all(color: c.accent)),
+      builder: (context, candidates, _) => MetaData(
+        metaData: this,
+        behavior: HitTestBehavior.translucent,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            KeyedSubtree(key: _key, child: widget.child),
+            if (widget.frame && (candidates.isNotEmpty || _outside != null))
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(border: Border.all(color: c.accent)),
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

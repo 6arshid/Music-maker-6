@@ -27,7 +27,7 @@ void main() {
         extraOverrides: narrationOverrides(FakeNarration(), FakeHost()),
       ),
     );
-    await settleSvgs(tester);
+    await settleAll(tester);
     c = ProviderScope.containerOf(tester.element(find.byType(HintBar)));
   }
 

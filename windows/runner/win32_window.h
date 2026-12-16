@@ -39,6 +39,14 @@ class Win32Window {
   // Show the current window. Returns true if the window was successfully shown.
   bool Show();
 
+  // Where the window is when it is neither maximized nor minimized, and
+  // whether it is (or will be shown) maximized.
+  bool GetPlacement(RECT* normal, bool* maximized);
+
+  // Puts the window where it was before. Nothing happens when no screen is
+  // there any more.
+  bool SetPlacement(const RECT& normal, bool maximized);
+
   // Release OS resources associated with window.
   void Destroy();
 

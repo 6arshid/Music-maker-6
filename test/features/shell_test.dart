@@ -19,7 +19,7 @@ void main() {
     addTearDown(tester.view.reset);
     await prepareAssets(tester);
     await tester.pumpWidget(testApp(await testPrefs(lang: lang)));
-    await settleSvgs(tester);
+    await settleAll(tester);
   }
 
   testWidgets('English shell is LTR and shows the hint bar', (tester) async {
@@ -62,7 +62,9 @@ void main() {
     final stop = find.byWidgetPredicate((w) => w is Mm6Button && w.semanticLabel == l.transportStop);
     await gesture.moveTo(tester.getCenter(stop));
     await tester.pumpAndSettle();
-    expect(find.text(l.transportStopHint), findsOneWidget);
+    final hint = tester.widget<Mm6Button>(stop).hint!;
+    expect(find.text(hint), findsOneWidget);
+    expect(hint, contains('Space'), reason: 'it names the key');
   });
 
   testWidgets('switching language at runtime re-renders the shell', (tester) async {

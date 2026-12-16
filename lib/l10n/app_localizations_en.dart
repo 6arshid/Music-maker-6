@@ -73,8 +73,8 @@ class L10nEn extends L10n {
   String get panelClose => 'Close panel';
 
   @override
-  String panelToggleHint(String panel, String key) {
-    return 'Show or hide the $panel ($key)';
+  String panelToggleHint(String panel) {
+    return 'Show or hide the $panel.';
   }
 
   @override
@@ -96,7 +96,7 @@ class L10nEn extends L10n {
   String get transportModeHint => 'Pattern mode plays the current pattern; Song mode plays the playlist.';
 
   @override
-  String get transportPlayHint => 'Start or pause playback (Space).';
+  String get transportPlayHint => 'Start or pause playback.';
 
   @override
   String get transportStopHint => 'Stop and return to the start.';
@@ -638,11 +638,6 @@ class L10nEn extends L10n {
   @override
   String chDeleteN(int n) {
     return 'Delete $n channels';
-  }
-
-  @override
-  String chSettingsTitle(String name) {
-    return '$name — channel';
   }
 
   @override
@@ -1304,9 +1299,6 @@ class L10nEn extends L10n {
   String get plSourceHint => 'What a click on a track places: a pattern or an audio file.';
 
   @override
-  String get plSourceNone => 'Nothing to place';
-
-  @override
   String get plSourcePatterns => 'Patterns';
 
   @override
@@ -1353,9 +1345,6 @@ class L10nEn extends L10n {
   String get plMarkerDelete => 'Delete marker';
 
   @override
-  String get plMarkerHint => 'Click to jump here, drag to move, double-click to rename, right-click for options.';
-
-  @override
   String get plTrackMuteHint => 'Mute this track.';
 
   @override
@@ -1375,11 +1364,6 @@ class L10nEn extends L10n {
 
   @override
   String get plInsertMaster => 'Master';
-
-  @override
-  String plInsertN(String n) {
-    return 'Insert $n';
-  }
 
   @override
   String get plTrackAddBelow => 'Add track below';
@@ -1409,9 +1393,6 @@ class L10nEn extends L10n {
 
   @override
   String get plClipMakeUnique => 'Make unique';
-
-  @override
-  String get plClipMakeUniqueHint => 'Give this clip its own copy of the pattern.';
 
   @override
   String get plClipSplit => 'Split here';
@@ -1482,10 +1463,6 @@ class L10nEn extends L10n {
   String get plAudioRatio => 'Time ratio';
 
   @override
-  String get plAudioRatioHint =>
-      'How much longer the clip plays than the recording (2 = half speed). Alt-drag the clip’s right edge to set it by ear.';
-
-  @override
   String get plAudioTempoLock => 'Follow tempo';
 
   @override
@@ -1511,9 +1488,6 @@ class L10nEn extends L10n {
   String plAudioInfo(String rate, String channels, String secs) {
     return '$rate Hz · $channels ch · $secs s';
   }
-
-  @override
-  String get plDone => 'Done';
 
   @override
   String get plUnitDb => 'dB';
@@ -1694,9 +1668,6 @@ class L10nEn extends L10n {
   String get mixMasterNoRoutes => 'The master goes to the audio output.';
 
   @override
-  String get mixNoEngine => 'The audio engine is not running: changes apply when it starts.';
-
-  @override
   String get fxCatEqFilter => 'EQ and filter';
 
   @override
@@ -1722,9 +1693,6 @@ class L10nEn extends L10n {
 
   @override
   String get fxOff => 'Off';
-
-  @override
-  String get fxGainReduction => 'Gain reduction';
 
   @override
   String get fxIn => 'In';
@@ -1767,12 +1735,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get fxPump => 'Pump curve';
-
-  @override
-  String get fxTransfer => 'Transfer curve';
-
-  @override
   String fxLatency(String n) {
     return 'Adds $n samples of latency (oversampled).';
   }
@@ -1781,9 +1743,6 @@ class L10nEn extends L10n {
   String fxWindowHint(String effect, String insert) {
     return '$effect on $insert';
   }
-
-  @override
-  String get fxClose => 'Close editor';
 
   @override
   String get histAddAutomation => 'Create automation clip';
@@ -1831,9 +1790,6 @@ class L10nEn extends L10n {
   String get autoMidiCancel => 'Cancel';
 
   @override
-  String get autoAutomated => 'automated';
-
-  @override
   String autoEditorTitle(String name) {
     return 'Automation · $name';
   }
@@ -1841,9 +1797,6 @@ class L10nEn extends L10n {
   @override
   String get autoEditorHint =>
       'Double-click adds a point. Drag points to move them; right-click a point to change its curve or delete it.';
-
-  @override
-  String get autoCurve => 'Curve';
 
   @override
   String get autoCurveLinear => 'Linear';
@@ -2468,9 +2421,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get exportBusy => 'An export is already running.';
-
-  @override
   String get exportEngineMissing => 'The audio engine is not loaded, so nothing can be exported.';
 
   @override
@@ -2801,7 +2751,7 @@ class L10nEn extends L10n {
 
   @override
   String get narrApiKeyHint =>
-      'Only needed when VoiceStudio runs on another computer. Kept, unencrypted, in this app\'s settings.';
+      'Only needed when VoiceStudio runs on another computer. Kept in this app\'s settings, on Windows encrypted for your account.';
 
   @override
   String get narrAboutService =>
@@ -3282,4 +3232,957 @@ class L10nEn extends L10n {
 
   @override
   String get menuAll => 'Menu';
+
+  @override
+  String get keysTitle => 'Keyboard shortcuts';
+
+  @override
+  String get keysGroupView => 'View';
+
+  @override
+  String get keysGroupTransport => 'Transport';
+
+  @override
+  String get keysGroupEditors => 'In the editors';
+
+  @override
+  String get cmdNewProject => 'New project';
+
+  @override
+  String get cmdOpenProject => 'Open a project';
+
+  @override
+  String get cmdSaveProject => 'Save the project';
+
+  @override
+  String get cmdSaveProjectAs => 'Save the project as';
+
+  @override
+  String get cmdExportAudio => 'Export audio';
+
+  @override
+  String get cmdImportMidi => 'Import MIDI';
+
+  @override
+  String get cmdExportMidi => 'Export MIDI';
+
+  @override
+  String get cmdHistory => 'History';
+
+  @override
+  String get cmdMaximizePanel => 'Maximize or restore the panel';
+
+  @override
+  String get cmdNextPanel => 'Next panel';
+
+  @override
+  String get cmdPreviousPanel => 'Previous panel';
+
+  @override
+  String get cmdInterfaceLarger => 'Larger interface';
+
+  @override
+  String get cmdInterfaceSmaller => 'Smaller interface';
+
+  @override
+  String get cmdInterfaceNormal => 'Interface at 100%';
+
+  @override
+  String get cmdSettings => 'Settings';
+
+  @override
+  String get cmdQuickGuide => 'Quick guide';
+
+  @override
+  String get cmdPlayStop => 'Play, or stop and rewind';
+
+  @override
+  String get cmdPlayPause => 'Play or pause';
+
+  @override
+  String get cmdRecord => 'Arm recording';
+
+  @override
+  String get cmdSongMode => 'Pattern or song mode';
+
+  @override
+  String get cmdTapTempo => 'Tap tempo';
+
+  @override
+  String get cmdTypingKeyboard => 'Play notes with the typing keys';
+
+  @override
+  String get cmdCut => 'Cut';
+
+  @override
+  String get cmdCopy => 'Copy';
+
+  @override
+  String get cmdPaste => 'Paste';
+
+  @override
+  String get cmdDuplicate => 'Duplicate';
+
+  @override
+  String get cmdDelete => 'Delete';
+
+  @override
+  String get cmdSelectAll => 'Select all';
+
+  @override
+  String get cmdSelectNext => 'Select the next one';
+
+  @override
+  String get cmdSelectPrevious => 'Select the previous one';
+
+  @override
+  String get cmdToolDraw => 'Draw tool';
+
+  @override
+  String get cmdToolPaint => 'Paint tool';
+
+  @override
+  String get cmdToolSelect => 'Select tool';
+
+  @override
+  String get cmdToolErase => 'Erase tool';
+
+  @override
+  String get cmdToolSlice => 'Slice tool';
+
+  @override
+  String get cmdZoomIn => 'Zoom in';
+
+  @override
+  String get cmdZoomOut => 'Zoom out';
+
+  @override
+  String get cmdZoomFit => 'Show everything';
+
+  @override
+  String get cmdSplitClips => 'Split at the play position';
+
+  @override
+  String get cmdMuteClips => 'Mute or unmute the clips';
+
+  @override
+  String get cmdAddMarker => 'Add a marker at the play position';
+
+  @override
+  String get cmdMuteChannel => 'Mute the channel';
+
+  @override
+  String get cmdSoloChannel => 'Solo the channel';
+
+  @override
+  String get cmdChannelUp => 'Move the channel up';
+
+  @override
+  String get cmdChannelDown => 'Move the channel down';
+
+  @override
+  String get cmdChannelSettings => 'Channel settings';
+
+  @override
+  String get menuKeys => 'Keyboard shortcuts…';
+
+  @override
+  String get settingsKeys => 'Keyboard shortcuts';
+
+  @override
+  String get settingsKeysHint => 'Every command can have keys of your own.';
+
+  @override
+  String get settingsKeysOpen => 'Open the list';
+
+  @override
+  String get keysTabKeyboard => 'Keyboard';
+
+  @override
+  String get keysTabMouse => 'Mouse and fixed keys';
+
+  @override
+  String get keysSearch => 'Find a command or a key';
+
+  @override
+  String get keysNoMatch => 'Nothing matches.';
+
+  @override
+  String get keysNone => 'no key';
+
+  @override
+  String keysAddTo(String command) {
+    return 'Add a key to “$command”';
+  }
+
+  @override
+  String keysRemove(String key) {
+    return 'Remove $key';
+  }
+
+  @override
+  String get keysPress => 'Press the keys… (Esc cancels)';
+
+  @override
+  String keysTaken(String key, String command) {
+    return '$key belongs to “$command”. Press it once more to use it here.';
+  }
+
+  @override
+  String get keysUseHere => 'Use it here';
+
+  @override
+  String keysRefused(String key) {
+    return '$key cannot be given to a command: the system or the program itself needs it.';
+  }
+
+  @override
+  String keysNeedsModifier(String key) {
+    return '$key alone plays notes while the typing keys are on. Add Ctrl or Alt to be safe.';
+  }
+
+  @override
+  String get keysReset => 'Back to the original keys';
+
+  @override
+  String get keysResetAll => 'Reset all';
+
+  @override
+  String get keysResetAllConfirm => 'Every command goes back to its original keys.';
+
+  @override
+  String get keysChanged => 'changed';
+
+  @override
+  String get histCutNotes => 'Cut notes';
+
+  @override
+  String get histPasteNotes => 'Paste notes';
+
+  @override
+  String get histCutClips => 'Cut clips';
+
+  @override
+  String get histPasteClips => 'Paste clips';
+
+  @override
+  String copiedNotes(String count) {
+    return 'Copied: $count notes.';
+  }
+
+  @override
+  String copiedClips(String count) {
+    return 'Copied: $count clips.';
+  }
+
+  @override
+  String get pasteNothing => 'Nothing has been copied yet.';
+
+  @override
+  String get pasteNeedsNotes => 'The clipboard holds playlist clips. Copy notes to paste them here.';
+
+  @override
+  String get pasteNeedsClips => 'The clipboard holds notes. Copy clips to paste them here.';
+
+  @override
+  String get pasteOtherProject => 'These clips were copied in another project, so they cannot be pasted here.';
+
+  @override
+  String get pasteNoRoom => 'There is no room left in this pattern.';
+
+  @override
+  String get splitNothing => 'No clip lies under the play position.';
+
+  @override
+  String get mouseGroupControls => 'Knobs, faders and buttons';
+
+  @override
+  String get mouseGroupEverywhere => 'In every time editor';
+
+  @override
+  String get mouseGroupKeys => 'Fixed keys';
+
+  @override
+  String get gestureDrag => 'Drag';
+
+  @override
+  String get gestureDragUpDown => 'Drag up or down';
+
+  @override
+  String get gestureDragEdge => 'Drag the right edge';
+
+  @override
+  String get gestureDragEdges => 'Drag an edge';
+
+  @override
+  String get gestureWheel => 'Wheel';
+
+  @override
+  String get gestureClick => 'Click';
+
+  @override
+  String get gestureDoubleClick => 'Double-click';
+
+  @override
+  String get gestureRightClick => 'Right-click';
+
+  @override
+  String get gestureRightDrag => 'Right-drag';
+
+  @override
+  String get gestureMiddleDrag => 'Middle-button drag';
+
+  @override
+  String gestureWith(String key, String gesture) {
+    return '$key + $gesture';
+  }
+
+  @override
+  String get gestureRuler => 'Click the ruler';
+
+  @override
+  String get gestureRulerDrag => 'Drag on the ruler';
+
+  @override
+  String get gestureLed => 'Click the light';
+
+  @override
+  String get gestureLedRight => 'Right-click the light';
+
+  @override
+  String get gestureName => 'Click the name';
+
+  @override
+  String get gestureNameDouble => 'Double-click the name';
+
+  @override
+  String get gestureArrows => 'Arrow keys';
+
+  @override
+  String get mouseChange => 'Change the value';
+
+  @override
+  String get mouseFine => 'Change it in fine steps';
+
+  @override
+  String get mouseDefault => 'Back to the default';
+
+  @override
+  String get mouseAutomate => 'Automate it or link a MIDI controller';
+
+  @override
+  String get mouseScroll => 'Scroll';
+
+  @override
+  String get mouseScrollSideways => 'Scroll sideways';
+
+  @override
+  String get mouseZoomTime => 'Zoom in and out in time';
+
+  @override
+  String get mouseZoomRows => 'Change the height of the rows';
+
+  @override
+  String get mousePan => 'Move the view';
+
+  @override
+  String get mouseLocate => 'Set the play position';
+
+  @override
+  String get mouseLoopRange => 'Set the loop range';
+
+  @override
+  String get mouseAddNote => 'Add a note; drag on to place it';
+
+  @override
+  String get mouseLength => 'Change the length';
+
+  @override
+  String get mouseDeleteNotes => 'Delete notes';
+
+  @override
+  String get mouseSelectRegion => 'Select a region';
+
+  @override
+  String get mouseAddToSelection => 'Add to the selection';
+
+  @override
+  String get mousePlaceClip => 'Place the pattern or sound chosen in the toolbar';
+
+  @override
+  String get mouseCopyClip => 'Drag out a copy';
+
+  @override
+  String get mouseStretch => 'Stretch the audio';
+
+  @override
+  String get mouseOpenClip => 'Open what the clip holds';
+
+  @override
+  String get mouseMenu => 'Open its menu';
+
+  @override
+  String get mouseSteps => 'Turn a step on or off; drag paints';
+
+  @override
+  String get mouseStepsErase => 'Erase steps';
+
+  @override
+  String get mouseMute => 'Mute';
+
+  @override
+  String get mouseSolo => 'Solo';
+
+  @override
+  String get mousePlayChannel => 'Select the channel and hear it';
+
+  @override
+  String get mouseOpenInstrument => 'Open the instrument';
+
+  @override
+  String get keyMoveSelection => 'Move the selected notes or clips; up and down change the key or the track';
+
+  @override
+  String get keyOctave => 'Move the selected notes by an octave';
+
+  @override
+  String get keyEscape => 'Drop the selection, cancel, close a window';
+
+  @override
+  String get keyTab => 'Next or previous control';
+
+  @override
+  String get keyEnter => 'Press the control that has the keyboard';
+
+  @override
+  String get keyPiano => 'Play notes while the typing keys are on; [ and ] change the octave';
+
+  @override
+  String get selectChannelFirst => 'Select a channel first.';
+
+  @override
+  String get typingKeysOn => 'The typing keys play notes now.';
+
+  @override
+  String typingKeysOnKey(String key) {
+    return 'The typing keys play notes now. $key turns that off.';
+  }
+
+  @override
+  String get typingKeysOff => 'The typing keys no longer play notes.';
+
+  @override
+  String get menuGuide => 'Quick guide';
+
+  @override
+  String get guideIntro => 'From silence to a finished track. Every step shows where things are.';
+
+  @override
+  String get guideShow => 'Show me';
+
+  @override
+  String get guideStart => 'Start';
+
+  @override
+  String get guideBeat => 'Make a beat';
+
+  @override
+  String guideBeatText(String key) {
+    return 'Every row in the Channel Rack is a sound. Click its steps to turn them on, then press $key to play and to stop.';
+  }
+
+  @override
+  String get guideSounds => 'Add sounds';
+
+  @override
+  String get guideSoundsText =>
+      '“Channel” in the Channel Rack adds two synths, a drum machine or a built-in sound. Your own files are in the Browser: click one to hear it, then drag it into the Channel Rack or the Playlist.';
+
+  @override
+  String get guideMelody => 'Write a melody';
+
+  @override
+  String get guideMelodyText =>
+      'Select a channel and open the Piano Roll. A click adds a note, its right edge sets the length, a right-click deletes it.';
+
+  @override
+  String get guideSong => 'Arrange the song';
+
+  @override
+  String get guideSongText =>
+      'Place your patterns on the tracks of the Playlist. The first one switches playback from PAT to SONG; PAT plays a single pattern again.';
+
+  @override
+  String get guideMix => 'Mix it';
+
+  @override
+  String get guideMixText =>
+      'Give each channel an insert number in the Channel Rack (drag the small display). In the Mixer that insert gets its level, its pan and up to ten effects.';
+
+  @override
+  String get guideMove => 'Make it move, record yourself';
+
+  @override
+  String get guideMoveText =>
+      'Right-click any knob to automate it. Arm the red button and play: notes, knob moves and the microphone are recorded.';
+
+  @override
+  String get guideNarration => 'Let a voice speak';
+
+  @override
+  String get guideNarrationText =>
+      'Write the text in the Narration panel, choose a voice and generate. The takes go to the Narrator track, and the music steps back by itself.';
+
+  @override
+  String get guideSave => 'Save and export';
+
+  @override
+  String guideSaveText(String key) {
+    return '$key keeps everything in one file, sounds included. “Export audio” in the File menu makes WAV, FLAC or MP3 of it.';
+  }
+
+  @override
+  String get guideHelp => 'The bar at the bottom explains whatever the pointer is on.';
+
+  @override
+  String get zoomFitHint => 'Show everything';
+
+  @override
+  String get plPasteHere => 'Paste here';
+
+  @override
+  String get chCopyNotes => 'Copy notes';
+
+  @override
+  String get windowClose => 'Close window';
+
+  @override
+  String get windowCloseHint => 'Close the window (Esc).';
+
+  @override
+  String get chPianoRollHint => 'Open the notes of this channel in the piano roll.';
+
+  @override
+  String get cmdSearchSounds => 'Search the sounds';
+
+  @override
+  String get cmdRenameChannel => 'Rename the channel';
+
+  @override
+  String get cmdMuteInsert => 'Mute the insert';
+
+  @override
+  String get cmdSoloInsert => 'Solo the insert';
+
+  @override
+  String get cmdRenameInsert => 'Rename the insert';
+
+  @override
+  String get keyRackChannel => 'Select the channel above or below (with Shift as well)';
+
+  @override
+  String get keyRackStep => 'Go to a step of the selected channels';
+
+  @override
+  String get keyRackToggle => 'Turn that step on or off';
+
+  @override
+  String get gestureRoute => 'Click the route button of another insert';
+
+  @override
+  String get gestureRouteRight => 'Right-click it';
+
+  @override
+  String get mouseSelectStrip => 'Select the insert';
+
+  @override
+  String get mouseRename => 'Rename it';
+
+  @override
+  String get mouseRoute => 'Send the selected insert there';
+
+  @override
+  String get mouseSidechain => 'Sidechain, or only this route';
+
+  @override
+  String get keyStrip => 'Select the insert beside it';
+
+  @override
+  String get keyStripVolume => 'Move its fader (with Shift in fine steps)';
+
+  @override
+  String get mouseBrowserPlay => 'Play the sound; open or close a folder';
+
+  @override
+  String get mouseBrowserDrag => 'Put the sound into the Channel Rack or the Playlist';
+
+  @override
+  String get mouseBrowserUse => 'Add the sound to the Channel Rack; open a project';
+
+  @override
+  String get keyBrowserPlay => 'Play or stop the sound';
+
+  @override
+  String get keyBrowserTree => 'Go through the list; left and right close and open folders';
+
+  @override
+  String get paramPulseWidthShort => 'Pulse w.';
+
+  @override
+  String get paramResonanceShort => 'Reso';
+
+  @override
+  String get typeValue => 'Type a value…';
+
+  @override
+  String get typeValueBad => 'That is not a number this control understands.';
+
+  @override
+  String get spokenAudible => 'Audible';
+
+  @override
+  String get spokenAudibleSolo => 'Audible, solo';
+
+  @override
+  String get transportPosition => 'Position';
+
+  @override
+  String get transportBeatsPerBar => 'Beats per bar';
+
+  @override
+  String get transportBeatUnit => 'Beat unit';
+
+  @override
+  String mixSlotName(String n) {
+    return 'Effect slot $n';
+  }
+
+  @override
+  String get spokenChannels => 'Channels';
+
+  @override
+  String get spokenStrips => 'Mixer strips';
+
+  @override
+  String get spokenTransport => 'Transport';
+
+  @override
+  String get spokenStatus => 'Status';
+
+  @override
+  String spokenMuted(String name) {
+    return '$name, muted';
+  }
+
+  @override
+  String spokenMissing(String name) {
+    return '$name, file not found';
+  }
+
+  @override
+  String spokenNotes(String n) {
+    return '$n notes';
+  }
+
+  @override
+  String stepN(String n) {
+    return 'Step $n';
+  }
+
+  @override
+  String mixSlotMenu(String n) {
+    return 'Menu of effect slot $n';
+  }
+
+  @override
+  String get plTrackSolo => 'Solo';
+
+  @override
+  String get spokenSounds => 'Sounds and files';
+
+  @override
+  String spokenOpen(String name) {
+    return '$name, open';
+  }
+
+  @override
+  String spokenClosed(String name) {
+    return '$name, closed';
+  }
+
+  @override
+  String get browserClearSearch => 'Clear the search';
+
+  @override
+  String get settingsContrast => 'Contrast';
+
+  @override
+  String get settingsContrastHint =>
+      'High: stronger texts and lines. It is always on while Windows uses a contrast theme.';
+
+  @override
+  String get settingsContrastNormal => 'Normal';
+
+  @override
+  String get settingsContrastHigh => 'High';
+
+  @override
+  String get spokenClips => 'Clips';
+
+  @override
+  String spokenNotesOf(String name) {
+    return 'Notes of $name';
+  }
+
+  @override
+  String get spokenCurve => 'Points of the curve';
+
+  @override
+  String spokenBar(String bar) {
+    return 'bar $bar';
+  }
+
+  @override
+  String spokenBeat(String bar, String beat) {
+    return 'bar $bar, beat $beat';
+  }
+
+  @override
+  String spokenStep(String bar, String beat, String step) {
+    return 'bar $bar, beat $beat, step $step';
+  }
+
+  @override
+  String spokenLengthBars(String n) {
+    return '$n bars long';
+  }
+
+  @override
+  String spokenLengthSteps(String n) {
+    return '$n steps long';
+  }
+
+  @override
+  String get spokenSlide => 'slide';
+
+  @override
+  String spokenClipCount(String n) {
+    return '$n clips';
+  }
+
+  @override
+  String spokenFrom(String what, String where) {
+    return '$what, from $where';
+  }
+
+  @override
+  String spokenPoint(String n, String what) {
+    return 'Point $n: $what';
+  }
+
+  @override
+  String get spokenPointDeleted => 'Point deleted';
+
+  @override
+  String get keyTypeValue => 'Type a value (knobs and faders)';
+
+  @override
+  String get keyChange => 'Change the value of the control that has the keyboard';
+
+  @override
+  String get keyDefault => 'Back to the default value';
+
+  @override
+  String get keyMenuKey => 'Menu key / Shift+F10';
+
+  @override
+  String get keyMenuOpen => 'Open the menu of what has the keyboard or is selected';
+
+  @override
+  String get keySoloLight => 'Solo, with the keyboard on the mute light';
+
+  @override
+  String get autoKeysHint =>
+      'Left and right go through the points, with Shift they move the point. Up and down change the value, Enter adds a point, Delete removes it.';
+
+  @override
+  String get keyPointSelect => 'Previous or next point';
+
+  @override
+  String get keyPointValue => 'Change the value of the point';
+
+  @override
+  String get keyPointAdd => 'Add a point after it';
+
+  @override
+  String get mousePointAdd => 'Add or delete a point';
+
+  @override
+  String get mousePointMove => 'Move a point';
+
+  @override
+  String get keyPointMove => 'Move the point in time';
+
+  @override
+  String get keyOpenClip => 'Open the selected clip';
+
+  @override
+  String get mouseGroupAutomation => 'Automation window';
+
+  @override
+  String get nameSnap => 'Snap';
+
+  @override
+  String get nameTarget => 'Channel';
+
+  @override
+  String get nameChord => 'Chord';
+
+  @override
+  String get nameScaleRoot => 'Root of the scale';
+
+  @override
+  String get nameScale => 'Scale';
+
+  @override
+  String get menuSampleSong => 'Open the sample song';
+
+  @override
+  String get tplSong => 'Sample song';
+
+  @override
+  String get tplDrums => 'Drums';
+
+  @override
+  String get tplArp => 'Arpeggio';
+
+  @override
+  String get tplMelody => 'Melody';
+
+  @override
+  String get tplBell => 'Bell';
+
+  @override
+  String get tplEcho => 'Echo';
+
+  @override
+  String get songBeat => 'Beat';
+
+  @override
+  String get songFill => 'Drum fill';
+
+  @override
+  String songPart(String part, String section) {
+    return '$part: $section';
+  }
+
+  @override
+  String get songIntro => 'Intro';
+
+  @override
+  String get songVerse => 'Verse';
+
+  @override
+  String get songTheme => 'Theme';
+
+  @override
+  String get songBreak => 'Break';
+
+  @override
+  String get songFinale => 'Finale';
+
+  @override
+  String get songEnding => 'Ending';
+
+  @override
+  String get songFilterOpens => 'Pad: filter opens';
+
+  @override
+  String get songAutomation => 'Automation';
+
+  @override
+  String songOpened(String key) {
+    return 'The sample song is open. $key plays it.';
+  }
+
+  @override
+  String get guideSampleHint => 'A finished song made only with this app: hear it, take it apart, change it';
+
+  @override
+  String get setStorage => 'Storage';
+
+  @override
+  String get setStorageMedia => 'Sounds from opened projects';
+
+  @override
+  String get setStorageMediaHint =>
+      'Copies taken out of project files. They come back when the project is opened again.';
+
+  @override
+  String get setStorageTakes => 'Narration takes';
+
+  @override
+  String get setStorageTakesHint => 'Voice files that were generated. Only those that no project uses are deleted.';
+
+  @override
+  String get setStorageMeasuring => 'Measuring…';
+
+  @override
+  String setStorageAllUsed(String size) {
+    return '$size, all in use';
+  }
+
+  @override
+  String setStorageUnused(String size, String unused) {
+    return '$size, $unused not needed';
+  }
+
+  @override
+  String get setStorageEmpty => 'Nothing stored';
+
+  @override
+  String get setStorageClear => 'Delete what is not needed';
+
+  @override
+  String setStorageFreed(String size) {
+    return '$size freed.';
+  }
+
+  @override
+  String get setStorageOther => 'Another window of Music Maker 6 is open. Close it to free space.';
+
+  @override
+  String setStorageUnreadable(String name) {
+    return '“$name” cannot be read, so the files it may use are kept.';
+  }
+
+  @override
+  String get setStorageTakesTitle => 'Delete unused takes?';
+
+  @override
+  String setStorageTakesMessage(String count, String size) {
+    return '$count takes ($size) are in no project that Music Maker 6 knows: not in the open one, its undo steps, the recent ones or the projects folder. They cannot be brought back.';
+  }
+
+  @override
+  String get setStorageDelete => 'Delete';
+
+  @override
+  String fileDropOpen(String name) {
+    return 'Drop to open the project “$name”';
+  }
+
+  @override
+  String fileDropMidi(String name) {
+    return 'Drop to import the MIDI file “$name”';
+  }
+
+  @override
+  String get setErrorLog => 'Error log';
+
+  @override
+  String get setErrorLogHint => 'Errors of the app are noted in a file on this computer. Nothing is sent anywhere.';
+
+  @override
+  String get setErrorLogEmpty => 'No errors';
 }

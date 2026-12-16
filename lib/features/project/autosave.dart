@@ -63,6 +63,9 @@ class AutosaveController {
 
   bool get started => _id != null;
 
+  /// Names this session's files; null before [start].
+  String? get session => _id;
+
   /// Claims a session, starts the timer and returns work left by sessions
   /// that ended without a clean exit, newest first.
   Future<List<LeftWork>> start() async {

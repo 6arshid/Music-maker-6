@@ -30,17 +30,17 @@ void main() {
       testApp(
         await testPrefs(lang: lang),
         engine: engine,
-        home: SingleChildScrollView(child: InstrumentEditorDialog(channelId: id)),
+        home: SingleChildScrollView(child: InstrumentEditor(channelId: id)),
       ),
     );
-    c = ProviderScope.containerOf(tester.element(find.byType(InstrumentEditorDialog)));
+    c = ProviderScope.containerOf(tester.element(find.byType(InstrumentEditor)));
     // The shell keeps these alive in the app.
     c.read(engineSyncProvider);
     c.read(transportProvider);
     c.listen(liveInputProvider, (_, _) {});
     expect(c.read(projectProvider.notifier).addInstrumentChannel(instrument, 'Test'), id);
     c.read(rackViewProvider.notifier).select(id);
-    await settleSvgs(tester);
+    await settleAll(tester);
     engine.calls.clear();
     return id;
   }

@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show InputDecoration, MenuAnchor, MenuController, OutlineInputBorder, TextField;
+import 'package:flutter/material.dart' show InputDecoration, OutlineInputBorder, TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/announce.dart';
 import '../../core/notice.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
@@ -17,6 +18,9 @@ import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../design/ltr_editor.dart';
+import '../../design/pressable.dart';
+import '../../design/spoken.dart';
+import '../../design/still.dart';
 import '../../design/typing.dart';
 import '../../engine/engine_api.dart';
 import '../../l10n/app_localizations.dart';
@@ -28,6 +32,7 @@ import '../channel_rack/rack_state.dart';
 import '../mixer/mixer_state.dart' show faderDbText;
 import '../playlist/playlist_state.dart';
 import '../playlist/waveform_cache.dart';
+import '../workspace/panel_focus.dart';
 import '../workspace/workspace_state.dart';
 import 'browser_actions.dart';
 import 'browser_model.dart';
@@ -48,14 +53,12 @@ class BrowserPanel extends ConsumerStatefulWidget {
   ConsumerState<BrowserPanel> createState() => _BrowserPanelState();
 }
 
-class _BrowserPanelState extends ConsumerState<BrowserPanel> {
+class _BrowserPanelState extends ConsumerState<BrowserPanel> with KeyMenu {
   final _search = TextEditingController();
-  final _searchFocus = FocusNode(debugLabel: 'browser search');
-  final _focus = FocusNode(debugLabel: 'browser');
+  late final _searchFocus = ref.read(browserSearchFocusProvider);
+  late final _focus = ref.read(panelFocusProvider.notifier).nodeOf(PanelId.browser);
   final _scroll = ScrollController();
-  final _menu = MenuController();
-  final _listKey = GlobalKey();
-  List<Mm6MenuEntry> _menuEntries = const [];
+  final _menu = GlobalKey<MenuHostState>();
   List<BrowserRow> _rows = const [];
   Timer? _doubleTimer;
   String? _doubleId;
@@ -71,8 +74,6 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
   void dispose() {
     _doubleTimer?.cancel();
     _search.dispose();
-    _searchFocus.dispose();
-    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -182,7 +183,8 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final kb = HardwareKeyboard.instance;
+    if (e is KeyUpEvent || kb.isControlPressed || kb.isAltPressed || kb.isMetaPressed) return KeyEventResult.ignored;
     final rows = _rows;
     final view = ref.read(browserViewProvider);
     final i = rows.indexWhere((r) => r.id == view.selected);
@@ -216,6 +218,7 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
     if (key == open) {
       if (row.expandable && _inTree(row) && !row.expanded) {
         _vn.expand(row);
+        announce(context, _l.spokenOpen(_label(_l, row)));
       } else if (row.expanded) {
         final next = step(i, 1);
         if (next != null && rows[next].depth > row.depth) _selectIndex(next);
@@ -225,6 +228,7 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
     if (key == close) {
       if (row.expanded) {
         _vn.collapse(row.id);
+        announce(context, _l.spokenClosed(_label(_l, row)));
       } else {
         for (var k = i - 1; k >= 0; k--) {
           if (rows[k].depth < row.depth) {
@@ -257,6 +261,7 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
     final row = _rows[i];
     _vn.select(row.id);
     _ensureVisible(i);
+    announce(context, _spoken(_l, row));
     _showOrPlay(row.entry);
   }
 
@@ -275,11 +280,22 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
   // ---- menus -----------------------------------------------------------------
 
   void _showMenu(BrowserRow row, Offset global) {
-    final box = _listKey.currentContext?.findRenderObject() as RenderBox?;
-    final entries = _menuFor(row);
-    if (box == null || entries.isEmpty) return;
-    setState(() => _menuEntries = entries);
-    _menu.open(position: box.globalToLocal(global));
+    final box = _menu.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null) _menu.currentState!.open(box.globalToLocal(global), _menuFor(row));
+  }
+
+  /// The menu of the selected row, under it.
+  @override
+  bool openKeyMenu() {
+    final i = _rows.indexWhere((r) => r.id == ref.read(browserViewProvider).selected);
+    final box = _menu.currentContext?.findRenderObject() as RenderBox?;
+    if (i < 0 || box == null || !_focus.hasPrimaryFocus) return false;
+    _ensureVisible(i);
+    final y = (i + 1) * _rowHeight - (_scroll.hasClients ? _scroll.position.pixels : 0);
+    final x = Sp.x1 + _rows[i].depth * _indentStep + 16;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    _menu.currentState!.open(Offset(rtl ? box.size.width - x : x, y), _menuFor(_rows[i]), keyboard: true);
+    return true;
   }
 
   /// The selected Channel Rack channel, if it is a sampler.
@@ -298,7 +314,7 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
     final l = _l;
     ref.read(waveformCacheProvider).evict(info.id);
     ref.read(playlistProvider.notifier).useAudio(info.id);
-    ref.read(workspaceProvider.notifier).activateTab(PanelId.playlist);
+    ref.read(workspaceProvider.notifier).show(PanelId.playlist);
     ref.read(appNoticeProvider.notifier).show(l.browserUseInPlaylistNotice(entryName(l, e)));
   }
 
@@ -387,6 +403,14 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
     };
   }
 
+  /// What a screen reader says: a folder by its name, with whether it is
+  /// open; a sound by its name.
+  String _spoken(L10n l, BrowserRow row) {
+    final name = [_label(l, row), ?_subtitle(l, row)].join(', ');
+    if (!row.expandable || !_inTree(row)) return name;
+    return row.expanded ? l.spokenOpen(name) : l.spokenClosed(name);
+  }
+
   /// Where a search result lives.
   String? _subtitle(L10n l, BrowserRow row) {
     final e = row.entry;
@@ -414,6 +438,18 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
         dragAnchorStrategy: pointerDragAnchorStrategy,
         feedback: _DragChip(icon: _entryIcon(e, expanded: false), label: label),
         child: child,
+      );
+    }
+    if (row.kind == RowKind.root || row.kind == RowKind.entry) {
+      child = Spoken(
+        label: _spoken(l, row),
+        selected: selected,
+        onTap: () {
+          _focus.requestFocus();
+          _vn.select(row.id);
+          _click(row);
+        },
+        child: ExcludeSemantics(child: child),
       );
     }
     final hint = switch (e?.kind) {
@@ -454,20 +490,21 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
     }
     final favoriteKeys = {for (final f in prefs.favorites) f.startsWith('builtin:') ? f : pathKey(f)};
 
-    final list = Focus(
-      focusNode: _focus,
-      onKeyEvent: _onKey,
-      child: MenuAnchor(
-        controller: _menu,
-        menuChildren: buildMenuEntries(context, _menuEntries),
-        child: KeyedSubtree(
-          key: _listKey,
+    final list = SpokenArea(
+      label: l.spokenSounds,
+      child: Focus(
+        focusNode: _focus,
+        onKeyEvent: _onKey,
+        child: MenuHost(
+          key: _menu,
           child: ListView.builder(
             controller: _scroll,
             itemExtent: _rowHeight,
             itemCount: rows.length,
-            itemBuilder: (context, i) =>
-                _rowWidget(rows[i], l: l, selected: rows[i].id == view.selected, favorites: favoriteKeys),
+            addRepaintBoundaries: false,
+            itemBuilder: (context, i) => Still(
+              child: _rowWidget(rows[i], l: l, selected: rows[i].id == view.selected, favorites: favoriteKeys),
+            ),
           ),
         ),
       ),
@@ -491,6 +528,7 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> {
                       hint: l.browserSearchHint,
                       onChanged: _onQuery,
                       onClear: _clearSearch,
+                      onEscape: () => _search.text.isEmpty ? _focus.requestFocus() : _clearSearch(),
                       onDown: () {
                         _focus.requestFocus();
                         if (rows.isNotEmpty) _selectIndex(0);
@@ -720,6 +758,7 @@ class _SearchField extends StatelessWidget {
     required this.hint,
     required this.onChanged,
     required this.onClear,
+    required this.onEscape,
     required this.onDown,
   });
 
@@ -728,6 +767,7 @@ class _SearchField extends StatelessWidget {
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
+  final VoidCallback onEscape;
 
   /// Arrow down: on to the list.
   final VoidCallback onDown;
@@ -742,7 +782,7 @@ class _SearchField extends StatelessWidget {
     return TypingKeys(
       child: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): onClear,
+          const SingleActivator(LogicalKeyboardKey.escape): onEscape,
           const SingleActivator(LogicalKeyboardKey.arrowDown): onDown,
         },
         child: SizedBox(
@@ -770,11 +810,20 @@ class _SearchField extends StatelessWidget {
                 listenable: controller,
                 builder: (context, _) => controller.text.isEmpty
                     ? const SizedBox.shrink()
-                    : GestureDetector(
-                        onTap: onClear,
-                        child: Padding(
+                    : Pressable(
+                        label: L10n.of(context).browserClearSearch,
+                        onPressed: onClear,
+                        builder: (context, hover, focused) => Padding(
                           padding: const EdgeInsetsDirectional.only(start: Sp.x1, end: 6),
-                          child: Mm6Icon(Mm6Icons.close, size: 12, color: c.text3),
+                          child: Mm6Icon(
+                            Mm6Icons.close,
+                            size: 12,
+                            color: focused
+                                ? c.accentText
+                                : hover
+                                ? c.text1
+                                : c.text3,
+                          ),
                         ),
                       ),
               ),

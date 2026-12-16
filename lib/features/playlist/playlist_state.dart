@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/theme.dart';
 import '../../model/project.dart';
 import '../piano_roll/note_tools.dart';
+import '../../core/scrolling.dart';
 import '../transport/transport_state.dart';
 
 enum PlaylistTool { draw, paint, select, slice, erase }
@@ -93,6 +94,9 @@ class PlaylistNotifier extends Notifier<PlaylistView> {
   @override
   PlaylistView build() => const PlaylistView();
 
+  /// Size of the clip grid on the screen (kept by the widget).
+  Size viewport = Size.zero;
+
   void set(PlaylistView Function(PlaylistView) f) => state = f(state);
 
   void select(Iterable<int> ids) => state = state.copyWith(selection: Set.unmodifiable(ids));
@@ -117,6 +121,39 @@ class PlaylistNotifier extends Notifier<PlaylistView> {
     state = state.copyWith(pxPerTick: next, scrollX: math.max(0.0, tick * next - anchorX));
   }
 
+  /// Zoom from a key or a button: see [zoomAnchor].
+  void zoomStep(double factor, {int? at}) =>
+      zoomX(factor, zoomAnchor(at: at, pxPerTick: state.pxPerTick, scrollX: state.scrollX, width: viewport.width));
+
+  /// Scrolls just far enough to show ticks [from, to) on rows
+  /// [top]–[bottom].
+  void reveal(int from, int to, int top, int bottom) {
+    if (viewport.isEmpty) return;
+    final px = state.pxPerTick;
+    final h = state.trackHeight;
+    state = state.copyWith(
+      scrollX: scrollInto(from * px, to * px, state.scrollX, viewport.width),
+      scrollY: scrollInto(top * h, (bottom + 1) * h, state.scrollY, viewport.height, air: 0),
+    );
+  }
+
+  /// Shows ticks 0–[ticks] and the first [rows] rows, as far as the zoom
+  /// allows. Rows keep their height while they fit.
+  void fit(int ticks, int rows) {
+    if (viewport.isEmpty) return;
+    final height = math.min(state.trackHeight, viewport.height / math.max(1, rows));
+    state = state.copyWith(
+      // A little air after the end.
+      pxPerTick: (viewport.width * 0.96 / math.max(1, ticks)).clamp(
+        PlaylistView.minPxPerTick,
+        PlaylistView.maxPxPerTick,
+      ),
+      trackHeight: height.clamp(PlaylistView.minTrackHeight, PlaylistView.maxTrackHeight),
+      scrollX: 0,
+      scrollY: 0,
+    );
+  }
+
   /// Row height zoom keeping the row under [anchorY] in place.
   void zoomY(double factor, double anchorY) {
     final old = state.trackHeight;
@@ -137,12 +174,9 @@ class PlaylistNotifier extends Notifier<PlaylistView> {
   }
 }
 
-/// Ticks of one bar in the project's time signature.
-int barTicksOf(TransportState ts) => ts.ticksPerBeat * ts.beatsPerBar;
-
 /// Grid size in ticks; bar and beat follow the time signature.
 int playlistGrid(SnapMode m, TransportState ts) => switch (m) {
-  SnapMode.bar => barTicksOf(ts),
+  SnapMode.bar => ts.ticksPerBar,
   SnapMode.beat => ts.ticksPerBeat,
   _ => m.ticks,
 };
@@ -169,6 +203,15 @@ class PlaylistGeometry {
 Color clipColor(Mm6Colors c, Clip clip, Track? track) =>
     c.paletteAt(clip.color >= 0 ? clip.color : (track?.color ?? 0));
 
+/// The channel ids in the order of the rack.
+class ChannelOrder {
+  ChannelOrder(this.ids);
+  final List<int> ids;
+
+  /// Tells orders apart.
+  late final int key = Object.hashAll(ids);
+}
+
 /// Note rectangles of a pattern for clip previews: starts and lengths in
 /// pattern ticks, rows normalized to 0..1. A pattern with one channel is
 /// drawn by pitch; with several channels, one lane per channel.
@@ -185,14 +228,14 @@ class PatternPreview {
 
   static final _cache = Expando<PatternPreview>('pattern-preview');
 
-  /// The preview of [p] for the channel order [channelOrder] (cached per
-  /// pattern instance; patterns are immutable).
-  static PatternPreview of(Pattern p, List<int> channelOrder) {
-    final key = Object.hashAll(channelOrder);
+  /// The preview of [p] for channels in this [order] (cached per pattern
+  /// instance; patterns are immutable).
+  static PatternPreview of(Pattern p, ChannelOrder order) {
+    final key = order.key;
     final cached = _cache[p];
     if (cached != null && cached.channelsKey == key) return cached;
     final used = [
-      for (final id in channelOrder)
+      for (final id in order.ids)
         if (p.notesOf(id).isNotEmpty) id,
     ];
     final count = used.fold(0, (n, id) => n + p.notesOf(id).length);

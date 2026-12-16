@@ -221,8 +221,8 @@ abstract class L10n {
   /// No description provided for @panelToggleHint.
   ///
   /// In en, this message translates to:
-  /// **'Show or hide the {panel} ({key})'**
-  String panelToggleHint(String panel, String key);
+  /// **'Show or hide the {panel}.'**
+  String panelToggleHint(String panel);
 
   /// No description provided for @transportPlay.
   ///
@@ -263,7 +263,7 @@ abstract class L10n {
   /// No description provided for @transportPlayHint.
   ///
   /// In en, this message translates to:
-  /// **'Start or pause playback (Space).'**
+  /// **'Start or pause playback.'**
   String get transportPlayHint;
 
   /// No description provided for @transportStopHint.
@@ -1291,12 +1291,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Delete {n} channels'**
   String chDeleteN(int n);
-
-  /// No description provided for @chSettingsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} — channel'**
-  String chSettingsTitle(String name);
 
   /// No description provided for @csSample.
   ///
@@ -2552,12 +2546,6 @@ abstract class L10n {
   /// **'What a click on a track places: a pattern or an audio file.'**
   String get plSourceHint;
 
-  /// No description provided for @plSourceNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to place'**
-  String get plSourceNone;
-
   /// No description provided for @plSourcePatterns.
   ///
   /// In en, this message translates to:
@@ -2648,12 +2636,6 @@ abstract class L10n {
   /// **'Delete marker'**
   String get plMarkerDelete;
 
-  /// No description provided for @plMarkerHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Click to jump here, drag to move, double-click to rename, right-click for options.'**
-  String get plMarkerHint;
-
   /// No description provided for @plTrackMuteHint.
   ///
   /// In en, this message translates to:
@@ -2695,12 +2677,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Master'**
   String get plInsertMaster;
-
-  /// No description provided for @plInsertN.
-  ///
-  /// In en, this message translates to:
-  /// **'Insert {n}'**
-  String plInsertN(String n);
 
   /// No description provided for @plTrackAddBelow.
   ///
@@ -2755,12 +2731,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Make unique'**
   String get plClipMakeUnique;
-
-  /// No description provided for @plClipMakeUniqueHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Give this clip its own copy of the pattern.'**
-  String get plClipMakeUniqueHint;
 
   /// No description provided for @plClipSplit.
   ///
@@ -2894,12 +2864,6 @@ abstract class L10n {
   /// **'Time ratio'**
   String get plAudioRatio;
 
-  /// No description provided for @plAudioRatioHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How much longer the clip plays than the recording (2 = half speed). Alt-drag the clip’s right edge to set it by ear.'**
-  String get plAudioRatioHint;
-
   /// No description provided for @plAudioTempoLock.
   ///
   /// In en, this message translates to:
@@ -2947,12 +2911,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{rate} Hz · {channels} ch · {secs} s'**
   String plAudioInfo(String rate, String channels, String secs);
-
-  /// No description provided for @plDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get plDone;
 
   /// No description provided for @plUnitDb.
   ///
@@ -3290,12 +3248,6 @@ abstract class L10n {
   /// **'The master goes to the audio output.'**
   String get mixMasterNoRoutes;
 
-  /// No description provided for @mixNoEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'The audio engine is not running: changes apply when it starts.'**
-  String get mixNoEngine;
-
   /// No description provided for @fxCatEqFilter.
   ///
   /// In en, this message translates to:
@@ -3349,12 +3301,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Off'**
   String get fxOff;
-
-  /// No description provided for @fxGainReduction.
-  ///
-  /// In en, this message translates to:
-  /// **'Gain reduction'**
-  String get fxGainReduction;
 
   /// No description provided for @fxIn.
   ///
@@ -3422,18 +3368,6 @@ abstract class L10n {
   /// **'{cents} cents'**
   String fxTunerCents(String cents);
 
-  /// No description provided for @fxPump.
-  ///
-  /// In en, this message translates to:
-  /// **'Pump curve'**
-  String get fxPump;
-
-  /// No description provided for @fxTransfer.
-  ///
-  /// In en, this message translates to:
-  /// **'Transfer curve'**
-  String get fxTransfer;
-
   /// No description provided for @fxLatency.
   ///
   /// In en, this message translates to:
@@ -3445,12 +3379,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{effect} on {insert}'**
   String fxWindowHint(String effect, String insert);
-
-  /// No description provided for @fxClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Close editor'**
-  String get fxClose;
 
   /// No description provided for @histAddAutomation.
   ///
@@ -3530,12 +3458,6 @@ abstract class L10n {
   /// **'Cancel'**
   String get autoMidiCancel;
 
-  /// No description provided for @autoAutomated.
-  ///
-  /// In en, this message translates to:
-  /// **'automated'**
-  String get autoAutomated;
-
   /// No description provided for @autoEditorTitle.
   ///
   /// In en, this message translates to:
@@ -3547,12 +3469,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Double-click adds a point. Drag points to move them; right-click a point to change its curve or delete it.'**
   String get autoEditorHint;
-
-  /// No description provided for @autoCurve.
-  ///
-  /// In en, this message translates to:
-  /// **'Curve'**
-  String get autoCurve;
 
   /// No description provided for @autoCurveLinear.
   ///
@@ -4598,12 +4514,6 @@ abstract class L10n {
   /// **'These files already exist and will be replaced: {names}'**
   String exportReplaceMessage(String names);
 
-  /// No description provided for @exportBusy.
-  ///
-  /// In en, this message translates to:
-  /// **'An export is already running.'**
-  String get exportBusy;
-
   /// No description provided for @exportEngineMissing.
   ///
   /// In en, this message translates to:
@@ -5201,7 +5111,7 @@ abstract class L10n {
   /// No description provided for @narrApiKeyHint.
   ///
   /// In en, this message translates to:
-  /// **'Only needed when VoiceStudio runs on another computer. Kept, unencrypted, in this app\'s settings.'**
+  /// **'Only needed when VoiceStudio runs on another computer. Kept in this app\'s settings, on Windows encrypted for your account.'**
   String get narrApiKeyHint;
 
   /// No description provided for @narrAboutService.
@@ -6037,6 +5947,1746 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Menu'**
   String get menuAll;
+
+  /// No description provided for @keysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get keysTitle;
+
+  /// No description provided for @keysGroupView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get keysGroupView;
+
+  /// No description provided for @keysGroupTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get keysGroupTransport;
+
+  /// No description provided for @keysGroupEditors.
+  ///
+  /// In en, this message translates to:
+  /// **'In the editors'**
+  String get keysGroupEditors;
+
+  /// No description provided for @cmdNewProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get cmdNewProject;
+
+  /// No description provided for @cmdOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a project'**
+  String get cmdOpenProject;
+
+  /// No description provided for @cmdSaveProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the project'**
+  String get cmdSaveProject;
+
+  /// No description provided for @cmdSaveProjectAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the project as'**
+  String get cmdSaveProjectAs;
+
+  /// No description provided for @cmdExportAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Export audio'**
+  String get cmdExportAudio;
+
+  /// No description provided for @cmdImportMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Import MIDI'**
+  String get cmdImportMidi;
+
+  /// No description provided for @cmdExportMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Export MIDI'**
+  String get cmdExportMidi;
+
+  /// No description provided for @cmdHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get cmdHistory;
+
+  /// No description provided for @cmdMaximizePanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximize or restore the panel'**
+  String get cmdMaximizePanel;
+
+  /// No description provided for @cmdNextPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next panel'**
+  String get cmdNextPanel;
+
+  /// No description provided for @cmdPreviousPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous panel'**
+  String get cmdPreviousPanel;
+
+  /// No description provided for @cmdInterfaceLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger interface'**
+  String get cmdInterfaceLarger;
+
+  /// No description provided for @cmdInterfaceSmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller interface'**
+  String get cmdInterfaceSmaller;
+
+  /// No description provided for @cmdInterfaceNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface at 100%'**
+  String get cmdInterfaceNormal;
+
+  /// No description provided for @cmdSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get cmdSettings;
+
+  /// No description provided for @cmdQuickGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick guide'**
+  String get cmdQuickGuide;
+
+  /// No description provided for @cmdPlayStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Play, or stop and rewind'**
+  String get cmdPlayStop;
+
+  /// No description provided for @cmdPlayPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Play or pause'**
+  String get cmdPlayPause;
+
+  /// No description provided for @cmdRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Arm recording'**
+  String get cmdRecord;
+
+  /// No description provided for @cmdSongMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern or song mode'**
+  String get cmdSongMode;
+
+  /// No description provided for @cmdTapTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap tempo'**
+  String get cmdTapTempo;
+
+  /// No description provided for @cmdTypingKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Play notes with the typing keys'**
+  String get cmdTypingKeyboard;
+
+  /// No description provided for @cmdCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get cmdCut;
+
+  /// No description provided for @cmdCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get cmdCopy;
+
+  /// No description provided for @cmdPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get cmdPaste;
+
+  /// No description provided for @cmdDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get cmdDuplicate;
+
+  /// No description provided for @cmdDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get cmdDelete;
+
+  /// No description provided for @cmdSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get cmdSelectAll;
+
+  /// No description provided for @cmdSelectNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the next one'**
+  String get cmdSelectNext;
+
+  /// No description provided for @cmdSelectPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the previous one'**
+  String get cmdSelectPrevious;
+
+  /// No description provided for @cmdToolDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw tool'**
+  String get cmdToolDraw;
+
+  /// No description provided for @cmdToolPaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint tool'**
+  String get cmdToolPaint;
+
+  /// No description provided for @cmdToolSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select tool'**
+  String get cmdToolSelect;
+
+  /// No description provided for @cmdToolErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase tool'**
+  String get cmdToolErase;
+
+  /// No description provided for @cmdToolSlice.
+  ///
+  /// In en, this message translates to:
+  /// **'Slice tool'**
+  String get cmdToolSlice;
+
+  /// No description provided for @cmdZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get cmdZoomIn;
+
+  /// No description provided for @cmdZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get cmdZoomOut;
+
+  /// No description provided for @cmdZoomFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Show everything'**
+  String get cmdZoomFit;
+
+  /// No description provided for @cmdSplitClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Split at the play position'**
+  String get cmdSplitClips;
+
+  /// No description provided for @cmdMuteClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute or unmute the clips'**
+  String get cmdMuteClips;
+
+  /// No description provided for @cmdAddMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a marker at the play position'**
+  String get cmdAddMarker;
+
+  /// No description provided for @cmdMuteChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute the channel'**
+  String get cmdMuteChannel;
+
+  /// No description provided for @cmdSoloChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo the channel'**
+  String get cmdSoloChannel;
+
+  /// No description provided for @cmdChannelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the channel up'**
+  String get cmdChannelUp;
+
+  /// No description provided for @cmdChannelDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the channel down'**
+  String get cmdChannelDown;
+
+  /// No description provided for @cmdChannelSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel settings'**
+  String get cmdChannelSettings;
+
+  /// No description provided for @menuKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts…'**
+  String get menuKeys;
+
+  /// No description provided for @settingsKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get settingsKeys;
+
+  /// No description provided for @settingsKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every command can have keys of your own.'**
+  String get settingsKeysHint;
+
+  /// No description provided for @settingsKeysOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the list'**
+  String get settingsKeysOpen;
+
+  /// No description provided for @keysTabKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard'**
+  String get keysTabKeyboard;
+
+  /// No description provided for @keysTabMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse and fixed keys'**
+  String get keysTabMouse;
+
+  /// No description provided for @keysSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a command or a key'**
+  String get keysSearch;
+
+  /// No description provided for @keysNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches.'**
+  String get keysNoMatch;
+
+  /// No description provided for @keysNone.
+  ///
+  /// In en, this message translates to:
+  /// **'no key'**
+  String get keysNone;
+
+  /// No description provided for @keysAddTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a key to “{command}”'**
+  String keysAddTo(String command);
+
+  /// No description provided for @keysRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {key}'**
+  String keysRemove(String key);
+
+  /// No description provided for @keysPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the keys… (Esc cancels)'**
+  String get keysPress;
+
+  /// No description provided for @keysTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} belongs to “{command}”. Press it once more to use it here.'**
+  String keysTaken(String key, String command);
+
+  /// No description provided for @keysUseHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it here'**
+  String get keysUseHere;
+
+  /// No description provided for @keysRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} cannot be given to a command: the system or the program itself needs it.'**
+  String keysRefused(String key);
+
+  /// No description provided for @keysNeedsModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} alone plays notes while the typing keys are on. Add Ctrl or Alt to be safe.'**
+  String keysNeedsModifier(String key);
+
+  /// No description provided for @keysReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the original keys'**
+  String get keysReset;
+
+  /// No description provided for @keysResetAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all'**
+  String get keysResetAll;
+
+  /// No description provided for @keysResetAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Every command goes back to its original keys.'**
+  String get keysResetAllConfirm;
+
+  /// No description provided for @keysChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'changed'**
+  String get keysChanged;
+
+  /// No description provided for @histCutNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut notes'**
+  String get histCutNotes;
+
+  /// No description provided for @histPasteNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste notes'**
+  String get histPasteNotes;
+
+  /// No description provided for @histCutClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut clips'**
+  String get histCutClips;
+
+  /// No description provided for @histPasteClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste clips'**
+  String get histPasteClips;
+
+  /// No description provided for @copiedNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied: {count} notes.'**
+  String copiedNotes(String count);
+
+  /// No description provided for @copiedClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied: {count} clips.'**
+  String copiedClips(String count);
+
+  /// No description provided for @pasteNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been copied yet.'**
+  String get pasteNothing;
+
+  /// No description provided for @pasteNeedsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'The clipboard holds playlist clips. Copy notes to paste them here.'**
+  String get pasteNeedsNotes;
+
+  /// No description provided for @pasteNeedsClips.
+  ///
+  /// In en, this message translates to:
+  /// **'The clipboard holds notes. Copy clips to paste them here.'**
+  String get pasteNeedsClips;
+
+  /// No description provided for @pasteOtherProject.
+  ///
+  /// In en, this message translates to:
+  /// **'These clips were copied in another project, so they cannot be pasted here.'**
+  String get pasteOtherProject;
+
+  /// No description provided for @pasteNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no room left in this pattern.'**
+  String get pasteNoRoom;
+
+  /// No description provided for @splitNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No clip lies under the play position.'**
+  String get splitNothing;
+
+  /// No description provided for @mouseGroupControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Knobs, faders and buttons'**
+  String get mouseGroupControls;
+
+  /// No description provided for @mouseGroupEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'In every time editor'**
+  String get mouseGroupEverywhere;
+
+  /// No description provided for @mouseGroupKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed keys'**
+  String get mouseGroupKeys;
+
+  /// No description provided for @gestureDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag'**
+  String get gestureDrag;
+
+  /// No description provided for @gestureDragUpDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag up or down'**
+  String get gestureDragUpDown;
+
+  /// No description provided for @gestureDragEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the right edge'**
+  String get gestureDragEdge;
+
+  /// No description provided for @gestureDragEdges.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag an edge'**
+  String get gestureDragEdges;
+
+  /// No description provided for @gestureWheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel'**
+  String get gestureWheel;
+
+  /// No description provided for @gestureClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Click'**
+  String get gestureClick;
+
+  /// No description provided for @gestureDoubleClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-click'**
+  String get gestureDoubleClick;
+
+  /// No description provided for @gestureRightClick.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click'**
+  String get gestureRightClick;
+
+  /// No description provided for @gestureRightDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-drag'**
+  String get gestureRightDrag;
+
+  /// No description provided for @gestureMiddleDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle-button drag'**
+  String get gestureMiddleDrag;
+
+  /// No description provided for @gestureWith.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} + {gesture}'**
+  String gestureWith(String key, String gesture);
+
+  /// No description provided for @gestureRuler.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the ruler'**
+  String get gestureRuler;
+
+  /// No description provided for @gestureRulerDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag on the ruler'**
+  String get gestureRulerDrag;
+
+  /// No description provided for @gestureLed.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the light'**
+  String get gestureLed;
+
+  /// No description provided for @gestureLedRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click the light'**
+  String get gestureLedRight;
+
+  /// No description provided for @gestureName.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the name'**
+  String get gestureName;
+
+  /// No description provided for @gestureNameDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-click the name'**
+  String get gestureNameDouble;
+
+  /// No description provided for @gestureArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow keys'**
+  String get gestureArrows;
+
+  /// No description provided for @mouseChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the value'**
+  String get mouseChange;
+
+  /// No description provided for @mouseFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it in fine steps'**
+  String get mouseFine;
+
+  /// No description provided for @mouseDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the default'**
+  String get mouseDefault;
+
+  /// No description provided for @mouseAutomate.
+  ///
+  /// In en, this message translates to:
+  /// **'Automate it or link a MIDI controller'**
+  String get mouseAutomate;
+
+  /// No description provided for @mouseScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get mouseScroll;
+
+  /// No description provided for @mouseScrollSideways.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll sideways'**
+  String get mouseScrollSideways;
+
+  /// No description provided for @mouseZoomTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in and out in time'**
+  String get mouseZoomTime;
+
+  /// No description provided for @mouseZoomRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the height of the rows'**
+  String get mouseZoomRows;
+
+  /// No description provided for @mousePan.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the view'**
+  String get mousePan;
+
+  /// No description provided for @mouseLocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the play position'**
+  String get mouseLocate;
+
+  /// No description provided for @mouseLoopRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the loop range'**
+  String get mouseLoopRange;
+
+  /// No description provided for @mouseAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note; drag on to place it'**
+  String get mouseAddNote;
+
+  /// No description provided for @mouseLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the length'**
+  String get mouseLength;
+
+  /// No description provided for @mouseDeleteNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete notes'**
+  String get mouseDeleteNotes;
+
+  /// No description provided for @mouseSelectRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a region'**
+  String get mouseSelectRegion;
+
+  /// No description provided for @mouseAddToSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the selection'**
+  String get mouseAddToSelection;
+
+  /// No description provided for @mousePlaceClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the pattern or sound chosen in the toolbar'**
+  String get mousePlaceClip;
+
+  /// No description provided for @mouseCopyClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag out a copy'**
+  String get mouseCopyClip;
+
+  /// No description provided for @mouseStretch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch the audio'**
+  String get mouseStretch;
+
+  /// No description provided for @mouseOpenClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open what the clip holds'**
+  String get mouseOpenClip;
+
+  /// No description provided for @mouseMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Open its menu'**
+  String get mouseMenu;
+
+  /// No description provided for @mouseSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn a step on or off; drag paints'**
+  String get mouseSteps;
+
+  /// No description provided for @mouseStepsErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase steps'**
+  String get mouseStepsErase;
+
+  /// No description provided for @mouseMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mouseMute;
+
+  /// No description provided for @mouseSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo'**
+  String get mouseSolo;
+
+  /// No description provided for @mousePlayChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the channel and hear it'**
+  String get mousePlayChannel;
+
+  /// No description provided for @mouseOpenInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the instrument'**
+  String get mouseOpenInstrument;
+
+  /// No description provided for @keyMoveSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the selected notes or clips; up and down change the key or the track'**
+  String get keyMoveSelection;
+
+  /// No description provided for @keyOctave.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the selected notes by an octave'**
+  String get keyOctave;
+
+  /// No description provided for @keyEscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop the selection, cancel, close a window'**
+  String get keyEscape;
+
+  /// No description provided for @keyTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Next or previous control'**
+  String get keyTab;
+
+  /// No description provided for @keyEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the control that has the keyboard'**
+  String get keyEnter;
+
+  /// No description provided for @keyPiano.
+  ///
+  /// In en, this message translates to:
+  /// **'Play notes while the typing keys are on; [ and ] change the octave'**
+  String get keyPiano;
+
+  /// No description provided for @selectChannelFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a channel first.'**
+  String get selectChannelFirst;
+
+  /// No description provided for @typingKeysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The typing keys play notes now.'**
+  String get typingKeysOn;
+
+  /// No description provided for @typingKeysOnKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The typing keys play notes now. {key} turns that off.'**
+  String typingKeysOnKey(String key);
+
+  /// No description provided for @typingKeysOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The typing keys no longer play notes.'**
+  String get typingKeysOff;
+
+  /// No description provided for @menuGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick guide'**
+  String get menuGuide;
+
+  /// No description provided for @guideIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'From silence to a finished track. Every step shows where things are.'**
+  String get guideIntro;
+
+  /// No description provided for @guideShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me'**
+  String get guideShow;
+
+  /// No description provided for @guideStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get guideStart;
+
+  /// No description provided for @guideBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a beat'**
+  String get guideBeat;
+
+  /// No description provided for @guideBeatText.
+  ///
+  /// In en, this message translates to:
+  /// **'Every row in the Channel Rack is a sound. Click its steps to turn them on, then press {key} to play and to stop.'**
+  String guideBeatText(String key);
+
+  /// No description provided for @guideSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sounds'**
+  String get guideSounds;
+
+  /// No description provided for @guideSoundsText.
+  ///
+  /// In en, this message translates to:
+  /// **'“Channel” in the Channel Rack adds two synths, a drum machine or a built-in sound. Your own files are in the Browser: click one to hear it, then drag it into the Channel Rack or the Playlist.'**
+  String get guideSoundsText;
+
+  /// No description provided for @guideMelody.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a melody'**
+  String get guideMelody;
+
+  /// No description provided for @guideMelodyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a channel and open the Piano Roll. A click adds a note, its right edge sets the length, a right-click deletes it.'**
+  String get guideMelodyText;
+
+  /// No description provided for @guideSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange the song'**
+  String get guideSong;
+
+  /// No description provided for @guideSongText.
+  ///
+  /// In en, this message translates to:
+  /// **'Place your patterns on the tracks of the Playlist. The first one switches playback from PAT to SONG; PAT plays a single pattern again.'**
+  String get guideSongText;
+
+  /// No description provided for @guideMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix it'**
+  String get guideMix;
+
+  /// No description provided for @guideMixText.
+  ///
+  /// In en, this message translates to:
+  /// **'Give each channel an insert number in the Channel Rack (drag the small display). In the Mixer that insert gets its level, its pan and up to ten effects.'**
+  String get guideMixText;
+
+  /// No description provided for @guideMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it move, record yourself'**
+  String get guideMove;
+
+  /// No description provided for @guideMoveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click any knob to automate it. Arm the red button and play: notes, knob moves and the microphone are recorded.'**
+  String get guideMoveText;
+
+  /// No description provided for @guideNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Let a voice speak'**
+  String get guideNarration;
+
+  /// No description provided for @guideNarrationText.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the text in the Narration panel, choose a voice and generate. The takes go to the Narrator track, and the music steps back by itself.'**
+  String get guideNarrationText;
+
+  /// No description provided for @guideSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and export'**
+  String get guideSave;
+
+  /// No description provided for @guideSaveText.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} keeps everything in one file, sounds included. “Export audio” in the File menu makes WAV, FLAC or MP3 of it.'**
+  String guideSaveText(String key);
+
+  /// No description provided for @guideHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The bar at the bottom explains whatever the pointer is on.'**
+  String get guideHelp;
+
+  /// No description provided for @zoomFitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show everything'**
+  String get zoomFitHint;
+
+  /// No description provided for @plPasteHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste here'**
+  String get plPasteHere;
+
+  /// No description provided for @chCopyNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy notes'**
+  String get chCopyNotes;
+
+  /// No description provided for @windowClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close window'**
+  String get windowClose;
+
+  /// No description provided for @windowCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the window (Esc).'**
+  String get windowCloseHint;
+
+  /// No description provided for @chPianoRollHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the notes of this channel in the piano roll.'**
+  String get chPianoRollHint;
+
+  /// No description provided for @cmdSearchSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the sounds'**
+  String get cmdSearchSounds;
+
+  /// No description provided for @cmdRenameChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the channel'**
+  String get cmdRenameChannel;
+
+  /// No description provided for @cmdMuteInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute the insert'**
+  String get cmdMuteInsert;
+
+  /// No description provided for @cmdSoloInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo the insert'**
+  String get cmdSoloInsert;
+
+  /// No description provided for @cmdRenameInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the insert'**
+  String get cmdRenameInsert;
+
+  /// No description provided for @keyRackChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the channel above or below (with Shift as well)'**
+  String get keyRackChannel;
+
+  /// No description provided for @keyRackStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to a step of the selected channels'**
+  String get keyRackStep;
+
+  /// No description provided for @keyRackToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn that step on or off'**
+  String get keyRackToggle;
+
+  /// No description provided for @gestureRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the route button of another insert'**
+  String get gestureRoute;
+
+  /// No description provided for @gestureRouteRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-click it'**
+  String get gestureRouteRight;
+
+  /// No description provided for @mouseSelectStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the insert'**
+  String get mouseSelectStrip;
+
+  /// No description provided for @mouseRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename it'**
+  String get mouseRename;
+
+  /// No description provided for @mouseRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the selected insert there'**
+  String get mouseRoute;
+
+  /// No description provided for @mouseSidechain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sidechain, or only this route'**
+  String get mouseSidechain;
+
+  /// No description provided for @keyStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the insert beside it'**
+  String get keyStrip;
+
+  /// No description provided for @keyStripVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Move its fader (with Shift in fine steps)'**
+  String get keyStripVolume;
+
+  /// No description provided for @mouseBrowserPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the sound; open or close a folder'**
+  String get mouseBrowserPlay;
+
+  /// No description provided for @mouseBrowserDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the sound into the Channel Rack or the Playlist'**
+  String get mouseBrowserDrag;
+
+  /// No description provided for @mouseBrowserUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the sound to the Channel Rack; open a project'**
+  String get mouseBrowserUse;
+
+  /// No description provided for @keyBrowserPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play or stop the sound'**
+  String get keyBrowserPlay;
+
+  /// No description provided for @keyBrowserTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Go through the list; left and right close and open folders'**
+  String get keyBrowserTree;
+
+  /// No description provided for @paramPulseWidthShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse w.'**
+  String get paramPulseWidthShort;
+
+  /// No description provided for @paramResonanceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reso'**
+  String get paramResonanceShort;
+
+  /// No description provided for @typeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a value…'**
+  String get typeValue;
+
+  /// No description provided for @typeValueBad.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a number this control understands.'**
+  String get typeValueBad;
+
+  /// No description provided for @spokenAudible.
+  ///
+  /// In en, this message translates to:
+  /// **'Audible'**
+  String get spokenAudible;
+
+  /// No description provided for @spokenAudibleSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Audible, solo'**
+  String get spokenAudibleSolo;
+
+  /// No description provided for @transportPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get transportPosition;
+
+  /// No description provided for @transportBeatsPerBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Beats per bar'**
+  String get transportBeatsPerBar;
+
+  /// No description provided for @transportBeatUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat unit'**
+  String get transportBeatUnit;
+
+  /// No description provided for @mixSlotName.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect slot {n}'**
+  String mixSlotName(String n);
+
+  /// No description provided for @spokenChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get spokenChannels;
+
+  /// No description provided for @spokenStrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixer strips'**
+  String get spokenStrips;
+
+  /// No description provided for @spokenTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get spokenTransport;
+
+  /// No description provided for @spokenStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get spokenStatus;
+
+  /// No description provided for @spokenMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, muted'**
+  String spokenMuted(String name);
+
+  /// No description provided for @spokenMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, file not found'**
+  String spokenMissing(String name);
+
+  /// No description provided for @spokenNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} notes'**
+  String spokenNotes(String n);
+
+  /// No description provided for @stepN.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n}'**
+  String stepN(String n);
+
+  /// No description provided for @mixSlotMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu of effect slot {n}'**
+  String mixSlotMenu(String n);
+
+  /// No description provided for @plTrackSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo'**
+  String get plTrackSolo;
+
+  /// No description provided for @spokenSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds and files'**
+  String get spokenSounds;
+
+  /// No description provided for @spokenOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, open'**
+  String spokenOpen(String name);
+
+  /// No description provided for @spokenClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, closed'**
+  String spokenClosed(String name);
+
+  /// No description provided for @browserClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search'**
+  String get browserClearSearch;
+
+  /// No description provided for @settingsContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast'**
+  String get settingsContrast;
+
+  /// No description provided for @settingsContrastHint.
+  ///
+  /// In en, this message translates to:
+  /// **'High: stronger texts and lines. It is always on while Windows uses a contrast theme.'**
+  String get settingsContrastHint;
+
+  /// No description provided for @settingsContrastNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get settingsContrastNormal;
+
+  /// No description provided for @settingsContrastHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get settingsContrastHigh;
+
+  /// No description provided for @spokenClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips'**
+  String get spokenClips;
+
+  /// No description provided for @spokenNotesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes of {name}'**
+  String spokenNotesOf(String name);
+
+  /// No description provided for @spokenCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'Points of the curve'**
+  String get spokenCurve;
+
+  /// No description provided for @spokenBar.
+  ///
+  /// In en, this message translates to:
+  /// **'bar {bar}'**
+  String spokenBar(String bar);
+
+  /// No description provided for @spokenBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'bar {bar}, beat {beat}'**
+  String spokenBeat(String bar, String beat);
+
+  /// No description provided for @spokenStep.
+  ///
+  /// In en, this message translates to:
+  /// **'bar {bar}, beat {beat}, step {step}'**
+  String spokenStep(String bar, String beat, String step);
+
+  /// No description provided for @spokenLengthBars.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} bars long'**
+  String spokenLengthBars(String n);
+
+  /// No description provided for @spokenLengthSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} steps long'**
+  String spokenLengthSteps(String n);
+
+  /// No description provided for @spokenSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'slide'**
+  String get spokenSlide;
+
+  /// No description provided for @spokenClipCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} clips'**
+  String spokenClipCount(String n);
+
+  /// No description provided for @spokenFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}, from {where}'**
+  String spokenFrom(String what, String where);
+
+  /// No description provided for @spokenPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point {n}: {what}'**
+  String spokenPoint(String n, String what);
+
+  /// No description provided for @spokenPointDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Point deleted'**
+  String get spokenPointDeleted;
+
+  /// No description provided for @keyTypeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a value (knobs and faders)'**
+  String get keyTypeValue;
+
+  /// No description provided for @keyChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the value of the control that has the keyboard'**
+  String get keyChange;
+
+  /// No description provided for @keyDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the default value'**
+  String get keyDefault;
+
+  /// No description provided for @keyMenuKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu key / Shift+F10'**
+  String get keyMenuKey;
+
+  /// No description provided for @keyMenuOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the menu of what has the keyboard or is selected'**
+  String get keyMenuOpen;
+
+  /// No description provided for @keySoloLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo, with the keyboard on the mute light'**
+  String get keySoloLight;
+
+  /// No description provided for @autoKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Left and right go through the points, with Shift they move the point. Up and down change the value, Enter adds a point, Delete removes it.'**
+  String get autoKeysHint;
+
+  /// No description provided for @keyPointSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous or next point'**
+  String get keyPointSelect;
+
+  /// No description provided for @keyPointValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the value of the point'**
+  String get keyPointValue;
+
+  /// No description provided for @keyPointAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a point after it'**
+  String get keyPointAdd;
+
+  /// No description provided for @mousePointAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or delete a point'**
+  String get mousePointAdd;
+
+  /// No description provided for @mousePointMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a point'**
+  String get mousePointMove;
+
+  /// No description provided for @keyPointMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the point in time'**
+  String get keyPointMove;
+
+  /// No description provided for @keyOpenClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the selected clip'**
+  String get keyOpenClip;
+
+  /// No description provided for @mouseGroupAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation window'**
+  String get mouseGroupAutomation;
+
+  /// No description provided for @nameSnap.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap'**
+  String get nameSnap;
+
+  /// No description provided for @nameTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get nameTarget;
+
+  /// No description provided for @nameChord.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord'**
+  String get nameChord;
+
+  /// No description provided for @nameScaleRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Root of the scale'**
+  String get nameScaleRoot;
+
+  /// No description provided for @nameScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get nameScale;
+
+  /// No description provided for @menuSampleSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the sample song'**
+  String get menuSampleSong;
+
+  /// No description provided for @tplSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample song'**
+  String get tplSong;
+
+  /// No description provided for @tplDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums'**
+  String get tplDrums;
+
+  /// No description provided for @tplArp.
+  ///
+  /// In en, this message translates to:
+  /// **'Arpeggio'**
+  String get tplArp;
+
+  /// No description provided for @tplMelody.
+  ///
+  /// In en, this message translates to:
+  /// **'Melody'**
+  String get tplMelody;
+
+  /// No description provided for @tplBell.
+  ///
+  /// In en, this message translates to:
+  /// **'Bell'**
+  String get tplBell;
+
+  /// No description provided for @tplEcho.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo'**
+  String get tplEcho;
+
+  /// No description provided for @songBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat'**
+  String get songBeat;
+
+  /// No description provided for @songFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Drum fill'**
+  String get songFill;
+
+  /// No description provided for @songPart.
+  ///
+  /// In en, this message translates to:
+  /// **'{part}: {section}'**
+  String songPart(String part, String section);
+
+  /// No description provided for @songIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro'**
+  String get songIntro;
+
+  /// No description provided for @songVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Verse'**
+  String get songVerse;
+
+  /// No description provided for @songTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get songTheme;
+
+  /// No description provided for @songBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Break'**
+  String get songBreak;
+
+  /// No description provided for @songFinale.
+  ///
+  /// In en, this message translates to:
+  /// **'Finale'**
+  String get songFinale;
+
+  /// No description provided for @songEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get songEnding;
+
+  /// No description provided for @songFilterOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'Pad: filter opens'**
+  String get songFilterOpens;
+
+  /// No description provided for @songAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation'**
+  String get songAutomation;
+
+  /// No description provided for @songOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample song is open. {key} plays it.'**
+  String songOpened(String key);
+
+  /// No description provided for @guideSampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A finished song made only with this app: hear it, take it apart, change it'**
+  String get guideSampleHint;
+
+  /// No description provided for @setStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get setStorage;
+
+  /// No description provided for @setStorageMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds from opened projects'**
+  String get setStorageMedia;
+
+  /// No description provided for @setStorageMediaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies taken out of project files. They come back when the project is opened again.'**
+  String get setStorageMediaHint;
+
+  /// No description provided for @setStorageTakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration takes'**
+  String get setStorageTakes;
+
+  /// No description provided for @setStorageTakesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice files that were generated. Only those that no project uses are deleted.'**
+  String get setStorageTakesHint;
+
+  /// No description provided for @setStorageMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get setStorageMeasuring;
+
+  /// No description provided for @setStorageAllUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, all in use'**
+  String setStorageAllUsed(String size);
+
+  /// No description provided for @setStorageUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, {unused} not needed'**
+  String setStorageUnused(String size, String unused);
+
+  /// No description provided for @setStorageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing stored'**
+  String get setStorageEmpty;
+
+  /// No description provided for @setStorageClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what is not needed'**
+  String get setStorageClear;
+
+  /// No description provided for @setStorageFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} freed.'**
+  String setStorageFreed(String size);
+
+  /// No description provided for @setStorageOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another window of Music Maker 6 is open. Close it to free space.'**
+  String get setStorageOther;
+
+  /// No description provided for @setStorageUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” cannot be read, so the files it may use are kept.'**
+  String setStorageUnreadable(String name);
+
+  /// No description provided for @setStorageTakesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete unused takes?'**
+  String get setStorageTakesTitle;
+
+  /// No description provided for @setStorageTakesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} takes ({size}) are in no project that Music Maker 6 knows: not in the open one, its undo steps, the recent ones or the projects folder. They cannot be brought back.'**
+  String setStorageTakesMessage(String count, String size);
+
+  /// No description provided for @setStorageDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get setStorageDelete;
+
+  /// No description provided for @fileDropOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to open the project “{name}”'**
+  String fileDropOpen(String name);
+
+  /// No description provided for @fileDropMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to import the MIDI file “{name}”'**
+  String fileDropMidi(String name);
+
+  /// No description provided for @setErrorLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Error log'**
+  String get setErrorLog;
+
+  /// No description provided for @setErrorLogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors of the app are noted in a file on this computer. Nothing is sent anywhere.'**
+  String get setErrorLogHint;
+
+  /// No description provided for @setErrorLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No errors'**
+  String get setErrorLogEmpty;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -21,13 +21,10 @@
   "panelFloat": "Float as window",
   "panelDock": "Dock back",
   "panelClose": "Close panel",
-  "panelToggleHint": "Show or hide the {panel} ({key})",
+  "panelToggleHint": "Show or hide the {panel}.",
   "@panelToggleHint": {
     "placeholders": {
       "panel": {
-        "type": "String"
-      },
-      "key": {
         "type": "String"
       }
     }
@@ -38,7 +35,7 @@
   "transportPattern": "PAT",
   "transportSong": "SONG",
   "transportModeHint": "Pattern mode plays the current pattern; Song mode plays the playlist.",
-  "transportPlayHint": "Start or pause playback (Space).",
+  "transportPlayHint": "Start or pause playback.",
   "transportStopHint": "Stop and return to the start.",
   "transportRecordHint": "Arm recording. Playback then captures notes, automation and audio.",
   "transportTempo": "Tempo",
@@ -313,14 +310,6 @@
     "placeholders": {
       "n": {
         "type": "int"
-      }
-    }
-  },
-  "chSettingsTitle": "{name} — channel",
-  "@chSettingsTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
       }
     }
   },
@@ -643,7 +632,6 @@
   "plToolHint": "Draw: click places the source, drag moves (Shift copies), edges resize, Alt + right edge stretches audio. Paint: drag to repeat. Slice: click cuts. Right-click opens the clip menu.",
   "plSnapHint": "Grid for placing, moving and cutting clips.",
   "plSourceHint": "What a click on a track places: a pattern or an audio file.",
-  "plSourceNone": "Nothing to place",
   "plSourcePatterns": "Patterns",
   "plSourceAudio": "Audio files",
   "plImportAudio": "Import audio file…",
@@ -659,7 +647,6 @@
   "plMarkerHere": "Add marker here",
   "plMarkerRename": "Rename marker…",
   "plMarkerDelete": "Delete marker",
-  "plMarkerHint": "Click to jump here, drag to move, double-click to rename, right-click for options.",
   "plTrackMuteHint": "Mute this track.",
   "plTrackSoloHint": "Solo this track (other tracks go silent).",
   "plTrackHint": "Double-click to rename, right-click for options.",
@@ -667,14 +654,6 @@
   "plTrackColor": "Color",
   "plTrackInsert": "Mixer insert (audio clips)",
   "plInsertMaster": "Master",
-  "plInsertN": "Insert {n}",
-  "@plInsertN": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "plTrackAddBelow": "Add track below",
   "plTrackMoveUp": "Move up",
   "plTrackMoveDown": "Move down",
@@ -694,7 +673,6 @@
   "plClipProperties": "Properties…",
   "plClipOpenPattern": "Edit pattern",
   "plClipMakeUnique": "Make unique",
-  "plClipMakeUniqueHint": "Give this clip its own copy of the pattern.",
   "plClipSplit": "Split here",
   "plClipMute": "Mute",
   "plClipUnmute": "Unmute",
@@ -717,7 +695,6 @@
   "plModeStretch": "Stretch",
   "plModeHint": "Original: plays at the recorded speed; pitch changes keep the timing. Varispeed: speed and pitch change together. Stretch: the time ratio changes the length, not the pitch.",
   "plAudioRatio": "Time ratio",
-  "plAudioRatioHint": "How much longer the clip plays than the recording (2 = half speed). Alt-drag the clip’s right edge to set it by ear.",
   "plAudioTempoLock": "Follow tempo",
   "plAudioTempoLockHint": "Stretches the clip when the project tempo changes. Enter the tempo the audio was recorded at.",
   "plAudioSourceBpm": "Recorded at",
@@ -739,7 +716,6 @@
       }
     }
   },
-  "plDone": "Done",
   "plUnitDb": "dB",
   "plUnitSemitones": "st",
   "plUnitMs": "ms",
@@ -841,7 +817,6 @@
   "mixSidechainTag": "SC",
   "mixSidechainShort": "sidechain",
   "mixMasterNoRoutes": "The master goes to the audio output.",
-  "mixNoEngine": "The audio engine is not running: changes apply when it starts.",
   "fxCatEqFilter": "EQ and filter",
   "fxCatDynamics": "Dynamics",
   "fxCatSpace": "Space",
@@ -851,7 +826,6 @@
   "fxCatAnalysis": "Analysis",
   "fxOn": "On",
   "fxOff": "Off",
-  "fxGainReduction": "Gain reduction",
   "fxIn": "In",
   "fxOut": "Out",
   "fxKey": "Key",
@@ -884,8 +858,6 @@
       }
     }
   },
-  "fxPump": "Pump curve",
-  "fxTransfer": "Transfer curve",
   "fxLatency": "Adds {n} samples of latency (oversampled).",
   "@fxLatency": {
     "placeholders": {
@@ -905,7 +877,6 @@
       }
     }
   },
-  "fxClose": "Close editor",
   "histAddAutomation": "Create automation clip",
   "histRecordAutomation": "Record automation",
   "histEditAutomation": "Edit automation",
@@ -940,7 +911,6 @@
     }
   },
   "autoMidiCancel": "Cancel",
-  "autoAutomated": "automated",
   "autoEditorTitle": "Automation · {name}",
   "@autoEditorTitle": {
     "placeholders": {
@@ -950,7 +920,6 @@
     }
   },
   "autoEditorHint": "Double-click adds a point. Drag points to move them; right-click a point to change its curve or delete it.",
-  "autoCurve": "Curve",
   "autoCurveLinear": "Linear",
   "autoCurveStep": "Step",
   "autoCurveSmooth": "Smooth",
@@ -1525,7 +1494,6 @@
       }
     }
   },
-  "exportBusy": "An export is already running.",
   "exportEngineMissing": "The audio engine is not loaded, so nothing can be exported.",
   "exportClose": "Close",
   "exportNotice": "Exported “{name}”.",
@@ -1730,7 +1698,7 @@
   "narrApply": "Apply",
   "narrThisComputer": "This computer",
   "narrApiKey": "API key",
-  "narrApiKeyHint": "Only needed when VoiceStudio runs on another computer. Kept, unencrypted, in this app's settings.",
+  "narrApiKeyHint": "Only needed when VoiceStudio runs on another computer. Kept in this app's settings, on Windows encrypted for your account.",
   "narrAboutService": "VoiceStudio is a separate program with its own license (AGPL-3.0). Music Maker 6 contains none of it and only talks to it over HTTP.",
   "narrCatalogInfo": "Voices: {voices} · effect presets: {presets}",
   "@narrCatalogInfo": {
@@ -2087,5 +2055,584 @@
   "narrStartTitle": "VoiceStudio is not running",
   "narrStartMessage": "Start it now? The lines are made as soon as it is ready. It loads its models first, which can take a few minutes.",
   "narrStartGo": "Start and generate",
-  "menuAll": "Menu"
+  "menuAll": "Menu",
+  "keysTitle": "Keyboard shortcuts",
+  "keysGroupView": "View",
+  "keysGroupTransport": "Transport",
+  "keysGroupEditors": "In the editors",
+  "cmdNewProject": "New project",
+  "cmdOpenProject": "Open a project",
+  "cmdSaveProject": "Save the project",
+  "cmdSaveProjectAs": "Save the project as",
+  "cmdExportAudio": "Export audio",
+  "cmdImportMidi": "Import MIDI",
+  "cmdExportMidi": "Export MIDI",
+  "cmdHistory": "History",
+  "cmdMaximizePanel": "Maximize or restore the panel",
+  "cmdNextPanel": "Next panel",
+  "cmdPreviousPanel": "Previous panel",
+  "cmdInterfaceLarger": "Larger interface",
+  "cmdInterfaceSmaller": "Smaller interface",
+  "cmdInterfaceNormal": "Interface at 100%",
+  "cmdSettings": "Settings",
+  "cmdQuickGuide": "Quick guide",
+  "cmdPlayStop": "Play, or stop and rewind",
+  "cmdPlayPause": "Play or pause",
+  "cmdRecord": "Arm recording",
+  "cmdSongMode": "Pattern or song mode",
+  "cmdTapTempo": "Tap tempo",
+  "cmdTypingKeyboard": "Play notes with the typing keys",
+  "cmdCut": "Cut",
+  "cmdCopy": "Copy",
+  "cmdPaste": "Paste",
+  "cmdDuplicate": "Duplicate",
+  "cmdDelete": "Delete",
+  "cmdSelectAll": "Select all",
+  "cmdSelectNext": "Select the next one",
+  "cmdSelectPrevious": "Select the previous one",
+  "cmdToolDraw": "Draw tool",
+  "cmdToolPaint": "Paint tool",
+  "cmdToolSelect": "Select tool",
+  "cmdToolErase": "Erase tool",
+  "cmdToolSlice": "Slice tool",
+  "cmdZoomIn": "Zoom in",
+  "cmdZoomOut": "Zoom out",
+  "cmdZoomFit": "Show everything",
+  "cmdSplitClips": "Split at the play position",
+  "cmdMuteClips": "Mute or unmute the clips",
+  "cmdAddMarker": "Add a marker at the play position",
+  "cmdMuteChannel": "Mute the channel",
+  "cmdSoloChannel": "Solo the channel",
+  "cmdChannelUp": "Move the channel up",
+  "cmdChannelDown": "Move the channel down",
+  "cmdChannelSettings": "Channel settings",
+  "menuKeys": "Keyboard shortcuts…",
+  "settingsKeys": "Keyboard shortcuts",
+  "settingsKeysHint": "Every command can have keys of your own.",
+  "settingsKeysOpen": "Open the list",
+  "keysTabKeyboard": "Keyboard",
+  "keysTabMouse": "Mouse and fixed keys",
+  "keysSearch": "Find a command or a key",
+  "keysNoMatch": "Nothing matches.",
+  "keysNone": "no key",
+  "keysAddTo": "Add a key to “{command}”",
+  "@keysAddTo": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "keysRemove": "Remove {key}",
+  "@keysRemove": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "keysPress": "Press the keys… (Esc cancels)",
+  "keysTaken": "{key} belongs to “{command}”. Press it once more to use it here.",
+  "@keysTaken": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "keysUseHere": "Use it here",
+  "keysRefused": "{key} cannot be given to a command: the system or the program itself needs it.",
+  "@keysRefused": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "keysNeedsModifier": "{key} alone plays notes while the typing keys are on. Add Ctrl or Alt to be safe.",
+  "@keysNeedsModifier": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "keysReset": "Back to the original keys",
+  "keysResetAll": "Reset all",
+  "keysResetAllConfirm": "Every command goes back to its original keys.",
+  "keysChanged": "changed",
+  "histCutNotes": "Cut notes",
+  "histPasteNotes": "Paste notes",
+  "histCutClips": "Cut clips",
+  "histPasteClips": "Paste clips",
+  "copiedNotes": "Copied: {count} notes.",
+  "@copiedNotes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "copiedClips": "Copied: {count} clips.",
+  "@copiedClips": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "pasteNothing": "Nothing has been copied yet.",
+  "pasteNeedsNotes": "The clipboard holds playlist clips. Copy notes to paste them here.",
+  "pasteNeedsClips": "The clipboard holds notes. Copy clips to paste them here.",
+  "pasteOtherProject": "These clips were copied in another project, so they cannot be pasted here.",
+  "pasteNoRoom": "There is no room left in this pattern.",
+  "splitNothing": "No clip lies under the play position.",
+  "mouseGroupControls": "Knobs, faders and buttons",
+  "mouseGroupEverywhere": "In every time editor",
+  "mouseGroupKeys": "Fixed keys",
+  "gestureDrag": "Drag",
+  "gestureDragUpDown": "Drag up or down",
+  "gestureDragEdge": "Drag the right edge",
+  "gestureDragEdges": "Drag an edge",
+  "gestureWheel": "Wheel",
+  "gestureClick": "Click",
+  "gestureDoubleClick": "Double-click",
+  "gestureRightClick": "Right-click",
+  "gestureRightDrag": "Right-drag",
+  "gestureMiddleDrag": "Middle-button drag",
+  "gestureWith": "{key} + {gesture}",
+  "@gestureWith": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "gesture": {
+        "type": "String"
+      }
+    }
+  },
+  "gestureRuler": "Click the ruler",
+  "gestureRulerDrag": "Drag on the ruler",
+  "gestureLed": "Click the light",
+  "gestureLedRight": "Right-click the light",
+  "gestureName": "Click the name",
+  "gestureNameDouble": "Double-click the name",
+  "gestureArrows": "Arrow keys",
+  "mouseChange": "Change the value",
+  "mouseFine": "Change it in fine steps",
+  "mouseDefault": "Back to the default",
+  "mouseAutomate": "Automate it or link a MIDI controller",
+  "mouseScroll": "Scroll",
+  "mouseScrollSideways": "Scroll sideways",
+  "mouseZoomTime": "Zoom in and out in time",
+  "mouseZoomRows": "Change the height of the rows",
+  "mousePan": "Move the view",
+  "mouseLocate": "Set the play position",
+  "mouseLoopRange": "Set the loop range",
+  "mouseAddNote": "Add a note; drag on to place it",
+  "mouseLength": "Change the length",
+  "mouseDeleteNotes": "Delete notes",
+  "mouseSelectRegion": "Select a region",
+  "mouseAddToSelection": "Add to the selection",
+  "mousePlaceClip": "Place the pattern or sound chosen in the toolbar",
+  "mouseCopyClip": "Drag out a copy",
+  "mouseStretch": "Stretch the audio",
+  "mouseOpenClip": "Open what the clip holds",
+  "mouseMenu": "Open its menu",
+  "mouseSteps": "Turn a step on or off; drag paints",
+  "mouseStepsErase": "Erase steps",
+  "mouseMute": "Mute",
+  "mouseSolo": "Solo",
+  "mousePlayChannel": "Select the channel and hear it",
+  "mouseOpenInstrument": "Open the instrument",
+  "keyMoveSelection": "Move the selected notes or clips; up and down change the key or the track",
+  "keyOctave": "Move the selected notes by an octave",
+  "keyEscape": "Drop the selection, cancel, close a window",
+  "keyTab": "Next or previous control",
+  "keyEnter": "Press the control that has the keyboard",
+  "keyPiano": "Play notes while the typing keys are on; [ and ] change the octave",
+  "selectChannelFirst": "Select a channel first.",
+  "typingKeysOn": "The typing keys play notes now.",
+  "typingKeysOnKey": "The typing keys play notes now. {key} turns that off.",
+  "@typingKeysOnKey": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "typingKeysOff": "The typing keys no longer play notes.",
+  "menuGuide": "Quick guide",
+  "guideIntro": "From silence to a finished track. Every step shows where things are.",
+  "guideShow": "Show me",
+  "guideStart": "Start",
+  "guideBeat": "Make a beat",
+  "guideBeatText": "Every row in the Channel Rack is a sound. Click its steps to turn them on, then press {key} to play and to stop.",
+  "@guideBeatText": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSounds": "Add sounds",
+  "guideSoundsText": "“Channel” in the Channel Rack adds two synths, a drum machine or a built-in sound. Your own files are in the Browser: click one to hear it, then drag it into the Channel Rack or the Playlist.",
+  "guideMelody": "Write a melody",
+  "guideMelodyText": "Select a channel and open the Piano Roll. A click adds a note, its right edge sets the length, a right-click deletes it.",
+  "guideSong": "Arrange the song",
+  "guideSongText": "Place your patterns on the tracks of the Playlist. The first one switches playback from PAT to SONG; PAT plays a single pattern again.",
+  "guideMix": "Mix it",
+  "guideMixText": "Give each channel an insert number in the Channel Rack (drag the small display). In the Mixer that insert gets its level, its pan and up to ten effects.",
+  "guideMove": "Make it move, record yourself",
+  "guideMoveText": "Right-click any knob to automate it. Arm the red button and play: notes, knob moves and the microphone are recorded.",
+  "guideNarration": "Let a voice speak",
+  "guideNarrationText": "Write the text in the Narration panel, choose a voice and generate. The takes go to the Narrator track, and the music steps back by itself.",
+  "guideSave": "Save and export",
+  "guideSaveText": "{key} keeps everything in one file, sounds included. “Export audio” in the File menu makes WAV, FLAC or MP3 of it.",
+  "@guideSaveText": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "guideHelp": "The bar at the bottom explains whatever the pointer is on.",
+  "zoomFitHint": "Show everything",
+  "plPasteHere": "Paste here",
+  "chCopyNotes": "Copy notes",
+  "windowClose": "Close window",
+  "windowCloseHint": "Close the window (Esc).",
+  "chPianoRollHint": "Open the notes of this channel in the piano roll.",
+  "cmdSearchSounds": "Search the sounds",
+  "cmdRenameChannel": "Rename the channel",
+  "cmdMuteInsert": "Mute the insert",
+  "cmdSoloInsert": "Solo the insert",
+  "cmdRenameInsert": "Rename the insert",
+  "keyRackChannel": "Select the channel above or below (with Shift as well)",
+  "keyRackStep": "Go to a step of the selected channels",
+  "keyRackToggle": "Turn that step on or off",
+  "gestureRoute": "Click the route button of another insert",
+  "gestureRouteRight": "Right-click it",
+  "mouseSelectStrip": "Select the insert",
+  "mouseRename": "Rename it",
+  "mouseRoute": "Send the selected insert there",
+  "mouseSidechain": "Sidechain, or only this route",
+  "keyStrip": "Select the insert beside it",
+  "keyStripVolume": "Move its fader (with Shift in fine steps)",
+  "mouseBrowserPlay": "Play the sound; open or close a folder",
+  "mouseBrowserDrag": "Put the sound into the Channel Rack or the Playlist",
+  "mouseBrowserUse": "Add the sound to the Channel Rack; open a project",
+  "keyBrowserPlay": "Play or stop the sound",
+  "keyBrowserTree": "Go through the list; left and right close and open folders",
+  "paramPulseWidthShort": "Pulse w.",
+  "paramResonanceShort": "Reso",
+  "typeValue": "Type a value…",
+  "typeValueBad": "That is not a number this control understands.",
+  "spokenAudible": "Audible",
+  "spokenAudibleSolo": "Audible, solo",
+  "transportPosition": "Position",
+  "transportBeatsPerBar": "Beats per bar",
+  "transportBeatUnit": "Beat unit",
+  "mixSlotName": "Effect slot {n}",
+  "@mixSlotName": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenChannels": "Channels",
+  "spokenStrips": "Mixer strips",
+  "spokenTransport": "Transport",
+  "spokenStatus": "Status",
+  "spokenMuted": "{name}, muted",
+  "@spokenMuted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenMissing": "{name}, file not found",
+  "@spokenMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenNotes": "{n} notes",
+  "@spokenNotes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stepN": "Step {n}",
+  "@stepN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mixSlotMenu": "Menu of effect slot {n}",
+  "@mixSlotMenu": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "plTrackSolo": "Solo",
+  "spokenSounds": "Sounds and files",
+  "spokenOpen": "{name}, open",
+  "@spokenOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenClosed": "{name}, closed",
+  "@spokenClosed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserClearSearch": "Clear the search",
+  "settingsContrast": "Contrast",
+  "settingsContrastHint": "High: stronger texts and lines. It is always on while Windows uses a contrast theme.",
+  "settingsContrastNormal": "Normal",
+  "settingsContrastHigh": "High",
+  "spokenClips": "Clips",
+  "spokenNotesOf": "Notes of {name}",
+  "@spokenNotesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenCurve": "Points of the curve",
+  "spokenBar": "bar {bar}",
+  "@spokenBar": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenBeat": "bar {bar}, beat {beat}",
+  "@spokenBeat": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      },
+      "beat": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenStep": "bar {bar}, beat {beat}, step {step}",
+  "@spokenStep": {
+    "placeholders": {
+      "bar": {
+        "type": "String"
+      },
+      "beat": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenLengthBars": "{n} bars long",
+  "@spokenLengthBars": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenLengthSteps": "{n} steps long",
+  "@spokenLengthSteps": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenSlide": "slide",
+  "spokenClipCount": "{n} clips",
+  "@spokenClipCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenFrom": "{what}, from {where}",
+  "@spokenFrom": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenPoint": "Point {n}: {what}",
+  "@spokenPoint": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenPointDeleted": "Point deleted",
+  "keyTypeValue": "Type a value (knobs and faders)",
+  "keyChange": "Change the value of the control that has the keyboard",
+  "keyDefault": "Back to the default value",
+  "keyMenuKey": "Menu key / Shift+F10",
+  "keyMenuOpen": "Open the menu of what has the keyboard or is selected",
+  "keySoloLight": "Solo, with the keyboard on the mute light",
+  "autoKeysHint": "Left and right go through the points, with Shift they move the point. Up and down change the value, Enter adds a point, Delete removes it.",
+  "keyPointSelect": "Previous or next point",
+  "keyPointValue": "Change the value of the point",
+  "keyPointAdd": "Add a point after it",
+  "mousePointAdd": "Add or delete a point",
+  "mousePointMove": "Move a point",
+  "keyPointMove": "Move the point in time",
+  "keyOpenClip": "Open the selected clip",
+  "mouseGroupAutomation": "Automation window",
+  "nameSnap": "Snap",
+  "nameTarget": "Channel",
+  "nameChord": "Chord",
+  "nameScaleRoot": "Root of the scale",
+  "nameScale": "Scale",
+  "menuSampleSong": "Open the sample song",
+  "tplSong": "Sample song",
+  "tplDrums": "Drums",
+  "tplArp": "Arpeggio",
+  "tplMelody": "Melody",
+  "tplBell": "Bell",
+  "tplEcho": "Echo",
+  "songBeat": "Beat",
+  "songFill": "Drum fill",
+  "songPart": "{part}: {section}",
+  "@songPart": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "songIntro": "Intro",
+  "songVerse": "Verse",
+  "songTheme": "Theme",
+  "songBreak": "Break",
+  "songFinale": "Finale",
+  "songEnding": "Ending",
+  "songFilterOpens": "Pad: filter opens",
+  "songAutomation": "Automation",
+  "songOpened": "The sample song is open. {key} plays it.",
+  "@songOpened": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSampleHint": "A finished song made only with this app: hear it, take it apart, change it",
+  "setStorage": "Storage",
+  "setStorageMedia": "Sounds from opened projects",
+  "setStorageMediaHint": "Copies taken out of project files. They come back when the project is opened again.",
+  "setStorageTakes": "Narration takes",
+  "setStorageTakesHint": "Voice files that were generated. Only those that no project uses are deleted.",
+  "setStorageMeasuring": "Measuring…",
+  "setStorageAllUsed": "{size}, all in use",
+  "@setStorageAllUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "setStorageUnused": "{size}, {unused} not needed",
+  "@setStorageUnused": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "unused": {
+        "type": "String"
+      }
+    }
+  },
+  "setStorageEmpty": "Nothing stored",
+  "setStorageClear": "Delete what is not needed",
+  "setStorageFreed": "{size} freed.",
+  "@setStorageFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "setStorageOther": "Another window of Music Maker 6 is open. Close it to free space.",
+  "setStorageUnreadable": "“{name}” cannot be read, so the files it may use are kept.",
+  "@setStorageUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "setStorageTakesTitle": "Delete unused takes?",
+  "setStorageTakesMessage": "{count} takes ({size}) are in no project that Music Maker 6 knows: not in the open one, its undo steps, the recent ones or the projects folder. They cannot be brought back.",
+  "@setStorageTakesMessage": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "setStorageDelete": "Delete",
+  "fileDropOpen": "Drop to open the project “{name}”",
+  "@fileDropOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileDropMidi": "Drop to import the MIDI file “{name}”",
+  "@fileDropMidi": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "setErrorLog": "Error log",
+  "setErrorLogHint": "Errors of the app are noted in a file on this computer. Nothing is sent anywhere.",
+  "setErrorLogEmpty": "No errors"
 }

@@ -48,4 +48,4 @@ app.*.map.json
 .widget_preview/
 
 # Golden test diff output
-test/golden/failures/
+/test/**/failures/

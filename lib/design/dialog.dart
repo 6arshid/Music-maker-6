@@ -1,12 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' show InputDecoration, Material, MaterialType, OutlineInputBorder, TextField;
+import 'package:flutter/material.dart'
+    show InputDecoration, Material, MaterialLocalizations, MaterialType, OutlineInputBorder, TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/announce.dart';
 import '../core/theme/theme.dart';
 import 'buttons.dart';
 import 'icon.dart';
+import 'spoken.dart';
 import 'typing.dart';
 
 /// Opens [builder] as a modal sheet with a short fade (no scale bounce).
@@ -15,9 +18,9 @@ Future<T?> showMm6Dialog<T>(BuildContext context, WidgetBuilder builder) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'dismiss',
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: c.bg.withValues(alpha: 0.72),
-    transitionDuration: Motion.normal,
+    transitionDuration: context.motion(Motion.normal),
     pageBuilder: (ctx, _, _) => builder(ctx),
     transitionBuilder: (ctx, anim, _, child) => FadeTransition(
       opacity: CurvedAnimation(parent: anim, curve: Motion.curve),
@@ -28,12 +31,26 @@ Future<T?> showMm6Dialog<T>(BuildContext context, WidgetBuilder builder) {
 
 /// Dialog frame: surface, 6 px radius, hairline, editorial title row.
 class Mm6Dialog extends StatelessWidget {
-  const Mm6Dialog({super.key, required this.title, required this.child, this.width = 560, this.closeLabel = 'Close'});
+  const Mm6Dialog({
+    super.key,
+    required this.title,
+    required this.child,
+    this.width = 560,
+    this.closeLabel = 'Close',
+    this.top,
+    this.bottom,
+  });
 
   final String title;
+
+  /// Scrolls when it is too long for the window.
   final Widget child;
   final double width;
   final String closeLabel;
+
+  /// Stay in place above and below [child].
+  final Widget? top;
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
@@ -42,48 +59,67 @@ class Mm6Dialog extends StatelessWidget {
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
       child: Center(
-        child: Material(
-          type: MaterialType.transparency,
-          child: Container(
-            width: width,
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - 64),
-            decoration: BoxDecoration(
-              color: c.surface1,
-              borderRadius: Radii.panelBr,
-              border: Border.all(color: c.hairline),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  height: 40,
-                  padding: const EdgeInsetsDirectional.only(start: Sp.x4, end: Sp.x2),
-                  decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(color: c.hairline)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(width: 8, height: 8, color: c.accent),
-                      const SizedBox(width: Sp.x3),
-                      Expanded(
-                        child: Text(
-                          t.isPersian ? title : title.toUpperCase(),
-                          style: t.label.copyWith(color: c.text2, fontSize: 12),
+        child: SpokenGroup(
+          label: title,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Container(
+              width: width,
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - 64),
+              decoration: BoxDecoration(
+                color: c.surface1,
+                borderRadius: Radii.panelBr,
+                border: Border.all(color: c.hairline),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: 40,
+                    padding: const EdgeInsetsDirectional.only(start: Sp.x4, end: Sp.x2),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: c.hairline)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(width: 8, height: 8, color: c.accent),
+                        const SizedBox(width: Sp.x3),
+                        Expanded(
+                          child: ExcludeSemantics(
+                            child: Text(
+                              t.isPersian ? title : title.toUpperCase(),
+                              style: t.label.copyWith(color: c.text2, fontSize: 12),
+                            ),
+                          ),
                         ),
-                      ),
-                      Mm6Button(
-                        icon: Mm6Icons.close,
-                        semanticLabel: closeLabel,
-                        hint: closeLabel,
-                        iconSize: 14,
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                    ],
+                        Mm6Button(
+                          icon: Mm6Icons.close,
+                          semanticLabel: closeLabel,
+                          hint: closeLabel,
+                          iconSize: 14,
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Flexible(child: SingleChildScrollView(child: child)),
-              ],
+                  if (top != null)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(bottom: BorderSide(color: c.hairline)),
+                      ),
+                      child: top,
+                    ),
+                  Flexible(child: SingleChildScrollView(child: child)),
+                  if (bottom != null)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: c.hairline)),
+                      ),
+                      child: bottom,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -111,10 +147,9 @@ class _Mm6LinkState extends State<Mm6Link> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final base = widget.style ?? context.type.body;
-    return Semantics(
+    return Spoken(
+      label: null,
       link: true,
-      label: widget.text,
-      excludeSemantics: true,
       child: FocusableActionDetector(
         mouseCursor: SystemMouseCursors.click,
         onShowHoverHighlight: (v) => setState(() => _hover = v),
@@ -218,7 +253,12 @@ class Mm6TextField extends StatelessWidget {
         border: border(c.hairline),
       ),
     );
-    if (semanticLabel != null) field = Semantics(label: semanticLabel, textField: true, child: field);
+    if (semanticLabel != null) {
+      // One node with the name: the field makes one of its own.
+      field = MergeSemantics(
+        child: Semantics(label: semanticLabel, textField: true, child: field),
+      );
+    }
     return SizedBox(
       width: width,
       child: TypingKeys(child: field),
@@ -233,9 +273,18 @@ Future<String?> showTextInputDialog(
   required String initial,
   required String okLabel,
   required String cancelLabel,
+  TextDirection? textDirection,
+  String? Function(String text)? problem,
 }) => showMm6Dialog<String>(
   context,
-  (ctx) => _TextInputDialog(title: title, initial: initial, okLabel: okLabel, cancelLabel: cancelLabel),
+  (ctx) => _TextInputDialog(
+    title: title,
+    initial: initial,
+    okLabel: okLabel,
+    cancelLabel: cancelLabel,
+    textDirection: textDirection,
+    problem: problem,
+  ),
 );
 
 /// Owns its text controller, so the field stays valid while the dialog
@@ -246,12 +295,18 @@ class _TextInputDialog extends StatefulWidget {
     required this.initial,
     required this.okLabel,
     required this.cancelLabel,
+    this.textDirection,
+    this.problem,
   });
 
   final String title;
   final String initial;
   final String okLabel;
   final String cancelLabel;
+  final TextDirection? textDirection;
+
+  /// What is wrong with a text; it is shown and the dialog stays open.
+  final String? Function(String text)? problem;
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();
@@ -260,16 +315,27 @@ class _TextInputDialog extends StatefulWidget {
 class _TextInputDialogState extends State<_TextInputDialog> {
   late final _controller = TextEditingController(text: widget.initial)
     ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
+  final _field = FocusNode();
   bool _done = false;
+  String? _problem;
 
   @override
   void dispose() {
     _controller.dispose();
+    _field.dispose();
     super.dispose();
   }
 
   void _close([String? value]) {
     if (_done) return;
+    if (value != null) {
+      if (widget.problem?.call(value) case final problem?) {
+        setState(() => _problem = problem);
+        announce(context, problem);
+        _field.requestFocus();
+        return;
+      }
+    }
     _done = true;
     Navigator.of(context).pop(value);
   }
@@ -284,7 +350,19 @@ class _TextInputDialogState extends State<_TextInputDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Mm6TextField(controller: _controller, autofocus: true, onSubmitted: _close),
+          Mm6TextField(
+            controller: _controller,
+            focusNode: _field,
+            autofocus: true,
+            textDirection: widget.textDirection,
+            semanticLabel: widget.title,
+            onSubmitted: _close,
+          ),
+          if (_problem case final problem?)
+            Padding(
+              padding: const EdgeInsets.only(top: Sp.x1),
+              child: Text(problem, style: context.type.sm.copyWith(color: context.colors.recordText)),
+            ),
           const SizedBox(height: Sp.x3),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -293,7 +371,7 @@ class _TextInputDialogState extends State<_TextInputDialog> {
               const SizedBox(width: Sp.x2),
               Mm6Button(
                 label: widget.okLabel,
-                selected: true,
+                primary: true,
                 tone: Mm6ButtonTone.accent,
                 onPressed: () => _close(_controller.text),
               ),
@@ -362,7 +440,7 @@ Future<bool> showConfirmDialog(
                 const SizedBox(width: Sp.x2),
                 Mm6Button(
                   label: okLabel,
-                  selected: true,
+                  primary: true,
                   tone: Mm6ButtonTone.record,
                   onPressed: () => Navigator.of(ctx).pop(true),
                 ),
@@ -402,7 +480,7 @@ Future<T?> showChoiceDialog<T>(
 }) => showMm6Dialog<T>(context, (ctx) {
   Widget button(Choice<T> c) => Mm6Button(
     label: c.label,
-    selected: c.primary ? true : null,
+    primary: c.primary,
     tone: c.primary ? Mm6ButtonTone.accent : Mm6ButtonTone.normal,
     onPressed: () => Navigator.of(ctx).pop(c.value),
   );
@@ -452,7 +530,7 @@ Future<T> runWithProgress<T>(
       context: context,
       barrierDismissible: false,
       barrierColor: c.bg.withValues(alpha: 0.5),
-      transitionDuration: Motion.fast,
+      transitionDuration: context.motion(Motion.fast),
       pageBuilder: (ctx, _, _) => PopScope(canPop: false, child: _ProgressBox(label: label)),
     );
   });

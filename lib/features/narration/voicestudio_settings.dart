@@ -155,7 +155,7 @@ class _ServiceSettingsState extends ConsumerState<_ServiceSettings> {
                     Mm6Button(
                       label: l.narrStart,
                       dense: true,
-                      selected: true,
+                      primary: true,
                       tone: Mm6ButtonTone.accent,
                       onPressed: _service.launch,
                     ),
@@ -165,7 +165,7 @@ class _ServiceSettingsState extends ConsumerState<_ServiceSettings> {
                     Mm6Button(
                       label: l.narrInstall,
                       dense: true,
-                      selected: true,
+                      primary: true,
                       tone: Mm6ButtonTone.accent,
                       onPressed: () => showVoiceStudioInstallDialog(context),
                     ),

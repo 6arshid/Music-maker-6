@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../design/typing.dart';
 import '../features/channel_rack/rack_state.dart';
 import '../features/transport/transport_state.dart';
 import '../model/project.dart';
@@ -33,6 +34,16 @@ class KeyboardPianoState {
   final int octave;
 
   int get baseKey => (octave + 1) * 12;
+
+  /// Whether this key plays (or changes the octave) right now. Such keys
+  /// do nothing else: the app's one-key shortcuts wait.
+  bool uses(KeyEvent e) {
+    final kb = HardwareKeyboard.instance;
+    if (!enabled || isTyping || kb.isControlPressed || kb.isAltPressed || kb.isMetaPressed) return false;
+    return pianoKeyMap.containsKey(e.physicalKey) ||
+        e.physicalKey == PhysicalKeyboardKey.bracketLeft ||
+        e.physicalKey == PhysicalKeyboardKey.bracketRight;
+  }
 }
 
 /// Physical keys (layout-independent, so it works with a Persian layout)
@@ -243,17 +254,17 @@ class LiveInput {
     }
   }
 
-  /// Whether a text field has focus (typing must not play notes).
-  static bool get _typing {
-    final ctx = FocusManager.instance.primaryFocus?.context;
-    if (ctx == null) return false;
-    return ctx.widget is EditableText || ctx.findAncestorWidgetOfExactType<EditableText>() != null;
-  }
-
   bool _onKey(KeyEvent e) {
     final piano = ref.read(keyboardPianoProvider);
-    if (!piano.enabled || _typing) return false;
-    if (HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isAltPressed) return false;
+    // A key let go ends its note, whatever has happened in between (Ctrl
+    // pressed, a text field clicked).
+    if (e is KeyUpEvent) {
+      final key = _keyboardHeld.remove(e.physicalKey);
+      if (key == null) return false;
+      noteOff(key, NoteSource.keyboard);
+      return true;
+    }
+    if (!piano.uses(e)) return false;
     if (e is KeyDownEvent) {
       if (e.physicalKey == PhysicalKeyboardKey.bracketLeft) {
         ref.read(keyboardPianoProvider.notifier).shiftOctave(-1);
@@ -270,9 +281,6 @@ class LiveInput {
       final key = piano.baseKey + offset;
       _keyboardHeld[e.physicalKey] = key;
       noteOn(key, 0.8, NoteSource.keyboard);
-    } else if (e is KeyUpEvent) {
-      final key = _keyboardHeld.remove(e.physicalKey);
-      if (key != null) noteOff(key, NoteSource.keyboard);
     }
     // Repeats are swallowed so held keys don't retrigger.
     return true;

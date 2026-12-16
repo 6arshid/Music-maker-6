@@ -207,9 +207,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MixerInsertSync> dco_decode_list_mixer_insert_sync(dynamic raw);
 
   @protected
-  List<NoteSync> dco_decode_list_note_sync(dynamic raw);
-
-  @protected
   List<OpDto> dco_decode_list_op_dto(dynamic raw);
 
   @protected
@@ -262,9 +259,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MixerSync dco_decode_mixer_sync(dynamic raw);
-
-  @protected
-  NoteSync dco_decode_note_sync(dynamic raw);
 
   @protected
   OpDto dco_decode_op_dto(dynamic raw);
@@ -543,9 +537,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MixerInsertSync> sse_decode_list_mixer_insert_sync(SseDeserializer deserializer);
 
   @protected
-  List<NoteSync> sse_decode_list_note_sync(SseDeserializer deserializer);
-
-  @protected
   List<OpDto> sse_decode_list_op_dto(SseDeserializer deserializer);
 
   @protected
@@ -598,9 +589,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MixerSync sse_decode_mixer_sync(SseDeserializer deserializer);
-
-  @protected
-  NoteSync sse_decode_note_sync(SseDeserializer deserializer);
 
   @protected
   OpDto sse_decode_op_dto(SseDeserializer deserializer);
@@ -879,9 +867,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_mixer_insert_sync(List<MixerInsertSync> self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_note_sync(List<NoteSync> self, SseSerializer serializer);
-
-  @protected
   void sse_encode_list_op_dto(List<OpDto> self, SseSerializer serializer);
 
   @protected
@@ -934,9 +919,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mixer_sync(MixerSync self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_note_sync(NoteSync self, SseSerializer serializer);
 
   @protected
   void sse_encode_op_dto(OpDto self, SseSerializer serializer);

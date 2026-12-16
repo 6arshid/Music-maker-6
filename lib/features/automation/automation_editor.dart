@@ -1,206 +1,81 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' show MenuAnchor, MenuController;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/announce.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/units.dart';
-import '../../design/buttons.dart' show Mm6Button, isShiftHeld;
+import '../../design/buttons.dart' show isShiftHeld;
 import '../../design/dropdown.dart';
-import '../../design/icon.dart';
+import '../../design/label_cache.dart';
 import '../../design/ltr_editor.dart';
-import '../../engine/engine_sync.dart';
+import '../../design/pressable.dart' show isEnter;
+import '../../design/spoken.dart';
+import '../../design/still.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../transport/play_clock.dart';
 import '../transport/transport_state.dart';
+import '../workspace/spoken_names.dart';
+import '../workspace/window_frame.dart';
+import '../workspace/windows_state.dart';
 
-/// The automation editor window: which clip, and where (null = not
-/// placed yet: centred in the workspace when first shown).
-@immutable
-class AutoEditorWindow {
-  const AutoEditorWindow({required this.clipId, this.rect});
-  final int clipId;
-  final Rect? rect;
-}
+/// Opens the window of an automation clip.
+void openAutomationEditor(WidgetRef ref, int clipId) => ref
+    .read(windowsProvider.notifier)
+    .open(WindowKind.automation, clipId, size: const Size(760, 320), min: AutomationWindow.minSize);
 
-final automationEditorProvider = NotifierProvider<AutomationEditorNotifier, AutoEditorWindow?>(
-  AutomationEditorNotifier.new,
-);
-
-class AutomationEditorNotifier extends Notifier<AutoEditorWindow?> {
-  int _generation = 0;
-
-  @override
-  AutoEditorWindow? build() {
-    // Closes when its clip goes (deleted, undone) or another project opens.
-    ref.listen<Project>(projectProvider, (_, p) {
-      final w = state;
-      final g = ref.read(projectProvider.notifier).generation;
-      if (g != _generation) {
-        _generation = g;
-        if (w != null) state = null;
-        return;
-      }
-      if (w != null && p.arrangement.clipById(w.clipId)?.isAutomation != true) state = null;
-    });
-    return null;
-  }
-
-  void open(int clipId) => state = AutoEditorWindow(clipId: clipId, rect: state?.rect);
-
-  void close() => state = null;
-
-  /// Changes the window's rectangle from its current one (drags build on
-  /// the last move even within one frame).
-  void reshape(Rect Function(Rect current) f, Rect current) {
-    final w = state;
-    if (w != null) state = AutoEditorWindow(clipId: w.clipId, rect: f(w.rect ?? current));
-  }
-}
-
-/// The automation editor over the workspace.
-class AutomationEditorFrame extends ConsumerWidget {
-  const AutomationEditorFrame({super.key, required this.window, required this.bounds});
-
-  final AutoEditorWindow window;
-  final Size bounds;
+/// The window of an automation clip: the editor of its curve.
+class AutomationWindow extends ConsumerWidget {
+  const AutomationWindow({super.key, required this.place});
 
   static const minSize = Size(360, 200);
 
-  Rect _defaultRect() {
-    final w = math.min(760.0, bounds.width - 16);
-    final h = math.min(320.0, bounds.height - 16);
-    return Rect.fromLTWH((bounds.width - w) / 2, (bounds.height - h) / 4, w, h);
-  }
-
-  Rect _clamp(Rect r) {
-    final w = r.width.clamp(math.min(minSize.width, bounds.width), math.max(minSize.width, bounds.width)).toDouble();
-    final h = r.height
-        .clamp(math.min(minSize.height, bounds.height), math.max(minSize.height, bounds.height))
-        .toDouble();
-    final fw = math.min(w, bounds.width), fh = math.min(h, bounds.height);
-    final left = r.left.clamp(0.0, math.max(0.0, bounds.width - fw)).toDouble();
-    final top = r.top.clamp(0.0, math.max(0.0, bounds.height - fh)).toDouble();
-    return Rect.fromLTWH(left, top, fw, fh);
-  }
+  final WindowPlace place;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final id = window.clipId;
+    final id = place.window.id;
     final clip = ref.watch(projectProvider.select((p) => p.arrangement.clipById(id)));
-    final wn = ref.read(automationEditorProvider.notifier);
     if (clip == null || !clip.isAutomation) return const SizedBox.shrink();
     final c = context.colors;
     final t = context.type;
     final l = L10n.of(context);
-    final s = ref.watch(settingsProvider);
-    final r = _clamp(window.rect ?? _defaultRect());
-    final title = l.autoEditorTitle(s.uiDigits(clip.name));
-
-    final header = MouseRegion(
-      cursor: SystemMouseCursors.move,
-      child: GestureDetector(
-        onPanUpdate: (d) => wn.reshape((x) => _clamp(x.shift(d.delta)), r),
-        child: Container(
-          height: 30,
-          padding: const EdgeInsetsDirectional.only(start: Sp.x2, end: Sp.x1),
-          decoration: BoxDecoration(
-            color: c.surface2,
-            border: Border(bottom: BorderSide(color: c.hairline)),
+    final title = l.autoEditorTitle(ref.watch(settingsProvider).uiDigits(clip.name));
+    return WindowFrame(
+      place: place,
+      min: minSize,
+      label: title,
+      header: [
+        const SizedBox(width: Sp.x1),
+        WindowTitle(title),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: LtrEditor(child: AutomationCurveEditor(clipId: id)),
           ),
-          child: Row(
-            children: [
-              Mm6Icon(Mm6Icons.grip, size: 14, color: c.text3),
-              const SizedBox(width: Sp.x2),
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.sm.copyWith(color: c.text1, fontWeight: FontWeight.w600),
-                ),
-              ),
-              const Spacer(),
-              Mm6Button(
-                icon: Mm6Icons.close,
-                iconSize: 13,
-                hint: l.fxClose,
-                semanticLabel: l.fxClose,
-                height: 22,
-                minWidth: 22,
-                onPressed: wn.close,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    return Positioned.fromRect(
-      rect: r,
-      child: Semantics(
-        container: true,
-        label: title,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: Radii.panelBr,
-            border: Border.all(color: c.bg, width: 2),
-          ),
-          child: Container(
-            clipBehavior: ui.Clip.antiAlias,
+          Container(
+            height: 22,
+            padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
+            alignment: AlignmentDirectional.centerStart,
             decoration: BoxDecoration(
-              color: c.surface1,
-              borderRadius: Radii.panelBr,
-              border: Border.all(color: c.accent),
+              border: Border(top: BorderSide(color: c.hairline)),
             ),
-            child: Stack(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    header,
-                    Expanded(
-                      child: LtrEditor(child: AutomationCurveEditor(clipId: id)),
-                    ),
-                    Container(
-                      height: 22,
-                      padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
-                      alignment: AlignmentDirectional.centerStart,
-                      decoration: BoxDecoration(
-                        border: Border(top: BorderSide(color: c.hairline)),
-                      ),
-                      child: Text(
-                        l.autoEditorHint,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.xs.copyWith(color: c.text3),
-                      ),
-                    ),
-                  ],
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.resizeDownRight,
-                    child: GestureDetector(
-                      onPanUpdate: (d) => wn.reshape(
-                        (x) => _clamp(Rect.fromLTWH(x.left, x.top, x.width + d.delta.dx, x.height + d.delta.dy)),
-                        r,
-                      ),
-                      child: const SizedBox(width: 14, height: 14),
-                    ),
-                  ),
-                ),
-              ],
+            child: Text(
+              l.autoEditorHint,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.xs.copyWith(color: c.text3),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -224,7 +99,7 @@ class AutomationCurveEditor extends ConsumerStatefulWidget {
   ConsumerState<AutomationCurveEditor> createState() => _AutomationCurveEditorState();
 }
 
-class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
+class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> with KeyMenu {
   static const gutter = 48.0;
   static const ruler = 16.0;
   static const pad = 8.0;
@@ -233,12 +108,22 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
   final _focus = FocusNode();
   final _menu = MenuController();
   List<Mm6MenuEntry> _menuEntries = const [];
+  bool _menuByKey = false;
   int? _selected;
   int? _hover;
   int? _drag;
   int _dragSerial = 0;
   Offset? _pointer;
   Size _size = Size.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    // A new window has the keyboard: here it is the curve's.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
 
   @override
   void dispose() {
@@ -302,6 +187,7 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
     if (c == null || i < 0 || i >= c.points.length) return;
     _setPoints(c, [...c.points]..removeAt(i));
     setState(() => _selected = null);
+    announce(context, L10n.of(context).spokenPointDeleted);
   }
 
   void _setCurve(int i, AutoCurve curve) {
@@ -340,7 +226,17 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
     _drag = null;
   }
 
-  void _openMenu(Offset p) {
+  /// The menu of the selected point, under it.
+  @override
+  bool openKeyMenu() {
+    final c = _clip;
+    final i = _selected;
+    if (c == null || i == null || i >= c.points.length) return false;
+    _openMenu(Offset(_x(c, c.points[i].tick.toDouble()), _y(c.points[i].value)), keyboard: true);
+    return true;
+  }
+
+  void _openMenu(Offset p, {bool keyboard = false}) {
     final c = _clip;
     if (c == null || c.points.isEmpty) return;
     final l = L10n.of(context);
@@ -356,6 +252,7 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
     final at = i!;
     final curve = c.points[at].curve;
     setState(() {
+      _menuByKey = keyboard;
       _selected = at;
       _menuEntries = [
         Mm6MenuEntry(
@@ -379,14 +276,80 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
     _menu.open(position: p);
   }
 
+  void _say(int i) {
+    final c = _clip;
+    if (c == null || i >= c.points.length) return;
+    final l = L10n.of(context);
+    final map = AutoTarget.resolve(c.target ?? '', ref.read(projectProvider))?.map ?? const ValueMap(0, 1);
+    final names = SpokenNames.of(ref, l);
+    final pt = c.points[i];
+    final at = names.at(c.start - c.offset + pt.tick);
+    announce(
+      context,
+      l.spokenPoint(names.settings.uiDigits('${i + 1}'), names.settings.uiDigits('$at, ${_valueText(pt.value, map)}')),
+    );
+  }
+
+  void _select(int i) {
+    setState(() => _selected = i);
+    _say(i);
+  }
+
+  /// A point of the selected one's value, half way to the next one.
+  void _addAfter(Clip c, int? i) {
+    final pts = c.points;
+    final from = i == null ? c.offset : pts[i].tick;
+    final to = i != null && i + 1 < pts.length ? pts[i + 1].tick : c.offset + c.length;
+    if (to - from < 2) return;
+    final half = from + (to - from) ~/ 2;
+    final grid = _snap(half.toDouble());
+    final tick = grid > from && grid < to ? grid : half;
+    final at = i == null ? 0 : i + 1;
+    _setPoints(c, [...pts]..insert(at, AutoPoint(tick, i == null ? 0.5 : pts[i].value)));
+    _select(at);
+  }
+
+  /// Moves the selected point by [ticks] and [value], not past the ones
+  /// beside it. Repeated presses are one step of the history.
+  void _nudge(Clip c, int i, {int ticks = 0, double value = 0}) {
+    final pts = c.points;
+    final lo = i > 0 ? pts[i - 1].tick : c.offset;
+    final hi = i < pts.length - 1 ? pts[i + 1].tick : c.offset + c.length;
+    final next = pts[i].copyWith(
+      tick: ticks == 0 ? null : (pts[i].tick + ticks).clamp(math.min(lo, hi), math.max(lo, hi)).toInt(),
+      value: value == 0 ? null : (pts[i].value + value).clamp(0.0, 1.0),
+    );
+    _setPoints(c, [...pts]..[i] = next, mergeKey: 'auto-key:${c.id}:$i');
+    _say(i);
+  }
+
   KeyEventResult _key(FocusNode _, KeyEvent e) {
-    if (e is! KeyDownEvent) return KeyEventResult.ignored;
-    if ((e.logicalKey == LogicalKeyboardKey.delete || e.logicalKey == LogicalKeyboardKey.backspace) &&
-        _selected != null) {
-      _deletePoint(_selected!);
-      return KeyEventResult.handled;
+    final kb = HardwareKeyboard.instance;
+    if (e is KeyUpEvent || kb.isControlPressed || kb.isAltPressed || kb.isMetaPressed) return KeyEventResult.ignored;
+    final c = _clip;
+    if (c == null) return KeyEventResult.ignored;
+    final last = c.points.length - 1;
+    final i = _selected != null && _selected! <= last ? _selected : null;
+    final k = e.logicalKey;
+    final right = k == LogicalKeyboardKey.arrowRight;
+    final up = k == LogicalKeyboardKey.arrowUp;
+    if (isEnter(e)) {
+      if (e is KeyDownEvent) _addAfter(c, i ?? (last < 0 ? null : last));
+    } else if (right || k == LogicalKeyboardKey.arrowLeft) {
+      if (kb.isShiftPressed && i != null) {
+        _nudge(c, i, ticks: right ? stepTicks : -stepTicks);
+      } else if (last >= 0) {
+        _select(i == null ? (right ? 0 : last) : (i + (right ? 1 : -1)).clamp(0, last));
+      }
+    } else if (i != null && (up || k == LogicalKeyboardKey.arrowDown)) {
+      final by = kb.isShiftPressed ? 0.01 : 0.05;
+      _nudge(c, i, value: up ? by : -by);
+    } else if (i != null && (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace)) {
+      _deletePoint(i);
+    } else {
+      return KeyEventResult.ignored;
     }
-    return KeyEventResult.ignored;
+    return KeyEventResult.handled;
   }
 
   @override
@@ -400,7 +363,7 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
     final c = context.colors;
     final t = context.type;
     final playing = ts.playing && ts.songMode;
-    final playhead = playing ? ref.watch(playheadProvider) : null;
+    final clock = ref.watch(playClockProvider);
     final map = target?.map ?? const ValueMap(0, 1);
     final sel = _selected != null && _selected! < clip.points.length ? _selected : null;
 
@@ -418,76 +381,99 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
         _size = box.biggest;
         return MenuAnchor(
           controller: _menu,
-          menuChildren: buildMenuEntries(context, _menuEntries),
-          child: Focus(
-            focusNode: _focus,
-            onKeyEvent: _key,
-            child: MouseRegion(
-              cursor: _hover != null ? SystemMouseCursors.move : SystemMouseCursors.precise,
-              onHover: (e) {
-                final h = _hit(clip, e.localPosition);
-                setState(() {
-                  _hover = h;
-                  _pointer = e.localPosition;
-                });
-              },
-              onExit: (_) => setState(() {
-                _hover = null;
-                _pointer = null;
-              }),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (d) {
-                  _focus.requestFocus();
-                  setState(() => _selected = _hit(clip, d.localPosition));
+          menuChildren: buildMenuEntries(context, _menuEntries, keyboard: _menuByKey),
+          child: SpokenArea(
+            label: l.spokenCurve,
+            hint: l.autoKeysHint,
+            child: Focus(
+              focusNode: _focus,
+              onKeyEvent: _key,
+              child: MouseRegion(
+                cursor: _hover != null ? SystemMouseCursors.move : SystemMouseCursors.precise,
+                onHover: (e) {
+                  final h = _hit(clip, e.localPosition);
+                  setState(() {
+                    _hover = h;
+                    _pointer = e.localPosition;
+                  });
                 },
-                onDoubleTapDown: (d) => _addPoint(d.localPosition),
-                onDoubleTap: () {},
-                onSecondaryTapUp: (d) => _openMenu(d.localPosition),
-                onPanStart: _dragStart,
-                onPanUpdate: _dragUpdate,
-                onPanEnd: (_) => _dragEnd(),
-                onPanCancel: _dragEnd,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: AutomationCurvePainter(
-                            clip: clip,
-                            map: map,
-                            ticksPerBeat: ts.ticksPerBeat,
-                            beatsPerBar: ts.beatsPerBar,
-                            selected: sel,
-                            hover: _hover,
-                            playhead: playhead,
-                            digits: s.uiDigits,
-                            labelStyle: t.mono(9).copyWith(color: c.text3),
-                            grid: c.hairline,
-                            gridStrong: c.text3.withValues(alpha: 0.5),
-                            curve: c.accent,
-                            fill: c.accent.withValues(alpha: 0.12),
-                            point: c.text1,
-                            pointFill: c.surface1,
-                            playheadColor: c.text1,
-                            background: c.bg,
+                onExit: (_) => setState(() {
+                  _hover = null;
+                  _pointer = null;
+                }),
+                child: GestureDetector(
+                  excludeFromSemantics: true,
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (d) {
+                    _focus.requestFocus();
+                    setState(() => _selected = _hit(clip, d.localPosition));
+                  },
+                  onDoubleTapDown: (d) => _addPoint(d.localPosition),
+                  onDoubleTap: () {},
+                  onSecondaryTapUp: (d) => _openMenu(d.localPosition),
+                  onPanStart: _dragStart,
+                  onPanUpdate: _dragUpdate,
+                  onPanEnd: (_) => _dragEnd(),
+                  onPanCancel: _dragEnd,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Still(
+                          child: CustomPaint(
+                            painter: AutomationCurvePainter(
+                              clip: clip,
+                              map: map,
+                              ticksPerBeat: ts.ticksPerBeat,
+                              beatsPerBar: ts.beatsPerBar,
+                              selected: sel,
+                              hover: _hover,
+                              digits: s.uiDigits,
+                              labelStyle: t.mono(9).copyWith(color: c.text3),
+                              grid: c.hairline,
+                              gridStrong: c.text3.withValues(alpha: 0.5),
+                              curve: c.accent,
+                              fill: c.accent.withValues(alpha: 0.12),
+                              point: c.text1,
+                              pointFill: c.surface1,
+                              background: c.bg,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (target == null)
-                      Positioned(
-                        left: gutter + Sp.x2,
-                        top: ruler + Sp.x2,
-                        child: Text(l.autoTargetMissing, style: t.xs.copyWith(color: c.recordText)),
-                      ),
-                    if (readout != null)
-                      Positioned(
-                        right: pad + Sp.x1,
-                        top: ruler + Sp.x1,
-                        child: Text(s.uiDigits(readout), style: t.mono(10).copyWith(color: c.text2)),
-                      ),
-                  ],
+                      if (playing && box.maxWidth > gutter + pad)
+                        Positioned(
+                          left: gutter,
+                          right: pad,
+                          top: ruler,
+                          bottom: 0,
+                          child: IgnorePointer(
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: PlayheadPainter(
+                                  clock: clock,
+                                  pxPerTick: (box.maxWidth - gutter - pad) / math.max(1, clip.length),
+                                  scrollX: (box.maxWidth - gutter - pad) / math.max(1, clip.length) * clip.start,
+                                  width: 1,
+                                  color: c.text1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (target == null)
+                        Positioned(
+                          left: gutter + Sp.x2,
+                          top: ruler + Sp.x2,
+                          child: Text(l.autoTargetMissing, style: t.xs.copyWith(color: c.recordText)),
+                        ),
+                      if (readout != null)
+                        Positioned(
+                          right: pad + Sp.x1,
+                          top: ruler + Sp.x1,
+                          child: Text(s.uiDigits(readout), style: t.mono(10).copyWith(color: c.text2)),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -503,8 +489,10 @@ class _AutomationCurveEditorState extends ConsumerState<AutomationCurveEditor> {
     final beat = ts.ticksPerBeat;
     final bar = abs ~/ (beat * ts.beatsPerBar) + 1;
     final b = (abs % (beat * ts.beatsPerBar)) ~/ beat + 1;
-    return '$bar.$b · ${autoValueText(map.value(v), map)} · ${(v * 100).round()}%';
+    return '$bar.$b · ${_valueText(v, map)}';
   }
+
+  static String _valueText(double v, ValueMap map) => '${autoValueText(map.value(v), map)} · ${(v * 100).round()}%';
 }
 
 /// Grid, scale, curve and points of an automation clip.
@@ -516,7 +504,6 @@ class AutomationCurvePainter extends CustomPainter {
     required this.beatsPerBar,
     required this.selected,
     required this.hover,
-    required this.playhead,
     required this.digits,
     required this.labelStyle,
     required this.grid,
@@ -525,7 +512,6 @@ class AutomationCurvePainter extends CustomPainter {
     required this.fill,
     required this.point,
     required this.pointFill,
-    required this.playheadColor,
     required this.background,
   });
 
@@ -535,10 +521,9 @@ class AutomationCurvePainter extends CustomPainter {
   final int beatsPerBar;
   final int? selected;
   final int? hover;
-  final double? playhead;
   final String Function(String) digits;
   final TextStyle labelStyle;
-  final Color grid, gridStrong, curve, fill, point, pointFill, playheadColor, background;
+  final Color grid, gridStrong, curve, fill, point, pointFill, background;
 
   static const gutter = _AutomationCurveEditorState.gutter;
   static const ruler = _AutomationCurveEditorState.ruler;
@@ -568,12 +553,8 @@ class AutomationCurvePainter extends CustomPainter {
       final isBar = a % barTicks == 0;
       canvas.drawLine(Offset(xx, ruler), Offset(xx, size.height), isBar ? strong : thin);
       if (isBar) {
-        final tp = TextPainter(
-          text: TextSpan(text: digits('${a ~/ barTicks + 1}'), style: labelStyle),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        final tp = labelPainter(digits('${a ~/ barTicks + 1}'), labelStyle);
         if (xx + 2 + tp.width < size.width) tp.paint(canvas, Offset(xx + 2, (ruler - tp.height) / 2));
-        tp.dispose();
       }
     }
 
@@ -582,12 +563,8 @@ class AutomationCurvePainter extends CustomPainter {
       final v = k / 4;
       final yy = y(v).roundToDouble() + 0.5;
       canvas.drawLine(Offset(gutter, yy), Offset(size.width - pad, yy), k == 0 || k == 4 ? strong : thin);
-      final tp = TextPainter(
-        text: TextSpan(text: digits(autoValueText(map.value(v), map)), style: labelStyle),
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: gutter - 6);
+      final tp = labelPainter(digits(autoValueText(map.value(v), map)), labelStyle, maxWidth: gutter - 6);
       tp.paint(canvas, Offset(gutter - 4 - tp.width, yy - tp.height / 2));
-      tp.dispose();
     }
 
     final pts = clip.points;
@@ -634,21 +611,6 @@ class AutomationCurvePainter extends CustomPainter {
         );
       }
     }
-
-    // Playhead inside the clip.
-    if (playhead case final ph?) {
-      final tick = ph - origin;
-      if (tick >= clip.offset && tick <= clip.offset + len) {
-        final xx = x(tick).roundToDouble() + 0.5;
-        canvas.drawLine(
-          Offset(xx, ruler),
-          Offset(xx, size.height),
-          Paint()
-            ..color = playheadColor
-            ..strokeWidth = 1,
-        );
-      }
-    }
   }
 
   @override
@@ -657,7 +619,6 @@ class AutomationCurvePainter extends CustomPainter {
       old.map != map ||
       old.selected != selected ||
       old.hover != hover ||
-      old.playhead != playhead ||
       old.ticksPerBeat != ticksPerBeat ||
       old.beatsPerBar != beatsPerBar ||
       old.curve != curve ||

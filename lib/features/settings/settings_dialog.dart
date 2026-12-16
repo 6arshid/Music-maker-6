@@ -4,11 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/digits.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
+import '../../design/adjustable.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
 import '../../design/hint.dart';
-import '../../design/icon.dart';
+import '../../design/spoken.dart';
 import '../../engine/audio_device.dart';
 import '../../engine/audio_input.dart';
 import '../../engine/engine_sync.dart' show telemetryProvider;
@@ -16,6 +17,8 @@ import '../../engine/live_input.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/file_dialogs.dart';
 import '../narration/voicestudio_settings.dart';
+import '../shortcuts/shortcuts_dialog.dart';
+import 'storage_settings.dart';
 
 Future<void> showMm6SettingsDialog(BuildContext context) => showMm6Dialog(context, (_) => const SettingsDialog());
 
@@ -57,6 +60,11 @@ class SettingsDialog extends ConsumerWidget {
                 ),
               ),
             SettingsRow(
+              label: l.settingsKeys,
+              hint: l.settingsKeysHint,
+              child: Mm6Button(label: l.settingsKeysOpen, onPressed: () => showShortcutsDialog(context)),
+            ),
+            SettingsRow(
               label: l.settingsAutosave,
               hint: l.settingsAutosaveHint,
               child: Mm6Segmented<int>(
@@ -82,6 +90,15 @@ class SettingsDialog extends ConsumerWidget {
               ),
             ),
             SettingsRow(
+              label: l.settingsContrast,
+              hint: l.settingsContrastHint,
+              child: Mm6Segmented<bool>(
+                options: [(false, l.settingsContrastNormal), (true, l.settingsContrastHigh)],
+                value: s.highContrast,
+                onChanged: n.setHighContrast,
+              ),
+            ),
+            SettingsRow(
               label: l.settingsScale,
               hint: l.settingsScaleHint,
               child: _ScaleStepper(settings: s, notifier: n),
@@ -93,6 +110,8 @@ class SettingsDialog extends ConsumerWidget {
             const RecordingSettings(),
             SettingsSection(number: 5, title: l.settingsSectionNarration),
             const NarrationSettingsSection(),
+            SettingsSection(number: 6, title: l.setStorage),
+            const StorageSettings(),
           ],
         ),
       ),
@@ -100,7 +119,6 @@ class SettingsDialog extends ConsumerWidget {
   }
 }
 
-/// Output device, buffer size and live status.
 /// MIDI input device. Notes play on the channel selected in the rack.
 class MidiSettings extends ConsumerStatefulWidget {
   const MidiSettings({super.key});
@@ -138,6 +156,7 @@ class _MidiSettingsState extends ConsumerState<MidiSettings> {
             children: [
               Mm6Dropdown<String?>(
                 width: 240,
+                semanticLabel: l.midiInput,
                 value: m.openId,
                 options: [(null, l.midiNone), for (final p in m.ports) (p.id, p.name)],
                 onChanged: n.select,
@@ -159,6 +178,7 @@ class _MidiSettingsState extends ConsumerState<MidiSettings> {
   }
 }
 
+/// Output device, buffer size and live status.
 class AudioSettings extends ConsumerStatefulWidget {
   const AudioSettings({super.key});
 
@@ -201,6 +221,7 @@ class _AudioSettingsState extends ConsumerState<AudioSettings> {
           hint: l.audioDeviceHint,
           child: Mm6Dropdown<String?>(
             width: 280,
+            semanticLabel: l.audioDevice,
             value: a.deviceId,
             options: [(null, l.audioSystemDefault), for (final d in a.devices) (d.id, d.name)],
             onChanged: a.busy ? null : n.selectDevice,
@@ -212,6 +233,7 @@ class _AudioSettingsState extends ConsumerState<AudioSettings> {
           child: Mm6Dropdown<int?>(
             width: 160,
             mono: true,
+            semanticLabel: l.audioBufferSize,
             value: a.bufferSize,
             options: [for (final b in bufferSizeOptions) (b, b == null ? l.audioBufferDefault : s.uiDigits('$b'))],
             onChanged: a.busy ? null : n.selectBufferSize,
@@ -309,6 +331,7 @@ class _RecordingSettingsState extends ConsumerState<RecordingSettings> {
           hint: l.setInputDeviceHint,
           child: Mm6Dropdown<String?>(
             width: 280,
+            semanticLabel: l.setInputDevice,
             value: a.disabled ? _none : a.deviceId,
             options: [(null, l.audioSystemDefault), for (final d in a.devices) (d.id, d.name), (_none, l.setInputNone)],
             onChanged: a.busy ? null : (v) => v == _none ? n.disable() : n.selectDevice(v),
@@ -375,8 +398,7 @@ class _RecordingSettingsState extends ConsumerState<RecordingSettings> {
   }
 }
 
-/// Milliseconds with − / + buttons (1 ms; 10 ms with Shift is not needed:
-/// the buttons repeat by tens past ±20).
+/// Milliseconds: steps of 1, beyond ±20 of 5.
 class _MsStepper extends StatelessWidget {
   const _MsStepper({required this.settings, required this.value, required this.onChanged});
   final AppSettings settings;
@@ -385,42 +407,31 @@ class _MsStepper extends StatelessWidget {
 
   double get _step => value.abs() >= 20 ? 5 : 1;
 
+  String _text(double ms) =>
+      settings.uiDigits('${ms > 0 ? '+' : ''}${ms.toStringAsFixed(ms == ms.roundToDouble() ? 0 : 1)} ms');
+
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final text = '${value > 0 ? '+' : ''}${value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1)} ms';
+    final label = L10n.of(context).setLatencyOffset;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Mm6Button(
-          icon: Mm6Icons.minus,
-          semanticLabel: '-1 ms',
-          iconSize: 14,
-          onPressed: value > -maxLatencyOffsetMs ? () => onChanged(value - _step) : null,
-        ),
-        Container(
+        Mm6Stepper(
+          label: label,
           width: 72,
-          height: 26,
-          margin: const EdgeInsets.symmetric(horizontal: Sp.x1),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: c.bg,
-            borderRadius: Radii.controlBr,
-            border: Border.all(color: c.hairline),
-          ),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(settings.uiDigits(text), style: context.type.mono(12).copyWith(color: c.text1)),
-          ),
-        ),
-        Mm6Button(
-          icon: Mm6Icons.plus,
-          semanticLabel: '+1 ms',
-          iconSize: 14,
-          onPressed: value < maxLatencyOffsetMs ? () => onChanged(value + _step) : null,
+          value: value,
+          textOf: _text,
+          next: (dir) => (value + dir * _step).clamp(-maxLatencyOffsetMs, maxLatencyOffsetMs).toDouble(),
+          onChanged: onChanged,
+          onReset: () => onChanged(0),
         ),
         const SizedBox(width: Sp.x1),
-        Mm6Button(label: settings.uiDigits('0'), dense: true, onPressed: value == 0 ? null : () => onChanged(0)),
+        Mm6Button(
+          label: settings.uiDigits('0'),
+          semanticLabel: '$label: ${_text(0)}',
+          dense: true,
+          onPressed: value == 0 ? null : () => onChanged(0),
+        ),
       ],
     );
   }
@@ -442,12 +453,17 @@ class SettingsSection extends StatelessWidget {
       padding: const EdgeInsets.only(top: Sp.x4, bottom: Sp.x2),
       child: Row(
         children: [
-          Text(
-            Digits.localize(num, lang),
-            style: t.mono(11, weight: FontWeight.w600).copyWith(color: c.accentText),
+          ExcludeSemantics(
+            child: Text(
+              Digits.localize(num, lang),
+              style: t.mono(11, weight: FontWeight.w600).copyWith(color: c.accentText),
+            ),
           ),
           const SizedBox(width: Sp.x2),
-          Text(t.isPersian ? title : title.toUpperCase(), style: t.label.copyWith(color: c.text2)),
+          Semantics(
+            header: true,
+            child: Text(t.isPersian ? title : title.toUpperCase(), style: t.label.copyWith(color: c.text2)),
+          ),
           const SizedBox(width: Sp.x3),
           Expanded(child: Container(height: 1, color: c.hairline)),
         ],
@@ -465,19 +481,24 @@ class SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: Sp.x1 + 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: context.type.body.copyWith(color: c.text1)),
-          ),
-          child,
-        ],
+    final row = SpokenGroup(
+      label: label,
+      hint: hint,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Sp.x1 + 2),
+        child: Row(
+          children: [
+            Expanded(
+              child: ExcludeSemantics(
+                child: Text(label, style: context.type.body.copyWith(color: c.text1)),
+              ),
+            ),
+            child,
+          ],
+        ),
       ),
     );
-    if (hint != null) row = Hint(message: hint!, child: row);
-    return row;
+    return hint == null ? row : Hint(message: hint!, child: row);
   }
 }
 
@@ -500,41 +521,31 @@ class _ScaleStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final pct = (settings.uiScale * 100).round();
+    final label = L10n.of(context).settingsScale;
+    String text(double scale) => settings.uiDigits('${(scale * 100).round()}%');
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Mm6Button(
-          icon: Mm6Icons.minus,
-          semanticLabel: '-5%',
-          iconSize: 14,
-          onPressed: settings.uiScale > AppSettings.minScale
-              ? () => notifier.setUiScale(settings.uiScale - 0.05)
-              : null,
-        ),
-        Container(
-          width: 64,
-          height: 26,
-          margin: const EdgeInsets.symmetric(horizontal: Sp.x1),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: c.bg,
-            borderRadius: Radii.controlBr,
-            border: Border.all(color: c.hairline),
-          ),
-          child: Text(settings.uiDigits('$pct%'), style: context.type.mono(12).copyWith(color: c.text1)),
-        ),
-        Mm6Button(
-          icon: Mm6Icons.plus,
-          semanticLabel: '+5%',
-          iconSize: 14,
-          onPressed: settings.uiScale < AppSettings.maxScale
-              ? () => notifier.setUiScale(settings.uiScale + 0.05)
-              : null,
+        Mm6Stepper(
+          label: label,
+          value: settings.uiScale,
+          textOf: text,
+          next: (dir) =>
+              ((settings.uiScale * 20).round() + dir).clamp(
+                (AppSettings.minScale * 20).round(),
+                (AppSettings.maxScale * 20).round(),
+              ) /
+              20,
+          onChanged: notifier.setUiScale,
+          onReset: () => notifier.setUiScale(1),
         ),
         const SizedBox(width: Sp.x1),
-        Mm6Button(label: settings.uiDigits('100%'), dense: true, onPressed: () => notifier.setUiScale(1.0)),
+        Mm6Button(
+          label: text(1),
+          semanticLabel: '$label: ${text(1)}',
+          dense: true,
+          onPressed: () => notifier.setUiScale(1),
+        ),
       ],
     );
   }

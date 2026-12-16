@@ -1,28 +1,28 @@
 import 'dart:math' as math;
+import 'dart:ui' show Rect, Size;
 
-import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/settings/app_settings.dart';
 import '../narration/narration_prefs.dart';
+import 'panel_focus.dart';
+import 'saved_layout.dart';
 
 /// Every dockable panel. The number is the editorial index shown in the
 /// panel header ("01 — …").
 enum PanelId {
-  channelRack(1, LogicalKeyboardKey.f6, 'F6'),
-  pianoRoll(2, LogicalKeyboardKey.f7, 'F7'),
-  playlist(3, LogicalKeyboardKey.f5, 'F5'),
-  mixer(4, LogicalKeyboardKey.f9, 'F9'),
-  browser(5, LogicalKeyboardKey.f8, 'F8'),
+  channelRack(1),
+  pianoRoll(2),
+  playlist(3),
+  mixer(4),
+  browser(5),
 
   /// Only while narration is switched on in the settings.
-  narration(6, null, '');
+  narration(6);
 
-  const PanelId(this.number, this.key, this.keyLabel);
+  const PanelId(this.number);
   final int number;
-
-  /// Function key that toggles it (null = from the View menu only).
-  final LogicalKeyboardKey? key;
-  final String keyLabel;
 }
 
 /// Panels that share the main tab area.
@@ -44,7 +44,8 @@ class WorkspaceState {
   final PanelId activeTab;
   final PanelId? maximized;
 
-  /// Panels detached from the dock, with their window rectangle.
+  /// Panels detached from the dock, with their window rectangle; the front
+  /// one last.
   final Map<PanelId, Rect> floating;
   final double browserWidth;
   final double rackFraction;
@@ -56,6 +57,21 @@ class WorkspaceState {
   bool isOpen(PanelId p) => visible.contains(p);
   bool isFloating(PanelId p) => floating.containsKey(p);
   bool isDocked(PanelId p) => isOpen(p) && !isFloating(p);
+
+  /// The docked panel that fills the workspace, if one does.
+  PanelId? get filling => maximized != null && isDocked(maximized!) ? maximized : null;
+
+  /// The panel in front of the shared tab area (null = neither is docked).
+  PanelId? get frontTab => isDocked(activeTab) ? activeTab : mainTabPanels.where(isDocked).firstOrNull;
+
+  /// Whether the panel can be seen: open, and neither behind the other tab
+  /// nor behind a maximized panel.
+  bool isShown(PanelId p) {
+    if (!isOpen(p)) return false;
+    if (isFloating(p)) return true;
+    if (filling case final m?) return m == p;
+    return !mainTabPanels.contains(p) || frontTab == p;
+  }
 
   WorkspaceState copyWith({
     Set<PanelId>? visible,
@@ -86,7 +102,7 @@ class WorkspaceState {
   const splitter = 4.0;
   const minMiddle = 440.0;
   const minNarration = 300.0;
-  const minBrowser = 180.0;
+  const minBrowser = WorkspaceNotifier.minBrowser;
   const minUpper = 160.0;
   const minMixer = WorkspaceNotifier.minMixerHeight;
 
@@ -116,9 +132,16 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
     // The narration panel comes and goes with its switch.
     ref.listen<bool>(
       narrationPrefsProvider.select((p) => p.enabled),
-      (_, on) => on ? open(PanelId.narration) : close(PanelId.narration),
+      (_, on) => on ? show(PanelId.narration) : close(PanelId.narration),
     );
-    return _initial();
+    final saved = SavedLayout.panels(ref.read(sharedPreferencesProvider));
+    if (saved == null) return _initial();
+    // It may have been saved while narration was on.
+    if (ref.read(narrationPrefsProvider).enabled || !saved.isOpen(PanelId.narration)) return saved;
+    return saved.copyWith(
+      visible: {...saved.visible}..remove(PanelId.narration),
+      floating: {...saved.floating}..remove(PanelId.narration),
+    );
   }
 
   /// The default layout; with narration on, its panel is part of it.
@@ -130,21 +153,48 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
 
   void reset() => state = _initial();
 
-  /// F5–F9 behaviour: a hidden panel opens (and comes to front in the tab
-  /// area); a visible one closes.
+  /// The panel keys (F5–F9): a panel that can be seen closes; one that is
+  /// closed or hidden (behind a tab or a maximized panel) comes up.
   void toggle(PanelId p) {
-    final open = state.isOpen(p);
-    if (mainTabPanels.contains(p) && open && state.activeTab != p && !state.isFloating(p)) {
-      state = state.copyWith(activeTab: p);
-      return;
+    if (!state.isShown(p)) return show(p);
+    state = state.copyWith(visible: {...state.visible}..remove(p), clearMaximized: state.maximized == p);
+  }
+
+  /// Opens [p] if need be, brings it into view and gives it the keyboard:
+  /// its editor, or the control [on].
+  void show(PanelId p, {FocusNode? on}) {
+    final tab = mainTabPanels.contains(p);
+    var next = state.copyWith(visible: {...state.visible, p}, activeTab: tab ? p : null);
+    // The tabs share one place, maximized too; any other panel would stay
+    // hidden behind the maximized one.
+    if (next.filling case final m? when m != p && !next.isFloating(p)) {
+      next = tab && mainTabPanels.contains(m) ? next.copyWith(maximized: p) : next.copyWith(clearMaximized: true);
     }
-    final visible = {...state.visible};
-    open ? visible.remove(p) : visible.add(p);
+    state = next;
+    front(p);
+    ref.read(panelFocusProvider.notifier).focus(p, on: on);
+  }
+
+  /// Puts a floating panel over the other ones.
+  void front(PanelId p) {
+    final rect = state.floating[p];
+    if (rect == null || state.floating.keys.last == p) return;
     state = state.copyWith(
-      visible: visible,
-      activeTab: !open && mainTabPanels.contains(p) ? p : null,
-      clearMaximized: open && state.maximized == p,
+      floating: {...state.floating}
+        ..remove(p)
+        ..[p] = rect,
     );
+  }
+
+  /// Takes the keyboard from panel to panel, in the order of their
+  /// numbers; a maximized one hands its place on.
+  void showNext(PanelId? from, {bool back = false}) {
+    final open = PanelId.values.where(state.isOpen).toList();
+    if (open.isEmpty) return;
+    final i = from == null ? -1 : open.indexOf(from);
+    final p = open[i < 0 ? (back ? open.length - 1 : 0) : (i + (back ? -1 : 1)) % open.length];
+    if (state.filling != null && !state.isFloating(p)) state = state.copyWith(maximized: p);
+    show(p);
   }
 
   void close(PanelId p) {
@@ -156,38 +206,55 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
     state = state.copyWith(visible: visible, floating: floating, activeTab: tab, clearMaximized: state.maximized == p);
   }
 
-  void activateTab(PanelId p) => state = state.copyWith(activeTab: p, visible: {...state.visible, p});
-
-  void toggleMaximize(PanelId p) =>
-      state = state.maximized == p ? state.copyWith(clearMaximized: true) : state.copyWith(maximized: p);
-
-  void float(PanelId p, Rect rect) => state = state.copyWith(
-    floating: {...state.floating, p: rect},
-    visible: {...state.visible, p},
-    clearMaximized: state.maximized == p,
-  );
-
-  void moveFloating(PanelId p, Rect rect) {
-    if (!state.isFloating(p)) return;
-    state = state.copyWith(floating: {...state.floating, p: rect});
+  /// Fills the workspace with [p] (a floating one docks), or goes back to
+  /// the layout.
+  void toggleMaximize(PanelId p) {
+    state = state.filling == p
+        ? state.copyWith(clearMaximized: true)
+        : state.copyWith(
+            maximized: p,
+            visible: {...state.visible, p},
+            floating: {...state.floating}..remove(p),
+            activeTab: mainTabPanels.contains(p) ? p : null,
+          );
+    ref.read(panelFocusProvider.notifier).focus(p);
   }
 
-  void dock(PanelId p) => state = state.copyWith(floating: {...state.floating}..remove(p));
+  void float(PanelId p, Rect rect) {
+    state = state.copyWith(
+      floating: {...state.floating, p: rect},
+      visible: {...state.visible, p},
+      clearMaximized: state.maximized == p,
+    );
+    ref.read(panelFocusProvider.notifier).focus(p);
+  }
 
-  void setBrowserWidth(double w) => state = state.copyWith(browserWidth: w.clamp(180, 480));
-  void setRackFraction(double f) => state = state.copyWith(rackFraction: f.clamp(0.2, 0.8));
-  void setMixerHeight(double h) => state = state.copyWith(mixerHeight: h.clamp(minMixerHeight, 640));
+  /// Changes the rectangle of a floating panel from its current one (drags
+  /// build on the last move even within one frame).
+  void moveFloating(PanelId p, Rect Function(Rect current) f) {
+    final rect = state.floating[p];
+    if (rect != null) state = state.copyWith(floating: {...state.floating, p: f(rect)});
+  }
+
+  void dock(PanelId p) {
+    state = state.copyWith(floating: {...state.floating}..remove(p));
+    show(p);
+  }
+
+  void setBrowserWidth(double w) => state = state.copyWith(browserWidth: w.clamp(minBrowser, maxBrowser));
+  void setRackFraction(double f) => state = state.copyWith(rackFraction: f.clamp(minRack, maxRack));
+  void setMixerHeight(double h) => state = state.copyWith(mixerHeight: h.clamp(minMixerHeight, maxMixerHeight));
+
+  void setNarrationWidth(double w) => state = state.copyWith(narrationWidth: w.clamp(minNarration, maxNarration));
+
+  static const minBrowser = 180.0;
+  static const maxBrowser = 480.0;
+  static const minRack = 0.2;
+  static const maxRack = 0.8;
 
   /// Less than this cuts off the strips' buttons.
   static const minMixerHeight = 224.0;
-  void setNarrationWidth(double w) => state = state.copyWith(narrationWidth: w.clamp(320, 720));
-
-  /// Opens a panel (and brings a tab to the front); no-op when open.
-  void open(PanelId p) {
-    if (state.isOpen(p)) {
-      if (mainTabPanels.contains(p)) activateTab(p);
-      return;
-    }
-    toggle(p);
-  }
+  static const maxMixerHeight = 640.0;
+  static const minNarration = 320.0;
+  static const maxNarration = 720.0;
 }

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../services/narration/voicestudio_client.dart';
+import '../../services/secret_store.dart';
 
 /// App-wide narration preferences (not saved in projects).
 @immutable
@@ -65,7 +66,7 @@ class NarrationPrefsNotifier extends Notifier<NarrationPrefs> {
     return NarrationPrefs(
       enabled: p.getBool(_kEnabled) ?? false,
       address: p.getString(_kAddress) ?? '',
-      apiKey: p.getString(_kKey) ?? '',
+      apiKey: _readKey(p),
       appPath: p.getString(_kApp) ?? '',
     );
   }
@@ -89,7 +90,21 @@ class NarrationPrefsNotifier extends Notifier<NarrationPrefs> {
 
   void setApiKey(String key) {
     state = state.copyWith(apiKey: key.trim());
-    _prefs.setString(_kKey, key.trim());
+    _writeKey(_prefs, key.trim());
+  }
+
+  String _readKey(SharedPreferences p) {
+    final secrets = ref.read(secretStoreProvider);
+    final stored = p.getString(_kKey) ?? '';
+    final key = secrets.open(stored) ?? '';
+    // Earlier versions wrote it as it is.
+    if (key.isNotEmpty && !secrets.isSealed(stored)) _writeKey(p, key);
+    return key;
+  }
+
+  void _writeKey(SharedPreferences p, String key) {
+    final sealed = ref.read(secretStoreProvider).seal(key);
+    sealed == null ? p.remove(_kKey) : p.setString(_kKey, sealed);
   }
 
   void setAppPath(String path) {

@@ -73,8 +73,8 @@ class L10nFa extends L10n {
   String get panelClose => 'بستن پنل';
 
   @override
-  String panelToggleHint(String panel, String key) {
-    return 'نمایش یا پنهان کردن $panel ($key)';
+  String panelToggleHint(String panel) {
+    return 'نمایش یا پنهان کردن $panel.';
   }
 
   @override
@@ -96,7 +96,7 @@ class L10nFa extends L10n {
   String get transportModeHint => 'حالت الگو فقط الگوی فعلی را پخش می‌کند؛ حالت آهنگ کل پلی‌لیست را.';
 
   @override
-  String get transportPlayHint => 'شروع یا مکث پخش (Space).';
+  String get transportPlayHint => 'شروع یا مکث پخش.';
 
   @override
   String get transportStopHint => 'توقف و برگشت به ابتدا.';
@@ -488,7 +488,7 @@ class L10nFa extends L10n {
   String get rackEmpty => 'هنوز کانالی نیست. با «+ کانال» یکی اضافه کنید.';
 
   @override
-  String get rackPatternHint => 'الگوی فعلی. رک کانال همین الگو را ویرایش و پخش می‌کند.';
+  String get rackPatternHint => 'الگوی فعلی. ردیف کانال‌ها همین الگو را ویرایش و پخش می‌کند.';
 
   @override
   String get rackPrevPattern => 'الگوی قبلی';
@@ -638,11 +638,6 @@ class L10nFa extends L10n {
   @override
   String chDeleteN(int n) {
     return 'حذف $n کانال';
-  }
-
-  @override
-  String chSettingsTitle(String name) {
-    return '$name — کانال';
   }
 
   @override
@@ -869,7 +864,7 @@ class L10nFa extends L10n {
   String get paramGlide => 'گلاید';
 
   @override
-  String get paramKeyTrack => 'دنبال‌کردن کلید';
+  String get paramKeyTrack => 'ردگیری نت';
 
   @override
   String get paramLevel => 'سطح';
@@ -1168,7 +1163,7 @@ class L10nFa extends L10n {
   String get midiInput => 'ورودی MIDI';
 
   @override
-  String get midiInputHint => 'نت‌ها روی کانال انتخاب‌شده در رک نواخته و هنگام ضبط، ضبط می‌شوند.';
+  String get midiInputHint => 'نت‌ها روی کانال انتخاب‌شده در ردیف کانال‌ها نواخته و هنگام ضبط، ضبط می‌شوند.';
 
   @override
   String get midiNone => 'هیچ';
@@ -1303,9 +1298,6 @@ class L10nFa extends L10n {
   String get plSourceHint => 'چیزی که کلیک روی ترک می‌گذارد: یک الگو یا یک فایل صوتی.';
 
   @override
-  String get plSourceNone => 'چیزی برای گذاشتن نیست';
-
-  @override
   String get plSourcePatterns => 'الگوها';
 
   @override
@@ -1352,10 +1344,6 @@ class L10nFa extends L10n {
   String get plMarkerDelete => 'حذف نشانگر';
 
   @override
-  String get plMarkerHint =>
-      'کلیک برای پرش، کشیدن برای جابه‌جایی، دو بار کلیک برای تغییر نام، راست‌کلیک برای گزینه‌ها.';
-
-  @override
   String get plTrackMuteHint => 'بی‌صدا کردن این ترک.';
 
   @override
@@ -1375,11 +1363,6 @@ class L10nFa extends L10n {
 
   @override
   String get plInsertMaster => 'مستر';
-
-  @override
-  String plInsertN(String n) {
-    return 'درگاه $n';
-  }
 
   @override
   String get plTrackAddBelow => 'افزودن ترک در زیر';
@@ -1409,9 +1392,6 @@ class L10nFa extends L10n {
 
   @override
   String get plClipMakeUnique => 'یکتا کردن';
-
-  @override
-  String get plClipMakeUniqueHint => 'این کلیپ نسخهٔ جداگانه‌ای از الگو می‌گیرد.';
 
   @override
   String get plClipSplit => 'برش در این نقطه';
@@ -1482,10 +1462,6 @@ class L10nFa extends L10n {
   String get plAudioRatio => 'نسبت زمان';
 
   @override
-  String get plAudioRatioHint =>
-      'کلیپ چند برابر طول ضبط پخش شود (۲ = نصف سرعت). برای تنظیم با گوش، لبهٔ راست کلیپ را با Alt بکشید.';
-
-  @override
   String get plAudioTempoLock => 'پیروی از تمپو';
 
   @override
@@ -1511,9 +1487,6 @@ class L10nFa extends L10n {
   String plAudioInfo(String rate, String channels, String secs) {
     return '$rate هرتز · $channels کانال · $secs ثانیه';
   }
-
-  @override
-  String get plDone => 'تمام';
 
   @override
   String get plUnitDb => 'dB';
@@ -1583,7 +1556,7 @@ class L10nFa extends L10n {
   String get mixMute => 'بی‌صدا';
 
   @override
-  String get mixSolo => 'سولو. با Ctrl کلیک به گروه سولو اضافه می‌شود.';
+  String get mixSolo => 'تک‌نوازی. با Ctrl کلیک، چند اینسرت با هم تک‌نواز می‌شوند.';
 
   @override
   String get mixInvert => 'وارونه‌سازی فاز';
@@ -1694,9 +1667,6 @@ class L10nFa extends L10n {
   String get mixMasterNoRoutes => 'مستر به خروجی صدا می‌رود.';
 
   @override
-  String get mixNoEngine => 'موتور صدا اجرا نمی‌شود: تغییرات پس از اجرا اعمال می‌شوند.';
-
-  @override
   String get fxCatEqFilter => 'اکولایزر و فیلتر';
 
   @override
@@ -1722,9 +1692,6 @@ class L10nFa extends L10n {
 
   @override
   String get fxOff => 'خاموش';
-
-  @override
-  String get fxGainReduction => 'کاهش بهره';
 
   @override
   String get fxIn => 'ورودی';
@@ -1768,12 +1735,6 @@ class L10nFa extends L10n {
   }
 
   @override
-  String get fxPump => 'منحنی پمپ';
-
-  @override
-  String get fxTransfer => 'منحنی انتقال';
-
-  @override
   String fxLatency(String n) {
     return '$n نمونه تأخیر اضافه می‌کند (اُوِرسمپلینگ).';
   }
@@ -1782,9 +1743,6 @@ class L10nFa extends L10n {
   String fxWindowHint(String effect, String insert) {
     return '$effect روی $insert';
   }
-
-  @override
-  String get fxClose => 'بستن ویرایشگر';
 
   @override
   String get histAddAutomation => 'ساخت کلیپ اتوماسیون';
@@ -1832,19 +1790,12 @@ class L10nFa extends L10n {
   String get autoMidiCancel => 'لغو';
 
   @override
-  String get autoAutomated => 'دارای اتوماسیون';
-
-  @override
   String autoEditorTitle(String name) {
     return 'اتوماسیون · $name';
   }
 
   @override
-  String get autoEditorHint =>
-      'دوبار کلیک یک نقطه اضافه می‌کند. نقطه‌ها را بکشید تا جابه‌جا شوند؛ با کلیک راست روی نقطه، شکل منحنی را عوض یا آن را حذف کنید.';
-
-  @override
-  String get autoCurve => 'منحنی';
+  String get autoEditorHint => 'دوبار کلیک: نقطهٔ تازه. کشیدن: جابه‌جایی. کلیک راست روی نقطه: تغییر شکل منحنی یا حذف.';
 
   @override
   String get autoCurveLinear => 'خطی';
@@ -2470,9 +2421,6 @@ class L10nFa extends L10n {
   }
 
   @override
-  String get exportBusy => 'یک خروجی دیگر در حال انجام است.';
-
-  @override
   String get exportEngineMissing => 'موتور صدا بارگذاری نشده و خروجی ممکن نیست.';
 
   @override
@@ -2803,7 +2751,7 @@ class L10nFa extends L10n {
 
   @override
   String get narrApiKeyHint =>
-      'فقط وقتی لازم است که VoiceStudio روی رایانهٔ دیگری باشد. بدون رمزنگاری در تنظیمات همین برنامه می‌ماند.';
+      'فقط وقتی لازم است که VoiceStudio روی رایانهٔ دیگری باشد. در تنظیمات همین برنامه می‌ماند و در ویندوز برای حساب کاربری شما رمز می‌شود.';
 
   @override
   String get narrAboutService =>
@@ -3285,4 +3233,958 @@ class L10nFa extends L10n {
 
   @override
   String get menuAll => 'منو';
+
+  @override
+  String get keysTitle => 'میان‌برهای صفحه‌کلید';
+
+  @override
+  String get keysGroupView => 'نما';
+
+  @override
+  String get keysGroupTransport => 'پخش و ضبط';
+
+  @override
+  String get keysGroupEditors => 'در ویرایشگرها';
+
+  @override
+  String get cmdNewProject => 'پروژهٔ جدید';
+
+  @override
+  String get cmdOpenProject => 'باز کردن پروژه';
+
+  @override
+  String get cmdSaveProject => 'ذخیرهٔ پروژه';
+
+  @override
+  String get cmdSaveProjectAs => 'ذخیره با نام دیگر';
+
+  @override
+  String get cmdExportAudio => 'خروجی صدا';
+
+  @override
+  String get cmdImportMidi => 'وارد کردن MIDI';
+
+  @override
+  String get cmdExportMidi => 'خروجی MIDI';
+
+  @override
+  String get cmdHistory => 'تاریخچه';
+
+  @override
+  String get cmdMaximizePanel => 'بزرگ کردن یا برگرداندن پنل';
+
+  @override
+  String get cmdNextPanel => 'پنل بعدی';
+
+  @override
+  String get cmdPreviousPanel => 'پنل قبلی';
+
+  @override
+  String get cmdInterfaceLarger => 'رابط بزرگ‌تر';
+
+  @override
+  String get cmdInterfaceSmaller => 'رابط کوچک‌تر';
+
+  @override
+  String get cmdInterfaceNormal => 'رابط با اندازهٔ ۱۰۰٪';
+
+  @override
+  String get cmdSettings => 'تنظیمات';
+
+  @override
+  String get cmdQuickGuide => 'راهنمای سریع';
+
+  @override
+  String get cmdPlayStop => 'پخش، یا توقف و برگشت به اول';
+
+  @override
+  String get cmdPlayPause => 'پخش یا مکث';
+
+  @override
+  String get cmdRecord => 'آماده‌سازی ضبط';
+
+  @override
+  String get cmdSongMode => 'حالت الگو یا آهنگ';
+
+  @override
+  String get cmdTapTempo => 'ضرب زدن تمپو';
+
+  @override
+  String get cmdTypingKeyboard => 'نواختن با صفحه‌کلید کامپیوتر';
+
+  @override
+  String get cmdCut => 'بریدن';
+
+  @override
+  String get cmdCopy => 'کپی';
+
+  @override
+  String get cmdPaste => 'چسباندن';
+
+  @override
+  String get cmdDuplicate => 'تکثیر';
+
+  @override
+  String get cmdDelete => 'حذف';
+
+  @override
+  String get cmdSelectAll => 'انتخاب همه';
+
+  @override
+  String get cmdSelectNext => 'انتخاب بعدی';
+
+  @override
+  String get cmdSelectPrevious => 'انتخاب قبلی';
+
+  @override
+  String get cmdToolDraw => 'ابزار رسم';
+
+  @override
+  String get cmdToolPaint => 'ابزار نقاشی';
+
+  @override
+  String get cmdToolSelect => 'ابزار انتخاب';
+
+  @override
+  String get cmdToolErase => 'پاک‌کن';
+
+  @override
+  String get cmdToolSlice => 'ابزار برش';
+
+  @override
+  String get cmdZoomIn => 'بزرگ‌نمایی';
+
+  @override
+  String get cmdZoomOut => 'کوچک‌نمایی';
+
+  @override
+  String get cmdZoomFit => 'نمایش همه';
+
+  @override
+  String get cmdSplitClips => 'برش در محل پخش';
+
+  @override
+  String get cmdMuteClips => 'بی‌صدا یا صدادار کردن کلیپ‌ها';
+
+  @override
+  String get cmdAddMarker => 'افزودن نشانگر در محل پخش';
+
+  @override
+  String get cmdMuteChannel => 'بی‌صدا کردن کانال';
+
+  @override
+  String get cmdSoloChannel => 'تک‌نوازی کانال';
+
+  @override
+  String get cmdChannelUp => 'بالا بردن کانال';
+
+  @override
+  String get cmdChannelDown => 'پایین بردن کانال';
+
+  @override
+  String get cmdChannelSettings => 'تنظیمات کانال';
+
+  @override
+  String get menuKeys => 'میان‌برهای صفحه‌کلید…';
+
+  @override
+  String get settingsKeys => 'میان‌برهای صفحه‌کلید';
+
+  @override
+  String get settingsKeysHint => 'برای هر فرمان می‌توانید کلید دلخواه بگذارید.';
+
+  @override
+  String get settingsKeysOpen => 'باز کردن فهرست';
+
+  @override
+  String get keysTabKeyboard => 'صفحه‌کلید';
+
+  @override
+  String get keysTabMouse => 'ماوس و کلیدهای ثابت';
+
+  @override
+  String get keysSearch => 'جست‌وجوی فرمان یا کلید';
+
+  @override
+  String get keysNoMatch => 'چیزی پیدا نشد.';
+
+  @override
+  String get keysNone => 'بدون کلید';
+
+  @override
+  String keysAddTo(String command) {
+    return 'افزودن کلید به «$command»';
+  }
+
+  @override
+  String keysRemove(String key) {
+    return 'حذف $key';
+  }
+
+  @override
+  String get keysPress => 'کلیدها را بزنید… (Esc لغو می‌کند)';
+
+  @override
+  String keysTaken(String key, String command) {
+    return '$key مال «$command» است. برای به‌کار بردنش در اینجا، یک بار دیگر آن را بزنید.';
+  }
+
+  @override
+  String get keysUseHere => 'اینجا به کار برود';
+
+  @override
+  String keysRefused(String key) {
+    return '$key را نمی‌شود به فرمان داد؛ سیستم یا خود برنامه آن را لازم دارد.';
+  }
+
+  @override
+  String keysNeedsModifier(String key) {
+    return 'وقتی نواختن با صفحه‌کلید روشن است، $key به‌تنهایی نت می‌نوازد. بهتر است Ctrl یا Alt را هم اضافه کنید.';
+  }
+
+  @override
+  String get keysReset => 'برگشت به کلیدهای اصلی';
+
+  @override
+  String get keysResetAll => 'بازنشانی همه';
+
+  @override
+  String get keysResetAllConfirm => 'همهٔ فرمان‌ها به کلیدهای اصلی خود برمی‌گردند.';
+
+  @override
+  String get keysChanged => 'تغییر کرده';
+
+  @override
+  String get histCutNotes => 'بریدن نت‌ها';
+
+  @override
+  String get histPasteNotes => 'چسباندن نت‌ها';
+
+  @override
+  String get histCutClips => 'بریدن کلیپ‌ها';
+
+  @override
+  String get histPasteClips => 'چسباندن کلیپ‌ها';
+
+  @override
+  String copiedNotes(String count) {
+    return '$count نت کپی شد.';
+  }
+
+  @override
+  String copiedClips(String count) {
+    return '$count کلیپ کپی شد.';
+  }
+
+  @override
+  String get pasteNothing => 'هنوز چیزی کپی نشده است.';
+
+  @override
+  String get pasteNeedsNotes => 'در حافظه کلیپ‌های پلی‌لیست است. برای اینجا باید نت کپی کنید.';
+
+  @override
+  String get pasteNeedsClips => 'در حافظه نت است. برای اینجا باید کلیپ کپی کنید.';
+
+  @override
+  String get pasteOtherProject => 'این کلیپ‌ها در پروژهٔ دیگری کپی شده‌اند و اینجا چسبانده نمی‌شوند.';
+
+  @override
+  String get pasteNoRoom => 'در این الگو دیگر جا نیست.';
+
+  @override
+  String get splitNothing => 'هیچ کلیپی زیر محل پخش نیست.';
+
+  @override
+  String get mouseGroupControls => 'پیچ‌ها، فیدرها و دکمه‌ها';
+
+  @override
+  String get mouseGroupEverywhere => 'در همهٔ ویرایشگرهای زمانی';
+
+  @override
+  String get mouseGroupKeys => 'کلیدهای ثابت';
+
+  @override
+  String get gestureDrag => 'کشیدن';
+
+  @override
+  String get gestureDragUpDown => 'کشیدن به بالا یا پایین';
+
+  @override
+  String get gestureDragEdge => 'کشیدن لبهٔ راست';
+
+  @override
+  String get gestureDragEdges => 'کشیدن لبه‌ها';
+
+  @override
+  String get gestureWheel => 'چرخ ماوس';
+
+  @override
+  String get gestureClick => 'کلیک';
+
+  @override
+  String get gestureDoubleClick => 'دوبار کلیک';
+
+  @override
+  String get gestureRightClick => 'کلیک راست';
+
+  @override
+  String get gestureRightDrag => 'کشیدن با کلیک راست';
+
+  @override
+  String get gestureMiddleDrag => 'کشیدن با دکمهٔ وسط';
+
+  @override
+  String gestureWith(String key, String gesture) {
+    return '$key + $gesture';
+  }
+
+  @override
+  String get gestureRuler => 'کلیک روی خط‌کش';
+
+  @override
+  String get gestureRulerDrag => 'کشیدن روی خط‌کش';
+
+  @override
+  String get gestureLed => 'کلیک روی چراغ';
+
+  @override
+  String get gestureLedRight => 'کلیک راست روی چراغ';
+
+  @override
+  String get gestureName => 'کلیک روی نام';
+
+  @override
+  String get gestureNameDouble => 'دوبار کلیک روی نام';
+
+  @override
+  String get gestureArrows => 'کلیدهای جهت‌دار';
+
+  @override
+  String get mouseChange => 'تغییر مقدار';
+
+  @override
+  String get mouseFine => 'تغییر با گام‌های ریز';
+
+  @override
+  String get mouseDefault => 'برگشت به مقدار پیش‌فرض';
+
+  @override
+  String get mouseAutomate => 'ساخت اتوماسیون یا اتصال کنترلر MIDI';
+
+  @override
+  String get mouseScroll => 'پیمایش';
+
+  @override
+  String get mouseScrollSideways => 'پیمایش افقی';
+
+  @override
+  String get mouseZoomTime => 'بزرگ و کوچک کردن زمان';
+
+  @override
+  String get mouseZoomRows => 'تغییر ارتفاع ردیف‌ها';
+
+  @override
+  String get mousePan => 'جابه‌جا کردن نما';
+
+  @override
+  String get mouseLocate => 'تعیین محل پخش';
+
+  @override
+  String get mouseLoopRange => 'تعیین محدودهٔ حلقه';
+
+  @override
+  String get mouseAddNote => 'افزودن نت؛ با ادامهٔ کشیدن جابه‌جا می‌شود';
+
+  @override
+  String get mouseLength => 'تغییر طول';
+
+  @override
+  String get mouseDeleteNotes => 'حذف نت‌ها';
+
+  @override
+  String get mouseSelectRegion => 'انتخاب یک ناحیه';
+
+  @override
+  String get mouseAddToSelection => 'افزودن به انتخاب';
+
+  @override
+  String get mousePlaceClip => 'گذاشتن الگو یا صدایی که در نوار ابزار انتخاب شده';
+
+  @override
+  String get mouseCopyClip => 'کپی گرفتن هنگام کشیدن';
+
+  @override
+  String get mouseStretch => 'کشش زمانی صدا';
+
+  @override
+  String get mouseOpenClip => 'باز کردن محتوای کلیپ';
+
+  @override
+  String get mouseMenu => 'باز کردن منو';
+
+  @override
+  String get mouseSteps => 'روشن یا خاموش کردن گام؛ کشیدن نقاشی می‌کند';
+
+  @override
+  String get mouseStepsErase => 'پاک کردن گام‌ها';
+
+  @override
+  String get mouseMute => 'بی‌صدا';
+
+  @override
+  String get mouseSolo => 'تک‌نوازی';
+
+  @override
+  String get mousePlayChannel => 'انتخاب کانال و شنیدن صدایش';
+
+  @override
+  String get mouseOpenInstrument => 'باز کردن ساز';
+
+  @override
+  String get keyMoveSelection => 'جابه‌جا کردن نت‌ها یا کلیپ‌های انتخاب‌شده؛ بالا و پایین، نت یا ترک را عوض می‌کند';
+
+  @override
+  String get keyOctave => 'جابه‌جا کردن نت‌های انتخاب‌شده به اندازهٔ یک اکتاو';
+
+  @override
+  String get keyEscape => 'برداشتن انتخاب، لغو، بستن پنجره';
+
+  @override
+  String get keyTab => 'کنترل بعدی یا قبلی';
+
+  @override
+  String get keyEnter => 'فشردن کنترلی که صفحه‌کلید روی آن است';
+
+  @override
+  String get keyPiano => 'نواختن نت وقتی نواختن با صفحه‌کلید روشن است؛ [ و ] اکتاو را عوض می‌کنند';
+
+  @override
+  String get selectChannelFirst => 'اول یک کانال را انتخاب کنید.';
+
+  @override
+  String get typingKeysOn => 'حالا صفحه‌کلید نت می‌نوازد.';
+
+  @override
+  String typingKeysOnKey(String key) {
+    return 'حالا صفحه‌کلید نت می‌نوازد. $key آن را خاموش می‌کند.';
+  }
+
+  @override
+  String get typingKeysOff => 'صفحه‌کلید دیگر نت نمی‌نوازد.';
+
+  @override
+  String get menuGuide => 'راهنمای سریع';
+
+  @override
+  String get guideIntro => 'از سکوت تا یک آهنگ کامل. هر قدم نشان می‌دهد هر چیز کجاست.';
+
+  @override
+  String get guideShow => 'نشانم بده';
+
+  @override
+  String get guideStart => 'شروع';
+
+  @override
+  String get guideBeat => 'یک ضرب بسازید';
+
+  @override
+  String guideBeatText(String key) {
+    return 'هر سطر در ردیف کانال‌ها یک صداست. روی گام‌هایش کلیک کنید تا روشن شوند؛ بعد برای پخش و توقف $key را بزنید.';
+  }
+
+  @override
+  String get guideSounds => 'صدا اضافه کنید';
+
+  @override
+  String get guideSoundsText =>
+      'دکمهٔ «کانال» در ردیف کانال‌ها دو سینث، یک درام‌ماشین و صداهای آماده دارد. فایل‌های خودتان در مرورگر است: با کلیک بشنوید و بعد به ردیف کانال‌ها یا پلی‌لیست بکشید.';
+
+  @override
+  String get guideMelody => 'ملودی بنویسید';
+
+  @override
+  String get guideMelodyText =>
+      'یک کانال را انتخاب و پیانو رول را باز کنید. کلیک نت اضافه می‌کند، لبهٔ راست طولش را تعیین می‌کند و کلیک راست حذفش می‌کند.';
+
+  @override
+  String get guideSong => 'آهنگ را بچینید';
+
+  @override
+  String get guideSongText =>
+      'الگوها را روی ترک‌های پلی‌لیست بگذارید. با اولین الگو، پخش به حالت «آهنگ» می‌رود؛ با «الگو» دوباره فقط یک الگو پخش می‌شود.';
+
+  @override
+  String get guideMix => 'میکس کنید';
+
+  @override
+  String get guideMixText =>
+      'در ردیف کانال‌ها به هر کانال یک شمارهٔ اینسرت بدهید (نمایشگر کوچک را بکشید). در میکسر، همان اینسرت سطح صدا، پن و تا ده افکت می‌گیرد.';
+
+  @override
+  String get guideMove => 'حرکت بدهید و ضبط کنید';
+
+  @override
+  String get guideMoveText =>
+      'روی هر پیچ کلیک راست کنید و برایش اتوماسیون بسازید. دکمهٔ قرمز را بزنید و پخش کنید: نت‌ها، حرکت پیچ‌ها و میکروفون ضبط می‌شوند.';
+
+  @override
+  String get guideNarration => 'گویندگی اضافه کنید';
+
+  @override
+  String get guideNarrationText =>
+      'متن را در پنل گویندگی بنویسید، صدا را انتخاب و تولید کنید. برداشت‌ها به ترک گوینده می‌روند و صدای موسیقی خودش کم می‌شود.';
+
+  @override
+  String get guideSave => 'ذخیره کنید و خروجی بگیرید';
+
+  @override
+  String guideSaveText(String key) {
+    return '$key همه چیز را با صداها در یک فایل نگه می‌دارد. «خروجی صدا» در منوی فایل از آن WAV، FLAC یا MP3 می‌سازد.';
+  }
+
+  @override
+  String get guideHelp => 'نوار پایین پنجره، هر چیزی را که نشانگر ماوس رویش باشد توضیح می‌دهد.';
+
+  @override
+  String get zoomFitHint => 'نمایش همه';
+
+  @override
+  String get plPasteHere => 'چسباندن در اینجا';
+
+  @override
+  String get chCopyNotes => 'کپی نت‌ها';
+
+  @override
+  String get windowClose => 'بستن پنجره';
+
+  @override
+  String get windowCloseHint => 'بستن پنجره (Esc).';
+
+  @override
+  String get chPianoRollHint => 'باز کردن نت‌های این کانال در پیانو رول.';
+
+  @override
+  String get cmdSearchSounds => 'جست‌وجو در صداها';
+
+  @override
+  String get cmdRenameChannel => 'تغییر نام کانال';
+
+  @override
+  String get cmdMuteInsert => 'بی‌صدا کردن اینسرت';
+
+  @override
+  String get cmdSoloInsert => 'تک‌نوازی اینسرت';
+
+  @override
+  String get cmdRenameInsert => 'تغییر نام اینسرت';
+
+  @override
+  String get keyRackChannel => 'انتخاب کانال بالا یا پایین (با Shift به انتخاب اضافه می‌شود)';
+
+  @override
+  String get keyRackStep => 'رفتن به گام‌های کانال‌های انتخاب‌شده';
+
+  @override
+  String get keyRackToggle => 'روشن یا خاموش کردن همان گام';
+
+  @override
+  String get gestureRoute => 'کلیک روی دکمهٔ مسیر یک اینسرت دیگر';
+
+  @override
+  String get gestureRouteRight => 'کلیک راست روی آن';
+
+  @override
+  String get mouseSelectStrip => 'انتخاب اینسرت';
+
+  @override
+  String get mouseRename => 'تغییر نام';
+
+  @override
+  String get mouseRoute => 'فرستادن اینسرت انتخاب‌شده به آنجا';
+
+  @override
+  String get mouseSidechain => 'سایدچین، یا فقط همین مسیر';
+
+  @override
+  String get keyStrip => 'انتخاب اینسرت کناری';
+
+  @override
+  String get keyStripVolume => 'جابه‌جا کردن فیدر آن (با Shift در گام‌های ریز)';
+
+  @override
+  String get mouseBrowserPlay => 'پخش صدا؛ باز یا بسته کردن پوشه';
+
+  @override
+  String get mouseBrowserDrag => 'گذاشتن صدا در ردیف کانال‌ها یا پلی‌لیست';
+
+  @override
+  String get mouseBrowserUse => 'افزودن صدا به ردیف کانال‌ها؛ باز کردن پروژه';
+
+  @override
+  String get keyBrowserPlay => 'پخش یا توقف صدا';
+
+  @override
+  String get keyBrowserTree => 'حرکت در فهرست؛ چپ و راست پوشه‌ها را باز و بسته می‌کند';
+
+  @override
+  String get paramPulseWidthShort => 'پهنای پالس';
+
+  @override
+  String get paramResonanceShort => 'رزونانس';
+
+  @override
+  String get typeValue => 'نوشتن مقدار…';
+
+  @override
+  String get typeValueBad => 'این عددی نیست که این کنترل بفهمد.';
+
+  @override
+  String get spokenAudible => 'صدا دارد';
+
+  @override
+  String get spokenAudibleSolo => 'صدا دارد، تکی';
+
+  @override
+  String get transportPosition => 'جای پخش';
+
+  @override
+  String get transportBeatsPerBar => 'ضرب در هر میزان';
+
+  @override
+  String get transportBeatUnit => 'واحد ضرب';
+
+  @override
+  String mixSlotName(String n) {
+    return 'جای افکت $n';
+  }
+
+  @override
+  String get spokenChannels => 'کانال‌ها';
+
+  @override
+  String get spokenStrips => 'ستون‌های میکسر';
+
+  @override
+  String get spokenTransport => 'نوار پخش';
+
+  @override
+  String get spokenStatus => 'وضعیت';
+
+  @override
+  String spokenMuted(String name) {
+    return '$name، بی‌صدا';
+  }
+
+  @override
+  String spokenMissing(String name) {
+    return '$name، فایل پیدا نشد';
+  }
+
+  @override
+  String spokenNotes(String n) {
+    return '$n نت';
+  }
+
+  @override
+  String stepN(String n) {
+    return 'گام $n';
+  }
+
+  @override
+  String mixSlotMenu(String n) {
+    return 'منوی جای افکت $n';
+  }
+
+  @override
+  String get plTrackSolo => 'تکی';
+
+  @override
+  String get spokenSounds => 'صداها و فایل‌ها';
+
+  @override
+  String spokenOpen(String name) {
+    return '$name، باز';
+  }
+
+  @override
+  String spokenClosed(String name) {
+    return '$name، بسته';
+  }
+
+  @override
+  String get browserClearSearch => 'پاک کردن جست‌وجو';
+
+  @override
+  String get settingsContrast => 'کنتراست';
+
+  @override
+  String get settingsContrastHint => 'بالا: نوشته‌ها و خط‌های پررنگ‌تر. وقتی ویندوز تم کنتراست دارد، همیشه روشن است.';
+
+  @override
+  String get settingsContrastNormal => 'معمولی';
+
+  @override
+  String get settingsContrastHigh => 'بالا';
+
+  @override
+  String get spokenClips => 'کلیپ‌ها';
+
+  @override
+  String spokenNotesOf(String name) {
+    return 'نت‌های $name';
+  }
+
+  @override
+  String get spokenCurve => 'نقطه‌های منحنی';
+
+  @override
+  String spokenBar(String bar) {
+    return 'میزان $bar';
+  }
+
+  @override
+  String spokenBeat(String bar, String beat) {
+    return 'میزان $bar، ضرب $beat';
+  }
+
+  @override
+  String spokenStep(String bar, String beat, String step) {
+    return 'میزان $bar، ضرب $beat، گام $step';
+  }
+
+  @override
+  String spokenLengthBars(String n) {
+    return 'به طول $n میزان';
+  }
+
+  @override
+  String spokenLengthSteps(String n) {
+    return 'به طول $n گام';
+  }
+
+  @override
+  String get spokenSlide => 'اسلاید';
+
+  @override
+  String spokenClipCount(String n) {
+    return '$n کلیپ';
+  }
+
+  @override
+  String spokenFrom(String what, String where) {
+    return '$what، از $where';
+  }
+
+  @override
+  String spokenPoint(String n, String what) {
+    return 'نقطهٔ $n: $what';
+  }
+
+  @override
+  String get spokenPointDeleted => 'نقطه حذف شد';
+
+  @override
+  String get keyTypeValue => 'نوشتن مقدار (پیچ‌ها و فیدرها)';
+
+  @override
+  String get keyChange => 'تغییر مقدار کنترلی که صفحه‌کلید روی آن است';
+
+  @override
+  String get keyDefault => 'برگشت به مقدار پیش‌فرض';
+
+  @override
+  String get keyMenuKey => 'کلید منو / Shift+F10';
+
+  @override
+  String get keyMenuOpen => 'باز کردن منوی چیزی که صفحه‌کلید روی آن است یا انتخاب شده';
+
+  @override
+  String get keySoloLight => 'تک‌نوازی، وقتی صفحه‌کلید روی چراغ بی‌صدا است';
+
+  @override
+  String get autoKeysHint =>
+      'چپ و راست نقطه‌ها را انتخاب می‌کند و با Shift نقطه را جابه‌جا می‌کند. بالا و پایین مقدار را عوض می‌کند، Enter نقطه می‌افزاید و Delete آن را حذف می‌کند.';
+
+  @override
+  String get keyPointSelect => 'نقطهٔ قبلی یا بعدی';
+
+  @override
+  String get keyPointValue => 'تغییر مقدار نقطه';
+
+  @override
+  String get keyPointAdd => 'افزودن نقطه بعد از آن';
+
+  @override
+  String get mousePointAdd => 'افزودن یا حذف نقطه';
+
+  @override
+  String get mousePointMove => 'جابه‌جا کردن نقطه';
+
+  @override
+  String get keyPointMove => 'جابه‌جا کردن نقطه در زمان';
+
+  @override
+  String get keyOpenClip => 'باز کردن کلیپ انتخاب‌شده';
+
+  @override
+  String get mouseGroupAutomation => 'پنجرهٔ اتوماسیون';
+
+  @override
+  String get nameSnap => 'چسبندگی';
+
+  @override
+  String get nameTarget => 'کانال';
+
+  @override
+  String get nameChord => 'آکورد';
+
+  @override
+  String get nameScaleRoot => 'پایهٔ گام موسیقی';
+
+  @override
+  String get nameScale => 'گام موسیقی';
+
+  @override
+  String get menuSampleSong => 'باز کردن آهنگ نمونه';
+
+  @override
+  String get tplSong => 'آهنگ نمونه';
+
+  @override
+  String get tplDrums => 'درام';
+
+  @override
+  String get tplArp => 'آرپژ';
+
+  @override
+  String get tplMelody => 'ملودی';
+
+  @override
+  String get tplBell => 'زنگ';
+
+  @override
+  String get tplEcho => 'پژواک';
+
+  @override
+  String get songBeat => 'ریتم';
+
+  @override
+  String get songFill => 'پرکنندهٔ درام';
+
+  @override
+  String songPart(String part, String section) {
+    return '$part: $section';
+  }
+
+  @override
+  String get songIntro => 'شروع';
+
+  @override
+  String get songVerse => 'بخش اول';
+
+  @override
+  String get songTheme => 'تم اصلی';
+
+  @override
+  String get songBreak => 'آرامش';
+
+  @override
+  String get songFinale => 'اوج';
+
+  @override
+  String get songEnding => 'پایان';
+
+  @override
+  String get songFilterOpens => 'پد: فیلتر باز می‌شود';
+
+  @override
+  String get songAutomation => 'اتوماسیون';
+
+  @override
+  String songOpened(String key) {
+    return 'آهنگ نمونه باز شد. $key آن را پخش می‌کند.';
+  }
+
+  @override
+  String get guideSampleHint =>
+      'یک آهنگ کامل که فقط با همین برنامه ساخته شده: گوش کنید، اجزایش را ببینید و تغییرش بدهید';
+
+  @override
+  String get setStorage => 'فضای ذخیره';
+
+  @override
+  String get setStorageMedia => 'صداهای پروژه‌های باز شده';
+
+  @override
+  String get setStorageMediaHint =>
+      'رونوشت‌هایی که از فایل‌های پروژه بیرون آمده‌اند. با باز کردن دوبارهٔ پروژه برمی‌گردند.';
+
+  @override
+  String get setStorageTakes => 'برداشت‌های گویندگی';
+
+  @override
+  String get setStorageTakesHint =>
+      'فایل‌های صدایی که تولید شده‌اند. فقط آن‌هایی پاک می‌شوند که هیچ پروژه‌ای به کار نمی‌برد.';
+
+  @override
+  String get setStorageMeasuring => 'در حال اندازه‌گیری…';
+
+  @override
+  String setStorageAllUsed(String size) {
+    return '$size، همه در حال استفاده';
+  }
+
+  @override
+  String setStorageUnused(String size, String unused) {
+    return '$size، $unused لازم نیست';
+  }
+
+  @override
+  String get setStorageEmpty => 'چیزی ذخیره نشده';
+
+  @override
+  String get setStorageClear => 'پاک کردن آنچه لازم نیست';
+
+  @override
+  String setStorageFreed(String size) {
+    return '$size آزاد شد.';
+  }
+
+  @override
+  String get setStorageOther => 'یک پنجرهٔ دیگر Music Maker 6 باز است. برای آزاد کردن فضا آن را ببندید.';
+
+  @override
+  String setStorageUnreadable(String name) {
+    return '«$name» خوانده نمی‌شود؛ برای همین فایل‌هایی که شاید به کار ببرد نگه داشته می‌شوند.';
+  }
+
+  @override
+  String get setStorageTakesTitle => 'برداشت‌های بی‌استفاده پاک شوند؟';
+
+  @override
+  String setStorageTakesMessage(String count, String size) {
+    return '$count برداشت ($size) در هیچ پروژه‌ای که Music Maker 6 می‌شناسد نیست: نه در پروژهٔ باز و گام‌های واگرد آن، نه در پروژه‌های اخیر و نه در پوشهٔ پروژه‌ها. بعد از پاک شدن برنمی‌گردند.';
+  }
+
+  @override
+  String get setStorageDelete => 'پاک شود';
+
+  @override
+  String fileDropOpen(String name) {
+    return 'رها کنید تا پروژهٔ «$name» باز شود';
+  }
+
+  @override
+  String fileDropMidi(String name) {
+    return 'رها کنید تا فایل MIDI «$name» وارد شود';
+  }
+
+  @override
+  String get setErrorLog => 'گزارش خطاها';
+
+  @override
+  String get setErrorLogHint => 'خطاهای برنامه در فایلی روی همین کامپیوتر نوشته می‌شوند. چیزی به جایی فرستاده نمی‌شود.';
+
+  @override
+  String get setErrorLogEmpty => 'خطایی نیست';
 }

@@ -6,6 +6,9 @@ import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
 import '../../design/icon.dart';
+import '../../design/label_cache.dart';
+import '../../design/shape_batch.dart';
+import '../../design/still.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
@@ -19,14 +22,14 @@ class StepGraph extends ConsumerStatefulWidget {
     super.key,
     required this.lane,
     required this.channel,
-    required this.pattern,
+    required this.notes,
     required this.steps,
     required this.cellWidth,
   });
 
   final StepLane lane;
   final Channel channel;
-  final Pattern pattern;
+  final List<Note> notes;
   final int steps;
   final double cellWidth;
 
@@ -137,20 +140,23 @@ class _StepGraphState extends ConsumerState<StepGraph> {
                 cursor: SystemMouseCursors.precise,
                 child: Semantics(
                   label: '$laneName — ${widget.channel.name}',
-                  child: CustomPaint(
-                    size: Size(widget.cellWidth * widget.steps, StepGraph.height),
-                    painter: StepGraphPainter(
-                      lane: widget.lane,
-                      notes: widget.pattern.notesOf(widget.channel.id),
-                      steps: widget.steps,
-                      cellWidth: widget.cellWidth,
-                      bar: c.paletteAt(widget.channel.color),
-                      grid: c.surface2,
-                      gridAlt: c.surface3,
-                      zero: c.text3,
-                      label: c.text3,
-                      labelStyle: t.mono(9),
-                      digits: s.uiDigits,
+                  child: Still(
+                    child: CustomPaint(
+                      size: Size(widget.cellWidth * widget.steps, StepGraph.height),
+                      painter: StepGraphPainter(
+                        lane: widget.lane,
+                        notes: widget.notes,
+                        steps: widget.steps,
+                        cellWidth: widget.cellWidth,
+                        bar: c.paletteAt(widget.channel.color),
+                        grid: c.surface2,
+                        gridAlt: c.surface3,
+                        zero: c.text3,
+                        label: c.text3,
+                        labelStyle: t.mono(9),
+                        digits: s.uiDigits,
+                        pixel: pixelOf(context),
+                      ),
                     ),
                   ),
                 ),
@@ -176,6 +182,7 @@ class StepGraphPainter extends CustomPainter {
     required this.label,
     required this.labelStyle,
     required this.digits,
+    this.pixel = 1,
   });
 
   final StepLane lane;
@@ -189,23 +196,21 @@ class StepGraphPainter extends CustomPainter {
   final Color label;
   final TextStyle labelStyle;
   final String Function(String) digits;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
     const pad = 6.0;
     final h = size.height - pad * 2;
-    final p = Paint();
+    final batch = ShapeBatch(canvas, shapes: steps * 3, pixel: pixel);
     for (var s = 0; s < steps; s += 4) {
-      p.color = (s ~/ 4).isEven ? grid : gridAlt;
-      canvas.drawRect(Rect.fromLTWH(s * cellWidth, pad, cellWidth * 4, h), p);
+      batch.rect(s * cellWidth, pad, (s + 4) * cellWidth, pad + h, argb((s ~/ 4).isEven ? grid : gridAlt));
     }
     final bipolar = lane != StepLane.velocity;
     final mid = pad + h / 2;
-    if (bipolar) {
-      p.color = zero.withValues(alpha: 0.5);
-      canvas.drawRect(Rect.fromLTWH(0, mid, size.width, 1), p);
-    }
-    p.color = bar;
+    if (bipolar) batch.horizontal(0, size.width, mid, argb(zero, 0.5));
+    final fill = argb(bar);
+    final labels = <(TextPainter, Offset)>[];
     for (final n in notes) {
       if (n.start % stepTicks != 0) continue;
       final s = n.start ~/ stepTicks;
@@ -219,26 +224,23 @@ class StepGraphPainter extends CustomPainter {
       };
       if (bipolar) {
         final y = mid - v * h / 2;
-        canvas.drawRect(Rect.fromLTRB(x, v >= 0 ? y : mid, x + w, v >= 0 ? mid : y).inflate(0.5), p);
-        canvas.drawRect(Rect.fromLTWH(x - 1, y - 1, w + 2, 2), p);
+        batch.rect(x - 0.5, (v >= 0 ? y : mid) - 0.5, x + w + 0.5, (v >= 0 ? mid : y) + 0.5, fill);
+        batch.rect(x - 1, y - 1, x + w + 1, y + 1, fill);
       } else {
-        final top = pad + h * (1 - v);
-        canvas.drawRect(Rect.fromLTRB(x, top, x + w, pad + h), p);
+        batch.rect(x, pad + h * (1 - v), x + w, pad + h, fill);
       }
       if (lane == StepLane.pitch && n.key != defaultStepKey && cellWidth >= 18) {
         final d = n.key - defaultStepKey;
-        final tp = TextPainter(
-          text: TextSpan(
-            text: digits('${d > 0 ? '+' : ''}$d'),
-            style: labelStyle.copyWith(color: label),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(
-          canvas,
+        final tp = labelPainter(digits('${d > 0 ? '+' : ''}$d'), labelStyle.copyWith(color: label));
+        labels.add((
+          tp,
           Offset(s * cellWidth + (cellWidth - tp.width) / 2, d > 0 ? size.height - pad - tp.height : pad),
-        );
+        ));
       }
+    }
+    batch.flush();
+    for (final (tp, at) in labels) {
+      tp.paint(canvas, at);
     }
   }
 
@@ -248,5 +250,7 @@ class StepGraphPainter extends CustomPainter {
       old.lane != lane ||
       old.steps != steps ||
       old.cellWidth != cellWidth ||
-      old.bar != bar;
+      old.bar != bar ||
+      old.grid != grid ||
+      old.pixel != pixel;
 }

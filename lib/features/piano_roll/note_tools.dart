@@ -22,11 +22,19 @@ enum SnapMode {
 int snapFloor(int t, int grid) => grid <= 1 ? t : (t ~/ grid) * grid;
 int snapRound(int t, int grid) => grid <= 1 ? t : ((t + grid ~/ 2) ~/ grid) * grid;
 
-List<Note> sortNotes(Iterable<Note> notes) => [...notes]
-  ..sort((a, b) {
-    final c = a.start.compareTo(b.start);
-    return c != 0 ? c : a.key.compareTo(b.key);
-  });
+/// [notes], which are in order, with [added] in their places among them.
+List<Note> insertNotes(List<Note> notes, Iterable<Note> added) {
+  final more = sortNotes(added);
+  var next = 0;
+  final all = <Note>[];
+  for (final n in notes) {
+    while (next < more.length && compareNotes(more[next], n) < 0) {
+      all.add(more[next++]);
+    }
+    all.add(n);
+  }
+  return all..addAll(more.skip(next));
+}
 
 /// Moves note starts to the grid; with [ends] also snaps lengths.
 /// [strength] 0..1 moves part of the way (1 = hard quantize).

@@ -178,11 +178,11 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
       _problem = null;
     });
     // The export renders the project as the engine has it: stop playback
-    // and let stretched clips finish rendering first.
+    // and let the last changes and stretched clips arrive first.
     final transport = ref.read(transportProvider.notifier);
     if (ref.read(transportProvider).playing) transport.stop();
     final sync = ref.read(engineSyncProvider);
-    for (var i = 0; i < 300 && sync.rendering.isNotEmpty; i++) {
+    for (var i = 0; i < 300 && !sync.settled; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
       if (!mounted) return;
     }
@@ -487,7 +487,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
               const SizedBox(width: Sp.x2),
               Mm6Button(
                 label: l.exportStart,
-                selected: true,
+                primary: true,
                 tone: Mm6ButtonTone.accent,
                 onPressed: _starting ? null : _start,
               ),
@@ -581,7 +581,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
               const SizedBox(width: Sp.x2),
               Mm6Button(
                 label: l.exportClose,
-                selected: true,
+                primary: true,
                 tone: Mm6ButtonTone.accent,
                 onPressed: () => Navigator.of(context).maybePop(),
               ),

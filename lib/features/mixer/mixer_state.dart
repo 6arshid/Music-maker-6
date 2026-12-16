@@ -1,13 +1,12 @@
 import 'dart:math' as math;
-import 'dart:ui' show Rect, Size;
+import 'dart:ui' show Size;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/mixer.dart';
-import '../../model/project_notifier.dart';
+import '../workspace/windows_state.dart' show windowChrome;
 
 /// The insert whose effects and routes the mixer shows (0 = master).
 final mixerSelectionProvider = NotifierProvider<MixerSelection, int>(MixerSelection.new);
@@ -78,16 +77,6 @@ String fxCategoryName(L10n l, FxCategory c) => switch (c) {
 /// "Press — Compressor" / «Press — کمپرسور».
 String fxTitle(FxKindSpec k, {required bool persian}) => '${k.name} — ${persian ? k.fa : k.en}';
 
-/// An open effect editor window (floating over the workspace).
-@immutable
-class FxWindow {
-  const FxWindow({required this.effectId, required this.rect});
-  final int effectId;
-  final Rect rect;
-
-  FxWindow withRect(Rect r) => FxWindow(effectId: effectId, rect: r);
-}
-
 /// Default editor size per effect kind.
 Size fxWindowSize(int kind) => switch (kind) {
   FxKind.contour => const Size(700, 440),
@@ -112,77 +101,8 @@ Size fxEditorMinSize(int kind) => switch (kind) {
   _ => const Size(274, 144),
 };
 
-/// Window chrome around an editor body: the header and the two rings.
-const Size fxWindowChrome = Size(6, 36);
-
 /// The smallest window per effect kind.
 Size fxWindowMinSize(int kind) {
   final m = fxEditorMinSize(kind);
-  return Size(m.width + fxWindowChrome.width, m.height + fxWindowChrome.height);
-}
-
-final fxWindowsProvider = NotifierProvider<FxWindows, List<FxWindow>>(FxWindows.new);
-
-/// Effect editor windows, last = front.
-class FxWindows extends Notifier<List<FxWindow>> {
-  int _generation = 0;
-
-  @override
-  List<FxWindow> build() {
-    // Another project's effects reuse ids: close every editor.
-    ref.listen(projectProvider, (_, _) {
-      final g = ref.read(projectProvider.notifier).generation;
-      if (g == _generation) return;
-      _generation = g;
-      if (state.isNotEmpty) state = const [];
-    });
-    return const [];
-  }
-
-  bool isOpen(int effectId) => state.any((w) => w.effectId == effectId);
-
-  /// Opens (or brings to front) the editor of an effect, cascading new
-  /// windows inside [area].
-  void open(int effectId, int kind, Size area) {
-    if (isOpen(effectId)) {
-      front(effectId);
-      return;
-    }
-    final size = fxWindowSize(kind);
-    final min = fxWindowMinSize(kind);
-    final w = math.min(size.width, math.max(min.width, area.width - 16));
-    final h = math.min(size.height, math.max(min.height, area.height - 16));
-    final step = 24.0 * (state.length % 6);
-    final left = ((area.width - w) / 2 + step).clamp(0.0, math.max(0.0, area.width - w)).toDouble();
-    final top = ((area.height - h) / 4 + step).clamp(0.0, math.max(0.0, area.height - h)).toDouble();
-    state = [...state, FxWindow(effectId: effectId, rect: Rect.fromLTWH(left, top, w, h))];
-  }
-
-  void close(int effectId) {
-    if (isOpen(effectId)) state = [...state.where((w) => w.effectId != effectId)];
-  }
-
-  void front(int effectId) {
-    final i = state.indexWhere((w) => w.effectId == effectId);
-    if (i < 0 || i == state.length - 1) return;
-    final w = state[i];
-    state = [...state.where((x) => x.effectId != effectId), w];
-  }
-
-  void move(int effectId, Rect rect) => reshape(effectId, (_) => rect);
-
-  /// Changes a window's rectangle from its current one. Drags go through
-  /// here: several pointer moves can arrive within one frame, before the
-  /// window rebuilds, and each must build on the last.
-  void reshape(int effectId, Rect Function(Rect current) f) {
-    state = [for (final w in state) w.effectId == effectId ? w.withRect(f(w.rect)) : w];
-  }
-
-  /// Closes windows whose effect is gone (removed, undone, new project).
-  void retain(bool Function(int effectId) exists) {
-    if (state.every((w) => exists(w.effectId))) return;
-    state = [...state.where((w) => exists(w.effectId))];
-  }
-
-  void closeAll() => state = const [];
+  return Size(m.width + windowChrome.width, m.height + windowChrome.height);
 }

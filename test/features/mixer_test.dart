@@ -11,6 +11,8 @@ import 'package:music_maker_6/features/mixer/fx_editors.dart';
 import 'package:music_maker_6/features/mixer/fx_window.dart';
 import 'package:music_maker_6/features/mixer/mixer_panel.dart';
 import 'package:music_maker_6/features/mixer/mixer_state.dart';
+import 'package:music_maker_6/features/transport/transport_state.dart';
+import 'package:music_maker_6/features/workspace/windows_state.dart';
 import 'package:music_maker_6/l10n/app_localizations.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
@@ -29,7 +31,7 @@ void main() {
     engine = FakeEngineApi();
     await prepareAssets(tester);
     await tester.pumpWidget(testApp(await testPrefs(lang: lang), engine: engine));
-    await settleSvgs(tester);
+    await settleAll(tester);
     c = ProviderScope.containerOf(tester.element(find.byType(MixerPanel)));
     l = L10n.of(tester.element(find.byType(MixerPanel)));
   }
@@ -42,6 +44,10 @@ void main() {
     return within == null ? f : find.descendant(of: within, matching: f);
   }
 
+  /// A button by its name (its hint also says which key does the same).
+  Finder named(String label, {required Finder within}) =>
+      find.descendant(of: within, matching: find.byWidgetPredicate((w) => w is Mm6Button && w.semanticLabel == label));
+
   /// Selects a strip (the header reacts on pointer-down; waiting out the
   /// double-tap window keeps the recognizer from leaving a timer behind).
   Future<void> select(WidgetTester tester, int i) async {
@@ -52,7 +58,9 @@ void main() {
   /// Opens an editor window the way the slot does and lets it build.
   Future<void> openEditor(WidgetTester tester, int id) async {
     final fx = mixer().effect(id)!;
-    c.read(fxWindowsProvider.notifier).open(id, fx.kind, const Size(1160, 740));
+    c
+        .read(windowsProvider.notifier)
+        .open(WindowKind.effect, id, size: fxWindowSize(fx.kind), min: fxWindowMinSize(fx.kind));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
   }
@@ -73,14 +81,14 @@ void main() {
   testWidgets('mute, solo and polarity switch the insert and reach the engine', (tester) async {
     await pumpApp(tester);
     engine.calls.clear();
-    await tester.tap(button(l.mixMute, within: strip(2)));
+    await tester.tap(named(l.mixMute, within: strip(2)));
     await tester.tap(button(l.mixInvert, within: strip(2)));
-    await tester.tap(button(l.mixSolo, within: strip(4)));
-    await tester.tap(button(l.mixSolo, within: strip(5)));
+    await tester.tap(named(l.cmdSoloInsert, within: strip(4)));
+    await tester.tap(named(l.cmdSoloInsert, within: strip(5)));
     await tester.pump();
     expect((mixer()[2].mute, mixer()[2].invert), (true, true));
     expect((mixer()[4].solo, mixer()[5].solo), (false, true), reason: 'a plain click solos exclusively');
-    expect(button(l.mixSolo, within: strip(masterInsert)), findsNothing, reason: 'the master has no solo');
+    expect(named(l.cmdSoloInsert, within: strip(masterInsert)), findsNothing, reason: 'the master has no solo');
     expect(engine.calls.where((x) => x == 'mixer'), isEmpty);
     expect(engine.insertUpdates[2]!.invert, isTrue);
     expect(engine.insertUpdates[5]!.solo, isTrue);
@@ -98,6 +106,33 @@ void main() {
     expect(mixer()[1].volume, unityVolume);
   });
 
+  testWidgets('the number under a fader goes with its automation lane', (tester) async {
+    await pumpApp(tester);
+    final id = pn().addAutomationClip(insertTarget(2, 'vol'), 'Ramp', 0, 0, 8 * ppq);
+    pn().setAutomationPoints(id, const [AutoPoint(0, 0), AutoPoint(8 * ppq, unityVolume)]);
+    String level() => [
+      for (final t in tester.widgetList<Text>(find.descendant(of: strip(2), matching: find.byType(Text))))
+        if (t.data case final d? when d == '−∞' || double.tryParse(d.replaceAll('−', '-')) != null && d.contains('.'))
+          d,
+    ].single;
+    expect(level(), '0.0');
+    final tn = c.read(transportProvider.notifier)
+      ..setSongMode(true)
+      ..togglePlay();
+    Future<void> at(double ticks) async {
+      engine.telemetryController.add(FakeEngineApi.frame(ticks));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    await at(4.0 * ppq);
+    expect(level(), '−12.0', reason: 'half the way of the fader');
+    await at(8.0 * ppq - 1);
+    expect(level(), '0.0');
+    tn.stop();
+    engine.telemetryController.add(FakeEngineApi.frame(0, playing: false));
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('an empty slot opens the effect picker; the new effect opens its editor', (tester) async {
     await pumpApp(tester);
     await select(tester, 1);
@@ -111,8 +146,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     final fx = mixer()[1].slot(0)!;
     expect(fx.kind, FxKind.press);
-    expect(c.read(fxWindowsProvider).single.effectId, fx.id);
-    expect(find.byType(FxWindowFrame), findsOneWidget);
+    expect(c.read(windowsProvider).single.id, fx.id);
+    expect(find.byType(EffectWindow), findsOneWidget);
     expect(find.byType(DynamicsEditor), findsOneWidget);
     expect(engine.lastMixer!.inserts[1].slots.single.kind, FxKind.press);
     // The slot now names the effect; its power button bypasses it.
@@ -121,9 +156,9 @@ void main() {
     await tester.pump();
     expect(mixer()[1].slot(0)!.enabled, isFalse);
     // Closing the window keeps the effect.
-    await tester.tap(button(l.fxClose));
+    await tester.tap(button(l.windowCloseHint));
     await tester.pump();
-    expect(find.byType(FxWindowFrame), findsNothing);
+    expect(find.byType(EffectWindow), findsNothing);
     expect(mixer()[1].slot(0), isNotNull);
   });
 
@@ -199,8 +234,8 @@ void main() {
     pn().undo();
     await tester.pump();
     await tester.pump();
-    expect(c.read(fxWindowsProvider), isEmpty);
-    expect(find.byType(FxWindowFrame), findsNothing);
+    expect(c.read(windowsProvider), isEmpty);
+    expect(find.byType(EffectWindow), findsNothing);
   });
 
   testWidgets('editor windows stack; a click brings one to the front', (tester) async {
@@ -209,21 +244,21 @@ void main() {
     final b = pn().addEffect(1, 1, FxKind.relay);
     await openEditor(tester, a);
     await openEditor(tester, b);
-    expect(c.read(fxWindowsProvider).map((w) => w.effectId), [a, b]);
+    expect(c.read(windowsProvider).map((w) => w.id), [a, b]);
     final title = find.text('Nave — ${fxKindSpecs[FxKind.nave].en}');
     await tester.tap(title);
     await tester.pump();
-    expect(c.read(fxWindowsProvider).last.effectId, a);
-    final before = c.read(fxWindowsProvider).last.rect;
+    expect(c.read(windowsProvider).last.id, a);
+    final before = c.read(windowsProvider).last.rect;
     await tester.drag(title, const Offset(-60, 30));
     await tester.pump();
-    expect(c.read(fxWindowsProvider).last.rect.topLeft, before.topLeft + const Offset(-60, 30));
+    expect(c.read(windowsProvider).last.rect.topLeft, before.topLeft + const Offset(-60, 30));
   });
 
   for (final lang in ['en', 'fa']) {
     testWidgets('every effect editor builds without errors · $lang', (tester) async {
       await pumpApp(tester, lang: lang);
-      final windows = c.read(fxWindowsProvider.notifier);
+      final windows = c.read(windowsProvider.notifier);
       for (final k in fxKindSpecs) {
         final id = pn().addEffect(1 + k.code ~/ fxSlotCount, k.code % fxSlotCount, k.code);
         windows.closeAll();
@@ -231,7 +266,7 @@ void main() {
         expect(tester.takeException(), isNull, reason: k.name);
         expect(find.byType(FxEditor), findsOneWidget, reason: k.name);
         // Shrunk to the smallest window, it must still lay out.
-        windows.move(id, const Rect.fromLTWH(0, 0, 280, 180));
+        windows.reshape(id, (_) => const Rect.fromLTWH(0, 0, 280, 180));
         await tester.pump();
         expect(tester.takeException(), isNull, reason: '${k.name} at the smallest size');
       }

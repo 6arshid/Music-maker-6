@@ -1,36 +1,20 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/theme/theme.dart';
+import '../../core/values.dart';
+import '../../design/label_cache.dart';
+import '../../design/shape_batch.dart';
 import '../../engine/engine_sync.dart' show rendersAudio;
 import '../../model/project.dart';
+import '../workspace/spoken_names.dart';
 import 'playlist_state.dart';
 import 'waveform_cache.dart';
 
 /// Height of the marker row at the bottom of the ruler.
 const double markerRowHeight = 13;
-
-/// Shared cache of laid-out labels (clip names, marker names, bar
-/// numbers); painters are rebuilt often, the labels rarely change.
-final Map<String, TextPainter> _labels = {};
-
-TextPainter labelPainter(String text, TextStyle style) {
-  final key = '$text\u0000${style.color?.toARGB32()}\u0000${style.fontSize}\u0000${style.fontFamily}';
-  final cached = _labels[key];
-  if (cached != null) return cached;
-  if (_labels.length > 800) {
-    for (final p in _labels.values) {
-      p.dispose();
-    }
-    _labels.clear();
-  }
-  return _labels[key] = TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-    maxLines: 1,
-  )..layout();
-}
 
 /// Width of a marker flag in the ruler (hit area included).
 double markerFlagWidth(String name, TextStyle style) => labelPainter(name, style).width + 8;
@@ -47,6 +31,7 @@ class PlaylistGridPainter extends CustomPainter {
     required this.songEnd,
     required this.markers,
     required this.colors,
+    this.pixel = 1,
   });
 
   final PlaylistView view;
@@ -62,52 +47,56 @@ class PlaylistGridPainter extends CustomPainter {
   final int songEnd;
   final List<Marker> markers;
   final Mm6Colors colors;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
     final g = PlaylistGeometry(view);
     final c = colors;
-    canvas.drawRect(Offset.zero & size, Paint()..color = c.bg);
-    final h = view.trackHeight;
+    final Size(width: w, height: h) = size;
+    final batch = ShapeBatch(canvas, shapes: 256, pixel: pixel)..rect(0, 0, w, h, argb(c.bg));
+    final row = view.trackHeight;
     final first = math.max(0, g.rowAt(0));
-    final last = g.rowAt(size.height);
-    final alt = Paint()..color = c.surface1.withValues(alpha: 0.35);
-    final spare = Paint()..color = c.surface1.withValues(alpha: 0.75);
-    final line = Paint()..color = c.hairline;
+    final last = g.rowAt(h);
+    final alt = argb(c.surface1, 0.35);
+    final spare = argb(c.surface1, 0.75);
+    final line = argb(c.hairline, c.gridAlpha);
     for (var r = first; r <= last; r++) {
       final y = g.y(r);
       if (r >= rows) {
-        canvas.drawRect(Rect.fromLTWH(0, y, size.width, h), spare);
+        batch.rect(0, y, w, y + row, spare);
       } else if (r.isOdd) {
-        canvas.drawRect(Rect.fromLTWH(0, y, size.width, h), alt);
+        batch.rect(0, y, w, y + row, alt);
       }
-      canvas.drawRect(Rect.fromLTWH(0, y + h - 1, size.width, 1), line);
+      batch.horizontal(0, w, y + row - 1, line);
     }
     // Loop range.
     if (loopEnd > loopStart) {
       final x0 = g.x(loopStart);
       final x1 = g.x(loopEnd);
-      if (x1 > 0 && x0 < size.width) {
-        canvas.drawRect(Rect.fromLTRB(x0, 0, x1, size.height), Paint()..color = c.accent.withValues(alpha: 0.05));
-        final edge = Paint()..color = c.accent.withValues(alpha: 0.45);
-        canvas.drawRect(Rect.fromLTWH(x0, 0, 1, size.height), edge);
-        canvas.drawRect(Rect.fromLTWH(x1 - 1, 0, 1, size.height), edge);
+      if (x1 > 0 && x0 < w) {
+        final edge = argb(c.accent, 0.45);
+        batch
+          ..rect(x0, 0, x1, h, argb(c.accent, 0.05))
+          ..vertical(x0, 0, h, edge)
+          ..vertical(x1 - 1, 0, h, edge);
       }
     }
+    void vertical(num tick, double width, int color) {
+      final x = g.x(tick);
+      if (x > -width && x < w) batch.vertical(x, 0, h, color, width: width);
+    }
+
     // Vertical lines: beats when wide enough, else bars (every n bars when
     // zoomed far out).
     final barPx = barTicks * view.pxPerTick;
     final beatPx = beatTicks * view.pxPerTick;
     final t0 = math.max(0, g.tickAt(0));
-    final t1 = g.tickAt(size.width) + 1;
-    final barPaint = Paint()..color = c.text3.withValues(alpha: 0.5);
-    final beatPaint = Paint()..color = c.hairline;
+    final t1 = g.tickAt(w) + 1;
+    final bar = argb(c.text3, 0.5);
     if (beatPx >= 14) {
       for (var t = (t0 ~/ beatTicks) * beatTicks; t <= t1; t += beatTicks) {
-        canvas.drawRect(
-          Rect.fromLTWH(g.x(t).floorToDouble(), 0, 1, size.height),
-          t % barTicks == 0 ? barPaint : beatPaint,
-        );
+        vertical(t, 1, t % barTicks == 0 ? bar : line);
       }
     } else {
       var every = 1;
@@ -116,23 +105,14 @@ class PlaylistGridPainter extends CustomPainter {
       }
       final span = barTicks * every;
       for (var t = (t0 ~/ span) * span; t <= t1; t += span) {
-        final strong = (t ~/ span) % 4 == 0;
-        canvas.drawRect(Rect.fromLTWH(g.x(t).floorToDouble(), 0, 1, size.height), strong ? barPaint : beatPaint);
+        vertical(t, 1, (t ~/ span) % 4 == 0 ? bar : line);
       }
     }
-    // Markers.
-    final markerPaint = Paint()..color = c.text2.withValues(alpha: 0.22);
     for (final m in markers) {
-      final x = g.x(m.tick);
-      if (x >= 0 && x <= size.width) canvas.drawRect(Rect.fromLTWH(x.floorToDouble(), 0, 1, size.height), markerPaint);
+      vertical(m.tick, 1, argb(c.text2, 0.22));
     }
-    // Song end.
-    if (songEnd > 0) {
-      final x = g.x(songEnd);
-      if (x >= 0 && x <= size.width) {
-        canvas.drawRect(Rect.fromLTWH(x.floorToDouble(), 0, 2, size.height), Paint()..color = c.text3);
-      }
-    }
+    if (songEnd > 0) vertical(songEnd, 2, argb(c.text3));
+    batch.flush();
   }
 
   @override
@@ -148,7 +128,8 @@ class PlaylistGridPainter extends CustomPainter {
       old.loopEnd != loopEnd ||
       old.songEnd != songEnd ||
       !identical(old.markers, markers) ||
-      old.colors != colors;
+      old.colors != colors ||
+      old.pixel != pixel;
 }
 
 /// A vertical cut line drawn while the slice tool is dragged.
@@ -172,13 +153,18 @@ class PlaylistClipsPainter extends CustomPainter {
     required this.missing,
     this.marquee,
     this.slice,
+    this.pixel = 1,
+    this.nameOf,
+    this.onPick,
   }) : super(repaint: waves);
 
   final PlaylistView view;
   final List<Track> tracks;
   final List<Clip> clips;
   final List<Pattern> patterns;
-  final List<Channel> channels;
+
+  /// Channel ids in the order of the rack.
+  final Values<int> channels;
   final double tempo;
   final Mm6Colors colors;
   final TextStyle labelStyle;
@@ -191,154 +177,188 @@ class PlaylistClipsPainter extends CustomPainter {
   final List<String> missing;
   final Rect? marquee;
   final SliceLine? slice;
+  final double pixel;
+
+  /// What screen readers call a clip, and what their press does.
+  final String Function(Clip c)? nameOf;
+  final ValueChanged<Clip>? onPick;
+
+  @override
+  SemanticsBuilderCallback? get semanticsBuilder => switch (nameOf) {
+    null => null,
+    final nameOf => (size) {
+      final g = PlaylistGeometry(view);
+      final rowOf = {for (var i = 0; i < tracks.length; i++) tracks[i].id: i};
+      final out = <CustomPainterSemantics>[];
+      for (final c in clips) {
+        if (out.length == SpokenNames.most || g.x(c.start) >= size.width) break;
+        final row = rowOf[c.trackId];
+        if (row == null) continue;
+        final r = g.clipRect(c, row).intersect(Offset.zero & size);
+        if (r.width <= 0 || r.height <= 0) continue;
+        out.add(
+          CustomPainterSemantics(
+            key: ValueKey(c.id),
+            rect: r,
+            properties: SemanticsProperties(
+              label: nameOf(c),
+              selected: view.selection.contains(c.id),
+              textDirection: TextDirection.ltr,
+              onTap: () => onPick?.call(c),
+            ),
+          ),
+        );
+      }
+      return out;
+    },
+  };
 
   @override
   void paint(Canvas canvas, Size size) {
     final g = PlaylistGeometry(view);
     final rowOf = {for (var i = 0; i < tracks.length; i++) tracks[i].id: i};
     final patternById = {for (final p in patterns) p.id: p};
-    final order = [for (final ch in channels) ch.id];
+    final order = ChannelOrder(channels.items);
     final t0 = g.tickAtD(0);
     final t1 = g.tickAtD(size.width);
     final r0 = math.max(0, g.rowAt(0));
     final r1 = g.rowAt(size.height);
     final anySolo = tracks.any((t) => t.solo);
+    final sheet = _ClipSheet(canvas, pixel);
+    // Where the clips collected so far end, by row. One that lies over
+    // another is drawn after it, so that it also covers its name.
+    final ends = <int, int>{};
     for (final clip in clips) {
       if (clip.start > t1) break; // sorted by start
       if (clip.end < t0) continue;
       final row = rowOf[clip.trackId];
       if (row == null || row < r0 || row > r1) continue;
+      final end = ends[row] ?? 0;
+      if (clip.start < end) {
+        sheet.flush();
+        ends.clear();
+      }
+      ends[row] = math.max(clip.end, end);
       final track = tracks[row];
       final audible = !clip.muted && !track.mute && (!anySolo || track.solo);
-      _paintClip(canvas, size, g, clip, row, track, audible, patternById, order);
+      _paintClip(sheet, size, g, clip, row, track, audible ? 1.0 : 0.4, patternById, order);
     }
-    final m = marquee;
-    if (m != null) {
-      canvas.drawRect(m, Paint()..color = colors.accent.withValues(alpha: 0.12));
-      canvas.drawRect(
-        m,
-        Paint()
-          ..color = colors.accent
-          ..style = PaintingStyle.stroke,
+    sheet.flush();
+    final top = ShapeBatch(canvas, shapes: 4, pixel: pixel);
+    if (marquee case final m?) {
+      top
+        ..rect(m.left, m.top, m.right, m.bottom, argb(colors.accent, 0.12))
+        ..frame(m.left, m.top, m.right, m.bottom, argb(colors.accent));
+    }
+    if (slice case final s?) {
+      top.vertical(
+        g.x(s.tick) - 0.75,
+        g.y(math.min(s.row0, s.row1)),
+        g.y(math.max(s.row0, s.row1) + 1),
+        argb(colors.accent),
+        width: 1.5,
       );
     }
-    final s = slice;
-    if (s != null) {
-      final x = g.x(s.tick);
-      final top = g.y(math.min(s.row0, s.row1));
-      final bottom = g.y(math.max(s.row0, s.row1) + 1);
-      canvas.drawRect(Rect.fromLTRB(x - 0.75, top, x + 0.75, bottom), Paint()..color = colors.accent);
-    }
+    top.flush();
   }
 
   void _paintClip(
-    Canvas canvas,
+    _ClipSheet sheet,
     Size size,
     PlaylistGeometry g,
     Clip clip,
     int row,
     Track track,
-    bool audible,
+    double a,
     Map<int, Pattern> patternById,
-    List<int> order,
+    ChannelOrder order,
   ) {
     final c = colors;
     final full = g.clipRect(clip, row);
-    final r = Rect.fromLTRB(full.left, full.top + 1, math.max(full.left + 2, full.right - 1), full.bottom - 1);
+    final (left, top, bottom) = (full.left, full.top + 1, full.bottom - 1);
+    final right = math.max(left + 2, full.right - 1);
     final color = clipColor(c, clip, track);
-    final a = audible ? 1.0 : 0.4;
+    final flat = sheet.flat;
+    final low = bottom - top < 28;
+    final headerH = low ? bottom - top : 13.0;
     final selected = view.selection.contains(clip.id);
-    final rr = RRect.fromRectAndRadius(r, const Radius.circular(2));
-    final screen = Offset.zero & size;
-    canvas.save();
-    canvas.clipRRect(rr);
-    canvas.drawRect(r, Paint()..color = color.withValues(alpha: 0.2 * a + 0.04));
-    final headerH = r.height >= 28 ? 13.0 : r.height;
-    final header = Rect.fromLTWH(r.left, r.top, r.width, headerH);
-    canvas.drawRect(header, Paint()..color = color.withValues(alpha: 0.85 * a));
+    sheet.body(
+      RRect.fromLTRBR(left, top, right, bottom, const Radius.circular(2)),
+      headerH,
+      body: color.withValues(alpha: 0.2 * a + 0.04),
+      header: color.withValues(alpha: 0.85 * a),
+      edge: selected ? c.text1 : color.withValues(alpha: 0.55 * a),
+      edgeWidth: selected ? 1.5 : 1,
+    );
     // Name, kept in view when the clip start is scrolled off.
     final pattern = clip.isPattern ? patternById[clip.patternId] : null;
     final name = clip.isPattern ? (pattern?.name ?? '') : clip.name;
-    if (name.isNotEmpty && r.width > 12) {
-      final tp = labelPainter(name, labelStyle.copyWith(color: c.bg));
-      final x = math.max(r.left, 0.0) + 3;
-      if (x < r.right - 4) tp.paint(canvas, Offset(x, header.top + (headerH - tp.height) / 2));
+    final nameX = math.max(left, 0.0) + 3;
+    final room = right - 3 - nameX;
+    if (name.isNotEmpty && room >= _leastName) {
+      final tp = labelPainter(name, labelStyle.copyWith(color: c.bg), maxWidth: room);
+      sheet.names.add((tp, Offset(nameX, top + (headerH - tp.height) / 2)));
     }
-    if (headerH < r.height) {
-      final content = Rect.fromLTRB(r.left, header.bottom + 2, r.right, r.bottom - 2);
-      final vis = content.intersect(screen);
+    if (!low) {
+      final content = Rect.fromLTRB(left, top + headerH + 2, right, bottom - 2);
+      final vis = content.intersect(Offset.zero & size);
       if (vis.width > 0 && vis.height > 0) {
         if (pattern != null) {
-          _paintPattern(canvas, g, content, vis, clip, pattern, order, color.withValues(alpha: a));
+          _paintPattern(flat, g, content, vis, clip, pattern, order, color, a);
         } else if (clip.isAudio) {
-          _paintAudio(canvas, g, content, vis, clip, color.withValues(alpha: 0.95 * a));
+          _paintAudio(sheet, g, content, vis, clip, color, a);
         } else if (clip.isAutomation) {
-          _paintAutomation(canvas, g, content, vis, clip, color.withValues(alpha: a));
+          _paintAutomation(sheet, g, content, vis, clip, color, a);
         }
       }
-      if (clip.isAudio) _paintFades(canvas, r, header, clip, a);
+      if (clip.isAudio) _paintFades(sheet, left, right, top + headerH, bottom, clip, a);
     }
     if (clip.isAudio && rendersAudio(rendering, clip.sampleId)) {
-      canvas.drawRect(Rect.fromLTRB(r.left, r.bottom - 2, r.right, r.bottom), Paint()..color = c.accent);
-    }
-    canvas.restore();
-    if (selected) {
-      canvas.drawRRect(
-        rr.deflate(0.75),
-        Paint()
-          ..color = c.text1
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
-    } else {
-      canvas.drawRRect(
-        rr.deflate(0.5),
-        Paint()
-          ..color = color.withValues(alpha: 0.55 * a)
-          ..style = PaintingStyle.stroke,
-      );
+      flat.rect(left + 1, bottom - 2, right - 1, bottom, argb(c.accent));
     }
   }
 
+  /// Less room than this does not show enough of a name to know it.
+  static const double _leastName = 20;
+
   /// An automation clip's curve, sampled per pixel like the lane plays it.
-  void _paintAutomation(Canvas canvas, PlaylistGeometry g, Rect content, Rect vis, Clip clip, Color color) {
+  void _paintAutomation(
+    _ClipSheet sheet,
+    PlaylistGeometry g,
+    Rect content,
+    Rect vis,
+    Clip clip,
+    Color color,
+    double a,
+  ) {
     final pts = clip.points;
     if (pts.isEmpty || content.height < 3) return;
     final origin = (clip.start - clip.offset).toDouble();
-    final x0 = vis.left.floorToDouble();
-    final x1 = vis.right.ceilToDouble();
-    final line = Path();
-    final area = Path()..moveTo(x0, content.bottom);
-    for (var x = x0; x <= x1; x += 1) {
-      final v = curveAt(pts, g.tickAtD(x) - origin);
-      final y = content.bottom - v * content.height;
-      x == x0 ? line.moveTo(x, y) : line.lineTo(x, y);
+    final line = sheet.line(argb(color, a), 1.5);
+    final area = sheet.area(argb(color, a * 0.25))..moveTo(vis.left, content.bottom);
+    for (var x = vis.left; ; x = math.min(x.floorToDouble() + 1, vis.right)) {
+      final y = content.bottom - curveAt(pts, g.tickAtD(x) - origin) * content.height;
+      x == vis.left ? line.moveTo(x, y) : line.lineTo(x, y);
       area.lineTo(x, y);
+      if (x >= vis.right) break;
     }
     area
-      ..lineTo(x1, content.bottom)
+      ..lineTo(vis.right, content.bottom)
       ..close();
-    canvas.drawPath(area, Paint()..color = color.withValues(alpha: color.a * 0.25));
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
   }
 
   /// The pattern's notes, repeated over the clip (hard cut at the clip end
   /// and at each repeat, like the engine plays them).
   void _paintPattern(
-    Canvas canvas,
+    ShapeBatch flat,
     PlaylistGeometry g,
     Rect content,
     Rect vis,
     Clip clip,
     Pattern pattern,
-    List<int> order,
+    ChannelOrder order,
     Color color,
+    double a,
   ) {
     final len = pattern.lengthTicks;
     if (len <= 0) return;
@@ -351,12 +371,12 @@ class PlaylistClipsPainter extends CustomPainter {
     final h = content.height;
     final laneH = preview.height * h;
     final noteH = math.max(1.5, math.min(laneH - 1, 5.0));
-    final repeat = Paint()..color = color.withValues(alpha: color.a * 0.45);
-    final path = Path();
+    final fill = argb(color, a);
+    final repeat = argb(color, a * 0.45);
     for (var k = kFrom; k <= kTo; k++) {
       final rep = base + k * len;
-      if (rep > clip.start) {
-        canvas.drawRect(Rect.fromLTWH(g.x(rep).floorToDouble(), content.top - 2, 1, h + 4), repeat);
+      if (rep > clip.start && rep < clip.end) {
+        flat.vertical(g.x(rep), content.top - 2, content.bottom + 2, repeat);
       }
       final lo = math.max(clip.start, rep);
       final hi = math.min(clip.end, rep + len);
@@ -364,26 +384,28 @@ class PlaylistClipsPainter extends CustomPainter {
         final s = math.max(lo, rep + preview.starts[i]);
         final e = math.min(hi, rep + preview.starts[i] + preview.lengths[i]);
         if (e <= s || e < visT0 || s > visT1) continue;
-        final x0 = g.x(s);
-        final x1 = math.max(x0 + 1, g.x(e) - 1);
-        final top = content.top + preview.tops[i] * h + (laneH - noteH) / 2;
-        path.addRect(Rect.fromLTRB(x0, top, x1, top + noteH));
+        final x = g.x(s);
+        final y = content.top + preview.tops[i] * h + (laneH - noteH) / 2;
+        flat.rect(x, y, math.min(math.max(x + 1, g.x(e) - 1), content.right), y + noteH, fill);
       }
     }
-    canvas.drawPath(path, Paint()..color = color);
   }
 
   /// The waveform of the clip's part of the recording, shaped by gain and
   /// fades. Missing files are hatched.
-  void _paintAudio(Canvas canvas, PlaylistGeometry g, Rect content, Rect vis, Clip clip, Color color) {
+  void _paintAudio(_ClipSheet sheet, PlaylistGeometry g, Rect content, Rect vis, Clip clip, Color color, double a) {
     final id = clip.sampleId;
     if (id == null) return;
     if (missing.contains(id)) {
-      final hatch = Paint()
-        ..color = colors.record.withValues(alpha: 0.55)
-        ..strokeWidth = 1;
-      for (var x = vis.left - content.height; x < vis.right; x += 6) {
-        canvas.drawLine(Offset(x, content.bottom), Offset(x + content.height, content.top), hatch);
+      final hatch = sheet.line(argb(colors.record, 0.55), 1);
+      final h = content.height;
+      for (var x = vis.left - h; x < vis.right; x += 6) {
+        // From the bottom at x up to the right, as far as it is in view.
+        final from = math.max(0.0, vis.left - x);
+        final to = math.min(h, vis.right - x);
+        hatch
+          ..moveTo(x + from, content.bottom - from)
+          ..lineTo(x + to, content.bottom - to);
       }
       return;
     }
@@ -402,7 +424,7 @@ class PlaylistClipsPainter extends CustomPainter {
     final mid = content.center.dy;
     final half = content.height / 2;
     final gain = math.min(4.0, math.pow(10, clip.gainDb / 20).toDouble());
-    final path = Path();
+    final fill = argb(color, 0.95 * a);
     final xEnd = vis.right.ceil();
     for (var x = vis.left.floor(); x < xEnd; x++) {
       final tA = g.tickAtD(x.toDouble()) - clip.start;
@@ -425,31 +447,40 @@ class PlaylistClipsPainter extends CustomPainter {
       if (clip.fadeOut > 0) env *= ((clip.length - t) / clip.fadeOut).clamp(0.0, 1.0);
       final top = mid - (hi * env).clamp(-1.0, 1.0) * half;
       final bottom = mid - (lo * env).clamp(-1.0, 1.0) * half;
-      path.addRect(Rect.fromLTRB(x.toDouble(), top, x + 1.0, math.max(bottom, top + 1)));
+      sheet.flat.rect(
+        math.max(x.toDouble(), vis.left),
+        top,
+        math.min(x + 1.0, vis.right),
+        math.max(bottom, top + 1),
+        fill,
+      );
     }
-    canvas.drawPath(path, Paint()..color = color);
   }
 
   /// Fade ramps and the two fade handles at the top corners.
-  void _paintFades(Canvas canvas, Rect r, Rect header, Clip clip, double a) {
+  void _paintFades(_ClipSheet sheet, double left, double right, double top, double bottom, Clip clip, double a) {
     final c = colors;
     final px = view.pxPerTick;
-    final ramp = Paint()
-      ..color = c.text1.withValues(alpha: 0.55 * a)
-      ..strokeWidth = 1;
-    final fi = r.left + clip.fadeIn * px;
-    final fo = r.right - clip.fadeOut * px;
-    if (clip.fadeIn > 0) canvas.drawLine(Offset(r.left, r.bottom), Offset(fi, header.bottom), ramp);
-    if (clip.fadeOut > 0) canvas.drawLine(Offset(fo, header.bottom), Offset(r.right, r.bottom), ramp);
-    if (r.width < 24) return;
-    final fill = Paint()..color = c.bg;
-    final edge = Paint()
-      ..color = c.text1
-      ..style = PaintingStyle.stroke;
-    for (final x in [math.max(fi, r.left + 3), math.min(fo, r.right - 3)]) {
-      final h = Rect.fromCenter(center: Offset(x, header.bottom + 3), width: 6, height: 6);
-      canvas.drawRect(h, fill);
-      canvas.drawRect(h.deflate(0.5), edge);
+    final fi = left + clip.fadeIn * px;
+    final fo = right - clip.fadeOut * px;
+    if (clip.fadeIn > 0 || clip.fadeOut > 0) {
+      final ramp = sheet.line(argb(c.text1, 0.55 * a), 1);
+      if (clip.fadeIn > 0) {
+        ramp
+          ..moveTo(left, bottom)
+          ..lineTo(fi, top);
+      }
+      if (clip.fadeOut > 0) {
+        ramp
+          ..moveTo(fo, top)
+          ..lineTo(right, bottom);
+      }
+    }
+    if (right - left < 24) return;
+    for (final x in [math.max(fi, left + 3), math.min(fo, right - 3)]) {
+      sheet.handles
+        ..rect(x - 3, top, x + 3, top + 6, argb(c.bg))
+        ..frame(x - 3, top, x + 3, top + 6, argb(c.text1));
     }
   }
 
@@ -459,14 +490,108 @@ class PlaylistClipsPainter extends CustomPainter {
       !identical(old.tracks, tracks) ||
       !identical(old.clips, clips) ||
       !identical(old.patterns, patterns) ||
-      !identical(old.channels, channels) ||
+      old.channels != channels ||
       old.tempo != tempo ||
       old.colors != colors ||
       old.labelStyle != labelStyle ||
       !identical(old.rendering, rendering) ||
       !identical(old.missing, missing) ||
       old.marquee != marquee ||
-      old.slice != slice;
+      old.slice != slice ||
+      old.pixel != pixel;
+}
+
+/// What the clips in view are made of. Their bodies are drawn at once, the
+/// rest is collected to be drawn with few operations: flat shapes, then areas
+/// and lines by color, then the edges, the handles and the names over them.
+class _ClipSheet {
+  _ClipSheet(this.canvas, double pixel)
+    : _small = ShapeBatch(canvas, shapes: 64, pixel: pixel),
+      flat = ShapeBatch(canvas, shapes: 1024, pixel: pixel),
+      handles = ShapeBatch(canvas, shapes: 8, pixel: pixel);
+
+  final Canvas canvas;
+  final ShapeBatch flat;
+  final ShapeBatch handles;
+  final List<(TextPainter, Offset)> names = [];
+
+  /// Bodies without round corners, and their edges.
+  final ShapeBatch _small;
+  final List<(RRect, Color, double)> _edges = [];
+  final Paint _fill = Paint();
+  final Paint _stroke = Paint()..style = PaintingStyle.stroke;
+
+  /// Below this width nobody sees round corners.
+  static const double _roundFrom = 8;
+
+  /// A clip: its box, the strip with its name at the top, and its edge.
+  void body(
+    RRect box,
+    double headerH, {
+    required Color body,
+    required Color header,
+    required Color edge,
+    required double edgeWidth,
+  }) {
+    final (l, t, r, b) = (box.left, box.top, box.right, box.bottom);
+    if (box.width < _roundFrom) {
+      _small
+        ..rect(l, t, r, b, argb(body))
+        ..rect(l, t, r, t + headerH, argb(header))
+        ..frame(l, t, r, b, argb(edge), width: edgeWidth);
+      return;
+    }
+    canvas.drawRRect(box, _fill..color = body);
+    canvas.drawRRect(
+      t + headerH >= b
+          ? box
+          : RRect.fromLTRBAndCorners(l, t, r, t + headerH, topLeft: box.tlRadius, topRight: box.trRadius),
+      _fill..color = header,
+    );
+    _edges.add((box.deflate(edgeWidth / 2), edge, edgeWidth));
+  }
+
+  final Map<int, Path> _areas = {};
+  final Map<(int, double), Path> _lines = {};
+
+  /// The filled shape of [color] to add to.
+  Path area(int color) => _areas.putIfAbsent(color, Path.new);
+
+  /// The lines of [color], [width] wide, to add to.
+  Path line(int color, double width) => _lines.putIfAbsent((color, width), Path.new);
+
+  void flush() {
+    _small.flush();
+    flat.flush();
+    for (final e in _areas.entries) {
+      canvas.drawPath(e.value, Paint()..color = Color(e.key));
+    }
+    for (final e in _lines.entries) {
+      canvas.drawPath(
+        e.value,
+        Paint()
+          ..color = Color(e.key.$1)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = e.key.$2,
+      );
+    }
+    _areas.clear();
+    _lines.clear();
+    for (final (box, color, width) in _edges) {
+      canvas.drawRRect(
+        box,
+        _stroke
+          ..color = color
+          ..strokeWidth = width,
+      );
+    }
+    _edges.clear();
+    handles.flush();
+    for (final (name, at) in names) {
+      name.paint(canvas, at);
+    }
+    names.clear();
+  }
 }
 
 /// Bar numbers, the loop range and marker flags.
@@ -482,6 +607,7 @@ class PlaylistRulerPainter extends CustomPainter {
     required this.numberStyle,
     required this.markerStyle,
     required this.digits,
+    this.pixel = 1,
   });
 
   final PlaylistView view;
@@ -494,58 +620,77 @@ class PlaylistRulerPainter extends CustomPainter {
   final TextStyle numberStyle;
   final TextStyle markerStyle;
   final String Function(String) digits;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = colors;
     final g = PlaylistGeometry(view);
-    canvas.drawRect(Offset.zero & size, Paint()..color = c.surface1);
-    final numbersH = size.height - markerRowHeight;
+    final Size(width: w, height: h) = size;
+    final batch = ShapeBatch(canvas, shapes: 256, pixel: pixel)..rect(0, 0, w, h, argb(c.surface1));
+    final numbersH = h - markerRowHeight;
     // Loop range band.
     if (loopEnd > loopStart) {
       final x0 = g.x(loopStart);
       final x1 = g.x(loopEnd);
-      canvas.drawRect(Rect.fromLTRB(x0, 0, x1, numbersH), Paint()..color = c.accent.withValues(alpha: 0.12));
-      canvas.drawRect(Rect.fromLTRB(x0, 0, x1, 2), Paint()..color = c.accent);
+      batch
+        ..rect(x0, 0, x1, numbersH, argb(c.accent, 0.12))
+        ..horizontal(x0, x1, 0, argb(c.accent), width: 2);
     }
-    canvas.drawRect(Rect.fromLTWH(0, numbersH, size.width, 1), Paint()..color = c.hairline);
-    canvas.drawRect(Rect.fromLTWH(0, size.height - 1, size.width, 1), Paint()..color = c.hairline);
+    final faint = argb(c.hairline);
+    batch
+      ..horizontal(0, w, numbersH, faint)
+      ..horizontal(0, w, h - 1, faint);
     final barPx = barTicks * view.pxPerTick;
     var every = 1;
     while (barPx * every < 36) {
       every *= 2;
     }
-    final tick = Paint()..color = c.text2;
-    final faint = Paint()..color = c.hairline;
+    final tick = argb(c.text2);
     final first = math.max(0, g.tickAt(0) ~/ barTicks);
-    final last = g.tickAt(size.width) ~/ barTicks + 1;
+    final last = g.tickAt(w) ~/ barTicks + 1;
     final beatPx = beatTicks * view.pxPerTick;
+    final labels = <(TextPainter, Offset)>[];
     for (var b = first; b <= last; b++) {
-      final x = g.x(b * barTicks).floorToDouble();
+      final x = g.x(b * barTicks);
       if (b % every == 0) {
-        canvas.drawRect(Rect.fromLTWH(x, numbersH - 8, 1, 8), tick);
-        final tp = labelPainter(digits('${b + 1}'), numberStyle);
-        tp.paint(canvas, Offset(x + 3, 2));
+        batch.vertical(x, numbersH - 8, numbersH, tick);
+        labels.add((labelPainter(digits('${b + 1}'), numberStyle), Offset(x + 3, 2)));
       } else if (barPx >= 6) {
-        canvas.drawRect(Rect.fromLTWH(x, numbersH - 4, 1, 4), faint);
+        batch.vertical(x, numbersH - 4, numbersH, faint);
       }
       if (beatPx >= 10) {
         for (var k = beatTicks; k < barTicks; k += beatTicks) {
-          canvas.drawRect(Rect.fromLTWH((x + k * view.pxPerTick).floorToDouble(), numbersH - 3, 1, 3), faint);
+          batch.vertical(x + k * view.pxPerTick, numbersH - 3, numbersH, faint);
         }
       }
     }
-    // Marker flags.
-    final flag = Paint()..color = c.surface3;
-    final pole = Paint()..color = c.accentText;
-    for (final m in markers) {
-      final x = g.x(m.tick).floorToDouble();
-      final tp = labelPainter(m.name, markerStyle);
-      if (x + tp.width + 8 < 0 || x > size.width) continue;
-      canvas.drawRect(Rect.fromLTWH(x, numbersH + 1, tp.width + 7, markerRowHeight - 2), flag);
-      canvas.drawRect(Rect.fromLTWH(x, numbersH + 1, 2, markerRowHeight - 2), pole);
-      tp.paint(canvas, Offset(x + 4, numbersH + 1 + (markerRowHeight - 2 - tp.height) / 2));
+    // Marker flags, the later ones over the earlier ones.
+    void flush() {
+      batch.flush();
+      for (final (tp, at) in labels) {
+        tp.paint(canvas, at);
+      }
+      labels.clear();
     }
+
+    final (flag, pole) = (argb(c.surface3), argb(c.accentText));
+    final top = numbersH + 1;
+    final bottom = top + markerRowHeight - 2;
+    var end = double.negativeInfinity;
+    for (final m in markers) {
+      final x = batch.snap(g.x(m.tick));
+      final tp = labelPainter(m.name, markerStyle);
+      final right = x + tp.width + 7;
+      if (right + 1 < 0 || x > w) continue;
+      if (x < end) flush();
+      end = math.max(end, right);
+      batch
+        ..rect(x, top, right, bottom, flag)
+        ..vertical(x, top, bottom, pole, width: 2);
+      labels.add((tp, Offset(x + 4, top + (bottom - top - tp.height) / 2)));
+    }
+    flush();
   }
 
   @override
@@ -559,21 +704,7 @@ class PlaylistRulerPainter extends CustomPainter {
       !identical(old.markers, markers) ||
       old.colors != colors ||
       old.numberStyle != numberStyle ||
-      old.markerStyle != markerStyle;
-}
-
-/// The play position line.
-class PlayheadPainter extends CustomPainter {
-  PlayheadPainter(this.x, this.color);
-  final double x;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (x < -2 || x > size.width + 2) return;
-    canvas.drawRect(Rect.fromLTWH(x.floorToDouble(), 0, 1.5, size.height), Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(PlayheadPainter old) => old.x != x || old.color != color;
+      old.markerStyle != markerStyle ||
+      old.digits != digits ||
+      old.pixel != pixel;
 }

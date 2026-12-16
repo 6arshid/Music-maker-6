@@ -8,20 +8,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'core/app_dirs.dart';
+import 'core/error_log.dart';
 import 'core/settings/app_settings.dart';
-import 'design/icon.dart';
 import 'engine/audio_device.dart';
 import 'engine/live_input.dart';
 import 'engine/engine_api.dart';
 import 'features/project/project_lifecycle.dart';
+import 'features/workspace/saved_layout.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  final errors = ErrorLog(AppDirs.fromEnvironment().logs)..attach();
   registerBundledLicenses();
-  final results = await Future.wait([SharedPreferences.getInstance(), RustEngineApi.load(), precacheMm6Icons()]);
+  final results = await Future.wait([SharedPreferences.getInstance(), RustEngineApi.load()]);
+  final prefs = results[0] as SharedPreferences;
+  await SavedLayout.placeWindow(prefs);
   final container = ProviderContainer(
     overrides: [
-      sharedPreferencesProvider.overrideWithValue(results[0] as SharedPreferences),
+      errorLogProvider.overrideWithValue(errors),
+      sharedPreferencesProvider.overrideWithValue(prefs),
       engineApiProvider.overrideWithValue(results[1] as EngineApi),
       // A project file given on the command line (opened with the app).
       startupFileProvider.overrideWithValue(args.where((a) => a.toLowerCase().endsWith('.mm6')).firstOrNull),

@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/announce.dart';
+import '../../core/scrolling.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -16,14 +18,25 @@ import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../design/meter.dart';
 import '../../design/panel.dart';
+import '../../design/pressable.dart';
+import '../../design/shape_batch.dart';
+import '../../design/spoken.dart';
+import '../../design/still.dart';
 import '../../engine/audio_input.dart';
 import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../automation/auto_control.dart';
+import '../automation/automation_state.dart' show automationLanesProvider, automationProvider;
 import '../channel_rack/channel_rack.dart' show panText;
 import '../recording/recording_state.dart' show inputPeaksProvider;
+import '../shortcuts/commands.dart';
+import '../shortcuts/shortcuts_state.dart';
+import '../workspace/panel_focus.dart';
+import '../workspace/windows_state.dart';
+import '../workspace/workspace_state.dart' show PanelId;
+import 'fx_window.dart';
 import 'mixer_state.dart';
 
 /// Mixer panel: the master and 32 insert strips, and for the selected
@@ -38,6 +51,8 @@ class MixerPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Keeps the meter feed alive while the mixer is shown.
     ref.watch(mixerMetersProvider);
+    // An automated fader has the LayoutBuilder laid out again with every
+    // frame: all that is in it are pictures of their own.
     return LayoutBuilder(
       builder: (context, box) => Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,11 +60,20 @@ class MixerPanel extends ConsumerWidget {
           const Expanded(child: _StripRow()),
           const Hairline(vertical: true),
           if (box.maxWidth < _wide)
-            const SizedBox(width: _SlotList.width, child: _SlotsOrRouting())
+            const SizedBox(
+              width: _SlotList.width,
+              child: Still(child: _SlotsOrRouting()),
+            )
           else ...const [
-            SizedBox(width: _SlotList.width, child: _SlotList()),
+            SizedBox(
+              width: _SlotList.width,
+              child: Still(child: _SlotList()),
+            ),
             Hairline(vertical: true),
-            SizedBox(width: _RoutingList.width, child: _RoutingList()),
+            SizedBox(
+              width: _RoutingList.width,
+              child: Still(child: _RoutingList()),
+            ),
           ],
         ],
       ),
@@ -91,15 +115,41 @@ class _SlotsOrRoutingState extends State<_SlotsOrRouting> {
   }
 }
 
-class _StripRow extends StatefulWidget {
+/// The strips. With the keyboard here, left and right go from strip to
+/// strip and up and down move the fader; Tab goes on to the controls of
+/// the selected strip.
+class _StripRow extends ConsumerStatefulWidget {
   const _StripRow();
 
   @override
-  State<_StripRow> createState() => _StripRowState();
+  ConsumerState<_StripRow> createState() => _StripRowState();
 }
 
-class _StripRowState extends State<_StripRow> {
+class _StripRowState extends ConsumerState<_StripRow> with KeyMenu {
+  late final _focus = ref.read(panelFocusProvider.notifier).nodeOf(PanelId.mixer);
   final _scroll = ScrollController();
+  final _menu = GlobalKey<MenuHostState>();
+
+  /// Where a strip starts and how wide it is.
+  static (double, double) _place(int i) => i == masterInsert
+      ? (0, MixerStrip.masterWidth)
+      : (MixerStrip.masterWidth + Sp.x1 + (i - 1) * MixerStrip.width, MixerStrip.width);
+
+  /// The menu of the selected strip, under its name.
+  @override
+  bool openKeyMenu() {
+    final i = ref.read(mixerSelectionProvider);
+    _go(i, say: false);
+    final (left, width) = _place(i);
+    final x = left - (_scroll.hasClients ? _scroll.position.pixels : 0);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    _menu.currentState?.open(
+      Offset(rtl ? context.size!.width - x - width : x, _StripHeader.height),
+      insertMenuEntries(context, ref, i),
+      keyboard: true,
+    );
+    return true;
+  }
 
   @override
   void dispose() {
@@ -107,26 +157,120 @@ class _StripRowState extends State<_StripRow> {
     super.dispose();
   }
 
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final kb = HardwareKeyboard.instance;
+    if (e is KeyUpEvent || kb.isControlPressed || kb.isAltPressed || kb.isMetaPressed || !node.hasPrimaryFocus) {
+      return KeyEventResult.ignored;
+    }
+    final at = ref.read(mixerSelectionProvider);
+    final forward = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    switch (e.logicalKey) {
+      case LogicalKeyboardKey.arrowRight:
+        _go(at + forward);
+      case LogicalKeyboardKey.arrowLeft:
+        _go(at - forward);
+      case LogicalKeyboardKey.home:
+        _go(masterInsert);
+      case LogicalKeyboardKey.end:
+        _go(mixerInsertCount - 1);
+      case LogicalKeyboardKey.arrowUp:
+        _moveFader(at, kb.isShiftPressed ? 0.002 : 0.02);
+      case LogicalKeyboardKey.arrowDown:
+        _moveFader(at, kb.isShiftPressed ? -0.002 : -0.02);
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// Selects a strip and scrolls to it.
+  void _go(int strip, {bool say = true}) {
+    final i = strip.clamp(0, mixerInsertCount - 1);
+    ref.read(mixerSelectionProvider.notifier).select(i);
+    if (say) {
+      announce(
+        context,
+        insertName(L10n.of(context), ref.read(settingsProvider), ref.read(projectProvider).mixer[i], i),
+      );
+    }
+    if (!_scroll.hasClients) return;
+    final p = _scroll.position;
+    final (left, width) = _place(i);
+    final to = scrollInto(left, left + width, p.pixels, p.viewportDimension);
+    if (to != p.pixels) p.jumpTo(to.clamp(0.0, p.maxScrollExtent));
+  }
+
+  void _moveFader(int i, double by) {
+    final l = L10n.of(context);
+    final s = ref.read(settingsProvider);
+    final ins = ref.read(projectProvider).mixer[i];
+    final v = (ins.volume + by).clamp(0.0, 1.0);
+    final name = insertName(l, s, ins, i);
+    ref.read(automationProvider).moved(insertTarget(i, 'vol'), '$name · ${l.csVolume}', v);
+    ref.read(projectProvider.notifier).setInsertVolume(i, v);
+    announce(context, '${faderDbText(s, v)} dB');
+  }
+
   @override
   Widget build(BuildContext context) {
-    return RawScrollbar(
-      controller: _scroll,
-      thumbVisibility: true,
-      thickness: 6,
-      radius: const Radius.circular(Radii.control),
-      thumbColor: context.colors.hairline,
-      child: ListView.builder(
-        controller: _scroll,
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.only(bottom: 8),
-        itemCount: mixerInsertCount,
-        itemBuilder: (_, i) => i == masterInsert
-            ? const Padding(
-                padding: EdgeInsetsDirectional.only(end: Sp.x1),
-                child: MixerStrip(index: masterInsert),
-              )
-            : MixerStrip(index: i),
+    return SpokenArea(
+      label: L10n.of(context).spokenStrips,
+      child: Focus(
+        focusNode: _focus,
+        onKeyEvent: _onKey,
+        child: MenuHost(
+          key: _menu,
+          child: RawScrollbar(
+            controller: _scroll,
+            thumbVisibility: true,
+            thickness: 6,
+            radius: const Radius.circular(Radii.control),
+            thumbColor: context.colors.hairline,
+            child: ListView.builder(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(bottom: 8),
+              itemCount: mixerInsertCount,
+              addRepaintBoundaries: false,
+              itemBuilder: (_, i) => Still(
+                child: i == masterInsert
+                    ? const Padding(
+                        padding: EdgeInsetsDirectional.only(end: Sp.x1),
+                        child: MixerStrip(index: masterInsert),
+                      )
+                    : MixerStrip(index: i),
+              ),
+            ),
+          ),
+        ),
       ),
+    );
+  }
+}
+
+/// The level under a fader, which goes with the fader.
+class _FaderText extends ConsumerWidget {
+  const _FaderText({required this.index, required this.color});
+
+  final int index;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final target = insertTarget(index, 'vol');
+    final volume = ref.watch(projectProvider.select((p) => p.mixer[index].volume));
+    final automated = ref.watch(automationLanesProvider.select((m) => m.containsKey(target)));
+    final text = Text(
+      faderDbText(s, shownPosition(ref, target, volume)),
+      textAlign: TextAlign.center,
+      style: context.type.mono(10).copyWith(color: color),
+    );
+    return SizedBox(
+      width: double.infinity,
+      height: 14,
+      // The fader says it.
+      child: ExcludeSemantics(child: automated ? RepaintBoundary(child: text) : text),
     );
   }
 }
@@ -151,6 +295,7 @@ class MixerStrip extends ConsumerWidget {
     final meters = ref.watch(mixerMetersProvider);
     final name = insertName(l, s, ins, index);
     final isMaster = index == masterInsert;
+    final keys = ref.watch(shortcutsProvider);
     final dim = ins.mute || (anySolo && !ins.solo && !isMaster);
     final color = ins.color >= 0 ? c.paletteAt(ins.color) : null;
 
@@ -205,10 +350,10 @@ class MixerStrip extends ConsumerWidget {
         ),
         const SizedBox(height: Sp.x1),
         Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final h = box.maxHeight.clamp(40.0, 600.0);
-              return Row(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 600),
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AutoControl(
@@ -221,7 +366,6 @@ class MixerStrip extends ConsumerWidget {
                       value: b.value,
                       automated: b.automated,
                       defaultValue: unityVolume,
-                      height: h,
                       width: 24,
                       label: name,
                       hint: l.mixFaderHint,
@@ -231,25 +375,16 @@ class MixerStrip extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 3),
-                  LiveLedMeter(
-                    repaint: meters,
-                    read: () => [meters.reading(index, 0), meters.reading(index, 1)],
-                    width: 9,
-                    height: h - 8,
-                    segments: (h / 5).floor().clamp(12, 40),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Sp.x1),
+                    child: LiveLedMeter(repaint: meters.bus(index), read: () => meters.readings(index), width: 9),
                   ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
         ),
-        SizedBox(
-          height: 14,
-          child: Text(
-            faderDbText(s, ins.volume),
-            style: context.type.mono(10).copyWith(color: dim ? c.text3 : c.text2),
-          ),
-        ),
+        _FaderText(index: index, color: dim ? c.text3 : c.text2),
         if (!isMaster) ...[_InputRow(index: index), const SizedBox(height: 2)],
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -258,7 +393,8 @@ class MixerStrip extends ConsumerWidget {
               icon: Mm6Icons.mute,
               on: ins.mute,
               tone: Mm6ButtonTone.record,
-              hint: l.mixMute,
+              label: l.mixMute,
+              hint: keys.hint(l, l.mixMute, const [AppCommand.muteInsert]),
               onTap: () => pn.toggleInsertMute(index),
             ),
             if (!isMaster) ...[
@@ -267,7 +403,8 @@ class MixerStrip extends ConsumerWidget {
                 icon: Mm6Icons.solo,
                 on: ins.solo,
                 tone: Mm6ButtonTone.accent,
-                hint: l.mixSolo,
+                label: l.cmdSoloInsert,
+                hint: keys.hint(l, l.mixSolo, const [AppCommand.soloInsert]),
                 onTap: () => pn.toggleInsertSolo(index, additive: HardwareKeyboard.instance.isControlPressed),
               ),
             ],
@@ -283,8 +420,7 @@ class MixerStrip extends ConsumerWidget {
       ],
     );
 
-    return Semantics(
-      container: true,
+    final strip = SpokenGroup(
       selected: selected,
       label: name,
       child: Container(
@@ -312,6 +448,14 @@ class MixerStrip extends ConsumerWidget {
         ),
       ),
     );
+    // Tab goes through the controls of one strip, not of all 33.
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      descendantsAreTraversable: selected,
+      child: strip,
+    );
   }
 }
 
@@ -330,6 +474,8 @@ class _StripHeader extends ConsumerWidget {
   final Color? color;
   final bool selected;
 
+  static const height = 36.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
@@ -338,34 +484,43 @@ class _StripHeader extends ConsumerWidget {
       message: l.mixSelectHint,
       child: Mm6ContextMenu(
         entries: () => insertMenuEntries(context, ref, index),
-        child: GestureDetector(
-          onDoubleTap: () => renameInsertDialog(context, ref, index),
-          child: Container(
-            height: 36,
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: c.hairline)),
-            ),
-            child: Column(
-              children: [
-                Container(height: 3, color: color ?? const Color(0x00000000)),
-                const SizedBox(height: 2),
-                Text(
-                  number,
-                  style: context.type
-                      .mono(10, weight: FontWeight.w600)
-                      .copyWith(color: selected ? c.accentText : c.text3),
+        child: Spoken(
+          label: name,
+          hint: l.mixSelectHint,
+          selected: selected,
+          onTap: () => ref.read(mixerSelectionProvider.notifier).select(index),
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onDoubleTap: () => renameInsertDialog(context, ref, index),
+            child: ExcludeSemantics(
+              child: Container(
+                height: height,
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: c.hairline)),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: context.type.xs.copyWith(color: selected ? c.text1 : c.text2),
-                  ),
+                child: Column(
+                  children: [
+                    Container(height: 3, color: color ?? const Color(0x00000000)),
+                    const SizedBox(height: 2),
+                    Text(
+                      number,
+                      style: context.type
+                          .mono(10, weight: FontWeight.w600)
+                          .copyWith(color: selected ? c.accentText : c.text3),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: context.type.xs.copyWith(color: selected ? c.text1 : c.text2),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -395,6 +550,7 @@ class _FxDots extends StatelessWidget {
             on: c.accent,
             bypassed: c.text3,
             empty: c.hairline,
+            pixel: pixelOf(context),
           ),
         ),
       ),
@@ -403,26 +559,42 @@ class _FxDots extends StatelessWidget {
 }
 
 class _FxDotsPainter extends CustomPainter {
-  _FxDotsPainter({required this.states, required this.on, required this.bypassed, required this.empty});
+  _FxDotsPainter({
+    required this.states,
+    required this.on,
+    required this.bypassed,
+    required this.empty,
+    required this.pixel,
+  });
   final List<int> states;
   final Color on, bypassed, empty;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width / states.length;
-    final p = Paint();
+    final batch = ShapeBatch(canvas, shapes: states.length, pixel: pixel);
+    // All marks are equally wide, so they stand on whole pixels.
+    final pitch = (size.width / states.length / pixel + 1e-4).floorToDouble() * pixel;
+    final gap = batch.lineWidth();
+    final left = batch.snap((size.width - pitch * states.length + gap) / 2);
     for (var k = 0; k < states.length; k++) {
-      p.color = switch (states[k]) {
+      final color = switch (states[k]) {
         2 => on,
         1 => bypassed,
         _ => empty,
       };
-      canvas.drawRect(Rect.fromLTWH(k * w + 0.5, 0, w - 1.5, size.height), p);
+      batch.rect(left + k * pitch, 0, left + (k + 1) * pitch - gap, size.height, argb(color));
     }
+    batch.flush();
   }
 
   @override
-  bool shouldRepaint(_FxDotsPainter old) => !_same(old.states, states) || old.on != on || old.empty != empty;
+  bool shouldRepaint(_FxDotsPainter old) =>
+      !_same(old.states, states) ||
+      old.on != on ||
+      old.bypassed != bypassed ||
+      old.empty != empty ||
+      old.pixel != pixel;
 
   static bool _same(List<int> a, List<int> b) {
     if (a.length != b.length) return false;
@@ -691,7 +863,11 @@ List<Mm6MenuEntry> insertMenuEntries(BuildContext context, WidgetRef ref, int in
   final pn = ref.read(projectProvider.notifier);
   final ins = ref.read(projectProvider).mixer[index];
   return [
-    Mm6MenuEntry(label: l.mixRename, onSelected: () => renameInsertDialog(context, ref, index)),
+    Mm6MenuEntry(
+      label: l.mixRename,
+      shortcut: ref.read(shortcutsProvider).label(AppCommand.renameInsert),
+      onSelected: () => renameInsertDialog(context, ref, index),
+    ),
     Mm6MenuEntry(
       label: l.mixColor,
       children: [
@@ -743,6 +919,7 @@ class _SlotList extends ConsumerWidget {
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: Sp.x2, vertical: Sp.x1),
+            addRepaintBoundaries: false,
             children: [for (var k = 0; k < fxSlotCount; k++) EffectSlotRow(insert: i, slot: k)],
           ),
         ),
@@ -786,14 +963,6 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Opens the editor of an effect over the workspace.
-void openEffectEditor(BuildContext context, WidgetRef ref, int effectId) {
-  final fx = ref.read(projectProvider).mixer.effect(effectId);
-  if (fx == null) return;
-  final area = MediaQuery.sizeOf(context);
-  ref.read(fxWindowsProvider.notifier).open(effectId, fx.kind, Size(area.width - 280, area.height - 160));
-}
-
 /// Effect picker grouped by category.
 List<Mm6MenuEntry> effectPickerEntries(BuildContext context, void Function(int kind) pick) {
   final l = L10n.of(context);
@@ -827,12 +996,19 @@ class EffectSlotRow extends ConsumerStatefulWidget {
 
 class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
   final _picker = MenuController();
+  bool _keyboard = false;
   bool _hover = false;
   bool _dropTarget = false;
 
+  void _togglePicker() {
+    if (_picker.isOpen) return _picker.close();
+    setState(() => _keyboard = pressedByKey);
+    _picker.open();
+  }
+
   void _add(int kind) {
     final id = ref.read(projectProvider.notifier).addEffect(widget.insert, widget.slot, kind);
-    openEffectEditor(context, ref, id);
+    openEffectEditor(ref, id);
   }
 
   @override
@@ -843,19 +1019,15 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
     final fx = ref.watch(projectProvider.select((p) => p.mixer[widget.insert].slot(widget.slot)));
     final pn = ref.read(projectProvider.notifier);
     final persian = context.type.isPersian;
-    final hint = l.mixSlotHint(s.uiDigits('${widget.slot + 1}'));
+    final number = s.uiDigits('${widget.slot + 1}');
+    final hint = l.mixSlotHint(number);
 
     Widget name;
     if (fx == null) {
       name = MenuAnchor(
         controller: _picker,
-        menuChildren: buildMenuEntries(context, effectPickerEntries(context, _add)),
-        child: _SlotName(
-          text: l.mixSlotEmpty,
-          empty: true,
-          hover: _hover,
-          onTap: () => _picker.isOpen ? _picker.close() : _picker.open(),
-        ),
+        menuChildren: buildMenuEntries(context, effectPickerEntries(context, _add), keyboard: _keyboard),
+        child: _SlotName(text: l.mixSlotEmpty, empty: true, hover: _hover, hint: hint, onTap: _togglePicker),
       );
     } else {
       final label = _SlotName(
@@ -863,7 +1035,8 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
         sub: persian ? fx.spec.fa : fx.spec.en,
         bypassed: !fx.enabled,
         hover: _hover,
-        onTap: () => openEffectEditor(context, ref, fx.id),
+        hint: hint,
+        onTap: () => openEffectEditor(ref, fx.id),
       );
       name = Draggable<int>(
         data: fx.id,
@@ -877,7 +1050,9 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
       children: [
         SizedBox(
           width: 18,
-          child: Text(s.uiDigits('${widget.slot + 1}'), style: context.type.mono(10).copyWith(color: c.text3)),
+          child: ExcludeSemantics(
+            child: Text(number, style: context.type.mono(10).copyWith(color: c.text3)),
+          ),
         ),
         Mm6Button(
           icon: Mm6Icons.power,
@@ -921,7 +1096,7 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
           height: 18,
           minWidth: 18,
           hint: hint,
-          semanticLabel: hint,
+          semanticLabel: l.mixSlotMenu(number),
           entries: () => _menu(context, fx),
         ),
       ],
@@ -949,7 +1124,7 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: _dropTarget ? c.accent : const Color(0x00000000), width: 2)),
             ),
-            child: row,
+            child: SpokenGroup(label: l.mixSlotName(number), child: row),
           ),
         ),
       ),
@@ -962,24 +1137,18 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
     final i = widget.insert, k = widget.slot;
     if (fx == null) return [Mm6MenuEntry(label: l.mixAddEffect, children: effectPickerEntries(context, _add))];
     return [
-      Mm6MenuEntry(label: l.mixOpenEditor, onSelected: () => openEffectEditor(context, ref, fx.id)),
+      Mm6MenuEntry(label: l.mixOpenEditor, onSelected: () => openEffectEditor(ref, fx.id)),
       Mm6MenuEntry(
         label: l.mixReplaceEffect,
         children: effectPickerEntries(context, (kind) {
-          ref.read(fxWindowsProvider.notifier).close(fx.id);
+          ref.read(windowsProvider.notifier).close(fx.id);
           _add(kind);
         }),
       ),
       if (k > 0) Mm6MenuEntry(label: l.mixMoveUp, onSelected: () => pn.moveEffect(i, k, k - 1)),
       if (k < fxSlotCount - 1) Mm6MenuEntry(label: l.mixMoveDown, onSelected: () => pn.moveEffect(i, k, k + 1)),
       Mm6MenuEntry(label: l.mixResetEffect, onSelected: () => pn.resetEffect(fx.id)),
-      Mm6MenuEntry(
-        label: l.mixRemoveEffect,
-        onSelected: () {
-          ref.read(fxWindowsProvider.notifier).close(fx.id);
-          pn.removeEffect(i, k);
-        },
-      ),
+      Mm6MenuEntry(label: l.mixRemoveEffect, onSelected: () => pn.removeEffect(i, k)),
     ];
   }
 }
@@ -991,6 +1160,7 @@ class _SlotName extends StatelessWidget {
     this.empty = false,
     this.bypassed = false,
     required this.hover,
+    required this.hint,
     required this.onTap,
   });
 
@@ -999,48 +1169,54 @@ class _SlotName extends StatelessWidget {
   final bool empty;
   final bool bypassed;
   final bool hover;
+  final String hint;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = context.type;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 20,
-          padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
-          decoration: BoxDecoration(
-            color: empty ? const Color(0x00000000) : (hover ? c.surface3 : c.surface2),
-            borderRadius: Radii.controlBr,
-            border: Border.all(color: empty && !hover ? c.surface3 : c.hairline),
+    return Pressable(
+      label: sub == null ? text : '$text, $sub',
+      hint: hint,
+      onPressed: onTap,
+      builder: (context, _, focused) => Container(
+        height: 20,
+        padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
+        decoration: BoxDecoration(
+          color: empty ? const Color(0x00000000) : (hover ? c.surface3 : c.surface2),
+          borderRadius: Radii.controlBr,
+          border: Border.all(
+            color: focused
+                ? c.accent
+                : empty && !hover
+                ? c.surface3
+                : c.hairline,
           ),
-          child: Row(
-            children: [
-              Text(
-                text,
-                style: (empty ? t.xs : t.sm).copyWith(
-                  color: empty ? c.text3 : (bypassed ? c.text3 : c.text1),
-                  fontWeight: empty ? FontWeight.w400 : FontWeight.w600,
-                  decoration: bypassed ? TextDecoration.lineThrough : null,
-                  decorationColor: c.text3,
+        ),
+        child: Row(
+          children: [
+            Text(
+              text,
+              style: (empty ? t.xs : t.sm).copyWith(
+                color: empty ? c.text3 : (bypassed ? c.text3 : c.text1),
+                fontWeight: empty ? FontWeight.w400 : FontWeight.w600,
+                decoration: bypassed ? TextDecoration.lineThrough : null,
+                decorationColor: c.text3,
+              ),
+            ),
+            if (sub != null) ...[
+              const SizedBox(width: Sp.x1),
+              Expanded(
+                child: Text(
+                  sub!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.xs.copyWith(color: c.text3),
                 ),
               ),
-              if (sub != null) ...[
-                const SizedBox(width: Sp.x1),
-                Expanded(
-                  child: Text(
-                    sub!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.xs.copyWith(color: c.text3),
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -1119,6 +1295,7 @@ class _RoutingList extends ConsumerWidget {
                     style: t.xs.copyWith(color: c.text1),
                   ),
                 ),
+                // The icon says "audio" or "sidechain" to the eye only.
                 if (r.sidechain)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: Sp.x1),
@@ -1208,6 +1385,7 @@ class _RoutingList extends ConsumerWidget {
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
+            addRepaintBoundaries: false,
             children: children,
           ),
         ),

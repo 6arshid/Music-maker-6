@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/settings/app_settings.dart';
 import '../core/theme/theme.dart';
 import '../l10n/app_localizations.dart';
+import '../services/native_window.dart';
 import 'shell.dart';
 import 'ui_scale.dart';
 
@@ -15,6 +16,8 @@ class Mm6App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
+    final still = ref.watch(reduceMotionProvider);
+    ThemeData theme(Mm6Colors colors) => buildTheme(colors, s.locale);
     return MaterialApp(
       title: 'Music Maker 6',
       debugShowCheckedModeBanner: false,
@@ -26,11 +29,20 @@ class Mm6App extends ConsumerWidget {
         ThemePref.light => ThemeMode.light,
         ThemePref.system => ThemeMode.system,
       },
-      theme: buildTheme(Mm6Colors.light, s.locale),
-      darkTheme: buildTheme(Mm6Colors.dark, s.locale),
+      theme: theme(s.highContrast ? Mm6Colors.lightContrast : Mm6Colors.light),
+      darkTheme: theme(s.highContrast ? Mm6Colors.darkContrast : Mm6Colors.dark),
+      // While Windows has a contrast theme.
+      highContrastTheme: theme(Mm6Colors.lightContrast),
+      highContrastDarkTheme: theme(Mm6Colors.darkContrast),
       // Hand-tuned palettes are not interpolated; switch crisply.
       themeAnimationDuration: Duration.zero,
-      builder: (context, child) => UiScale(scale: s.uiScale, child: child!),
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(disableAnimations: still || mq.disableAnimations),
+          child: UiScale(scale: s.uiScale, child: child!),
+        );
+      },
       home: home,
     );
   }

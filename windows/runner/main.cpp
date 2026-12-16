@@ -13,9 +13,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // Tells the installer that the app is running (AppMutex in
+  // installer/music_maker_6.iss): it asks to close it instead of replacing
+  // files in use. Held until the process ends.
+  ::CreateMutexW(nullptr, FALSE, L"MusicMaker6.Running");
+
   // Initialize COM, so that it is available for use in the library and/or
-  // plugins.
-  ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+  // plugins; with OLE, for files dropped on the window (see file_drop.h).
+  ::OleInitialize(nullptr);
 
   flutter::DartProject project(L"data");
 
@@ -44,6 +49,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
-  ::CoUninitialize();
+  ::OleUninitialize();
   return EXIT_SUCCESS;
 }

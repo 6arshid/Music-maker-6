@@ -139,7 +139,7 @@ class NarrationActions {
     final arrangement = ref.read(projectProvider).arrangement;
     final clips = [for (final id in clipIds) ?arrangement.clipById(id)];
     if (clips.isEmpty) return;
-    ref.read(workspaceProvider.notifier).activateTab(PanelId.playlist);
+    ref.read(workspaceProvider.notifier).show(PanelId.playlist);
     final first = clips.reduce((a, b) => b.start < a.start ? b : a);
     final row = arrangement.tracks.indexWhere((t) => t.id == first.trackId);
     ref.read(playlistProvider.notifier)
@@ -157,7 +157,7 @@ class NarrationActions {
     final insert = narratorInsertOf(ref.read(projectProvider));
     if (insert < 0) return;
     ref.read(mixerSelectionProvider.notifier).select(insert);
-    ref.read(workspaceProvider.notifier).open(PanelId.mixer);
+    ref.read(workspaceProvider.notifier).show(PanelId.mixer);
   }
 
   void setDucking(bool on, {required double depthDb}) {

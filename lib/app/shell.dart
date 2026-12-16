@@ -1,25 +1,22 @@
 import 'package:flutter/material.dart' show Material, MaterialType;
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/settings/app_settings.dart';
 import '../core/theme/theme.dart';
 import '../design/grain.dart';
+import '../design/hint.dart';
+import '../design/still.dart';
 import '../engine/engine_sync.dart';
 import '../engine/live_input.dart';
 import '../features/automation/automation_state.dart';
+import '../features/browser/file_drop.dart';
 import '../features/narration/narration_state.dart';
-import '../features/project/project_actions.dart';
 import '../features/project/project_lifecycle.dart';
 import '../features/recording/recording_state.dart';
-import '../features/settings/settings_dialog.dart';
+import '../features/shortcuts/app_shortcuts.dart';
 import '../features/transport/transport_bar.dart';
-import '../features/transport/transport_state.dart';
 import '../features/workspace/hint_bar.dart';
-import '../features/workspace/workspace_state.dart';
 import '../features/workspace/workspace_view.dart';
-import '../model/project_notifier.dart';
 
 /// Main window: transport on top, workspace, hint bar at the bottom.
 class Shell extends ConsumerWidget {
@@ -40,48 +37,29 @@ class Shell extends ConsumerWidget {
     ref.listen<bool>(narrationPrefsProvider.select((p) => p.enabled), (_, on) {
       if (!on && ref.read(narrationPreviewProvider).take != null) ref.read(narrationPreviewProvider.notifier).stop();
     });
-    final pn = ref.read(projectProvider.notifier);
-    final ws = ref.read(workspaceProvider.notifier);
-    final settings = ref.read(settingsProvider.notifier);
-    double scale() => ref.read(settingsProvider).uiScale;
-    ProjectActions actions() => ProjectActions(context, ref);
-    return ProjectLifecycle(
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.keyN, control: true): () => actions().newProject(),
-          const SingleActivator(LogicalKeyboardKey.keyO, control: true): () => actions().open(),
-          const SingleActivator(LogicalKeyboardKey.keyS, control: true): () => actions().save(),
-          const SingleActivator(LogicalKeyboardKey.keyS, control: true, shift: true): () => actions().saveAs(),
-          const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => actions().exportAudio(),
-          for (final p in PanelId.values)
-            if (p.key case final key?) SingleActivator(key): () => ws.toggle(p),
-          const SingleActivator(LogicalKeyboardKey.space): ref.read(transportProvider.notifier).togglePlayStop,
-          const SingleActivator(LogicalKeyboardKey.keyZ, control: true): pn.undo,
-          const SingleActivator(LogicalKeyboardKey.keyY, control: true): pn.redo,
-          const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): pn.redo,
-          const SingleActivator(LogicalKeyboardKey.comma, control: true): () => showMm6SettingsDialog(context),
-          const SingleActivator(LogicalKeyboardKey.equal, control: true): () => settings.setUiScale(scale() + 0.05),
-          const SingleActivator(LogicalKeyboardKey.minus, control: true): () => settings.setUiScale(scale() - 0.05),
-          const SingleActivator(LogicalKeyboardKey.digit0, control: true): () => settings.setUiScale(1.0),
-          const SingleActivator(LogicalKeyboardKey.escape): () => ref.read(midiLearnProvider.notifier).cancel(),
-        },
+    return const ProjectLifecycle(
+      child: AppShortcuts(
         // A scope of its own: a text field that is left (a click next to
         // it) hands the focus to the nearest scope. Inside the shortcuts,
         // they go on working.
-        child: const FocusScope(
+        child: FocusScope(
           autofocus: true,
           child: Material(
             type: MaterialType.transparency,
-            child: GrainBackground(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TransportBar(),
-                  Expanded(
-                    child: Padding(padding: EdgeInsets.all(Sp.x1), child: WorkspaceView()),
+            child: FocusHints(
+              child: GrainBackground(
+                child: FileDropArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TransportBar(),
+                      Expanded(
+                        child: Padding(padding: EdgeInsets.all(Sp.x1), child: WorkspaceView()),
+                      ),
+                      Still(child: HintBar()),
+                    ],
                   ),
-                  HintBar(),
-                ],
+                ),
               ),
             ),
           ),

@@ -119,7 +119,7 @@ void main() {
         ],
       ),
     );
-    await settleSvgs(tester);
+    await settleAll(tester);
     final ctx = tester.element(find.byType(HintBar));
     l = L10n.of(ctx);
     c = ProviderScope.containerOf(ctx);
@@ -224,15 +224,15 @@ void main() {
       await tap(tester, button(l.narrAddLines));
       expect([for (final x in p().narration.lines) x.text], ['سلام دنیا', 'Hello world']);
       expect(tester.widget<TextField>(box).controller!.text, isEmpty);
-      expect(tester.widget<TextField>(inPanel(field(l.narrLineN('01')))).textDirection, TextDirection.rtl);
-      expect(tester.widget<TextField>(inPanel(field(l.narrLineN('02')))).textDirection, TextDirection.ltr);
+      expect(tester.widget<TextField>(inPanel(field(l.narrLineN('1')))).textDirection, TextDirection.rtl);
+      expect(tester.widget<TextField>(inPanel(field(l.narrLineN('2')))).textDirection, TextDirection.ltr);
 
-      await tester.enterText(inPanel(field(l.narrLineN('02'))), 'Hello there');
+      await tester.enterText(inPanel(field(l.narrLineN('2'))), 'Hello there');
       await tester.pump();
       expect(p().narration.lines[1].text, 'Hello there');
       pn().undo();
       await tester.pump();
-      expect(tester.widget<TextField>(inPanel(field(l.narrLineN('02')))).controller!.text, 'Hello world');
+      expect(tester.widget<TextField>(inPanel(field(l.narrLineN('2')))).controller!.text, 'Hello world');
     });
 
     testWidgets('by sentences, and with Ctrl+Enter; Space types a space', (tester) async {
@@ -457,7 +457,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(inPanel(find.text(l.narrOutdated)), findsNothing);
-      await tester.enterText(inPanel(field(l.narrLineN('01'))), 'one more');
+      await tester.enterText(inPanel(field(l.narrLineN('1'))), 'one more');
       await tester.pump();
       expect(inPanel(find.text(l.narrOutdated)), findsOneWidget);
       expect(button(l.narrGenerateAll('1')), findsOneWidget);

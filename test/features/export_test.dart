@@ -148,7 +148,7 @@ void main() {
           ],
         ),
       );
-      await settleSvgs(tester);
+      await settleAll(tester);
       final ctx = tester.element(find.byType(HintBar));
       l = L10n.of(ctx);
       c = ProviderScope.containerOf(ctx);

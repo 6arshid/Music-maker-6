@@ -33,6 +33,41 @@ void main() {
     });
   }
 
+  for (final (name, c) in [('dark', Mm6Colors.darkContrast), ('light', Mm6Colors.lightContrast)]) {
+    group('$name theme in high contrast', () {
+      final surfaces = {'bg': c.bg, 'surface1': c.surface1, 'surface2': c.surface2, 'surface3': c.surface3};
+      void atLeast(double least, Map<String, Color> inks, Map<String, Color> grounds) {
+        final low = [
+          for (final i in inks.entries)
+            for (final g in grounds.entries)
+              if (Contrast.ratio(i.value, g.value) case final r when r < least)
+                '${i.key} on ${g.key} = ${r.toStringAsFixed(2)}:1',
+        ];
+        expect(low, isEmpty, reason: 'at least $least:1');
+      }
+
+      test('texts reach 7:1 on every surface', () {
+        atLeast(Contrast.aaa, {
+          'text1': c.text1,
+          'text2': c.text2,
+          'text3': c.text3,
+          'accentText': c.accentText,
+          'recordText': c.recordText,
+        }, surfaces);
+        atLeast(Contrast.aaa, {'onAccent': c.onAccent}, {'accent': c.accent});
+        atLeast(Contrast.aaa, {'segmentOn': c.segmentOn, 'caption': Mm6Colors.dark.text2}, {'displayBg': c.displayBg});
+      });
+      test('lines and lights reach 3:1 on every surface', () {
+        atLeast(Contrast.marks, {'hairline': c.hairline, 'accent': c.accent, 'record': c.record}, surfaces);
+        atLeast(
+          Contrast.marks,
+          {'meterLow': c.meterLow, 'meterMid': c.meterMid, 'meterHigh': c.meterHigh},
+          {'bg': c.bg, 'surface1': c.surface1},
+        );
+      });
+    });
+  }
+
   test('ratio matches known reference values', () {
     expect(Contrast.ratio(const Color(0xFF000000), const Color(0xFFFFFFFF)), closeTo(21, 0.01));
     expect(Contrast.ratio(const Color(0xFF777777), const Color(0xFFFFFFFF)), closeTo(4.48, 0.01));

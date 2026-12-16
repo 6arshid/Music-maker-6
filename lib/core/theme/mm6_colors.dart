@@ -35,6 +35,7 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
     required this.displayBg,
     required this.palette,
     required this.noiseOpacity,
+    this.highContrast = false,
   });
 
   final Brightness brightness;
@@ -68,6 +69,14 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
 
   /// Opacity of the background grain (2–3 %).
   final double noiseOpacity;
+
+  /// One of the themes for stronger contrast: what is told apart by its fill
+  /// alone gets an edge as well.
+  final bool highContrast;
+
+  /// Strength of the lines of a time grid. Full hairlines of the contrast
+  /// themes would drown what lies on them.
+  double get gridAlpha => highContrast ? 0.45 : 1;
 
   static const List<Color> channelPalette = [
     Color(0xFFC9963B),
@@ -137,6 +146,63 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
     noiseOpacity: 0.022,
   );
 
+  /// Both themes once more for people who need stronger contrast: texts
+  /// reach WCAG AAA (7:1) and lines 3:1 on every surface, and the grain is
+  /// gone. Colours keep their hue.
+  static const darkContrast = Mm6Colors(
+    brightness: Brightness.dark,
+    bg: Color(0xFF000000),
+    surface1: Color(0xFF0B0A09),
+    surface2: Color(0xFF171513),
+    surface3: Color(0xFF262320),
+    hairline: Color(0xFF8F877C),
+    text1: Color(0xFFFFFFFF),
+    text2: Color(0xFFE4DDD2),
+    text3: Color(0xFFCDC5B9),
+    accent: Color(0xFFFF8447),
+    accentText: Color(0xFFFFA477),
+    onAccent: Color(0xFF000000),
+    record: Color(0xFFFF5C5E),
+    recordText: Color(0xFFFFA6A7),
+    meterLow: Color(0xFF93DB70),
+    meterMid: Color(0xFFFFC85F),
+    meterHigh: Color(0xFFFF6A5C),
+    meterOff: Color(0xFF3B3631),
+    segmentOn: Color(0xFFFF8447),
+    segmentOff: Color(0xFF2E2925),
+    displayBg: Color(0xFF000000),
+    palette: channelPalette,
+    noiseOpacity: 0,
+    highContrast: true,
+  );
+
+  static const lightContrast = Mm6Colors(
+    brightness: Brightness.light,
+    bg: Color(0xFFFFFFFF),
+    surface1: Color(0xFFFFFFFF),
+    surface2: Color(0xFFF2EFE8),
+    surface3: Color(0xFFE6E1D7),
+    hairline: Color(0xFF6E675D),
+    text1: Color(0xFF000000),
+    text2: Color(0xFF2B2722),
+    text3: Color(0xFF3D3832),
+    accent: Color(0xFF9B3107),
+    accentText: Color(0xFF7F2704),
+    onAccent: Color(0xFFFFFFFF),
+    record: Color(0xFFC01F22),
+    recordText: Color(0xFF8A1618),
+    meterLow: Color(0xFF3F7D22),
+    meterMid: Color(0xFF9A6A00),
+    meterHigh: Color(0xFFC01F22),
+    meterOff: Color(0xFFCFC8BB),
+    segmentOn: Color(0xFFFF8447),
+    segmentOff: Color(0xFF2E2824),
+    displayBg: Color(0xFF000000),
+    palette: channelPalette,
+    noiseOpacity: 0,
+    highContrast: true,
+  );
+
   bool get isDark => brightness == Brightness.dark;
 
   Color paletteAt(int index) => palette[index % palette.length];
@@ -166,6 +232,7 @@ class Mm6Colors extends ThemeExtension<Mm6Colors> {
     displayBg: displayBg,
     palette: palette,
     noiseOpacity: noiseOpacity,
+    highContrast: highContrast,
   );
 
   /// Themes switch instantly: interpolating two hand-tuned palettes produces

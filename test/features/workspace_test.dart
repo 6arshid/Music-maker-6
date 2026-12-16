@@ -76,7 +76,6 @@ void main() {
     test('is not there while narration is off', () {
       expect(c.read(narrationPrefsProvider).enabled, isFalse, reason: 'off until the user wants it');
       expect(s().isOpen(PanelId.narration), isFalse);
-      expect(PanelId.narration.key, isNull);
     });
 
     test('comes and goes with its switch', () {

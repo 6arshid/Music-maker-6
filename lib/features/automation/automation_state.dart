@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/monotonic.dart';
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
 import '../../model/project.dart';
@@ -24,6 +25,14 @@ final liveAutomationProvider = Provider.autoDispose.family<double?, String>((ref
   if (!ref.watch(transportProvider.select((t) => t.playing && t.songMode))) return null;
   return lane.valueAt(ref.watch(playheadProvider));
 });
+
+/// The tempo at [tick] of what plays: that of the tempo lane in song mode,
+/// else the one of the transport.
+double tempoAt(Ref ref, double tick) {
+  final t = ref.read(transportProvider);
+  final lane = t.songMode ? ref.read(automationLanesProvider)[tempoTarget] : null;
+  return lane == null ? t.tempo : tempoMap.value(lane.valueAt(tick));
+}
 
 /// Targets whose control the user holds (their lanes wait).
 final touchedTargetsProvider = NotifierProvider<TouchedTargets, Set<String>>(TouchedTargets.new);
@@ -105,7 +114,7 @@ class AutomationController {
 
   /// A playing frame arrived since the last stop ([_tick] is current).
   bool _played = false;
-  final _clock = Stopwatch()..start();
+  late final Duration Function() _clock = ref.read(monotonicProvider);
   Duration _frameAt = Duration.zero;
 
   /// Touched target → release timer (null while a pointer holds it).
@@ -128,14 +137,14 @@ class AutomationController {
     _prevTick = _tick;
     _tick = f.positionTicks;
     _countIn = f.countIn;
-    _frameAt = _clock.elapsed;
+    _frameAt = _clock();
   }
 
   /// Where the playhead is now: the last frame's position moved on by the
   /// time since it (frames come at ~60 Hz).
   double get _now {
-    final dt = math.min(0.05, (_clock.elapsed - _frameAt).inMicroseconds / 1e6);
-    return _tick + dt * ref.read(transportProvider).tempo / 60 * TransportState.ppq;
+    final dt = math.min(0.05, (_clock() - _frameAt).inMicroseconds / 1e6);
+    return _tick + dt * tempoAt(ref, _tick) / 60 * ppq;
   }
 
   // ---- touch -----------------------------------------------------------
@@ -182,9 +191,7 @@ class AutomationController {
   void moved(String target, String name, double norm, {bool held = false}) {
     if (ref.read(automationLanesProvider).containsKey(target)) touch(target, held: held);
     if (!recordingAutomation) return;
-    _takes
-        .putIfAbsent(target, () => _Take(name))
-        .add(_now, norm.clamp(0.0, 1.0), heldUntil: _prevTick, now: _clock.elapsed);
+    _takes.putIfAbsent(target, () => _Take(name)).add(_now, norm.clamp(0.0, 1.0), heldUntil: _prevTick, now: _clock());
   }
 
   /// Number of controls recorded in the current take.
@@ -200,7 +207,8 @@ class AutomationController {
   void stopping() {
     final t = ref.read(transportProvider);
     final pn = ref.read(projectProvider.notifier);
-    final tick = _tick;
+    // A control moved since the last report has recorded behind it.
+    final tick = _now;
     final played = _played;
     _played = false;
     final takes = [

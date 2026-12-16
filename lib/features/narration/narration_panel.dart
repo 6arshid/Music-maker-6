@@ -15,6 +15,7 @@ import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../design/progress.dart';
+import '../../design/spoken.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/narration_mix.dart';
 import '../../model/project.dart';
@@ -23,6 +24,8 @@ import '../../services/reveal.dart';
 import '../browser/browser_state.dart' show previewPositionProvider;
 import '../settings/settings_dialog.dart' show showMm6SettingsDialog;
 import '../transport/transport_state.dart';
+import '../workspace/panel_focus.dart';
+import '../workspace/workspace_state.dart' show PanelId;
 import 'narration_actions.dart';
 import 'narration_state.dart';
 import 'narration_status.dart';
@@ -42,33 +45,37 @@ class NarrationPanel extends ConsumerWidget {
     // Rows above the lines.
     const head = 2;
     return NarrationServiceWatch(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _StatusStrip(),
-          Container(height: 1, color: c.hairline),
-          Expanded(
-            child: ListView.builder(
-              itemCount: head + math.max(1, lines.length),
-              findChildIndexCallback: (key) {
-                if (key is! ValueKey<int>) return null;
-                final i = lines.indexWhere((l) => l.id == key.value);
-                return i < 0 ? null : head + i;
-              },
-              itemBuilder: (context, i) {
-                if (i == 0) return const _VoiceSection();
-                if (i == 1) return const _ScriptBox();
-                if (lines.isEmpty) return const _Empty();
-                final line = lines[i - head];
-                return _LineTile(key: ValueKey<int>(line.id), line: line, index: i - head, count: lines.length);
-              },
+      child: Focus(
+        focusNode: ref.read(panelFocusProvider.notifier).nodeOf(PanelId.narration),
+        skipTraversal: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _StatusStrip(),
+            Container(height: 1, color: c.hairline),
+            Expanded(
+              child: ListView.builder(
+                itemCount: head + math.max(1, lines.length),
+                findChildIndexCallback: (key) {
+                  if (key is! ValueKey<int>) return null;
+                  final i = lines.indexWhere((l) => l.id == key.value);
+                  return i < 0 ? null : head + i;
+                },
+                itemBuilder: (context, i) {
+                  if (i == 0) return const _VoiceSection();
+                  if (i == 1) return const _ScriptBox();
+                  if (lines.isEmpty) return const _Empty();
+                  final line = lines[i - head];
+                  return _LineTile(key: ValueKey<int>(line.id), line: line, index: i - head, count: lines.length);
+                },
+              ),
             ),
-          ),
-          Container(height: 1, color: c.hairline),
-          const _ActionBar(),
-          Container(height: 1, color: c.hairline),
-          const _MixBar(),
-        ],
+            Container(height: 1, color: c.hairline),
+            const _ActionBar(),
+            Container(height: 1, color: c.hairline),
+            const _MixBar(),
+          ],
+        ),
       ),
     );
   }
@@ -100,13 +107,16 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Sp.x2),
-    child: Row(
-      children: [
-        SizedBox(width: 68, child: _Label(label)),
-        Expanded(
-          child: Align(alignment: AlignmentDirectional.centerStart, child: child),
-        ),
-      ],
+    child: SpokenGroup(
+      label: label,
+      child: Row(
+        children: [
+          SizedBox(width: 68, child: ExcludeSemantics(child: _Label(label))),
+          Expanded(
+            child: Align(alignment: AlignmentDirectional.centerStart, child: child),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -159,7 +169,7 @@ class _StatusStrip extends ConsumerWidget {
         semanticLabel: l.narrStart,
         dense: true,
         height: 22,
-        selected: true,
+        primary: true,
         tone: Mm6ButtonTone.accent,
         onPressed: service.launch,
       );
@@ -169,7 +179,7 @@ class _StatusStrip extends ConsumerWidget {
         semanticLabel: l.narrInstall,
         dense: true,
         height: 22,
-        selected: true,
+        primary: true,
         tone: Mm6ButtonTone.accent,
         onPressed: () => showVoiceStudioInstallDialog(context),
       );
@@ -299,10 +309,13 @@ class _VoiceSection extends ConsumerWidget {
             onChangeEnd: (_) => pn.seal(),
           ),
           const SizedBox(height: 2),
-          _Label(label),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(text(value), style: t.mono(10).copyWith(color: c.text2)),
+          // The knob says both.
+          ExcludeSemantics(child: _Label(label)),
+          ExcludeSemantics(
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(text(value), style: t.mono(10).copyWith(color: c.text2)),
+            ),
           ),
         ],
       ),
@@ -322,6 +335,7 @@ class _VoiceSection extends ConsumerWidget {
             label: l.narrVoice,
             child: Mm6Dropdown<String>(
               width: double.infinity,
+              semanticLabel: l.narrVoice,
               value: n.voiceId,
               options: voices,
               hint: l.narrVoiceHint,
@@ -354,6 +368,7 @@ class _VoiceSection extends ConsumerWidget {
               label: l.narrEffect,
               child: Mm6Dropdown<String>(
                 width: double.infinity,
+                semanticLabel: l.narrEffect,
                 value: n.preset,
                 options: presets,
                 hint: about.isEmpty ? l.narrEffectHint : about,
@@ -683,64 +698,70 @@ class _LineTileState extends ConsumerState<_LineTile> {
     final maxChars = ref.watch(narrationServiceProvider.select((v) => v.catalog?.maxChars ?? 0));
     final number = s.uiDigits((widget.index + 1).toString().padLeft(2, '0'));
     final tooLong = maxChars > 0 && line.text.length > maxChars;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: c.hairline)),
-      ),
-      padding: const EdgeInsetsDirectional.only(start: Sp.x3, end: Sp.x1, top: Sp.x2, bottom: Sp.x2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 24,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 7),
-              child: Text(
-                number,
-                style: t.mono(11, weight: FontWeight.w600).copyWith(color: c.accentText),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // This text is in the project, so Ctrl+Z is the project's.
-                Actions(
-                  actions: {
-                    UndoTextIntent: CallbackAction<UndoTextIntent>(onInvoke: (_) => _pn.undo()),
-                    RedoTextIntent: CallbackAction<RedoTextIntent>(onInvoke: (_) => _pn.redo()),
-                  },
-                  child: Mm6TextField(
-                    controller: _text,
-                    maxLines: null,
-                    minLines: 1,
-                    textDirection: detectTextDirection(line.text),
-                    semanticLabel: l.narrLineN(number),
-                    onChanged: (v) => _pn.setNarrationText(line.id, v),
+    final name = l.narrLineN(s.uiDigits('${widget.index + 1}'));
+    return SpokenGroup(
+      label: name,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: c.hairline)),
+        ),
+        padding: const EdgeInsetsDirectional.only(start: Sp.x3, end: Sp.x1, top: Sp.x2, bottom: Sp.x2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 24,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: ExcludeSemantics(
+                  child: Text(
+                    number,
+                    style: t.mono(11, weight: FontWeight.w600).copyWith(color: c.accentText),
                   ),
                 ),
-                if (tooLong)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Sp.x1),
-                    child: Text(l.narrTooLong(s.uiDigits('$maxChars')), style: t.xs.copyWith(color: c.recordText)),
-                  ),
-                const SizedBox(height: Sp.x1),
-                _Takes(line: line, job: job?.state, actions: _actions),
-                if (job != null) _JobRow(lineId: line.id, job: job, actions: _actions),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 2),
-          Mm6MenuButton(
-            icon: Mm6Icons.more,
-            height: 22,
-            minWidth: 22,
-            semanticLabel: l.narrLineMenu,
-            hint: l.narrLineMenu,
-            entries: _menu,
-          ),
-        ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // This text is in the project, so Ctrl+Z is the project's.
+                  Actions(
+                    actions: {
+                      UndoTextIntent: CallbackAction<UndoTextIntent>(onInvoke: (_) => _pn.undo()),
+                      RedoTextIntent: CallbackAction<RedoTextIntent>(onInvoke: (_) => _pn.redo()),
+                    },
+                    child: Mm6TextField(
+                      controller: _text,
+                      maxLines: null,
+                      minLines: 1,
+                      textDirection: detectTextDirection(line.text),
+                      semanticLabel: name,
+                      onChanged: (v) => _pn.setNarrationText(line.id, v),
+                    ),
+                  ),
+                  if (tooLong)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Sp.x1),
+                      child: Text(l.narrTooLong(s.uiDigits('$maxChars')), style: t.xs.copyWith(color: c.recordText)),
+                    ),
+                  const SizedBox(height: Sp.x1),
+                  _Takes(line: line, job: job?.state, actions: _actions),
+                  if (job != null) _JobRow(lineId: line.id, job: job, actions: _actions),
+                ],
+              ),
+            ),
+            const SizedBox(width: 2),
+            Mm6MenuButton(
+              icon: Mm6Icons.more,
+              height: 22,
+              minWidth: 22,
+              semanticLabel: l.narrLineMenu,
+              hint: l.narrLineMenu,
+              entries: _menu,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1090,10 +1111,11 @@ class _ActionBar extends ConsumerWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _Label(l.narrGap),
+                  ExcludeSemantics(child: _Label(l.narrGap)),
                   const SizedBox(width: Sp.x1),
                   Mm6Dropdown<double>(
                     width: 84,
+                    semanticLabel: l.narrGap,
                     value: n.gapSecs,
                     hint: l.narrGapHint,
                     options: [for (final g in gaps) (g, l.narrSecs(s.uiDigits(_number(g))))],
@@ -1180,9 +1202,11 @@ class _MixBarState extends ConsumerState<_MixBar> {
                 onChangeEnd: (_) => pn.seal(),
               ),
               const SizedBox(width: Sp.x1),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(db(depth), style: t.mono(11).copyWith(color: on ? c.text1 : c.text3)),
+              ExcludeSemantics(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(db(depth), style: t.mono(11).copyWith(color: on ? c.text1 : c.text3)),
+                ),
               ),
               const Spacer(),
               Mm6Button(

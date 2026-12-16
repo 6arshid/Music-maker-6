@@ -253,7 +253,7 @@ void main() {
           ],
         ),
       );
-      await settleSvgs(tester);
+      await settleAll(tester);
       final ctx = tester.element(find.byType(BrowserPanel));
       l = L10n.of(ctx);
       c = ProviderScope.containerOf(ctx);

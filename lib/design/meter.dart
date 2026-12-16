@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/theme/theme.dart';
+import 'shape_batch.dart';
+import 'still.dart';
 
 /// One channel of meter data in dBFS.
 @immutable
@@ -20,6 +22,13 @@ class MeterReading {
   final double holdDb;
 
   static const silent = MeterReading();
+
+  @override
+  bool operator ==(Object other) =>
+      other is MeterReading && other.peakDb == peakDb && other.rmsDb == rmsDb && other.holdDb == holdDb;
+
+  @override
+  int get hashCode => Object.hash(peakDb, rmsDb, holdDb);
 }
 
 abstract final class MeterScale {
@@ -72,6 +81,7 @@ class LedMeter extends StatelessWidget {
           mid: c.meterMid,
           high: c.meterHigh,
           off: c.meterOff,
+          pixel: pixelOf(context),
         ),
       ),
     );
@@ -79,31 +89,36 @@ class LedMeter extends StatelessWidget {
 }
 
 /// An [LedMeter] fed at telemetry rate: it repaints when [repaint] fires
-/// and reads its values at paint time, so its parent does not rebuild.
+/// and reads its values at paint time, so its parent does not rebuild. While
+/// nothing sounds it stands still.
 class LiveLedMeter extends StatelessWidget {
   const LiveLedMeter({
     super.key,
     required this.repaint,
     required this.read,
-    this.segments = 28,
+    this.segments,
     this.width = 12,
-    this.height = 140,
+    this.height,
     this.gap = 1,
   });
 
   final Listenable repaint;
   final List<MeterReading> Function() read;
-  final int segments;
+
+  /// null = one for every 5 px.
+  final int? segments;
   final double width;
-  final double height;
+
+  /// null = all the room there is.
+  final double? height;
   final double gap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return RepaintBoundary(
+    return Still(
       child: CustomPaint(
-        size: Size(width, height),
+        size: Size(width, height ?? double.infinity),
         painter: _LiveLedPainter(
           repaint: repaint,
           read: read,
@@ -113,6 +128,7 @@ class LiveLedMeter extends StatelessWidget {
           mid: c.meterMid,
           high: c.meterHigh,
           off: c.meterOff,
+          pixel: pixelOf(context),
         ),
       ),
     );
@@ -129,27 +145,30 @@ class _LiveLedPainter extends CustomPainter {
     required this.mid,
     required this.high,
     required this.off,
+    required this.pixel,
   }) : super(repaint: repaint);
 
   final List<MeterReading> Function() read;
-  final int segments;
+  final int? segments;
   final double gap;
   final Color low, mid, high, off;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) => LedMeterPainter(
     channels: read(),
-    segments: segments,
+    segments: segments ?? (size.height / 5).round().clamp(12, 40),
     gap: gap,
     low: low,
     mid: mid,
     high: high,
     off: off,
+    pixel: pixel,
   ).paint(canvas, size);
 
   @override
   bool shouldRepaint(_LiveLedPainter old) =>
-      old.segments != segments || old.off != off || old.low != low || old.read != read;
+      old.segments != segments || old.off != off || old.low != low || old.pixel != pixel || old.read != read;
 }
 
 class LedMeterPainter extends CustomPainter {
@@ -161,12 +180,14 @@ class LedMeterPainter extends CustomPainter {
     required this.mid,
     required this.high,
     required this.off,
+    this.pixel = 1,
   });
 
   final List<MeterReading> channels;
   final int segments;
   final double gap;
   final Color low, mid, high, off;
+  final double pixel;
 
   Color _zone(double segTopPos) {
     if (segTopPos > MeterScale.position(MeterScale.redDb)) return high;
@@ -179,8 +200,10 @@ class LedMeterPainter extends CustomPainter {
     final n = channels.length;
     if (n == 0) return;
     final colW = (size.width - gap * (n - 1)) / n;
-    final segH = (size.height - gap * (segments - 1)) / segments;
-    final paint = Paint();
+    final pitch = (size.height + gap) / segments;
+    final batch = ShapeBatch(canvas, shapes: n * segments, pixel: pixel);
+    // The same gap everywhere; the LEDs share what is left of the pixels.
+    final space = batch.lineWidth(gap);
     for (var ch = 0; ch < n; ch++) {
       final r = channels[ch];
       final peak = MeterScale.position(r.peakDb);
@@ -202,18 +225,18 @@ class LedMeterPainter extends CustomPainter {
         } else {
           color = off;
         }
-        final y = size.height - (i + 1) * segH - i * gap;
-        canvas.drawRect(Rect.fromLTWH(x, y, colW, segH), paint..color = color);
+        final top = i == segments - 1 ? 0.0 : batch.snap(size.height - (i + 1) * pitch) + space;
+        batch.rect(x, top, x + colW, batch.snap(size.height - i * pitch), argb(color));
       }
     }
+    batch.flush();
   }
 
   @override
   bool shouldRepaint(LedMeterPainter old) {
-    if (old.channels.length != channels.length || old.off != off || old.low != low) return true;
+    if (old.channels.length != channels.length || old.off != off || old.low != low || old.pixel != pixel) return true;
     for (var i = 0; i < channels.length; i++) {
-      final a = old.channels[i], b = channels[i];
-      if (a.peakDb != b.peakDb || a.rmsDb != b.rmsDb || a.holdDb != b.holdDb) return true;
+      if (old.channels[i] != channels[i]) return true;
     }
     return false;
   }

@@ -8,12 +8,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
+import '../../core/values.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
 import '../../design/hint.dart';
 import '../../design/icon.dart';
 import '../../design/ltr_editor.dart';
+import '../../design/shape_batch.dart' show pixelOf;
+import '../../design/spoken.dart';
+import '../../design/still.dart';
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
@@ -21,6 +25,7 @@ import '../../model/arrange_tools.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../automation/automation_editor.dart';
+import '../automation/automation_state.dart' show midiLearnProvider;
 import '../browser/browser_actions.dart';
 import '../browser/browser_drop.dart';
 import '../browser/browser_model.dart';
@@ -29,10 +34,16 @@ import '../channel_rack/rack_state.dart';
 import '../mixer/mixer_state.dart' show insertName;
 import '../narration/narration_prefs.dart';
 import '../piano_roll/note_tools.dart';
-import '../piano_roll/piano_roll.dart' show snapLabel;
+import '../piano_roll/piano_roll.dart' show ZoomButtons, snapLabel;
+import '../shortcuts/commands.dart';
+import '../shortcuts/shortcuts_state.dart';
+import '../transport/play_clock.dart';
 import '../transport/transport_state.dart';
+import '../workspace/panel_focus.dart';
+import '../workspace/spoken_names.dart';
 import '../workspace/workspace_state.dart';
-import 'audio_clip_dialog.dart';
+import 'audio_clip_window.dart';
+import 'playlist_commands.dart';
 import 'playlist_painters.dart';
 import 'playlist_state.dart';
 import 'waveform_cache.dart';
@@ -130,6 +141,8 @@ class _Toolbar extends ConsumerWidget {
     final source = v.audioSource == null
         ? pattern.name
         : audioSourceName(l, ref.read(engineApiProvider), v.audioSource!);
+    final keys = ref.watch(shortcutsProvider);
+    final commands = PlaylistCommands(ref, l);
     Widget gap([double w = Sp.x2]) => SizedBox(width: w);
     return SizedBox(
       height: 34,
@@ -147,7 +160,13 @@ class _Toolbar extends ConsumerWidget {
                 (PlaylistTool.erase, l.plToolErase),
               ],
               value: v.tool,
-              hint: l.plToolHint,
+              hint: keys.hint(l, l.plToolHint, const [
+                AppCommand.toolDraw,
+                AppCommand.toolPaint,
+                AppCommand.toolSelect,
+                AppCommand.toolSlice,
+                AppCommand.toolErase,
+              ]),
               onChanged: (t) => vn.set((x) => x.copyWith(tool: t)),
             ),
             gap(),
@@ -155,6 +174,7 @@ class _Toolbar extends ConsumerWidget {
               width: 96,
               value: v.snap,
               hint: l.plSnapHint,
+              semanticLabel: l.nameSnap,
               options: [for (final m in SnapMode.values) (m, snapLabel(l, m))],
               onChanged: (m) => vn.set((x) => x.copyWith(snap: m)),
             ),
@@ -181,12 +201,8 @@ class _Toolbar extends ConsumerWidget {
               iconSize: 14,
               label: l.plAddMarker,
               dense: true,
-              hint: l.plAddMarkerHint,
-              onPressed: () {
-                final ts = ref.read(transportProvider);
-                final at = ref.read(playheadProvider).floor();
-                pn.addMarker(snapFloor(math.max(0, at), ts.ticksPerBeat));
-              },
+              hint: keys.hint(l, l.plAddMarkerHint, const [AppCommand.addMarker]),
+              onPressed: commands.addMarker,
             ),
             gap(),
             Mm6Button(
@@ -197,21 +213,7 @@ class _Toolbar extends ConsumerWidget {
               onPressed: () => vn.set((x) => x.copyWith(follow: !x.follow)),
             ),
             gap(),
-            Mm6Button(
-              icon: Mm6Icons.zoomOut,
-              iconSize: 14,
-              minWidth: 26,
-              hint: l.prZoomOut,
-              onPressed: () => vn.zoomX(1 / 1.25, 0),
-            ),
-            gap(Sp.x1),
-            Mm6Button(
-              icon: Mm6Icons.zoomIn,
-              iconSize: 14,
-              minWidth: 26,
-              hint: l.prZoomIn,
-              onPressed: () => vn.zoomX(1.25, 0),
-            ),
+            ZoomButtons(onPressed: commands.run),
           ],
         ),
       ),
@@ -238,11 +240,11 @@ class _Hit {
   final _Zone zone;
 }
 
-class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
-  final _focus = FocusNode(debugLabel: 'playlist');
+class _PlaylistBodyState extends ConsumerState<PlaylistBody> with KeyMenu {
+  late final _focus = ref.read(panelFocusProvider.notifier).nodeOf(PanelId.playlist);
   final _menu = MenuController();
   List<Mm6MenuEntry> _menuEntries = const [];
-  Size _size = Size.zero;
+  bool _menuByKey = false;
 
   _Drag _drag = _Drag.none;
   Offset _origin = Offset.zero;
@@ -282,29 +284,16 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
   int get _grid => playlistGrid(_v.snap, _ts);
   Object get _key => 'pl:$_gesture';
   L10n get _l => L10n.of(context);
+  PlaylistCommands get _commands => PlaylistCommands(ref, _l);
 
   double get _maxScrollY =>
-      math.max(0.0, (_arr.tracks.length + PlaylistView.spareRows) * _v.trackHeight - _size.height);
+      math.max(0.0, (_arr.tracks.length + PlaylistView.spareRows) * _v.trackHeight - _vn.viewport.height);
 
   int _snap(int tick) => _grid > 1 ? snapRound(tick, _grid) : tick;
 
   Map<int, int> _rowOf() => {for (var i = 0; i < _arr.tracks.length; i++) _arr.tracks[i].id: i};
 
   int _patternLength(Clip c) => c.isPattern ? _project.patternById(c.patternId)?.lengthTicks ?? 0 : 0;
-
-  List<Clip> _selected() {
-    final sel = _v.selection;
-    return [
-      for (final c in _arr.clips)
-        if (sel.contains(c.id)) c,
-    ];
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    super.dispose();
-  }
 
   /// The clip under [p] and the part of it that was hit.
   _Hit? _hit(Offset p) {
@@ -348,7 +337,7 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
       final row = math.max(0, _geo.rowAt(local.dy));
       final clip = Clip(id: 0, trackId: 0, kind: ClipKind.audio, start: tick, length: 1, sampleId: e.sampleId);
       final secs = ref.read(engineApiProvider).sampleInfo(e.sampleId!)?.durationSecs;
-      final length = secs == null ? barTicksOf(_ts) : naturalAudioLength(clip, secs, _ts.tempo);
+      final length = secs == null ? _ts.ticksPerBar : naturalAudioLength(clip, secs, _ts.tempo);
       ghost = _geo.clipRect(clip.copyWith(length: length), row);
     }
     if (ghost != _dropGhost) setState(() => _dropGhost = ghost);
@@ -357,6 +346,15 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
   void _drop(BrowserEntry e, Offset local) {
     _focus.requestFocus();
     placeAudioClip(context, ref, e, row: math.max(0, _geo.rowAt(local.dy)), tick: _dropTick(local));
+  }
+
+  /// Several files: one below the other.
+  Future<void> _dropAll(List<BrowserEntry> all, Offset local) async {
+    _focus.requestFocus();
+    final (row, tick) = (math.max(0, _geo.rowAt(local.dy)), _dropTick(local));
+    for (final (i, e) in all.indexed) {
+      if (mounted) await placeAudioClip(context, ref, e, row: row + i, tick: tick);
+    }
   }
 
   /// What a click on an empty spot places, at tick 0.
@@ -730,67 +728,49 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
     }
   }
 
+  /// The arrow keys and Esc; every other key is a shortcut (see
+  /// [PlaylistCommands]).
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
     final kb = HardwareKeyboard.instance;
-    final k = e.logicalKey;
-    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) {
-      _deleteSelection();
-      return KeyEventResult.handled;
+    if (e is KeyUpEvent || kb.isControlPressed || kb.isAltPressed || kb.isMetaPressed) return KeyEventResult.ignored;
+    final commands = _commands;
+    final sel = commands.selected;
+    // A button of a track has its own use for them.
+    if (sel.isEmpty || !node.hasPrimaryFocus) return KeyEventResult.ignored;
+    switch (e.logicalKey) {
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
+        if (e is KeyDownEvent) _openClip(sel.first);
+      case LogicalKeyboardKey.escape:
+        if (ref.read(midiLearnProvider) != null) return KeyEventResult.ignored;
+        _vn.clearSelection();
+      case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight:
+        final step = _grid > 1 ? _grid : _ts.ticksPerBeat;
+        final d = e.logicalKey == LogicalKeyboardKey.arrowRight ? step : -step;
+        if (d < 0 && sel.any((c) => c.start + d < 0)) break;
+        _pn.updateClips([for (final c in sel) c.copyWith(start: c.start + d)], label: _l.histMoveClips);
+        commands
+          ..revealSelected()
+          ..saySelected();
+      case LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowDown:
+        final rowOf = _rowOf();
+        final dr = e.logicalKey == LogicalKeyboardKey.arrowUp ? -1 : 1;
+        final rows = {for (final c in sel) c.id: (rowOf[c.trackId] ?? 0) + dr};
+        if (rows.values.any((r) => r < 0)) break;
+        _pn.updateClips(sel, rows: rows, label: _l.histMoveClips);
+        commands
+          ..revealSelected()
+          ..saySelected();
+      default:
+        return KeyEventResult.ignored;
     }
-    if (k == LogicalKeyboardKey.escape) {
-      _vn.clearSelection();
-      return KeyEventResult.handled;
-    }
-    if (kb.isControlPressed && k == LogicalKeyboardKey.keyA) {
-      _vn.select(_arr.clips.map((c) => c.id));
-      return KeyEventResult.handled;
-    }
-    if (kb.isControlPressed && k == LogicalKeyboardKey.keyD) {
-      _duplicate();
-      return KeyEventResult.handled;
-    }
-    final sel = _selected();
-    if (sel.isEmpty) return KeyEventResult.ignored;
-    if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
-      final step = _grid > 1 ? _grid : _ts.ticksPerBeat;
-      final d = k == LogicalKeyboardKey.arrowRight ? step : -step;
-      if (d < 0 && sel.any((c) => c.start + d < 0)) return KeyEventResult.handled;
-      _pn.updateClips([for (final c in sel) c.copyWith(start: c.start + d)], label: _l.histMoveClips);
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown) {
-      final rowOf = _rowOf();
-      final dr = k == LogicalKeyboardKey.arrowUp ? -1 : 1;
-      final rows = {for (final c in sel) c.id: (rowOf[c.trackId] ?? 0) + dr};
-      if (rows.values.any((r) => r < 0)) return KeyEventResult.handled;
-      _pn.updateClips(sel, rows: rows, label: _l.histMoveClips);
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
-
-  void _deleteSelection() {
-    final sel = _v.selection;
-    if (sel.isEmpty) return;
-    _pn.deleteClips(sel);
-    _vn.clearSelection();
-  }
-
-  void _duplicate() {
-    final sel = _selected();
-    if (sel.isEmpty) return;
-    final copies = duplicateAfter(sel, _grid, 0);
-    final rowOf = _rowOf();
-    final ids = _pn.addClips(copies, [for (final c in copies) rowOf[c.trackId] ?? 0], label: _l.histDuplicateClips);
-    _vn.select(ids);
+    return KeyEventResult.handled;
   }
 
   void _openClip(Clip c) {
     if (c.isAudio) {
-      showAudioClipDialog(context, c.id);
+      openAudioClipWindow(ref, c.id);
     } else if (c.isAutomation) {
-      ref.read(automationEditorProvider.notifier).open(c.id);
+      openAutomationEditor(ref, c.id);
     } else {
       _openPattern(c);
     }
@@ -810,56 +790,97 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
     final wn = ref.read(workspaceProvider.notifier);
     if (used.length == 1) {
       ref.read(rackViewProvider.notifier).select(used.first);
-      wn.activateTab(PanelId.pianoRoll);
-    } else if (!ref.read(workspaceProvider).isOpen(PanelId.channelRack)) {
-      wn.toggle(PanelId.channelRack);
+      wn.show(PanelId.pianoRoll);
+    } else {
+      wn.show(PanelId.channelRack);
     }
   }
 
-  void _showMenu(Offset p, _Hit? hit) {
-    final entries = hit == null ? _emptyMenu(p) : _clipMenu(p, hit);
-    setState(() => _menuEntries = entries);
+  void _showMenu(Offset p, _Hit? hit, {bool keyboard = false}) {
+    final entries = hit == null ? _emptyMenu(p) : _clipMenu(p, hit, keyboard: keyboard);
+    setState(() {
+      _menuEntries = entries;
+      _menuByKey = keyboard;
+    });
     _menu.open(position: p);
+  }
+
+  /// The menu of the first selected clip, under it; with none, that of an
+  /// empty spot.
+  @override
+  bool openKeyMenu() {
+    final clip = _commands.selected.firstOrNull;
+    final row = clip == null ? null : _rowOf()[clip.trackId];
+    if (clip == null || row == null) {
+      _showMenu(const Offset(Sp.x2, Sp.x2), null, keyboard: true);
+      return true;
+    }
+    _vn.reveal(clip.start, clip.end, row, row);
+    final Size(:width, :height) = _vn.viewport;
+    final r = _geo.clipRect(clip, row);
+    final at = Offset(r.left.clamp(0.0, width), r.bottom.clamp(0.0, height));
+    _showMenu(at, _Hit(clip, row, _Zone.body), keyboard: true);
+    return true;
+  }
+
+  /// A screen reader pressed a clip.
+  void _pick(Clip c) {
+    _focus.requestFocus();
+    _vn.select([c.id]);
+    _useSourceOf(c);
+  }
+
+  /// A command in a menu, with its key.
+  Mm6MenuEntry _entry(AppCommand c, [String? label]) {
+    final commands = _commands;
+    return Mm6MenuEntry(
+      label: label ?? commandTitle(_l, c),
+      shortcut: ref.read(shortcutsProvider).label(c),
+      onSelected: commands.can(c) ? () => commands.run(c) : null,
+    );
   }
 
   List<Mm6MenuEntry> _emptyMenu(Offset p) {
     final l = _l;
     final tick = math.max(0, _snap(_geo.tickAtD(p.dx).round()));
+    final commands = _commands;
     return [
-      Mm6MenuEntry(label: l.plSelectAll, shortcut: 'Ctrl+A', onSelected: () => _vn.select(_arr.clips.map((c) => c.id))),
+      Mm6MenuEntry(
+        label: l.plPasteHere,
+        onSelected: commands.can(AppCommand.paste)
+            ? () => commands.paste(at: _dropTick(p), row: math.max(0, _geo.rowAt(p.dy)))
+            : null,
+      ),
+      _entry(AppCommand.selectAll, l.plSelectAll),
       Mm6MenuEntry(label: l.plMarkerHere, onSelected: () => _pn.addMarker(tick)),
       Mm6MenuEntry(label: l.plAddTrack, onSelected: () => _pn.addTrack()),
     ];
   }
 
-  List<Mm6MenuEntry> _clipMenu(Offset p, _Hit hit) {
+  List<Mm6MenuEntry> _clipMenu(Offset p, _Hit hit, {required bool keyboard}) {
     final l = _l;
     final c = context.colors;
     final s = ref.read(settingsProvider);
     final clip = hit.clip;
     if (!_v.selection.contains(clip.id)) _vn.select({clip.id});
-    final targets = _selected();
+    final targets = _commands.selected;
     final ids = [for (final t in targets) t.id];
     final tick = _snap(_geo.tickAtD(p.dx).round());
     final allMuted = targets.every((t) => t.muted);
     return [
-      if (clip.isAudio)
-        Mm6MenuEntry(label: l.plClipProperties, onSelected: () => showAudioClipDialog(context, clip.id)),
+      if (clip.isAudio) Mm6MenuEntry(label: l.plClipProperties, onSelected: () => openAudioClipWindow(ref, clip.id)),
       if (clip.isAutomation)
-        Mm6MenuEntry(
-          label: l.playlistEditAutomation,
-          onSelected: () => ref.read(automationEditorProvider.notifier).open(clip.id),
-        ),
+        Mm6MenuEntry(label: l.playlistEditAutomation, onSelected: () => openAutomationEditor(ref, clip.id)),
       if (clip.isPattern) Mm6MenuEntry(label: l.plClipOpenPattern, onSelected: () => _openPattern(clip)),
       if (clip.isPattern) Mm6MenuEntry(label: l.plClipMakeUnique, onSelected: () => _pn.makeUnique(clip.id)),
-      Mm6MenuEntry(
-        label: l.plClipSplit,
-        onSelected: () => _pn.splitClips(ids, tick, tempo: _ts.tempo),
-      ),
-      Mm6MenuEntry(
-        label: allMuted ? l.plClipUnmute : l.plClipMute,
-        onSelected: () => _pn.setClipsMuted(ids, !allMuted),
-      ),
+      if (keyboard)
+        _entry(AppCommand.splitClips)
+      else
+        Mm6MenuEntry(
+          label: l.plClipSplit,
+          onSelected: () => _pn.splitClips(ids, tick, tempo: _ts.tempo),
+        ),
+      _entry(AppCommand.muteClips, allMuted ? l.plClipUnmute : l.plClipMute),
       Mm6MenuEntry(
         label: l.plClipColor,
         children: [
@@ -877,8 +898,10 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
             ),
         ],
       ),
-      Mm6MenuEntry(label: l.plClipDuplicate, shortcut: 'Ctrl+D', onSelected: _duplicate),
-      Mm6MenuEntry(label: l.plClipDelete, shortcut: 'Del', onSelected: _deleteSelection),
+      _entry(AppCommand.cut),
+      _entry(AppCommand.copy),
+      _entry(AppCommand.duplicate, l.plClipDuplicate),
+      _entry(AppCommand.delete, l.plClipDelete),
     ];
   }
 
@@ -887,183 +910,233 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> {
     final c = context.colors;
     final l = L10n.of(context);
     final v = ref.watch(playlistProvider);
-    final project = ref.watch(projectProvider);
-    final a = project.arrangement;
+    final (a, patterns) = ref.watch(projectProvider.select((p) => (p.arrangement, p.patterns)));
+    final channels = ref.watch(projectProvider.select((p) => Values([for (final ch in p.channels) ch.id])));
     final ts = ref.watch(transportProvider);
     final settings = ref.watch(settingsProvider);
     final waves = ref.watch(waveformCacheProvider);
     final rendering = ref.watch(renderingAudioProvider);
     final missing = ref.watch(missingSamplesProvider);
-    final bar = barTicksOf(ts);
+    final bar = ts.ticksPerBar;
     final songEnd = a.end == 0 ? 0 : snapCeil(a.end, bar);
     final labelStyle = context.type.xs.copyWith(fontSize: 10, fontWeight: FontWeight.w600, height: 1.1);
-    return Focus(
-      focusNode: _focus,
-      onKeyEvent: _onKey,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: _headerWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  height: _rulerHeight,
-                  decoration: BoxDecoration(
-                    color: c.surface1,
-                    border: Border(bottom: BorderSide(color: c.hairline)),
+    final names = SpokenNames(l, settings, ts);
+    return SpokenArea(
+      label: l.spokenClips,
+      child: Focus(
+        focusNode: _focus,
+        onKeyEvent: _onKey,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: _headerWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: _rulerHeight,
+                    decoration: BoxDecoration(
+                      color: c.surface1,
+                      border: Border(bottom: BorderSide(color: c.hairline)),
+                    ),
                   ),
-                ),
-                Expanded(child: _TrackHeaders(maxScrollY: () => _maxScrollY)),
-              ],
+                  Expanded(child: _TrackHeaders(maxScrollY: () => _maxScrollY)),
+                ],
+              ),
             ),
-          ),
-          Container(width: 1, color: c.hairline),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: _rulerHeight, child: _Ruler()),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      _size = box.biggest;
-                      // Sounds from the browser land where they are dropped.
-                      return BrowserDropTarget(
-                        accept: (e) => e.isSound,
-                        frame: false,
-                        hint: (_) => l.browserDropPlace,
-                        onHover: _dropHover,
-                        onDrop: _drop,
-                        child: ClipRect(
-                          child: MenuAnchor(
-                            controller: _menu,
-                            menuChildren: buildMenuEntries(context, _menuEntries),
-                            child: Listener(
-                              onPointerDown: _onDown,
-                              onPointerMove: _onMove,
-                              onPointerUp: _onUp,
-                              onPointerCancel: _onUp,
-                              onPointerSignal: _onScroll,
-                              child: MouseRegion(
-                                cursor: _cursor,
-                                onHover: _onHover,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    RepaintBoundary(
-                                      child: CustomPaint(
-                                        painter: PlaylistGridPainter(
-                                          view: v,
-                                          rows: a.tracks.length,
-                                          barTicks: bar,
-                                          beatTicks: ts.ticksPerBeat,
-                                          loopStart: a.loopStart,
-                                          loopEnd: a.loopEnd,
-                                          songEnd: songEnd,
-                                          markers: a.markers,
-                                          colors: c,
-                                        ),
-                                      ),
-                                    ),
-                                    RepaintBoundary(
-                                      child: CustomPaint(
-                                        painter: PlaylistClipsPainter(
-                                          view: v,
-                                          tracks: a.tracks,
-                                          clips: a.clips,
-                                          patterns: project.patterns,
-                                          channels: project.channels,
-                                          tempo: ts.tempo,
-                                          colors: c,
-                                          labelStyle: labelStyle,
-                                          waves: waves,
-                                          rendering: rendering,
-                                          missing: missing,
-                                          marquee: _marqueeEnd == null ? null : Rect.fromPoints(_origin, _marqueeEnd!),
-                                          slice: _slice,
-                                        ),
-                                      ),
-                                    ),
-                                    _PlayheadLayer(width: box.maxWidth),
-                                    if (_dropGhost case final ghost?)
-                                      Positioned.fromRect(
-                                        rect: ghost,
-                                        child: IgnorePointer(
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              color: c.accent.withValues(alpha: 0.16),
-                                              border: Border.all(color: c.accent),
-                                            ),
+            Container(width: 1, color: c.hairline),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: _rulerHeight, child: _Ruler()),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        _vn.viewport = box.biggest;
+                        // Sounds from the browser land where they are dropped.
+                        return BrowserDropTarget(
+                          accept: (e) => e.isSound,
+                          frame: false,
+                          hint: (_) => l.browserDropPlace,
+                          onHover: _dropHover,
+                          onDrop: _drop,
+                          onDropAll: _dropAll,
+                          child: ClipRect(
+                            child: MenuAnchor(
+                              controller: _menu,
+                              menuChildren: buildMenuEntries(context, _menuEntries, keyboard: _menuByKey),
+                              child: Listener(
+                                onPointerDown: _onDown,
+                                onPointerMove: _onMove,
+                                onPointerUp: _onUp,
+                                onPointerCancel: _onUp,
+                                onPointerSignal: _onScroll,
+                                child: MouseRegion(
+                                  cursor: _cursor,
+                                  onHover: _onHover,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Still(
+                                        child: CustomPaint(
+                                          painter: PlaylistGridPainter(
+                                            view: v,
+                                            rows: a.tracks.length,
+                                            barTicks: bar,
+                                            beatTicks: ts.ticksPerBeat,
+                                            loopStart: a.loopStart,
+                                            loopEnd: a.loopEnd,
+                                            songEnd: songEnd,
+                                            markers: a.markers,
+                                            colors: c,
+                                            pixel: pixelOf(context),
                                           ),
                                         ),
                                       ),
-                                    if (a.clips.isEmpty)
-                                      IgnorePointer(
-                                        child: LayoutBuilder(
-                                          // A column of single words is no help.
-                                          builder: (context, box) => box.maxWidth < 160
-                                              ? const SizedBox.shrink()
-                                              : Center(
-                                                  child: Padding(
-                                                    padding: const EdgeInsets.all(Sp.x4),
-                                                    child: Directionality(
-                                                      textDirection: settings.shellDirection,
-                                                      child: Text(
-                                                        l.plEmpty,
-                                                        textAlign: TextAlign.center,
-                                                        style: context.type.sm.copyWith(color: c.text3),
+                                      Still(
+                                        child: CustomPaint(
+                                          painter: PlaylistClipsPainter(
+                                            view: v,
+                                            tracks: a.tracks,
+                                            clips: a.clips,
+                                            patterns: patterns,
+                                            channels: channels,
+                                            tempo: ts.tempo,
+                                            colors: c,
+                                            labelStyle: labelStyle,
+                                            waves: waves,
+                                            rendering: rendering,
+                                            missing: missing,
+                                            marquee: _marqueeEnd == null
+                                                ? null
+                                                : Rect.fromPoints(_origin, _marqueeEnd!),
+                                            slice: _slice,
+                                            pixel: pixelOf(context),
+                                            nameOf: (clip) => names.clipState(clip, _project),
+                                            onPick: _pick,
+                                          ),
+                                        ),
+                                      ),
+                                      _PlayheadLayer(width: box.maxWidth, held: () => _drag != _Drag.none),
+                                      if (_dropGhost case final ghost?)
+                                        Positioned.fromRect(
+                                          rect: ghost,
+                                          child: IgnorePointer(
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color: c.accent.withValues(alpha: 0.16),
+                                                border: Border.all(color: c.accent),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      if (a.clips.isEmpty)
+                                        IgnorePointer(
+                                          child: LayoutBuilder(
+                                            // A column of single words is no help.
+                                            builder: (context, box) => box.maxWidth < 160
+                                                ? const SizedBox.shrink()
+                                                : Center(
+                                                    child: Container(
+                                                      // No lines through the words.
+                                                      color: c.bg,
+                                                      margin: const EdgeInsets.all(Sp.x3),
+                                                      padding: const EdgeInsets.all(Sp.x2),
+                                                      child: Directionality(
+                                                        textDirection: settings.shellDirection,
+                                                        child: Text(
+                                                          l.plEmpty,
+                                                          textAlign: TextAlign.center,
+                                                          style: context.type.sm.copyWith(color: c.text3),
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
-                                                ),
+                                          ),
                                         ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The play position in song mode; scrolls the view along when following.
-class _PlayheadLayer extends ConsumerWidget {
-  const _PlayheadLayer({required this.width});
+/// The play position in song mode; turns the pages of the view when
+/// following.
+class _PlayheadLayer extends ConsumerStatefulWidget {
+  const _PlayheadLayer({required this.width, required this.held});
   final double width;
 
+  /// Whether the pointer works in the editor: the view then stays put.
+  final bool Function() held;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PlayheadLayer> createState() => _PlayheadLayerState();
+}
+
+class _PlayheadLayerState extends ConsumerState<_PlayheadLayer> {
+  /// The clock that is listened to.
+  PlayClock? _clock;
+
+  void _listen(PlayClock? clock) {
+    if (identical(clock, _clock)) return;
+    _clock?.removeListener(_follow);
+    _clock = clock?..addListener(_follow);
+  }
+
+  void _follow() {
+    final clock = _clock;
+    final width = widget.width;
+    if (clock == null || !clock.moving || width <= 0 || widget.held()) return;
+    final v = ref.read(playlistProvider);
+    if (!v.follow) return;
+    final at = clock.value * v.pxPerTick;
+    final x = at - v.scrollX;
+    if (x >= 0 && x <= width * 0.92) return;
+    ref.read(playlistProvider.notifier).scrollTo(math.max(0, at - width * 0.08), v.scrollY, maxY: v.scrollY);
+  }
+
+  @override
+  void dispose() {
+    _listen(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = ref.watch(playClockProvider);
     final song = ref.watch(transportProvider.select((t) => t.songMode));
+    _listen(song ? clock : null);
     if (!song) return const SizedBox.shrink();
     final playing = ref.watch(enginePlayingProvider);
-    final pos = ref.watch(playheadProvider);
-    final v = ref.watch(playlistProvider);
-    final x = PlaylistGeometry(v).x(pos);
-    if (playing && v.follow && width > 0 && (x > width * 0.92 || x < 0)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!context.mounted) return;
-        final now = ref.read(playlistProvider);
-        ref
-            .read(playlistProvider.notifier)
-            .scrollTo(math.max(0.0, pos * now.pxPerTick - width * 0.08), now.scrollY, maxY: now.scrollY);
-      });
-    }
+    final (pxPerTick, scrollX) = ref.watch(playlistProvider.select((v) => (v.pxPerTick, v.scrollX)));
     final c = context.colors;
     return IgnorePointer(
-      child: RepaintBoundary(child: CustomPaint(painter: PlayheadPainter(x, playing ? c.accent : c.text3))),
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: PlayheadPainter(
+            clock: clock,
+            pxPerTick: pxPerTick,
+            scrollX: scrollX,
+            color: playing ? c.accent : c.text3,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1221,78 +1294,86 @@ class _TrackHeader extends ConsumerWidget {
     final narrator = track.narrator && ref.watch(narrationPrefsProvider.select((p) => p.enabled));
     return Mm6ContextMenu(
       entries: () => _menu(context, ref),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final compact = box.maxHeight < 34;
-          return Container(
-            decoration: BoxDecoration(
-              color: c.surface1,
-              border: Border(bottom: BorderSide(color: c.hairline)),
-            ),
-            child: Row(
-              children: [
-                Container(width: 4, color: c.paletteAt(track.color)),
-                const SizedBox(width: Sp.x2),
-                if (narrator) ...[
-                  Hint(
-                    message: l.narrTrackHint,
-                    child: Mm6Icon(Mm6Icons.narrator, size: 14, color: audible ? c.text2 : c.text3),
-                  ),
-                  const SizedBox(width: Sp.x1),
-                ],
-                Expanded(
-                  child: Hint(
-                    message: l.plTrackHint,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onDoubleTap: () => _rename(context, ref),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            track.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.sm.copyWith(color: audible ? c.text1 : c.text3),
+      child: SpokenGroup(
+        label: track.name,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final compact = box.maxHeight < 34;
+            return Container(
+              decoration: BoxDecoration(
+                color: c.surface1,
+                border: Border(bottom: BorderSide(color: c.hairline)),
+              ),
+              child: Row(
+                children: [
+                  Container(width: 4, color: c.paletteAt(track.color)),
+                  const SizedBox(width: Sp.x2),
+                  if (narrator) ...[
+                    Hint(
+                      message: l.narrTrackHint,
+                      child: Mm6Icon(Mm6Icons.narrator, size: 14, color: audible ? c.text2 : c.text3),
+                    ),
+                    const SizedBox(width: Sp.x1),
+                  ],
+                  Expanded(
+                    child: Hint(
+                      message: l.plTrackHint,
+                      child: GestureDetector(
+                        excludeFromSemantics: true,
+                        behavior: HitTestBehavior.opaque,
+                        onDoubleTap: () => _rename(context, ref),
+                        child: ExcludeSemantics(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                track.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: t.sm.copyWith(color: audible ? c.text1 : c.text3),
+                              ),
+                              if (!compact && track.insert > 0)
+                                Text(
+                                  insertLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: t.mono(10).copyWith(color: c.text3),
+                                ),
+                            ],
                           ),
-                          if (!compact && track.insert > 0)
-                            Text(
-                              insertLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.mono(10).copyWith(color: c.text3),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Mm6Button(
-                  label: 'M',
-                  dense: true,
-                  height: 18,
-                  minWidth: 20,
-                  selected: track.mute,
-                  hint: l.plTrackMuteHint,
-                  onPressed: () => pn.toggleTrackMute(track.id),
-                ),
-                const SizedBox(width: 2),
-                Mm6Button(
-                  label: 'S',
-                  dense: true,
-                  height: 18,
-                  minWidth: 20,
-                  selected: track.solo,
-                  tone: Mm6ButtonTone.accent,
-                  hint: l.plTrackSoloHint,
-                  onPressed: () => pn.toggleTrackSolo(track.id),
-                ),
-                const SizedBox(width: Sp.x1),
-              ],
-            ),
-          );
-        },
+                  Mm6Button(
+                    label: 'M',
+                    semanticLabel: l.mixMute,
+                    dense: true,
+                    height: 18,
+                    minWidth: 20,
+                    selected: track.mute,
+                    hint: l.plTrackMuteHint,
+                    onPressed: () => pn.toggleTrackMute(track.id),
+                  ),
+                  const SizedBox(width: 2),
+                  Mm6Button(
+                    label: 'S',
+                    semanticLabel: l.plTrackSolo,
+                    dense: true,
+                    height: 18,
+                    minWidth: 20,
+                    selected: track.solo,
+                    tone: Mm6ButtonTone.accent,
+                    hint: l.plTrackSoloHint,
+                    onPressed: () => pn.toggleTrackSolo(track.id),
+                  ),
+                  const SizedBox(width: Sp.x1),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -1479,19 +1560,22 @@ class _RulerState extends ConsumerState<_Ruler> {
           onPointerUp: _onUp,
           onPointerSignal: _onScroll,
           child: ClipRect(
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: PlaylistRulerPainter(
-                view: v,
-                barTicks: barTicksOf(ts),
-                beatTicks: ts.ticksPerBeat,
-                loopStart: a.loopStart,
-                loopEnd: a.loopEnd,
-                markers: a.markers,
-                colors: c,
-                numberStyle: context.type.mono(10).copyWith(color: c.text2),
-                markerStyle: _markerStyle(context),
-                digits: s.uiDigits,
+            child: Still(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: PlaylistRulerPainter(
+                  view: v,
+                  barTicks: ts.ticksPerBar,
+                  beatTicks: ts.ticksPerBeat,
+                  loopStart: a.loopStart,
+                  loopEnd: a.loopEnd,
+                  markers: a.markers,
+                  colors: c,
+                  numberStyle: context.type.mono(10).copyWith(color: c.text2),
+                  markerStyle: _markerStyle(context),
+                  digits: s.uiDigits,
+                  pixel: pixelOf(context),
+                ),
               ),
             ),
           ),

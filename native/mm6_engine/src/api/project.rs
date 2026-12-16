@@ -68,21 +68,40 @@ pub struct ChannelSync {
     pub instrument: InstrumentSync,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct NoteSync {
-    pub start: u64,
-    pub length: u64,
-    pub key: u8,
-    pub velocity: f32,
-    pub pan: f32,
-    /// Glide the sounding notes to this key instead of a new note.
-    pub slide: bool,
-}
-
-#[derive(Debug, Clone)]
+/// The notes of one channel in a pattern, one value per note in each list.
+/// Lists of numbers cross the bridge in one piece, however long they are.
+#[derive(Debug, Clone, Default)]
 pub struct ChannelNotes {
     pub channel_id: u32,
-    pub notes: Vec<NoteSync>,
+    /// In ticks (PPQ 960), like `length`.
+    pub start: Vec<u32>,
+    pub length: Vec<u32>,
+    pub key: Vec<u8>,
+    pub velocity: Vec<f32>,
+    pub pan: Vec<f32>,
+    /// Not 0: glides the sounding notes to this key instead of starting a
+    /// new one.
+    pub slide: Vec<u8>,
+}
+
+impl ChannelNotes {
+    /// The notes as the engine plays them; one that lacks a value is left
+    /// out.
+    fn notes(&self) -> Vec<Note> {
+        let rest = self.length.iter().zip(&self.key).zip(&self.velocity).zip(&self.pan).zip(&self.slide);
+        self.start
+            .iter()
+            .zip(rest)
+            .map(|(&start, ((((&length, &key), &velocity), &pan), &slide))| Note {
+                start: start as u64,
+                length: length.max(1) as u64,
+                key: key.min(127),
+                velocity: if velocity.is_finite() { velocity.clamp(0.0, 1.0) } else { 0.0 },
+                pan: if pan.is_finite() { pan.clamp(-1.0, 1.0) } else { 0.0 },
+                slide: slide != 0,
+            })
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -386,18 +405,7 @@ fn apply_project(c: &mut Controller, project: ProjectSync) -> Vec<String> {
             let mut notes = vec![Vec::new(); song.channels.len()];
             for cn in &p.channel_notes {
                 if let Some(i) = song.channel_index(cn.channel_id) {
-                    notes[i] = cn
-                        .notes
-                        .iter()
-                        .map(|n| Note {
-                            start: n.start,
-                            length: n.length.max(1),
-                            key: n.key.min(127),
-                            velocity: n.velocity.clamp(0.0, 1.0),
-                            pan: n.pan.clamp(-1.0, 1.0),
-                            slide: n.slide,
-                        })
-                        .collect();
+                    notes[i] = cn.notes();
                 }
             }
             Pattern { length: p.length_ticks, notes }
@@ -496,6 +504,60 @@ mod tests {
                 automation: vec![],
             },
         }
+    }
+
+    #[test]
+    fn note_lists_become_the_notes_of_their_channel() {
+        let mut c = Controller::new();
+        let mut p = project(vec![]);
+        let params = ChannelParams::default();
+        let dto = ChannelParamsDto {
+            volume: params.volume,
+            pan: params.pan,
+            mute: params.mute,
+            solo: params.solo,
+            pitch: params.pitch,
+            root_key: params.root_key,
+            one_shot: params.one_shot,
+            looped: params.looped,
+            reverse: params.reverse,
+            attack: params.attack,
+            decay: params.decay,
+            sustain: params.sustain,
+            release: params.release,
+            filter: params.filter,
+            cutoff: params.cutoff,
+            resonance: params.resonance,
+            insert: params.insert,
+        };
+        p.channels = [7, 9].map(|id| ChannelSync { id, sample_id: None, params: dto, instrument: InstrumentSync { kind: 0, trio: None, orbit: None, kit: None, sf2: None } }).into();
+        p.patterns[0].channel_notes = vec![
+            ChannelNotes {
+                channel_id: 9,
+                start: vec![960, 0, 240],
+                length: vec![240, 0, 480],
+                key: vec![64, 200, 60],
+                velocity: vec![0.5, 3.0, f32::NAN],
+                pan: vec![-0.25, -7.0, f32::NAN],
+                slide: vec![0, 1, 0],
+            },
+            // A channel the project does not have.
+            ChannelNotes { channel_id: 8, start: vec![0], length: vec![1], key: vec![60], velocity: vec![1.0], pan: vec![0.0], slide: vec![0] },
+            // The last note lacks its length.
+            ChannelNotes { channel_id: 7, start: vec![0, 10], length: vec![5], key: vec![1, 2], velocity: vec![1.0; 2], pan: vec![0.0; 2], slide: vec![0; 2] },
+        ];
+        apply_project(&mut c, p);
+        let notes = &c.song.patterns[0].notes;
+        assert_eq!(notes[0], vec![Note::new(0, 5, 1, 1.0)]);
+        assert_eq!(
+            notes[1],
+            vec![
+                Note { start: 0, length: 1, key: 127, velocity: 1.0, pan: -1.0, slide: true },
+                Note { start: 240, length: 480, key: 60, velocity: 0.0, pan: 0.0, slide: false },
+                Note { start: 960, length: 240, key: 64, velocity: 0.5, pan: -0.25, slide: false },
+            ],
+            "in order, within range"
+        );
     }
 
     #[test]

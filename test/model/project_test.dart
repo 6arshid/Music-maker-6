@@ -164,7 +164,40 @@ void main() {
     expect(s.patterns.single.lengthTicks, BigInt.from(16 * stepTicks));
     final notes = s.patterns.single.channelNotes.single;
     expect(notes.channelId, 4);
-    expect(notes.notes.single.start, BigInt.from(3 * stepTicks));
+    expect(notes.start, [3 * stepTicks]);
+  });
+
+  test('the engine gets the notes as lists of numbers, converted once', () {
+    pn.setNotes(2, const [
+      Note(start: 960, length: 480, key: 64, velocity: 0.5, pan: -0.25),
+      Note(start: 0, length: 240, key: 60, velocity: 1, slide: true),
+    ]);
+    final a = p().toSync().patterns.single.channelNotes.single;
+    expect(a.start, [0, 960]);
+    expect(a.length, [240, 480]);
+    expect(a.key, [60, 64]);
+    expect(a.velocity, [1.0, 0.5]);
+    expect(a.pan, [0.0, -0.25]);
+    expect(a.slide, [1, 0]);
+    pn.toggleStep(4, 0);
+    final b = p().toSync().patterns.single.channelNotes;
+    expect(b, hasLength(2));
+    expect(b.firstWhere((x) => x.channelId == 2).start, same(a.start), reason: 'these notes did not change');
+  });
+
+  test('notes stay in order, and chords as they were given', () {
+    const chord = [Note(start: 480, key: 67), Note(start: 480, key: 60), Note(start: 480, key: 64)];
+    pn.setNotes(1, chord);
+    expect(p().pattern.notesOf(1), chord, reason: 'nothing to sort');
+    pn.setNotes(1, const [...chord, Note(start: 0, key: 72)]);
+    expect([for (final n in p().pattern.notesOf(1)) (n.start, n.key)], [(0, 72), (480, 60), (480, 64), (480, 67)]);
+    // A file with its notes out of order.
+    final json = p().toJson();
+    final list = (((json['patterns']! as List).first as Map)['notes'] as Map)['1'] as List;
+    final turned = list.reversed.toList();
+    list.setAll(0, turned);
+    final back = Project.fromJson(jsonDecode(jsonEncode(json)) as Map<String, Object?>);
+    expect(back.pattern.notesOf(1).map((n) => n.start), [0, 480, 480, 480]);
   });
 
   test('Persian project uses Persian channel and pattern names', () async {

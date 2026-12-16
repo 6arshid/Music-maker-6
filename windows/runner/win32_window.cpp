@@ -176,6 +176,39 @@ bool Win32Window::Show() {
                     show_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
+bool Win32Window::GetPlacement(RECT* normal, bool* maximized) {
+  WINDOWPLACEMENT placement = {};
+  placement.length = sizeof(placement);
+  if (!window_handle_ || !::GetWindowPlacement(window_handle_, &placement)) {
+    return false;
+  }
+  *normal = placement.rcNormalPosition;
+  *maximized = placement.showCmd == SW_SHOWMAXIMIZED ||
+               (placement.showCmd == SW_SHOWMINIMIZED &&
+                (placement.flags & WPF_RESTORETOMAXIMIZED) != 0);
+  return true;
+}
+
+bool Win32Window::SetPlacement(const RECT& normal, bool maximized) {
+  // The title bar must be on a screen, or the window could not be moved.
+  const RECT title = {normal.left, normal.top, normal.right, normal.top + 32};
+  if (!window_handle_ || ::IsWindowVisible(window_handle_) ||
+      normal.right <= normal.left || normal.bottom <= normal.top ||
+      ::MonitorFromRect(&title, MONITOR_DEFAULTTONULL) == nullptr) {
+    return false;
+  }
+  WINDOWPLACEMENT placement = {};
+  placement.length = sizeof(placement);
+  placement.showCmd = SW_HIDE;
+  placement.rcNormalPosition = normal;
+  // The second time with the scale of its screen: moving there changes the
+  // size of the window (WM_DPICHANGED).
+  ::SetWindowPlacement(window_handle_, &placement);
+  ::SetWindowPlacement(window_handle_, &placement);
+  show_maximized_ = maximized;
+  return true;
+}
+
 // static
 LRESULT CALLBACK Win32Window::WndProc(HWND const window,
                                       UINT const message,
@@ -252,6 +285,15 @@ Win32Window::MessageHandler(HWND hwnd,
         SetFocus(child_content_);
       }
       return 0;
+
+    case WM_SYSCOMMAND:
+      // A tap on Alt, or F10, would move the keyboard to the title bar's own
+      // menu, and the app would miss the keys after it (both are used in its
+      // shortcuts). Alt+Space, which has ' ' in lparam, still opens it.
+      if ((wparam & 0xFFF0) == SC_KEYMENU && lparam == 0) {
+        return 0;
+      }
+      break;
 
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);

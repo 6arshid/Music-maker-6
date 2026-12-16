@@ -13,5 +13,10 @@ abstract final class Contrast {
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
+  /// Texts, at least and enhanced.
   static const aa = 4.5;
+  static const aaa = 7.0;
+
+  /// Lines, lights and marks.
+  static const marks = 3.0;
 }

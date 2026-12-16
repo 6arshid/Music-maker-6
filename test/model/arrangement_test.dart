@@ -113,12 +113,10 @@ void main() {
       expect(p.$2.offset, ppq);
     });
 
-    test('naturalAudioLength and duplicateAfter', () {
+    test('naturalAudioLength', () {
       final a = audioClip(0);
       expect(naturalAudioLength(a, 2, 120), 4 * ppq, reason: '2 s at 120 BPM = 4 beats');
       expect(naturalAudioLength(a.copyWith(sourceOffset: 1), 2, 120), 2 * ppq);
-      final copies = duplicateAfter([patternClip(0, id: 1), patternClip(ppq, length: ppq, id: 2)], bar, 10);
-      expect(copies.map((c) => (c.id, c.start)), [(10, bar), (11, bar + ppq)]);
     });
   });
 

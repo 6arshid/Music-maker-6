@@ -1,25 +1,39 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
+import '../../core/values.dart';
 import '../../design/buttons.dart';
 import '../../design/dropdown.dart';
 import '../../design/icons.g.dart';
+import '../../design/label_cache.dart';
 import '../../design/ltr_editor.dart';
+import '../../design/shape_batch.dart';
+import '../../design/spoken.dart';
+import '../../design/still.dart';
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
 import '../../engine/live_input.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../automation/automation_state.dart' show midiLearnProvider;
 import '../channel_rack/rack_state.dart';
+import '../shortcuts/commands.dart';
+import '../shortcuts/shortcuts_state.dart';
+import '../transport/play_clock.dart';
 import '../transport/transport_state.dart';
+import '../workspace/panel_focus.dart';
+import '../workspace/spoken_names.dart';
+import '../workspace/workspace_state.dart' show PanelId;
 import 'note_tools.dart';
+import 'piano_roll_commands.dart';
 import 'piano_roll_state.dart';
 
 const double _keysWidth = 64;
@@ -35,7 +49,10 @@ class RollGeometry {
   double y(int key) => (127 - key) * v.keyHeight - v.scrollY;
   int tickAt(double px) => ((px + v.scrollX) / v.pxPerTick).floor();
   int keyAt(double py) => (127 - ((py + v.scrollY) / v.keyHeight).floor()).clamp(0, 127);
-  Rect noteRect(Note n) => Rect.fromLTWH(x(n.start), y(n.key), math.max(3, n.length * v.pxPerTick), v.keyHeight);
+
+  /// Short notes stay wide enough to see and to take.
+  double width(Note n) => math.max(3, n.length * v.pxPerTick);
+  Rect noteRect(Note n) => Rect.fromLTWH(x(n.start), y(n.key), width(n), v.keyHeight);
 }
 
 /// The piano roll editor for the live target channel (selected in the
@@ -74,8 +91,10 @@ class _Toolbar extends ConsumerWidget {
     final l = L10n.of(context);
     final v = ref.watch(pianoRollProvider);
     final rn = ref.read(pianoRollProvider.notifier);
-    final project = ref.watch(projectProvider);
+    final channels = ref.watch(projectProvider.select((p) => Values([for (final c in p.channels) (c.id, c.name)])));
     final piano = ref.watch(keyboardPianoProvider);
+    final keys = ref.watch(shortcutsProvider);
+    final commands = PianoRollCommands(ref, l);
     Widget gap([double w = Sp.x2]) => SizedBox(width: w);
     return SizedBox(
       height: 34,
@@ -88,7 +107,8 @@ class _Toolbar extends ConsumerWidget {
               width: 150,
               value: channelId,
               hint: l.prTargetHint,
-              options: [for (final c in project.channels) (c.id, c.name)],
+              semanticLabel: l.nameTarget,
+              options: channels.items,
               onChanged: (id) => ref.read(rackViewProvider.notifier).select(id),
             ),
             gap(),
@@ -100,7 +120,12 @@ class _Toolbar extends ConsumerWidget {
                 (RollTool.erase, l.prToolErase),
               ],
               value: v.tool,
-              hint: l.prToolHint,
+              hint: keys.hint(l, l.prToolHint, const [
+                AppCommand.toolDraw,
+                AppCommand.toolPaint,
+                AppCommand.toolSelect,
+                AppCommand.toolErase,
+              ]),
               onChanged: (t) => rn.set((x) => x.copyWith(tool: t)),
             ),
             gap(),
@@ -108,6 +133,7 @@ class _Toolbar extends ConsumerWidget {
               width: 96,
               value: v.snap,
               hint: l.prSnapHint,
+              semanticLabel: l.nameSnap,
               options: [for (final m in SnapMode.values) (m, snapLabel(l, m))],
               onChanged: (m) => rn.set((x) => x.copyWith(snap: m)),
             ),
@@ -124,6 +150,7 @@ class _Toolbar extends ConsumerWidget {
               width: 84,
               value: v.chord,
               hint: l.prChordHint,
+              semanticLabel: l.nameChord,
               options: [(null, l.prChordOff), for (final c in ChordType.values) (c, c.symbol)],
               onChanged: (c) => rn.set((x) => c == null ? x.copyWith(clearChord: true) : x.copyWith(chord: c)),
             ),
@@ -133,6 +160,7 @@ class _Toolbar extends ConsumerWidget {
               mono: true,
               value: v.scaleRoot,
               hint: l.prScaleHint,
+              semanticLabel: l.nameScaleRoot,
               options: [for (var i = 0; i < 12; i++) (i, noteNames[i])],
               onChanged: (r) => rn.set((x) => x.copyWith(scaleRoot: r)),
             ),
@@ -141,6 +169,7 @@ class _Toolbar extends ConsumerWidget {
               width: 120,
               value: v.scale,
               hint: l.prScaleHint,
+              semanticLabel: l.nameScale,
               options: [for (final s in ScaleType.values) (s, scaleLabel(l, s))],
               onChanged: (s) => rn.set((x) => x.copyWith(scale: s)),
             ),
@@ -153,29 +182,15 @@ class _Toolbar extends ConsumerWidget {
               onPressed: () => rn.set((x) => x.copyWith(ghosts: !x.ghosts)),
             ),
             gap(),
-            Mm6MenuButton(label: l.prTools, hint: l.prToolsHint, entries: () => toolMenu(ref, l, channelId)),
+            Mm6MenuButton(label: l.prTools, hint: l.prToolsHint, entries: () => toolMenu(ref, l)),
             gap(),
-            Mm6Button(
-              icon: Mm6Icons.zoomOut,
-              iconSize: 14,
-              minWidth: 26,
-              hint: l.prZoomOut,
-              onPressed: () => rn.zoomX(1 / 1.25, 0),
-            ),
-            gap(Sp.x1),
-            Mm6Button(
-              icon: Mm6Icons.zoomIn,
-              iconSize: 14,
-              minWidth: 26,
-              hint: l.prZoomIn,
-              onPressed: () => rn.zoomX(1.25, 0),
-            ),
+            ZoomButtons(onPressed: commands.run),
             gap(Sp.x3),
             Mm6Button(
               label: l.prTypingKeys,
               dense: true,
               selected: piano.enabled,
-              hint: l.prTypingKeysHint,
+              hint: keys.hint(l, l.prTypingKeysHint, const [AppCommand.typingKeyboard]),
               onPressed: ref.read(keyboardPianoProvider.notifier).toggle,
             ),
             if (piano.enabled) ...[
@@ -217,28 +232,52 @@ String scaleLabel(L10n l, ScaleType s) => switch (s) {
   ScaleType.blues => l.scaleBlues,
 };
 
-/// Applies [f] to the selected notes (or all notes when nothing is
-/// selected) and keeps the result selected.
-void applyToNotes(WidgetRef ref, int channelId, String label, List<Note> Function(List<Note>) f) {
-  final notes = ref.read(projectProvider).pattern.notesOf(channelId);
-  final sel = ref.read(pianoRollProvider).selection;
-  final targets = sel.isEmpty ? notes : notes.where(sel.contains).toList();
-  if (targets.isEmpty) return;
-  final rest = sel.isEmpty ? <Note>[] : notes.where((n) => !sel.contains(n)).toList();
-  final changed = f(targets);
-  ref.read(projectProvider.notifier).setNotes(channelId, sortNotes([...rest, ...changed]), label: label);
-  if (sel.isNotEmpty) ref.read(pianoRollProvider.notifier).select(changed);
+/// Zoom out, zoom in, show everything: for the toolbars of the piano roll
+/// and the playlist.
+class ZoomButtons extends ConsumerWidget {
+  const ZoomButtons({super.key, required this.onPressed});
+
+  final ValueChanged<AppCommand> onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final keys = ref.watch(shortcutsProvider);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, (command, icon, hint)) in [
+          (AppCommand.zoomOut, Mm6Icons.zoomOut, l.prZoomOut),
+          (AppCommand.zoomIn, Mm6Icons.zoomIn, l.prZoomIn),
+          (AppCommand.zoomFit, Mm6Icons.fit, l.zoomFitHint),
+        ].indexed) ...[
+          if (i > 0) const SizedBox(width: Sp.x1),
+          Mm6Button(
+            icon: icon,
+            iconSize: 14,
+            minWidth: 26,
+            semanticLabel: commandTitle(l, command),
+            hint: keys.hint(l, hint, [command]),
+            onPressed: () => onPressed(command),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
-List<Mm6MenuEntry> toolMenu(WidgetRef ref, L10n l, int channelId) {
-  final grid = math.max(ref.read(pianoRollProvider).snap.ticks, stepTicks ~/ 2);
-  void run(String label, List<Note> Function(List<Note>) f) => applyToNotes(ref, channelId, label, f);
+List<Mm6MenuEntry> toolMenu(WidgetRef ref, L10n l) {
+  final commands = PianoRollCommands(ref, l);
+  final keys = ref.read(shortcutsProvider);
+  final grid = commands.step;
+  void run(String label, List<Note> Function(List<Note>) f) => commands.apply(label, f);
+  Mm6MenuEntry entry(AppCommand c, [String? label]) => Mm6MenuEntry(
+    label: label ?? commandTitle(l, c),
+    shortcut: keys.label(c),
+    onSelected: commands.can(c) ? () => commands.run(c) : null,
+  );
   return [
-    Mm6MenuEntry(
-      label: l.prQuantize,
-      shortcut: 'Ctrl+Q',
-      onSelected: () => run(l.prQuantize, (n) => quantize(n, grid)),
-    ),
+    entry(AppCommand.quantize),
     Mm6MenuEntry(
       label: l.prQuantizeEnds,
       onSelected: () => run(l.prQuantizeEnds, (n) => quantize(n, grid, ends: true)),
@@ -261,8 +300,7 @@ List<Mm6MenuEntry> toolMenu(WidgetRef ref, L10n l, int channelId) {
         ])
           Mm6MenuEntry(
             label: name,
-            onSelected: () =>
-                run(l.prArpeggiate, (n) => arpeggiate(n, rate: math.max(grid, stepTicks ~/ 2), pattern: p)),
+            onSelected: () => run(l.prArpeggiate, (n) => arpeggiate(n, rate: grid, pattern: p)),
           ),
       ],
     ),
@@ -273,25 +311,13 @@ List<Mm6MenuEntry> toolMenu(WidgetRef ref, L10n l, int channelId) {
       label: l.prToggleSlide,
       onSelected: () => run(l.prToggleSlide, (n) => [for (final x in n) x.copyWith(slide: !x.slide)]),
     ),
-    Mm6MenuEntry(
-      label: l.prSelectAll,
-      shortcut: 'Ctrl+A',
-      onSelected: () =>
-          ref.read(pianoRollProvider.notifier).select(ref.read(projectProvider).pattern.notesOf(channelId)),
-    ),
-    Mm6MenuEntry(label: l.prDeleteSelection, shortcut: 'Del', onSelected: () => deleteSelection(ref, channelId, l)),
+    entry(AppCommand.cut),
+    entry(AppCommand.copy),
+    entry(AppCommand.paste),
+    entry(AppCommand.duplicate),
+    entry(AppCommand.selectAll, l.prSelectAll),
+    entry(AppCommand.delete, l.prDeleteSelection),
   ];
-}
-
-void deleteSelection(WidgetRef ref, int channelId, L10n l) {
-  final sel = ref.read(pianoRollProvider).selection;
-  if (sel.isEmpty) return;
-  final notes = ref.read(projectProvider).pattern.notesOf(channelId);
-  ref.read(projectProvider.notifier).setNotes(channelId, [
-    for (final n in notes)
-      if (!sel.contains(n)) n,
-  ], label: l.prDeleteNotes);
-  ref.read(pianoRollProvider.notifier).clearSelection();
 }
 
 class _RollBody extends ConsumerStatefulWidget {
@@ -304,9 +330,9 @@ class _RollBody extends ConsumerStatefulWidget {
 
 enum _Drag { none, create, move, resize, marquee, erase, paint }
 
-class _RollBodyState extends ConsumerState<_RollBody> {
-  final _focus = FocusNode(debugLabel: 'piano-roll');
-  Size _gridSize = Size.zero;
+class _RollBodyState extends ConsumerState<_RollBody> with KeyMenu {
+  final _menu = GlobalKey<MenuHostState>();
+  late final _focus = ref.read(panelFocusProvider.notifier).nodeOf(PanelId.pianoRoll);
 
   _Drag _drag = _Drag.none;
   Offset _origin = Offset.zero;
@@ -331,7 +357,6 @@ class _RollBodyState extends ConsumerState<_RollBody> {
   @override
   void dispose() {
     _stopPreview();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -348,8 +373,10 @@ class _RollBodyState extends ConsumerState<_RollBody> {
     _previewKey = null;
   }
 
-  void _commit(List<Note> notes, String label) =>
-      _pn.setNotes(_id, sortNotes(notes), label: label, mergeKey: 'pr:$_gesture');
+  /// Writes [rest], the notes the gesture leaves alone, with [changed] in
+  /// their places.
+  void _commit(List<Note> rest, List<Note> changed, String label) =>
+      _pn.setNotes(_id, insertNotes(rest, changed), label: label, mergeKey: 'pr:$_gesture');
 
   /// Note under the point and whether the point is on its right edge.
   (Note, bool)? _hit(Offset p) {
@@ -382,8 +409,8 @@ class _RollBodyState extends ConsumerState<_RollBody> {
       if (!sel.contains(note)) {
         _rn.select(shift ? {...sel, note} : {note});
       }
-      final group = ref.read(pianoRollProvider).selection.toList();
-      _group = group;
+      final group = ref.read(pianoRollProvider).selection;
+      _group = group.toList();
       _rest = _notes.where((n) => !group.contains(n)).toList();
       _anchor = note;
       _drag = edge ? _Drag.resize : _Drag.move;
@@ -417,7 +444,7 @@ class _RollBodyState extends ConsumerState<_RollBody> {
     _rest = _notes;
     _group = created;
     _anchor = created.first;
-    _commit([..._rest, ...created], l.prDrawNotes);
+    _commit(_rest, created, l.prDrawNotes);
     _rn.select(created);
     _drag = _Drag.create;
     _preview(key);
@@ -460,7 +487,7 @@ class _RollBodyState extends ConsumerState<_RollBody> {
     dk = dk.clamp(-lo, 127 - hi);
     final moved = [for (final n in _group) n.copyWith(start: n.start + dt, key: n.key + dk)];
     if (dt == 0 && dk == 0 && _drag == _Drag.move) return;
-    _commit([..._rest, ...moved], _drag == _Drag.create ? l.prDrawNotes : l.prMoveNotes);
+    _commit(_rest, moved, _drag == _Drag.create ? l.prDrawNotes : l.prMoveNotes);
     _rn.select(moved);
     _preview(anchor.key + dk);
   }
@@ -473,7 +500,7 @@ class _RollBodyState extends ConsumerState<_RollBody> {
     final end = math.max(anchor.start + grid, snapRound(anchor.end + dxTicks, grid));
     final dl = end - anchor.end;
     final resized = [for (final n in _group) n.copyWith(length: math.max(grid, n.length + dl))];
-    _commit([..._rest, ...resized], l.prResizeNotes);
+    _commit(_rest, resized, l.prResizeNotes);
     _rn.select(resized);
     _rn.set((x) => x.copyWith(noteLength: anchor.length + dl));
   }
@@ -481,10 +508,14 @@ class _RollBodyState extends ConsumerState<_RollBody> {
   void _eraseAt(Offset p, L10n l) {
     final hit = _hit(p);
     if (hit == null) return;
-    _commit([
-      for (final n in _notes)
-        if (!identical(n, hit.$1)) n,
-    ], l.prDeleteNotes);
+    _commit(
+      [
+        for (final n in _notes)
+          if (!identical(n, hit.$1)) n,
+      ],
+      const [],
+      l.prDeleteNotes,
+    );
     _rn.select(_v.selection.where((n) => n != hit.$1));
   }
 
@@ -497,7 +528,7 @@ class _RollBodyState extends ConsumerState<_RollBody> {
     final notes = _notes;
     if (notes.any((n) => n.key == _paintKey && n.start == start)) return;
     final len = math.min(v.noteLength, grid);
-    _commit([...notes, Note(start: start, length: len, key: _paintKey, slide: v.slide)], l.prDrawNotes);
+    _commit(notes, [Note(start: start, length: len, key: _paintKey, slide: v.slide)], l.prDrawNotes);
     if (_paintCells.length == 1) _preview(_paintKey);
   }
 
@@ -511,6 +542,12 @@ class _RollBodyState extends ConsumerState<_RollBody> {
     _pn.seal();
   }
 
+  /// A screen reader pressed a note.
+  void _pick(Note n) {
+    _focus.requestFocus();
+    _rn.select([n]);
+  }
+
   void _onScroll(PointerSignalEvent e) {
     if (e is! PointerScrollEvent) return;
     final v = _v;
@@ -518,167 +555,191 @@ class _RollBodyState extends ConsumerState<_RollBody> {
     if (kb.isControlPressed) {
       _rn.zoomX(e.scrollDelta.dy < 0 ? 1.15 : 1 / 1.15, e.localPosition.dx);
     } else if (kb.isAltPressed) {
-      _rn.zoomY(e.scrollDelta.dy < 0 ? 1.1 : 1 / 1.1, e.localPosition.dy, _gridSize.height);
-    } else if (kb.isShiftPressed) {
-      _rn.scrollTo(v.scrollX + e.scrollDelta.dy, v.scrollY, _gridSize.width, _gridSize.height);
+      _rn.zoomY(e.scrollDelta.dy < 0 ? 1.1 : 1 / 1.1, e.localPosition.dy, _rn.viewport.height);
     } else {
-      _rn.scrollTo(v.scrollX + e.scrollDelta.dx, v.scrollY + e.scrollDelta.dy, _gridSize.width, _gridSize.height);
+      final Size(:width, :height) = _rn.viewport;
+      final Offset(:dx, :dy) = e.scrollDelta;
+      kb.isShiftPressed
+          ? _rn.scrollTo(v.scrollX + dy, v.scrollY, width, height)
+          : _rn.scrollTo(v.scrollX + dx, v.scrollY + dy, width, height);
     }
   }
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
-    final l = L10n.of(context);
-    final kb = HardwareKeyboard.instance;
-    final k = e.logicalKey;
+  /// The tools, at the selected notes.
+  @override
+  bool openKeyMenu() {
+    final Size(:width, :height) = _rn.viewport;
     final sel = _v.selection;
-    final step = math.max(_grid, stepTicks ~/ 2);
-    if (k == LogicalKeyboardKey.delete || k == LogicalKeyboardKey.backspace) {
-      deleteSelection(ref, _id, l);
-      return KeyEventResult.handled;
+    var at = const Offset(Sp.x2, Sp.x2);
+    if (sel.isNotEmpty) {
+      _rn.reveal(sel);
+      final r = sel.map(_geo.noteRect).reduce((a, b) => a.expandToInclude(b));
+      at = Offset(r.left.clamp(0.0, width), r.bottom.clamp(0.0, height));
     }
-    if (k == LogicalKeyboardKey.escape) {
-      _rn.clearSelection();
-      return KeyEventResult.handled;
+    _menu.currentState?.open(at, toolMenu(ref, L10n.of(context)), keyboard: true);
+    return true;
+  }
+
+  /// The arrow keys and Esc; every other key is a shortcut (see
+  /// [PianoRollCommands]).
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final kb = HardwareKeyboard.instance;
+    if (e is KeyUpEvent || kb.isControlPressed || kb.isAltPressed || kb.isMetaPressed) return KeyEventResult.ignored;
+    final l = L10n.of(context);
+    final commands = PianoRollCommands(ref, l);
+    final sel = commands.selected;
+    // A button in here has its own use for them.
+    if (sel.isEmpty || !node.hasPrimaryFocus) return KeyEventResult.ignored;
+    final step = commands.step;
+    switch (e.logicalKey) {
+      case LogicalKeyboardKey.escape:
+        if (ref.read(midiLearnProvider) != null) return KeyEventResult.ignored;
+        _rn.clearSelection();
+      case LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowDown:
+        final d = (e.logicalKey == LogicalKeyboardKey.arrowUp ? 1 : -1) * (kb.isShiftPressed ? 12 : 1);
+        commands
+          ..apply(l.prTranspose, (n) => transpose(n, d))
+          ..saySelected();
+        _rn.reveal(_v.selection);
+      case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight:
+        final d = e.logicalKey == LogicalKeyboardKey.arrowRight ? step : -step;
+        if (d < 0 && sel.any((n) => n.start + d < 0)) break;
+        commands
+          ..apply(l.prMoveNotes, (n) => [for (final x in n) x.copyWith(start: x.start + d)])
+          ..saySelected();
+        _rn.reveal(_v.selection);
+      default:
+        return KeyEventResult.ignored;
     }
-    if (kb.isControlPressed && k == LogicalKeyboardKey.keyA) {
-      _rn.select(_notes);
-      return KeyEventResult.handled;
-    }
-    if (kb.isControlPressed && k == LogicalKeyboardKey.keyQ) {
-      applyToNotes(ref, _id, l.prQuantize, (n) => quantize(n, step));
-      return KeyEventResult.handled;
-    }
-    if (kb.isControlPressed && k == LogicalKeyboardKey.keyD && sel.isNotEmpty) {
-      final lo = sel.map((n) => n.start).reduce(math.min);
-      final hi = sel.map((n) => n.end).reduce(math.max);
-      final span = ((hi - lo + step - 1) ~/ step) * step;
-      final copies = [for (final n in sel) n.copyWith(start: n.start + span)];
-      _pn.setNotes(_id, sortNotes([..._notes, ...copies]), label: l.prDuplicate);
-      _rn.select(copies);
-      return KeyEventResult.handled;
-    }
-    if (sel.isEmpty) return KeyEventResult.ignored;
-    if (k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowDown) {
-      final d = (k == LogicalKeyboardKey.arrowUp ? 1 : -1) * (kb.isShiftPressed ? 12 : 1);
-      applyToNotes(ref, _id, l.prTranspose, (n) => transpose(n, d));
-      return KeyEventResult.handled;
-    }
-    if (k == LogicalKeyboardKey.arrowLeft || k == LogicalKeyboardKey.arrowRight) {
-      final d = k == LogicalKeyboardKey.arrowRight ? step : -step;
-      if (d < 0 && sel.any((n) => n.start + d < 0)) return KeyEventResult.handled;
-      applyToNotes(ref, _id, l.prMoveNotes, (n) => [for (final x in n) x.copyWith(start: x.start + d)]);
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
+    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final v = ref.watch(pianoRollProvider);
-    final project = ref.watch(projectProvider);
-    final pattern = project.pattern;
-    final channel = project.channelById(_id);
+    final (pattern, channelColor, channelName) = ref.watch(
+      projectProvider.select((p) {
+        final ch = p.channelById(_id);
+        return (p.pattern, ch?.color ?? 0, ch?.name ?? '');
+      }),
+    );
     final notes = pattern.notesOf(_id);
-    final ghosts = v.ghosts
-        ? [
-            for (final e in pattern.notes.entries)
-              if (e.key != _id) ...e.value,
-          ]
-        : const <Note>[];
-    final color = c.paletteAt(channel?.color ?? 0);
+    final ghosts = [
+      if (v.ghosts)
+        for (final e in pattern.notes.entries)
+          if (e.key != _id) e.value,
+    ];
+    final color = c.paletteAt(channelColor);
     final ts = ref.watch(transportProvider);
-    return Focus(
-      focusNode: _focus,
-      onKeyEvent: _onKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: _rulerHeight,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: _keysWidth,
-                  child: ColoredBox(color: c.surface1),
-                ),
-                Expanded(
-                  child: _Ruler(view: v, beatsPerBar: ts.beatsPerBar, lengthTicks: pattern.lengthTicks),
-                ),
-              ],
+    final names = SpokenNames(L10n.of(context), ref.watch(settingsProvider), ts);
+    return SpokenArea(
+      label: names.l.spokenNotesOf(channelName),
+      child: Focus(
+        focusNode: _focus,
+        onKeyEvent: _onKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: _rulerHeight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: _keysWidth,
+                    child: ColoredBox(color: c.surface1),
+                  ),
+                  Expanded(
+                    child: _Ruler(
+                      view: v,
+                      barTicks: ts.ticksPerBar,
+                      beatTicks: ts.ticksPerBeat,
+                      lengthTicks: pattern.lengthTicks,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: _keysWidth,
-                  child: _Keys(view: v, channelId: _id),
-                ),
-                Container(width: 1, color: c.hairline),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, box) {
-                      _gridSize = box.biggest;
-                      return ClipRect(
-                        child: Listener(
-                          onPointerDown: _onDown,
-                          onPointerMove: _onMove,
-                          onPointerUp: _onUp,
-                          onPointerCancel: _onUp,
-                          onPointerSignal: _onScroll,
-                          child: MouseRegion(
-                            cursor: v.tool == RollTool.erase
-                                ? SystemMouseCursors.forbidden
-                                : SystemMouseCursors.precise,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                RepaintBoundary(
-                                  child: CustomPaint(
-                                    painter: RollGridPainter(
-                                      view: v,
-                                      colors: c,
-                                      beatsPerBar: ts.beatsPerBar,
-                                      lengthTicks: pattern.lengthTicks,
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: _keysWidth,
+                    child: _Keys(view: v, channelId: _id),
+                  ),
+                  Container(width: 1, color: c.hairline),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        _rn.viewport = box.biggest;
+                        return MenuHost(
+                          key: _menu,
+                          child: ClipRect(
+                            child: Listener(
+                              onPointerDown: _onDown,
+                              onPointerMove: _onMove,
+                              onPointerUp: _onUp,
+                              onPointerCancel: _onUp,
+                              onPointerSignal: _onScroll,
+                              child: MouseRegion(
+                                cursor: v.tool == RollTool.erase
+                                    ? SystemMouseCursors.forbidden
+                                    : SystemMouseCursors.precise,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Still(
+                                      child: CustomPaint(
+                                        painter: RollGridPainter(
+                                          view: v,
+                                          colors: c,
+                                          barTicks: ts.ticksPerBar,
+                                          beatTicks: ts.ticksPerBeat,
+                                          lengthTicks: pattern.lengthTicks,
+                                          pixel: pixelOf(context),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                RepaintBoundary(
-                                  child: CustomPaint(
-                                    painter: RollNotesPainter(
-                                      view: v,
-                                      notes: notes,
-                                      ghosts: ghosts,
-                                      color: color,
-                                      ghostColor: c.text3,
-                                      selectColor: c.text1,
-                                      labelColor: c.bg,
-                                      marquee: _marqueeEnd == null ? null : Rect.fromPoints(_origin, _marqueeEnd!),
-                                      marqueeColor: c.accent,
+                                    Still(
+                                      child: CustomPaint(
+                                        painter: RollNotesPainter(
+                                          view: v,
+                                          notes: notes,
+                                          ghosts: ghosts,
+                                          color: color,
+                                          ghostColor: c.text3,
+                                          selectColor: c.text1,
+                                          labelColor: c.bg,
+                                          marquee: _marqueeEnd == null ? null : Rect.fromPoints(_origin, _marqueeEnd!),
+                                          marqueeColor: c.accent,
+                                          pixel: pixelOf(context),
+                                          nameOf: names.note,
+                                          onPick: _pick,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    if (!ts.songMode) _Playhead(view: v, color: c.accent),
+                                  ],
                                 ),
-                                if (!ts.songMode) _Playhead(view: v, color: c.accent),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Container(height: 1, color: c.hairline),
-          SizedBox(
-            height: _laneHeight,
-            child: _Lane(channelId: _id, color: color),
-          ),
-        ],
+            Container(height: 1, color: c.hairline),
+            SizedBox(
+              height: _laneHeight,
+              child: _Lane(channelId: _id, color: color),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -686,60 +747,62 @@ class _RollBodyState extends ConsumerState<_RollBody> {
 
 /// Rows (scale-aware), grid lines and the pattern end.
 class RollGridPainter extends CustomPainter {
-  RollGridPainter({required this.view, required this.colors, required this.beatsPerBar, required this.lengthTicks});
+  RollGridPainter({
+    required this.view,
+    required this.colors,
+    required this.barTicks,
+    required this.beatTicks,
+    required this.lengthTicks,
+    this.pixel = 1,
+  });
   final PianoRollView view;
   final Mm6Colors colors;
-  final int beatsPerBar;
+  final int barTicks;
+  final int beatTicks;
   final int lengthTicks;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
     final g = RollGeometry(view);
     final c = colors;
-    canvas.drawRect(Offset.zero & size, Paint()..color = c.bg);
+    final Size(width: w, height: h) = size;
+    final batch = ShapeBatch(canvas, shapes: 256, pixel: pixel)..rect(0, 0, w, h, argb(c.bg));
     final kh = view.keyHeight;
     final top = g.keyAt(0);
-    final bottom = g.keyAt(size.height);
-    final black = Paint()..color = c.surface1;
-    final outScale = Paint()..color = c.surface2.withValues(alpha: 0.55);
-    final rootRow = Paint()..color = c.accent.withValues(alpha: 0.06);
-    final line = Paint()..color = c.hairline;
+    final bottom = g.keyAt(h);
+    final black = argb(c.surface1);
+    final outScale = argb(c.surface2, 0.55);
+    final rootRow = argb(c.accent, 0.06);
+    final line = argb(c.hairline, c.gridAlpha);
     for (var k = bottom; k <= top; k++) {
       final y = g.y(k);
-      final r = Rect.fromLTWH(0, y, size.width, kh);
-      if (isBlackKey(k)) canvas.drawRect(r, black);
+      if (isBlackKey(k)) batch.rect(0, y, w, y + kh, black);
       if (view.scale != ScaleType.chromatic) {
         if (!view.scale.contains(k, view.scaleRoot)) {
-          canvas.drawRect(r, outScale);
+          batch.rect(0, y, w, y + kh, outScale);
         } else if ((k - view.scaleRoot) % 12 == 0) {
-          canvas.drawRect(r, rootRow);
+          batch.rect(0, y, w, y + kh, rootRow);
         }
       }
-      if (k % 12 == 0) canvas.drawRect(Rect.fromLTWH(0, y + kh - 1, size.width, 1), line);
+      if (k % 12 == 0) batch.horizontal(0, w, y + kh - 1, line);
     }
     // Vertical lines: steps (when wide enough), beats, bars.
-    final bar = ppq * beatsPerBar;
     final first = math.max(0, g.tickAt(0));
-    final last = g.tickAt(size.width) + 1;
-    final stepPx = stepTicks * view.pxPerTick;
-    final lineStep = stepPx >= 8 ? stepTicks : (ppq * view.pxPerTick >= 8 ? ppq : bar);
-    final faint = Paint()..color = c.hairline.withValues(alpha: 0.45);
-    final beat = Paint()..color = c.hairline;
-    final barPaint = Paint()..color = c.text3.withValues(alpha: 0.55);
+    final last = g.tickAt(w) + 1;
+    final lineStep = [stepTicks, beatTicks].firstWhere((t) => t * view.pxPerTick >= 8, orElse: () => barTicks);
+    final faint = argb(c.hairline, 0.45 * c.gridAlpha);
+    final bar = argb(c.text3, 0.55);
     for (var t = (first ~/ lineStep) * lineStep; t <= last; t += lineStep) {
-      final x = g.x(t).floorToDouble();
-      final p = t % bar == 0 ? barPaint : (t % ppq == 0 ? beat : faint);
-      canvas.drawRect(Rect.fromLTWH(x, 0, 1, size.height), p);
+      batch.vertical(g.x(t), 0, h, t % barTicks == 0 ? bar : (t % beatTicks == 0 ? line : faint));
     }
     // Beyond the pattern end.
     final endX = g.x(lengthTicks);
-    if (endX < size.width) {
-      canvas.drawRect(
-        Rect.fromLTRB(math.max(0, endX), 0, size.width, size.height),
-        Paint()..color = c.bg.withValues(alpha: 0.55),
-      );
-      canvas.drawRect(Rect.fromLTWH(endX, 0, 2, size.height), Paint()..color = c.text3);
+    if (endX < w) {
+      batch.rect(math.max(0, endX), 0, w, h, argb(c.bg, 0.55));
+      batch.vertical(endX, 0, h, argb(c.text3), width: 2);
     }
+    batch.flush();
   }
 
   @override
@@ -751,10 +814,14 @@ class RollGridPainter extends CustomPainter {
       old.view.scale != view.scale ||
       old.view.scaleRoot != view.scaleRoot ||
       old.colors != colors ||
-      old.beatsPerBar != beatsPerBar ||
-      old.lengthTicks != lengthTicks;
+      old.barTicks != barTicks ||
+      old.beatTicks != beatTicks ||
+      old.lengthTicks != lengthTicks ||
+      old.pixel != pixel;
 }
 
+/// The notes of the channel over those of the other channels. Only what is
+/// in view is drawn.
 class RollNotesPainter extends CustomPainter {
   RollNotesPainter({
     required this.view,
@@ -766,85 +833,161 @@ class RollNotesPainter extends CustomPainter {
     required this.labelColor,
     required this.marquee,
     required this.marqueeColor,
+    this.pixel = 1,
+    this.nameOf,
+    this.onPick,
   });
 
   final PianoRollView view;
+
+  /// Sorted by start, like the lists of [ghosts] (one per channel).
   final List<Note> notes;
-  final List<Note> ghosts;
+  final List<List<Note>> ghosts;
   final Color color;
   final Color ghostColor;
   final Color selectColor;
   final Color labelColor;
   final Rect? marquee;
   final Color marqueeColor;
+  final double pixel;
+
+  /// What screen readers call a note, and what their press does.
+  final String Function(Note n)? nameOf;
+  final ValueChanged<Note>? onPick;
+
+  /// Below this width nobody sees round corners.
+  static const double _roundFrom = 8;
 
   @override
   void paint(Canvas canvas, Size size) {
     final g = RollGeometry(view);
-    final visible = Offset.zero & size;
-    final ghost = Paint()
-      ..color = ghostColor.withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke;
-    for (final n in ghosts) {
-      final r = g.noteRect(n).deflate(0.5);
-      if (r.overlaps(visible)) canvas.drawRect(r, ghost);
+    final kh = view.keyHeight;
+    final Size(width: w, height: h) = size;
+    final batch = ShapeBatch(canvas, shapes: 512, pixel: pixel);
+
+    final ghost = argb(ghostColor, 0.35);
+    for (final list in ghosts) {
+      for (final n in list) {
+        final x = g.x(n.start);
+        if (x >= w) break;
+        final y = g.y(n.key);
+        final right = x + g.width(n);
+        if (right > 0 && y < h && y + kh > 0) batch.frame(x, y, right, y + kh, ghost);
+      }
     }
-    final border = Paint()
+
+    // What lies over the notes is drawn after all of them.
+    final edges = ShapeBatch(canvas, shapes: 16, pixel: pixel);
+    final round = <RRect>[];
+    final border = argb(selectColor);
+    final ramps = Path();
+    final names = <(TextPainter, Offset)>[];
+    final named = kh >= 12;
+    final style = TextStyle(fontFamily: 'PlexMono', fontSize: math.min(10, kh - 4), color: labelColor);
+    final selection = view.selection;
+    final paint = Paint();
+    batch.flush();
+    for (final n in notes) {
+      final x = g.x(n.start);
+      if (x >= w) break;
+      final y = g.y(n.key);
+      final end = x + g.width(n);
+      if (end <= 0 || y >= h || y + kh <= 0) continue;
+      final (left, top, right, bottom) = (x + 0.5, y + 0.5, end - 0.5, y + kh - 0.5);
+      final selected = selection.isNotEmpty && selection.contains(n);
+      final opacity = 0.45 + 0.55 * n.velocity;
+      if (right - left < _roundFrom) {
+        batch.rect(left, top, right, bottom, argb(color, opacity));
+        if (selected) edges.frame(left, top, right, bottom, border, width: 1.5);
+      } else {
+        final box = RRect.fromLTRBR(left, top, right, bottom, const Radius.circular(2));
+        canvas.drawRRect(box, paint..color = color.withValues(alpha: color.a * opacity));
+        if (selected) round.add(box.deflate(0.75));
+      }
+      // A slide note has a ramp on its left.
+      final ramp = math.min(bottom - top, (right - left) / 2);
+      if (n.slide) {
+        ramps
+          ..moveTo(left + 1, bottom - 1)
+          ..lineTo(left + ramp, top + 1)
+          ..lineTo(left + ramp, bottom - 1)
+          ..close();
+      }
+      if (named && right - left > 28) {
+        final name = labelPainter('${noteNames[n.key % 12]}${n.key ~/ 12 - 1}', style);
+        final dx = left + (n.slide ? ramp + 2 : 3);
+        if (dx + name.width < right - 2) names.add((name, Offset(dx, (top + bottom - name.height) / 2)));
+      }
+    }
+    batch.flush();
+    edges.flush();
+    final edge = Paint()
       ..color = selectColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-    for (final n in notes) {
-      final r = g.noteRect(n);
-      if (!r.overlaps(visible)) continue;
-      final body = r.deflate(0.5);
-      final selected = view.selection.contains(n);
-      final fill = Paint()..color = color.withValues(alpha: 0.45 + 0.55 * n.velocity);
-      canvas.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(2)), fill);
-      if (selected) canvas.drawRRect(RRect.fromRectAndRadius(body.deflate(0.75), const Radius.circular(2)), border);
-      if (n.slide) {
-        // Slide marker: a ramp on the left of the note.
-        final h = body.height;
-        final path = Path()
-          ..moveTo(body.left + 1, body.bottom - 1)
-          ..lineTo(body.left + math.min(h, body.width / 2), body.top + 1)
-          ..lineTo(body.left + math.min(h, body.width / 2), body.bottom - 1)
-          ..close();
-        canvas.drawPath(path, Paint()..color = labelColor.withValues(alpha: 0.7));
-      }
-      if (body.width > 28 && body.height >= 11) {
-        textPainter.text = TextSpan(
-          text: '${noteNames[n.key % 12]}${n.key ~/ 12 - 1}',
-          style: TextStyle(fontFamily: 'PlexMono', fontSize: math.min(10, body.height - 3), color: labelColor),
+    for (final box in round) {
+      canvas.drawRRect(box, edge);
+    }
+    canvas.drawPath(ramps, Paint()..color = labelColor.withValues(alpha: 0.7));
+    for (final (name, at) in names) {
+      name.paint(canvas, at);
+    }
+    if (marquee case final m?) {
+      batch
+        ..rect(m.left, m.top, m.right, m.bottom, argb(marqueeColor, 0.12))
+        ..frame(m.left, m.top, m.right, m.bottom, argb(marqueeColor))
+        ..flush();
+    }
+  }
+
+  @override
+  SemanticsBuilderCallback? get semanticsBuilder => switch (nameOf) {
+    null => null,
+    final nameOf => (size) {
+      final g = RollGeometry(view);
+      final out = <CustomPainterSemantics>[];
+      for (final n in notes) {
+        if (out.length == SpokenNames.most || g.x(n.start) >= size.width) break;
+        final r = g.noteRect(n).intersect(Offset.zero & size);
+        if (r.width <= 0 || r.height <= 0) continue;
+        out.add(
+          CustomPainterSemantics(
+            rect: r,
+            properties: SemanticsProperties(
+              label: nameOf(n),
+              selected: view.selection.contains(n),
+              textDirection: TextDirection.ltr,
+              onTap: () => onPick?.call(n),
+            ),
+          ),
         );
-        textPainter.layout();
-        final dx = body.left + (n.slide ? math.min(body.height, body.width / 2) + 2 : 3);
-        if (dx + textPainter.width < body.right - 2) {
-          textPainter.paint(canvas, Offset(dx, body.top + (body.height - textPainter.height) / 2));
-        }
       }
+      return out;
+    },
+  };
+
+  static bool _sameLists(List<List<Note>> a, List<List<Note>> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
     }
-    final m = marquee;
-    if (m != null) {
-      canvas.drawRect(m, Paint()..color = marqueeColor.withValues(alpha: 0.12));
-      canvas.drawRect(
-        m,
-        Paint()
-          ..color = marqueeColor
-          ..style = PaintingStyle.stroke,
-      );
-    }
+    return true;
   }
 
   @override
   bool shouldRepaint(RollNotesPainter old) =>
       !identical(old.notes, notes) ||
-      old.ghosts.length != ghosts.length ||
+      !_sameLists(old.ghosts, ghosts) ||
       !identical(old.view, view) ||
       old.color != color ||
-      old.marquee != marquee;
+      old.ghostColor != ghostColor ||
+      old.selectColor != selectColor ||
+      old.labelColor != labelColor ||
+      old.marquee != marquee ||
+      old.pixel != pixel;
 }
 
+/// The play position while the pattern plays.
 class _Playhead extends ConsumerWidget {
   const _Playhead({required this.view, required this.color});
   final PianoRollView view;
@@ -852,53 +995,52 @@ class _Playhead extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final playing = ref.watch(enginePlayingProvider);
-    if (!playing) return const SizedBox.shrink();
-    final pos = ref.watch(playheadProvider);
-    final x = RollGeometry(view).x(pos);
-    return IgnorePointer(child: CustomPaint(painter: _LinePainter(x, color)));
+    if (!ref.watch(enginePlayingProvider)) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: PlayheadPainter(
+            clock: ref.watch(playClockProvider),
+            pxPerTick: view.pxPerTick,
+            scrollX: view.scrollX,
+            color: color,
+          ),
+        ),
+      ),
+    );
   }
-}
-
-class _LinePainter extends CustomPainter {
-  _LinePainter(this.x, this.color);
-  final double x;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (x < 0 || x > size.width) return;
-    canvas.drawRect(Rect.fromLTWH(x.floorToDouble(), 0, 1.5, size.height), Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_LinePainter old) => old.x != x || old.color != color;
 }
 
 /// Bar numbers; click sets the play position.
 class _Ruler extends ConsumerWidget {
-  const _Ruler({required this.view, required this.beatsPerBar, required this.lengthTicks});
+  const _Ruler({required this.view, required this.barTicks, required this.beatTicks, required this.lengthTicks});
   final PianoRollView view;
-  final int beatsPerBar;
+  final int barTicks;
+  final int beatTicks;
   final int lengthTicks;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     return GestureDetector(
+      excludeFromSemantics: true,
       behavior: HitTestBehavior.opaque,
       onTapDown: (d) {
         final t = RollGeometry(view).tickAt(d.localPosition.dx).clamp(0, lengthTicks - 1);
         ref.read(engineApiProvider).setPosition(snapFloor(t, stepTicks).toDouble());
       },
-      child: CustomPaint(
-        painter: _RulerPainter(
-          view: view,
-          beatsPerBar: beatsPerBar,
-          bg: c.surface1,
-          text: c.text2,
-          line: c.hairline,
-          digits: ref.watch(settingsProvider).uiDigits,
+      child: Still(
+        child: CustomPaint(
+          painter: _RulerPainter(
+            view: view,
+            barTicks: barTicks,
+            beatTicks: beatTicks,
+            bg: c.surface1,
+            text: c.text2,
+            line: c.hairline,
+            digits: ref.watch(settingsProvider).uiDigits,
+            pixel: pixelOf(context),
+          ),
         ),
       ),
     );
@@ -908,49 +1050,58 @@ class _Ruler extends ConsumerWidget {
 class _RulerPainter extends CustomPainter {
   _RulerPainter({
     required this.view,
-    required this.beatsPerBar,
+    required this.barTicks,
+    required this.beatTicks,
     required this.bg,
     required this.text,
     required this.line,
     required this.digits,
+    required this.pixel,
   });
   final PianoRollView view;
-  final int beatsPerBar;
+  final int barTicks;
+  final int beatTicks;
   final Color bg;
   final Color text;
   final Color line;
   final String Function(String) digits;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = bg);
-    canvas.drawRect(Rect.fromLTWH(0, size.height - 1, size.width, 1), Paint()..color = line);
+    final Size(width: w, height: h) = size;
+    final (strong, faint) = (argb(text), argb(line));
+    final batch = ShapeBatch(canvas, shapes: 128, pixel: pixel)
+      ..rect(0, 0, w, h, argb(bg))
+      ..horizontal(0, w, h - 1, faint);
     final g = RollGeometry(view);
-    final bar = ppq * beatsPerBar;
-    final barPx = bar * view.pxPerTick;
+    final barPx = barTicks * view.pxPerTick;
     final every = barPx >= 40 ? 1 : (barPx >= 20 ? 2 : 4);
-    final tp = TextPainter(textDirection: TextDirection.ltr);
-    final first = math.max(0, g.tickAt(0) ~/ bar);
-    final last = g.tickAt(size.width) ~/ bar + 1;
+    final first = math.max(0, g.tickAt(0) ~/ barTicks);
+    final last = g.tickAt(w) ~/ barTicks + 1;
     for (var b = first; b <= last; b++) {
-      final x = g.x(b * bar);
-      canvas.drawRect(Rect.fromLTWH(x, size.height - 8, 1, 8), Paint()..color = text);
-      for (var k = 1; k < beatsPerBar && barPx >= 32; k++) {
-        canvas.drawRect(Rect.fromLTWH(x + k * ppq * view.pxPerTick, size.height - 4, 1, 4), Paint()..color = line);
+      final x = g.x(b * barTicks);
+      batch.vertical(x, h - 8, h, strong);
+      for (var t = beatTicks; t < barTicks && barPx >= 32; t += beatTicks) {
+        batch.vertical(x + t * view.pxPerTick, h - 4, h, faint);
       }
-      if (b % every != 0) continue;
-      tp.text = TextSpan(
-        text: digits('${b + 1}'),
-        style: TextStyle(fontFamily: 'PlexMono', fontSize: 10, color: text),
-      );
-      tp.layout();
-      tp.paint(canvas, Offset(x + 3, 2));
+    }
+    batch.flush();
+    final style = TextStyle(fontFamily: 'PlexMono', fontSize: 10, color: text);
+    for (var b = first + (-first) % every; b <= last; b += every) {
+      labelPainter(digits('${b + 1}'), style).paint(canvas, Offset(g.x(b * barTicks) + 3, 2));
     }
   }
 
   @override
   bool shouldRepaint(_RulerPainter old) =>
-      old.view.pxPerTick != view.pxPerTick || old.view.scrollX != view.scrollX || old.text != text;
+      old.view.pxPerTick != view.pxPerTick ||
+      old.view.scrollX != view.scrollX ||
+      old.barTicks != barTicks ||
+      old.beatTicks != beatTicks ||
+      old.text != text ||
+      old.digits != digits ||
+      old.pixel != pixel;
 }
 
 /// Vertical piano: click to audition; shows held and scale keys.
@@ -997,49 +1148,47 @@ class _KeysState extends ConsumerState<_Keys> {
               .scrollTo(v.scrollX, v.scrollY + e.scrollDelta.dy, 0, context.size?.height ?? 0);
         }
       },
-      child: CustomPaint(
-        painter: _KeysPainter(view: widget.view, held: held, colors: c),
-        size: Size.infinite,
+      child: Still(
+        child: CustomPaint(
+          painter: _KeysPainter(view: widget.view, held: held, colors: c, pixel: pixelOf(context)),
+          size: Size.infinite,
+        ),
       ),
     );
   }
 }
 
 class _KeysPainter extends CustomPainter {
-  _KeysPainter({required this.view, required this.held, required this.colors});
+  _KeysPainter({required this.view, required this.held, required this.colors, required this.pixel});
   final PianoRollView view;
   final Set<int> held;
   final Mm6Colors colors;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
     final g = RollGeometry(view);
     final c = colors;
-    canvas.drawRect(Offset.zero & size, Paint()..color = c.text1.withValues(alpha: 0.88));
-    final tp = TextPainter(textDirection: TextDirection.ltr);
+    final Size(width: w, height: h) = size;
+    final batch = ShapeBatch(canvas, shapes: 128, pixel: pixel)..rect(0, 0, w, h, argb(c.text1, 0.88));
     final top = g.keyAt(0);
-    final bottom = g.keyAt(size.height);
+    final bottom = g.keyAt(h);
     final kh = view.keyHeight;
+    final (dark, lit, line) = (argb(c.bg), argb(c.accent), argb(c.text3));
     for (var k = bottom; k <= top; k++) {
       final y = g.y(k);
       final black = isBlackKey(k);
-      final r = black ? Rect.fromLTWH(0, y, size.width * 0.62, kh) : Rect.fromLTWH(0, y, size.width, kh);
-      if (black) canvas.drawRect(r, Paint()..color = c.bg);
-      if (held.contains(k)) canvas.drawRect(r.deflate(1), Paint()..color = c.accent);
-      if (!black && (k % 12 == 4 || k % 12 == 11)) {
-        canvas.drawRect(Rect.fromLTWH(0, y, size.width, 1), Paint()..color = c.text3);
-      }
-      if (k % 12 == 0) {
-        canvas.drawRect(Rect.fromLTWH(0, y + kh - 1, size.width, 1), Paint()..color = c.text3);
-        if (kh >= 9) {
-          tp.text = TextSpan(
-            text: 'C${k ~/ 12 - 1}',
-            style: TextStyle(fontFamily: 'PlexMono', fontSize: math.min(10, kh - 2), color: c.bg),
-          );
-          tp.layout();
-          tp.paint(canvas, Offset(size.width - tp.width - 4, y + (kh - tp.height) / 2));
-        }
-      }
+      final right = black ? w * 0.62 : w;
+      if (black) batch.rect(0, y, right, y + kh, dark);
+      if (held.contains(k)) batch.rect(1, y + 1, right - 1, y + kh - 1, lit);
+      if (!black && (k % 12 == 4 || k % 12 == 11)) batch.horizontal(0, w, y, line);
+      if (k % 12 == 0) batch.horizontal(0, w, y + kh - 1, line);
+    }
+    batch.flush();
+    final style = TextStyle(fontFamily: 'PlexMono', fontSize: math.min(10, kh - 2), color: c.bg);
+    for (var k = bottom + (-bottom) % 12; k <= top && kh >= 9; k += 12) {
+      final name = labelPainter('C${k ~/ 12 - 1}', style);
+      name.paint(canvas, Offset(w - name.width - 4, g.y(k) + (kh - name.height) / 2));
     }
   }
 
@@ -1048,7 +1197,8 @@ class _KeysPainter extends CustomPainter {
       old.view.scrollY != view.scrollY ||
       old.view.keyHeight != view.keyHeight ||
       old.held != held ||
-      old.colors != colors;
+      old.colors != colors ||
+      old.pixel != pixel;
 }
 
 /// Velocity / pan lane under the roll.
@@ -1150,15 +1300,18 @@ class _LaneState extends ConsumerState<_Lane> {
                 ref.read(projectProvider.notifier).seal();
               },
               child: ClipRect(
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: _LanePainter(
-                    view: v,
-                    notes: notes,
-                    color: widget.color,
-                    selected: c.text1,
-                    bg: c.bg,
-                    line: c.hairline,
+                child: Still(
+                  child: CustomPaint(
+                    size: Size.infinite,
+                    painter: _LanePainter(
+                      view: v,
+                      notes: notes,
+                      color: widget.color,
+                      selected: c.text1,
+                      bg: c.bg,
+                      line: c.hairline,
+                      pixel: pixelOf(context),
+                    ),
                   ),
                 ),
               ),
@@ -1178,6 +1331,7 @@ class _LanePainter extends CustomPainter {
     required this.selected,
     required this.bg,
     required this.line,
+    required this.pixel,
   });
   final PianoRollView view;
   final List<Note> notes;
@@ -1185,41 +1339,38 @@ class _LanePainter extends CustomPainter {
   final Color selected;
   final Color bg;
   final Color line;
+  final double pixel;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = bg);
     final g = RollGeometry(view);
-    final h = size.height;
-    if (view.lane == RollLane.pan) canvas.drawRect(Rect.fromLTWH(0, h / 2, size.width, 1), Paint()..color = line);
+    final Size(width: w, height: h) = size;
+    final batch = ShapeBatch(canvas, shapes: 512, pixel: pixel)..rect(0, 0, w, h, argb(bg));
+    final velocity = view.lane == RollLane.velocity;
+    if (!velocity) batch.horizontal(0, w, h / 2, argb(line));
+    final (normal, marked) = (argb(color), argb(selected));
+    final selection = view.selection;
     for (final n in notes) {
       final x = g.x(n.start);
-      if (x < -4 || x > size.width + 4) continue;
-      final sel = view.selection.contains(n);
-      final p = Paint()..color = sel ? selected : color;
-      double top;
-      double bottom;
-      if (view.lane == RollLane.velocity) {
-        top = h - n.velocity * (h - 4);
-        bottom = h;
-      } else {
-        final y = h / 2 - n.pan * (h / 2 - 3);
-        top = math.min(y, h / 2);
-        bottom = math.max(y, h / 2);
-      }
-      canvas.drawRect(Rect.fromLTRB(x, top, x + 2, bottom), p);
-      canvas.drawRect(
-        Rect.fromCenter(
-          center: Offset(x + 1, view.lane == RollLane.velocity ? top : (n.pan >= 0 ? top : bottom)),
-          width: 6,
-          height: 3,
-        ),
-        p,
-      );
+      if (x > w + 4) break;
+      if (x < -4) continue;
+      final ink = selection.isNotEmpty && selection.contains(n) ? marked : normal;
+      // The end with the handle, and the one on the base line.
+      final y = velocity ? h - n.velocity * (h - 4) : h / 2 - n.pan * (h / 2 - 3);
+      final base = velocity ? h : h / 2;
+      batch
+        ..vertical(x, math.min(y, base), math.max(y, base), ink, width: 2)
+        ..rect(x - 2, y - 1.5, x + 4, y + 1.5, ink);
     }
+    batch.flush();
   }
 
   @override
   bool shouldRepaint(_LanePainter old) =>
-      !identical(old.notes, notes) || !identical(old.view, view) || old.color != color;
+      !identical(old.notes, notes) ||
+      !identical(old.view, view) ||
+      old.color != color ||
+      old.selected != selected ||
+      old.bg != bg ||
+      old.pixel != pixel;
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show Material, MaterialType;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,12 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/engine/engine_sync.dart';
 import 'package:music_maker_6/features/piano_roll/note_tools.dart';
-import 'package:music_maker_6/features/playlist/audio_clip_dialog.dart';
+import 'package:music_maker_6/features/playlist/audio_clip_window.dart';
 import 'package:music_maker_6/features/playlist/playlist.dart';
 import 'package:music_maker_6/features/playlist/playlist_painters.dart';
 import 'package:music_maker_6/features/playlist/playlist_state.dart';
 import 'package:music_maker_6/features/playlist/waveform_cache.dart';
 import 'package:music_maker_6/features/transport/transport_state.dart';
+import 'package:music_maker_6/features/workspace/workspace_state.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 import 'package:music_maker_6/services/file_dialogs.dart';
@@ -41,11 +41,11 @@ void main() {
       testApp(
         await testPrefs(lang: lang, theme: theme),
         engine: engine,
-        home: const Material(type: MaterialType.transparency, child: Playlist()),
+        home: panelHome(PanelId.playlist),
         extraOverrides: [openFileDialogProvider.overrideWithValue((kind, {initialDirectory}) async => pickedFile)],
       ),
     );
-    await settleSvgs(tester);
+    await settleAll(tester);
     c = ProviderScope.containerOf(tester.element(find.byType(Playlist)));
     // The shell keeps these alive in the app.
     c.read(engineSyncProvider);
@@ -307,7 +307,7 @@ void main() {
     expect(arr().tracks, hasLength(9));
   });
 
-  testWidgets('an imported audio file is placed at its natural length and edited in its dialog', (tester) async {
+  testWidgets('an imported audio file is placed at its natural length and edited in its window', (tester) async {
     await pumpPlaylist(tester, pickedFile: 'C:/loops/beat.wav');
     await tester.tap(find.text('Pattern 1'));
     await tester.pumpAndSettle();
@@ -326,7 +326,7 @@ void main() {
     await tester.tapAt(at(tester, bar, 0) + const Offset(20, 0));
     await tester.tapAt(at(tester, bar, 0) + const Offset(20, 0));
     await tester.pumpAndSettle();
-    expect(find.byType(AudioClipDialog), findsOneWidget);
+    expect(find.byType(AudioClipWindow), findsOneWidget);
     await tester.tap(find.text('Varispeed'));
     await tester.pump();
     expect(arr().clips.single.mode, StretchMode.resample);

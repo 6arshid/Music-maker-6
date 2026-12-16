@@ -8,7 +8,6 @@ import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/units.dart';
 import '../../design/buttons.dart';
-import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
 import '../../design/knob.dart';
 import '../../design/ltr_editor.dart';
@@ -20,9 +19,6 @@ import '../../model/project_notifier.dart';
 import '../automation/auto_control.dart';
 import '../settings/settings_dialog.dart' show SettingsSection;
 import 'channel_rack.dart';
-
-Future<void> showChannelSettings(BuildContext context, int channelId) =>
-    showMm6Dialog<void>(context, (_) => ChannelSettingsDialog(channelId: channelId));
 
 const _noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -45,20 +41,17 @@ String secondsText(AppSettings s, double sec) {
 String hzText(AppSettings s, double hz) =>
     s.uiDigits(hz.round() < 1000 ? '${hz.round()} Hz' : '${fixedBy(hz / 1000, (size) => size < 10 ? 2 : 1)} kHz');
 
-/// Sampler channel settings: sample, playback, envelope, filter, mix.
-/// Edits apply live and are undoable like any other edit.
-class ChannelSettingsDialog extends ConsumerWidget {
-  const ChannelSettingsDialog({super.key, required this.channelId});
+/// The editor of a sampler channel: sample, playback, envelope, filter,
+/// mix. Edits apply live and are undoable like any other edit.
+class SamplerEditor extends ConsumerWidget {
+  const SamplerEditor({super.key, required this.channelId});
   final int channelId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final ch = ref.watch(projectProvider.select((p) => p.channelById(channelId)));
-    if (ch == null) {
-      // Deleted (e.g. by undo) while open.
-      return Mm6Dialog(title: l.chSettings, closeLabel: l.dialogOk, child: const SizedBox(height: 40));
-    }
+    if (ch == null) return const SizedBox.shrink();
     final s = ref.watch(settingsProvider);
     final pn = ref.read(projectProvider.notifier);
     final p = ch.params;
@@ -81,198 +74,184 @@ class ChannelSettingsDialog extends ConsumerWidget {
       value: value,
       onChanged: on,
       onChangeEnd: sealEdit,
-      builder: (context, b) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Mm6Knob(
-            value: b.value,
-            automated: b.automated,
-            defaultValue: def,
-            size: 40,
-            bipolar: bipolar,
-            label: label,
-            showLabel: false,
-            valueText: text,
-            onChanged: b.onChanged,
-            onChangeEnd: b.onChangeEnd,
-          ),
-          const SizedBox(height: Sp.x1),
-          Text(
-            context.type.isPersian ? label : label.toUpperCase(),
-            style: context.type.label.copyWith(color: context.colors.text3, fontSize: 10),
-          ),
-          Text(text(b.value), style: context.type.mono(10).copyWith(color: context.colors.text2)),
-        ],
+      builder: (context, b) => ControlCell(
+        label: label,
+        value: text(b.value),
+        gap: Sp.x1,
+        control: Mm6Knob(
+          value: b.value,
+          automated: b.automated,
+          defaultValue: def,
+          size: 40,
+          bipolar: bipolar,
+          label: label,
+          showLabel: false,
+          valueText: text,
+          onChanged: b.onChanged,
+          onChangeEnd: b.onChangeEnd,
+        ),
       ),
     );
 
-    return Mm6Dialog(
-      title: l.chSettingsTitle(ch.name),
-      closeLabel: l.dialogOk,
-      width: 620,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Sp.x4, 0, Sp.x4, Sp.x4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsSection(number: 1, title: l.csSample),
+        _SampleSection(channel: ch),
+        SettingsSection(number: 2, title: l.csPlayback),
+        Wrap(
+          spacing: Sp.x2,
+          runSpacing: Sp.x2,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            SettingsSection(number: 1, title: l.csSample),
-            _SampleSection(channel: ch),
-            SettingsSection(number: 2, title: l.csPlayback),
-            Wrap(
-              spacing: Sp.x2,
-              runSpacing: Sp.x2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Mm6Button(
-                  label: l.csOneShot,
-                  selected: p.oneShot,
-                  hint: l.csOneShotHint,
-                  onPressed: () => pn.setParams(id, (x) => x.copyWith(oneShot: !x.oneShot)),
-                ),
-                Mm6Button(
-                  label: l.csLoop,
-                  selected: p.looped,
-                  hint: l.csLoopHint,
-                  onPressed: () => pn.setParams(id, (x) => x.copyWith(looped: !x.looped, oneShot: false)),
-                ),
-                Mm6Button(
-                  label: l.csReverse,
-                  selected: p.reverse,
-                  onPressed: () => pn.setParams(id, (x) => x.copyWith(reverse: !x.reverse)),
-                ),
-                const SizedBox(width: Sp.x3),
-                Text(l.csRootKey, style: context.type.sm.copyWith(color: context.colors.text2)),
-                Mm6Dropdown<int>(
-                  width: 90,
-                  mono: true,
-                  value: p.rootKey,
-                  hint: l.csRootKeyHint,
-                  options: [for (var k = 24; k <= 96; k++) (k, noteName(k))],
-                  onChanged: (k) => pn.setParams(id, (x) => x.copyWith(rootKey: k)),
-                ),
-              ],
+            Mm6Button(
+              label: l.csOneShot,
+              selected: p.oneShot,
+              hint: l.csOneShotHint,
+              onPressed: () => pn.setParams(id, (x) => x.copyWith(oneShot: !x.oneShot)),
             ),
-            const SizedBox(height: Sp.x3),
-            Wrap(
-              spacing: Sp.x5,
-              runSpacing: Sp.x3,
-              children: [
-                knob(
-                  'pitch',
-                  l.csPitch,
-                  (p.pitch + 24) / 48,
-                  0.5,
-                  (v) => set('pitch', (x) => x.copyWith(pitch: ((v * 48 - 24) * 100).round() / 100)),
-                  (v) {
-                    final st = v * 48 - 24;
-                    return s.uiDigits('${plusSigned(fixedBy(st, (_) => 2))} st');
-                  },
-                  bipolar: true,
-                ),
-                knob(
-                  'attack',
-                  l.csAttack,
-                  secondsToKnob(p.attack),
-                  0,
-                  (v) => set('a', (x) => x.copyWith(attack: knobToSeconds(v))),
-                  (v) => secondsText(s, knobToSeconds(v)),
-                ),
-                knob(
-                  'decay',
-                  l.csDecay,
-                  secondsToKnob(p.decay),
-                  0,
-                  (v) => set('d', (x) => x.copyWith(decay: knobToSeconds(v))),
-                  (v) => secondsText(s, knobToSeconds(v)),
-                ),
-                knob(
-                  'sustain',
-                  l.csSustain,
-                  p.sustain,
-                  1,
-                  (v) => set('s', (x) => x.copyWith(sustain: v)),
-                  (v) => s.uiDigits('${(v * 100).round()}%'),
-                ),
-                knob(
-                  'release',
-                  l.csRelease,
-                  secondsToKnob(p.release),
-                  secondsToKnob(0.01),
-                  (v) => set('r', (x) => x.copyWith(release: knobToSeconds(v))),
-                  (v) => secondsText(s, knobToSeconds(v)),
-                ),
-              ],
+            Mm6Button(
+              label: l.csLoop,
+              selected: p.looped,
+              hint: l.csLoopHint,
+              onPressed: () => pn.setParams(id, (x) => x.copyWith(looped: !x.looped, oneShot: false)),
             ),
-            SettingsSection(number: 3, title: l.csFilter),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Mm6Segmented<FilterType>(
-                  options: [
-                    (FilterType.off, l.filterOff),
-                    (FilterType.lowPass, l.filterLp),
-                    (FilterType.highPass, l.filterHp),
-                    (FilterType.bandPass, l.filterBp),
-                    (FilterType.notch, l.filterNotch),
-                  ],
-                  value: p.filter,
-                  onChanged: (f) => pn.setParams(id, (x) => x.copyWith(filter: f)),
-                ),
-                const SizedBox(width: Sp.x5),
-                knob(
-                  'cutoff',
-                  l.csCutoff,
-                  hzToKnob(p.cutoff),
-                  1,
-                  (v) => set('fc', (x) => x.copyWith(cutoff: knobToHz(v))),
-                  (v) => hzText(s, knobToHz(v)),
-                ),
-                const SizedBox(width: Sp.x4),
-                knob(
-                  'res',
-                  l.csResonance,
-                  p.resonance,
-                  0,
-                  (v) => set('fq', (x) => x.copyWith(resonance: v)),
-                  (v) => s.uiDigits('${(v * 100).round()}%'),
-                ),
-              ],
+            Mm6Button(
+              label: l.csReverse,
+              selected: p.reverse,
+              onPressed: () => pn.setParams(id, (x) => x.copyWith(reverse: !x.reverse)),
             ),
-            SettingsSection(number: 4, title: l.csMix),
-            Row(
-              children: [
-                knob(
-                  'vol',
-                  l.csVolume,
-                  p.volume,
-                  0.78,
-                  (v) => set('vol', (x) => x.copyWith(volume: v)),
-                  (v) => volumeText(s, v),
-                ),
-                const SizedBox(width: Sp.x5),
-                knob(
-                  'pan',
-                  l.csPan,
-                  (p.pan + 1) / 2,
-                  0.5,
-                  (v) => set('pan', (x) => x.copyWith(pan: v * 2 - 1)),
-                  (v) => panText(s, v * 2 - 1),
-                  bipolar: true,
-                ),
-                const SizedBox(width: Sp.x5),
-                Text(l.csInsert, style: context.type.sm.copyWith(color: context.colors.text2)),
-                const SizedBox(width: Sp.x2),
-                InsertBox(
-                  value: p.insert,
-                  text: insertText(s, p.insert),
-                  hint: l.rackInsertHint,
-                  onChanged: (v) => set('insert', (x) => x.copyWith(insert: v)),
-                ),
-              ],
+            const SizedBox(width: Sp.x3),
+            Text(l.csRootKey, style: context.type.sm.copyWith(color: context.colors.text2)),
+            Mm6Dropdown<int>(
+              width: 90,
+              mono: true,
+              value: p.rootKey,
+              hint: l.csRootKeyHint,
+              options: [for (var k = 24; k <= 96; k++) (k, noteName(k))],
+              onChanged: (k) => pn.setParams(id, (x) => x.copyWith(rootKey: k)),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: Sp.x3),
+        Wrap(
+          spacing: Sp.x5,
+          runSpacing: Sp.x3,
+          children: [
+            knob(
+              'pitch',
+              l.csPitch,
+              (p.pitch + 24) / 48,
+              0.5,
+              (v) => set('pitch', (x) => x.copyWith(pitch: ((v * 48 - 24) * 100).round() / 100)),
+              (v) {
+                final st = v * 48 - 24;
+                return s.uiDigits('${plusSigned(fixedBy(st, (_) => 2))} st');
+              },
+              bipolar: true,
+            ),
+            knob(
+              'attack',
+              l.csAttack,
+              secondsToKnob(p.attack),
+              0,
+              (v) => set('a', (x) => x.copyWith(attack: knobToSeconds(v))),
+              (v) => secondsText(s, knobToSeconds(v)),
+            ),
+            knob(
+              'decay',
+              l.csDecay,
+              secondsToKnob(p.decay),
+              0,
+              (v) => set('d', (x) => x.copyWith(decay: knobToSeconds(v))),
+              (v) => secondsText(s, knobToSeconds(v)),
+            ),
+            knob(
+              'sustain',
+              l.csSustain,
+              p.sustain,
+              1,
+              (v) => set('s', (x) => x.copyWith(sustain: v)),
+              (v) => s.uiDigits('${(v * 100).round()}%'),
+            ),
+            knob(
+              'release',
+              l.csRelease,
+              secondsToKnob(p.release),
+              secondsToKnob(0.01),
+              (v) => set('r', (x) => x.copyWith(release: knobToSeconds(v))),
+              (v) => secondsText(s, knobToSeconds(v)),
+            ),
+          ],
+        ),
+        SettingsSection(number: 3, title: l.csFilter),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Mm6Segmented<FilterType>(
+              options: [
+                (FilterType.off, l.filterOff),
+                (FilterType.lowPass, l.filterLp),
+                (FilterType.highPass, l.filterHp),
+                (FilterType.bandPass, l.filterBp),
+                (FilterType.notch, l.filterNotch),
+              ],
+              value: p.filter,
+              onChanged: (f) => pn.setParams(id, (x) => x.copyWith(filter: f)),
+            ),
+            const SizedBox(width: Sp.x5),
+            knob(
+              'cutoff',
+              l.csCutoff,
+              hzToKnob(p.cutoff),
+              1,
+              (v) => set('fc', (x) => x.copyWith(cutoff: knobToHz(v))),
+              (v) => hzText(s, knobToHz(v)),
+            ),
+            const SizedBox(width: Sp.x4),
+            knob(
+              'res',
+              l.csResonance,
+              p.resonance,
+              0,
+              (v) => set('fq', (x) => x.copyWith(resonance: v)),
+              (v) => s.uiDigits('${(v * 100).round()}%'),
+            ),
+          ],
+        ),
+        SettingsSection(number: 4, title: l.csMix),
+        Row(
+          children: [
+            knob(
+              'vol',
+              l.csVolume,
+              p.volume,
+              0.78,
+              (v) => set('vol', (x) => x.copyWith(volume: v)),
+              (v) => volumeText(s, v),
+            ),
+            const SizedBox(width: Sp.x5),
+            knob(
+              'pan',
+              l.csPan,
+              (p.pan + 1) / 2,
+              0.5,
+              (v) => set('pan', (x) => x.copyWith(pan: v * 2 - 1)),
+              (v) => panText(s, v * 2 - 1),
+              bipolar: true,
+            ),
+            const SizedBox(width: Sp.x5),
+            Text(l.csInsert, style: context.type.sm.copyWith(color: context.colors.text2)),
+            const SizedBox(width: Sp.x2),
+            InsertBox(
+              value: p.insert,
+              text: insertText(s, p.insert),
+              hint: l.rackInsertHint,
+              onChanged: (v) => set('insert', (x) => x.copyWith(insert: v)),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

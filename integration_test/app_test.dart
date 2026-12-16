@@ -1,0 +1,237 @@
+// The whole way with the real app, the real engine and the real audio
+// device: make a pattern, play it, export it, listen to the file.
+//
+//   flutter test integration_test -d windows
+//
+// Or as a program, which writes what came out to a file and closes:
+//
+//   flutter build windows --debug -t integration_test/app_test.dart
+//   $env:MM6_TEST_OUT = 'C:\temp\result.json'
+//   build\windows\x64\runner\Debug\music_maker_6.exe
+//
+// Settings and files of the user are not touched, and the master is muted
+// while it plays.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:music_maker_6/app/app.dart';
+import 'package:music_maker_6/core/app_dirs.dart';
+import 'package:music_maker_6/core/settings/app_settings.dart';
+import 'package:music_maker_6/engine/audio_device.dart';
+import 'package:music_maker_6/engine/engine_api.dart';
+import 'package:music_maker_6/engine/engine_sync.dart';
+import 'package:music_maker_6/features/channel_rack/channel_rack.dart';
+import 'package:music_maker_6/features/project/document.dart';
+import 'package:music_maker_6/features/project/export_dialog.dart';
+import 'package:music_maker_6/features/project/project_lifecycle.dart';
+import 'package:music_maker_6/features/transport/transport_state.dart';
+import 'package:music_maker_6/features/workspace/hint_bar.dart';
+import 'package:music_maker_6/l10n/app_localizations.dart';
+import 'package:music_maker_6/model/project.dart';
+import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../test/helpers/wav.dart';
+import 'explorer_drop.dart';
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final resultFile = Platform.environment['MM6_TEST_OUT'];
+
+  late Directory tmp;
+  late AppDirs dirs;
+  late EngineApi engine;
+
+  setUpAll(() async {
+    tmp = Directory.systemTemp.createTempSync('mm6_integration');
+    dirs = AppDirs(support: p.join(tmp.path, 's'), cache: p.join(tmp.path, 'c'), documents: p.join(tmp.path, 'd'));
+    engine = await RustEngineApi.load();
+  });
+
+  tearDownAll(() async {
+    await engine.audioStop();
+    try {
+      tmp.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Still in use: the system cleans its temporary folder.
+    }
+    if (resultFile == null) return;
+    File(resultFile).writeAsStringSync(
+      const JsonEncoder.withIndent('  ')
+          .convert({for (final MapEntry(:key, :value) in binding.results.entries) key: '$value'}),
+      flush: true,
+    );
+    Future<void>.delayed(const Duration(seconds: 1), () => exit(0));
+  });
+
+  /// Starts the app; gives its providers and texts.
+  Future<(ProviderContainer, L10n)> start(WidgetTester tester) async {
+    expect(engine.info, isNotNull, reason: 'the engine did not load: ${engine.loadError}');
+    SharedPreferences.setMockInitialValues({'settings.language': 'en', 'settings.theme': 'dark', 'guide.seen': true});
+    final prefs = await SharedPreferences.getInstance();
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        engineApiProvider.overrideWithValue(engine),
+        startupTasksProvider.overrideWithValue(false),
+        appDirsProvider.overrideWithValue(dirs),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c.read(audioDeviceProvider.notifier).startSaved();
+    // Keys work, although the window may be behind others.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(UncontrolledProviderScope(container: c, child: const Mm6App()));
+    await tester.pumpAndSettle();
+    return (c, L10n.of(tester.element(find.byType(HintBar))));
+  }
+
+  /// Pumps until [done]; fails after [limit].
+  Future<void> until(
+    WidgetTester tester,
+    String what,
+    bool Function() done, {
+    Duration limit = const Duration(seconds: 20),
+  }) async {
+    final watch = Stopwatch()..start();
+    while (!done()) {
+      if (watch.elapsed > limit) fail('waited ${limit.inSeconds} s for: $what');
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  /// Exports with the dialog, as [name]; gives the sound of the file.
+  Future<WavAudio> export(WidgetTester tester, L10n l, String name) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.byType(ExportDialog), findsAny);
+    await tester.enterText(find.byType(EditableText).last, name);
+    await tester.pump();
+    await tester.ensureVisible(find.text(l.exportStart));
+    await tester.tap(find.text(l.exportStart));
+    await tester.pump();
+    final file = File(p.join(dirs.exports, '$name.wav'));
+    await until(
+      tester,
+      'the export of $name',
+      () => engine.exportStatus().phase == ExportPhase.done,
+      limit: const Duration(minutes: 2),
+    );
+    final report = engine.exportStatus();
+    expect(report.silent, isFalse);
+    expect(report.clipped, isFalse);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(ExportDialog), findsNothing);
+    return WavAudio.read(file.path);
+  }
+
+  testWidgets('a pattern is made, played and exported', (tester) async {
+    final (c, l) = await start(tester);
+    final pn = c.read(projectProvider.notifier);
+    Project project() => c.read(projectProvider);
+
+    // A beat, with the mouse.
+    Future<void> step(int row, int step) async {
+      final steps = find.byType(StepRow).at(row);
+      final w = tester.widget<StepRow>(steps).cellWidth;
+      await tester.tapAt(tester.getTopLeft(steps) + Offset(w * (step + 0.5), tester.getSize(steps).height / 2));
+      await tester.pump();
+    }
+
+    for (final s in [0, 4, 8, 12]) {
+      await step(0, s);
+    }
+    for (final s in [4, 12]) {
+      await step(1, s);
+    }
+    final kick = project().channels.first;
+    expect([for (final n in project().pattern.notesOf(kick.id)) n.start ~/ stepTicks], [0, 4, 8, 12]);
+    expect(project().pattern.notesOf(project().channels[1].id), hasLength(2));
+
+    // It plays: the position moves, and the kick is heard on its insert.
+    // Someone may be sitting in front of this computer, so the master is
+    // muted.
+    pn
+      ..setParams(kick.id, (x) => x.copyWith(insert: 1))
+      ..setInsertVolume(masterInsert, 0);
+    await tester.pump();
+    await until(tester, 'the engine to know the project', () => c.read(engineSyncProvider).settled);
+    expect(c.read(audioDeviceProvider).running, isTrue, reason: 'no audio output on this computer');
+    var loudest = 0.0, master = 0.0, furthest = 0.0;
+    final sub = c.listen(telemetryProvider, (_, next) {
+      final f = next.value;
+      if (f == null || !f.playing) return;
+      if (f.positionTicks > furthest) furthest = f.positionTicks;
+      // The fader glides down within the first moment.
+      if (f.positionTicks > ppq / 2 && f.meters[0] > master) master = f.meters[0];
+      if (f.meters[4] > loudest) loudest = f.meters[4];
+    });
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await until(tester, 'half a bar of playback', () => furthest > 2 * ppq && loudest > 0);
+    expect(c.read(transportProvider).playing, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await until(tester, 'playback to stop', () => !c.read(transportProvider).playing);
+    sub.close();
+    expect(loudest, greaterThan(0.05));
+    expect(master, lessThan(0.001), reason: 'muted');
+
+    // And into a file.
+    pn.setInsertVolume(masterInsert, unityVolume);
+    await tester.pump();
+    final wav = await export(tester, l, 'Beat');
+    expect(wav.seconds, inInclusiveRange(1.8, 12), reason: 'a bar at 130 BPM and what rings on');
+    expect(wav.peak, inInclusiveRange(0.1, 0.9999), reason: 'neither silent nor clipped');
+    // A kick on each beat, and nearly nothing just before the second one.
+    final beat = 60 / c.read(transportProvider).tempo;
+    for (var k = 0; k < 4; k++) {
+      expect(wav.rmsDb(k * beat, k * beat + 0.1), greaterThan(-30), reason: 'beat ${k + 1}');
+    }
+  });
+
+  testWidgets('a file dragged from Explorer becomes a channel', (tester) async {
+    final (c, _) = await start(tester);
+    final file = p.join(dirs.exports, 'Beat.wav');
+    expect(File(file).existsSync(), isTrue, reason: 'made by the test before this one');
+    final before = c.read(projectProvider).channels.length;
+    final rack = tester.getRect(find.byType(ChannelRack));
+    final at = Offset(rack.center.dx, rack.bottom - 12) * tester.view.devicePixelRatio;
+    final outside = tester.getCenter(find.byType(HintBar)) * tester.view.devicePixelRatio;
+
+    final drag = ExplorerDrag(file);
+    addTearDown(drag.dispose);
+    // The app's answer comes a moment after Windows has asked.
+    drag.enter(outside);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(drag.over(outside), 0, reason: 'nothing there takes a sound');
+    drag.over(at);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(drag.over(at), ExplorerDrag.copy);
+    expect(drag.drop(at), ExplorerDrag.copy);
+    await until(tester, 'the new channel', () => c.read(projectProvider).channels.length > before);
+    expect(c.read(projectProvider).channels.last.name, 'Beat');
+  }, skip: !Platform.isWindows);
+
+  testWidgets('the sample song opens and exports', (tester) async {
+    final (c, l) = await start(tester);
+    await tester.tap(find.text(l.menuHelp));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.menuSampleSong));
+    await tester.pumpAndSettle();
+    expect(c.read(documentProvider).dirty, isFalse);
+    final wav = await export(tester, l, 'Song');
+    expect(wav.seconds, inInclusiveRange(80, 90));
+    expect(wav.peak, inInclusiveRange(0.3, 0.9999));
+    expect(wav.rmsDb(), inInclusiveRange(-22, -11));
+  });
+}

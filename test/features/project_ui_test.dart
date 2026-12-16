@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/core/notice.dart';
+import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/features/project/document.dart';
 import 'package:music_maker_6/features/project/history_dialog.dart';
 import 'package:music_maker_6/features/workspace/hint_bar.dart';
@@ -38,7 +39,7 @@ void main() {
         ],
       ),
     );
-    await settleSvgs(tester);
+    await settleAll(tester);
     final ctx = tester.element(find.byType(HintBar));
     l = L10n.of(ctx);
     c = ProviderScope.containerOf(ctx);
@@ -99,10 +100,14 @@ void main() {
 
   testWidgets('closing the app with unsaved changes can be cancelled or saved', (tester) async {
     await pumpShell(tester, savePath: '${testDirs.documents}/Closing');
-    expect(await tester.binding.handleRequestAppExit(), AppExitResponse.exit, reason: 'nothing unsaved');
+    var answer = tester.binding.handleRequestAppExit();
+    await settleAll(tester);
+    expect(await answer, AppExitResponse.exit, reason: 'nothing unsaved');
+    final prefs = c.read(sharedPreferencesProvider);
+    expect(prefs.getString('workspace.layout'), isNotNull, reason: 'the panels are remembered');
 
     pn().addPattern();
-    var answer = tester.binding.handleRequestAppExit();
+    answer = tester.binding.handleRequestAppExit();
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.dialogCancel));
     await tester.pumpAndSettle();
@@ -112,6 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.docSave));
     await tester.pumpAndSettle();
+    await settleAll(tester);
     expect(await answer, AppExitResponse.exit);
     expect(savedTo, ['${testDirs.documents}/Closing.mm6']);
     c.read(appNoticeProvider.notifier).clear();

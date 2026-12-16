@@ -1,0 +1,113 @@
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_maker_6/core/notice.dart';
+import 'package:music_maker_6/engine/engine_api.dart';
+import 'package:music_maker_6/features/help/quick_guide.dart';
+import 'package:music_maker_6/features/project/autosave.dart';
+import 'package:music_maker_6/features/project/document.dart';
+import 'package:music_maker_6/features/project/export_dialog.dart';
+import 'package:music_maker_6/features/project/templates.dart';
+import 'package:music_maker_6/features/transport/transport_state.dart';
+import 'package:music_maker_6/features/workspace/hint_bar.dart';
+import 'package:music_maker_6/l10n/app_localizations.dart';
+import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/test_app.dart';
+
+void main() {
+  late L10n l;
+  late ProviderContainer c;
+  late SharedPreferences prefs;
+
+  Future<void> start(WidgetTester tester, {bool startup = false, Map<String, Object> more = const {}}) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final support = Directory(testDirs.support);
+    if (support.existsSync()) support.deleteSync(recursive: true);
+    await prepareAssets(tester);
+    prefs = await testPrefs(more: more);
+    await tester.pumpWidget(testApp(prefs, engine: FakeEngineApi(), startup: startup));
+    await settleAll(tester);
+    await settleAll(tester);
+    final context = tester.element(find.byType(HintBar));
+    l = L10n.of(context);
+    c = ProviderScope.containerOf(context);
+    if (startup) addTearDown(() => support.deleteSync(recursive: true));
+  }
+
+  Future<void> quit(WidgetTester tester) async {
+    c.read(appNoticeProvider.notifier).clear();
+    c.read(autosaveProvider).shutdown();
+    await tester.pumpAndSettle();
+  }
+
+  int songChannels() => builtinTemplate(BuiltinTemplate.song, l).project.channels.length;
+
+  testWidgets('the guide opens at the first start only', (tester) async {
+    await start(tester, startup: true);
+    expect(find.byType(QuickGuide), findsOneWidget);
+    expect(prefs.getBool('guide.seen'), isTrue);
+    await tester.tap(find.text(l.guideStart));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickGuide), findsNothing);
+    await quit(tester);
+  });
+
+  testWidgets('and not again', (tester) async {
+    await start(tester, startup: true, more: {'guide.seen': true});
+    expect(find.byType(QuickGuide), findsNothing);
+    await quit(tester);
+  });
+
+  testWidgets('the guide opens the sample song, ready to play', (tester) async {
+    await start(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.menuSampleSong));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickGuide), findsNothing);
+    expect(c.read(projectProvider).channels, hasLength(songChannels()));
+    expect(c.read(transportProvider).songMode, isTrue);
+    expect(c.read(transportProvider).tempo, 104);
+    expect(c.read(documentProvider), const DocumentState(), reason: 'a new project without changes');
+    expect(c.read(appNoticeProvider)?.text, contains('Space'));
+    await quit(tester);
+  });
+
+  testWidgets('the Help menu has it too, and unsaved work is asked about', (tester) async {
+    await start(tester);
+    c.read(projectProvider.notifier).addPattern();
+    await tester.pump();
+    Future<void> open() async {
+      await tester.tap(find.text(l.menuHelp));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.menuSampleSong), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    await tester.tap(find.text(l.dialogCancel));
+    await tester.pumpAndSettle();
+    expect(c.read(projectProvider).patterns, hasLength(2));
+    await open();
+    await tester.tap(find.text(l.docDontSave));
+    await tester.pumpAndSettle();
+    expect(c.read(projectProvider).channels, hasLength(songChannels()));
+
+    // The keys of the app work right away.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.byType(ExportDialog), findsAny);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await quit(tester);
+  });
+}

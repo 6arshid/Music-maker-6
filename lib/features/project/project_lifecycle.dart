@@ -9,13 +9,17 @@ import '../../core/notice.dart';
 import '../../core/settings/app_settings.dart';
 import '../../design/dialog.dart';
 import '../../l10n/app_localizations.dart';
-import '../../services/window_title.dart';
+import '../../services/native_window.dart';
+import '../help/quick_guide.dart';
+import '../workspace/saved_layout.dart';
+import '../workspace/workspace_state.dart';
 import 'autosave.dart';
 import 'document.dart';
 import 'project_actions.dart';
 
-/// Whether the shell runs its startup tasks: crash recovery, autosave and
-/// the project named on the command line. Off in widget tests.
+/// Whether the shell runs its startup tasks: crash recovery, autosave, the
+/// project named on the command line and the quick guide of the first start.
+/// Off in widget tests.
 final startupTasksProvider = Provider<bool>((ref) => true);
 
 /// A project to open at startup (double-clicked `.mm6`); set by main().
@@ -61,6 +65,12 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
       if (ref.read(documentProvider).busy) return AppExitResponse.cancel;
       if (!await ProjectActions(context, ref).confirmDiscard()) return AppExitResponse.cancel;
       ref.read(autosaveProvider).shutdown();
+      try {
+        final saved = SavedLayout.save(ref.read(sharedPreferencesProvider), ref.read(workspaceProvider));
+        await saved.timeout(const Duration(seconds: 2));
+      } on Exception {
+        // A layout that cannot be saved must not keep the app open.
+      }
       return AppExitResponse.exit;
     } finally {
       _exiting = false;
@@ -74,7 +84,12 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
       if (await _offerRecovery(w)) return;
     }
     final file = ref.read(startupFileProvider);
-    if (file != null && mounted) await ProjectActions(context, ref).open(file);
+    if (!mounted) return;
+    if (file != null) {
+      await ProjectActions(context, ref).open(file);
+    } else if (left.isEmpty) {
+      await showQuickGuideOnce(context, ref);
+    }
   }
 
   /// Offers work left by a crash; true when it was recovered.
@@ -131,7 +146,7 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
     final l = L10n.of(context);
     if (_tasks) {
       unawaited(
-        ref.read(windowTitleProvider).set('${doc.dirty ? '*' : ''}${doc.name ?? l.docUntitled} — Music Maker 6'),
+        ref.read(nativeTitleProvider).set('${doc.dirty ? '*' : ''}${doc.name ?? l.docUntitled} — Music Maker 6'),
       );
     }
     return widget.child;

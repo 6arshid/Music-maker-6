@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -12,6 +11,8 @@ import '../../design/dialog.dart';
 import '../../design/dropdown.dart';
 import '../../design/knob.dart';
 import '../../design/ltr_editor.dart';
+import '../../design/pick_list.dart';
+import '../../design/pressable.dart';
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
 import '../../engine/live_input.dart';
@@ -22,18 +23,7 @@ import '../../services/file_dialogs.dart';
 import '../automation/auto_control.dart';
 import '../channel_rack/channel_rack.dart';
 import '../channel_rack/channel_settings.dart';
-import '../channel_rack/rack_state.dart';
 import '../piano_roll/note_tools.dart';
-import '../settings/settings_dialog.dart' show SettingsSection;
-
-/// Opens the editor that fits the channel's instrument.
-Future<void> showInstrumentEditor(BuildContext context, WidgetRef ref, int channelId) {
-  final ch = ref.read(projectProvider).channelById(channelId);
-  if (ch == null || ch.isSampler) return showChannelSettings(context, channelId);
-  // Live input (MIDI, computer keys) follows the channel being edited.
-  ref.read(rackViewProvider.notifier).select(channelId);
-  return showMm6Dialog<void>(context, (_) => InstrumentEditorDialog(channelId: channelId));
-}
 
 String instrumentKindName(L10n l, InstrumentKind k) => switch (k) {
   InstrumentKind.sampler => l.instSampler,
@@ -95,12 +85,25 @@ String paramText(AppSettings s, ParamSpec spec, double v) {
 
 String _ratio(double r) => r == r.roundToDouble() ? '${r.round()}' : '$r';
 
+/// The width of a knob with its name in a block.
+const double _cellWidth = 58;
+
 /// A knob bound to one synth parameter of a channel.
 class ParamKnob extends ConsumerWidget {
-  const ParamKnob({super.key, required this.channelId, required this.param, required this.label, this.size = 36});
+  const ParamKnob({
+    super.key,
+    required this.channelId,
+    required this.param,
+    required this.label,
+    this.short,
+    this.size = 36,
+  });
   final int channelId;
   final String param;
   final String label;
+
+  /// Printed under the knob when [label] is too long for it.
+  final String? short;
   final double size;
 
   @override
@@ -118,35 +121,21 @@ class ParamKnob extends ConsumerWidget {
       value: spec.toNorm(value),
       onChanged: (n) => pn.setInstrumentValue(channelId, param, spec.fromNorm(n)),
       onChangeEnd: (_) => pn.seal(),
-      builder: (context, b) => SizedBox(
-        width: 58,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Mm6Knob(
-              value: b.value,
-              automated: b.automated,
-              defaultValue: spec.toNorm(spec.def),
-              size: size,
-              bipolar: spec.min < 0,
-              label: label,
-              showLabel: false,
-              valueText: (n) => paramText(s, spec, spec.fromNorm(n)),
-              onChanged: b.onChanged,
-              onChangeEnd: b.onChangeEnd,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              context.type.isPersian ? label : label.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.type.label.copyWith(color: context.colors.text3, fontSize: 10),
-            ),
-            Text(
-              paramText(s, spec, spec.fromNorm(b.value)),
-              style: context.type.mono(10).copyWith(color: context.colors.text2),
-            ),
-          ],
+      builder: (context, b) => ControlCell(
+        width: _cellWidth,
+        label: short ?? label,
+        value: paramText(s, spec, spec.fromNorm(b.value)),
+        control: Mm6Knob(
+          value: b.value,
+          automated: b.automated,
+          defaultValue: spec.toNorm(spec.def),
+          size: size,
+          bipolar: spec.min < 0,
+          label: label,
+          showLabel: false,
+          valueText: (n) => paramText(s, spec, spec.fromNorm(n)),
+          onChanged: b.onChanged,
+          onChangeEnd: b.onChangeEnd,
         ),
       ),
     );
@@ -207,15 +196,17 @@ class _Block extends StatelessWidget {
   }
 }
 
-class InstrumentEditorDialog extends ConsumerWidget {
-  const InstrumentEditorDialog({super.key, required this.channelId});
+/// The editor of a synth, drum kit or SoundFont channel (samplers have
+/// [SamplerEditor]): the instrument, its place in the mix and keys to try
+/// it with.
+class InstrumentEditor extends ConsumerWidget {
+  const InstrumentEditor({super.key, required this.channelId});
   final int channelId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = L10n.of(context);
     final ch = ref.watch(projectProvider.select((p) => p.channelById(channelId)));
-    if (ch == null) return Mm6Dialog(title: l.chSettings, closeLabel: l.dialogOk, child: const SizedBox(height: 40));
+    if (ch == null) return const SizedBox.shrink();
     final inst = ch.instrument;
     final body = switch (inst.kind) {
       InstrumentKind.trio => _TrioBody(channelId: channelId),
@@ -224,25 +215,24 @@ class InstrumentEditorDialog extends ConsumerWidget {
       InstrumentKind.soundFont => _SoundFontBody(channelId: channelId),
       InstrumentKind.sampler => const SizedBox.shrink(),
     };
-    return Mm6Dialog(
-      title: '${ch.name} — ${instrumentKindName(l, inst.kind)}',
-      closeLabel: l.dialogOk,
-      width: 860,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x4, Sp.x4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (inst.isSynth) _PresetRow(channelId: channelId),
-            // Synth panels keep the hardware (left-to-right) layout.
-            LtrEditor(child: body),
-            SettingsSection(number: 9, title: l.csMix),
-            _MixRow(channel: ch),
-            const SizedBox(height: Sp.x3),
-            if (inst.kind != InstrumentKind.kit) _PreviewKeys(channelId: channelId),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (inst.isSynth) _PresetRow(channelId: channelId),
+        // Synth panels keep the hardware (left-to-right) layout.
+        LtrEditor(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              body,
+              const SizedBox(height: Sp.x2),
+              _MixBlock(channel: ch),
+            ],
+          ),
         ),
-      ),
+        const SizedBox(height: Sp.x3),
+        if (inst.kind != InstrumentKind.kit) _PreviewKeys(channelId: channelId),
+      ],
     );
   }
 }
@@ -254,7 +244,8 @@ class _PresetRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)!.instrument));
+    final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)?.instrument));
+    if (inst == null) return const SizedBox.shrink();
     final presets = inst.kind == InstrumentKind.orbit ? orbitPresets : trioPresets;
     final current = inst.patchName.isEmpty ? l.instEdited : inst.patchName;
     return Padding(
@@ -295,7 +286,9 @@ class _TrioBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    Widget k(String p, String label) => ParamKnob(channelId: channelId, param: p, label: label);
+    final s = ref.watch(settingsProvider);
+    Widget k(String p, String label, [String? short]) =>
+        ParamKnob(channelId: channelId, param: p, label: label, short: short);
     final waves = [(0, l.waveSine), (1, l.waveSaw), (2, l.waveSquare), (3, l.waveTriangle), (4, l.waveNoise)];
     final lfoWaves = [(0, l.waveSine), (1, l.waveSaw), (2, l.waveSquare), (3, l.waveTriangle), (4, l.waveSampleHold)];
     final targets = [(0, l.lfoOff), (1, l.lfoPitch), (2, l.lfoCutoff), (3, l.lfoAmp), (4, l.lfoPan)];
@@ -309,14 +302,14 @@ class _TrioBody extends ConsumerWidget {
               if (o > 1) const SizedBox(width: Sp.x2),
               Expanded(
                 child: _Block(
-                  title: l.trioOsc(o),
+                  title: s.uiDigits(l.trioOsc(o)),
                   header: ParamChoice(channelId: channelId, param: 'o$o.wave', options: waves),
                   children: [
                     k('o$o.oct', l.paramOctave),
                     k('o$o.semi', l.paramSemi),
                     k('o$o.fine', l.paramFine),
                     k('o$o.level', l.paramLevel),
-                    k('o$o.pw', l.paramPulseWidth),
+                    k('o$o.pw', l.paramPulseWidth, l.paramPulseWidthShort),
                   ],
                 ),
               ),
@@ -342,7 +335,7 @@ class _TrioBody extends ConsumerWidget {
                 ),
                 children: [
                   k('cutoff', l.csCutoff),
-                  k('res', l.csResonance),
+                  k('res', l.csResonance, l.paramResonanceShort),
                   k('envAmt', l.paramEnvAmount),
                   k('keyTrack', l.paramKeyTrack),
                 ],
@@ -376,7 +369,7 @@ class _TrioBody extends ConsumerWidget {
             for (var n = 1; n <= 2; n++) ...[
               Expanded(
                 child: _Block(
-                  title: l.trioLfo(n),
+                  title: s.uiDigits(l.trioLfo(n)),
                   header: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -419,7 +412,9 @@ class _OrbitBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final c = context.colors;
-    final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)!.instrument));
+    final s = ref.watch(settingsProvider);
+    final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)?.instrument));
+    if (inst == null) return const SizedBox.shrink();
     final alg = inst.i('alg').clamp(0, 7);
     Widget k(String p, String label) => ParamKnob(channelId: channelId, param: p, label: label, size: 32);
     return Column(
@@ -431,10 +426,11 @@ class _OrbitBody extends ConsumerWidget {
             _Block(
               title: l.orbitAlgorithm,
               header: Mm6Dropdown<int>(
+                semanticLabel: l.orbitAlgorithm,
                 width: 120,
                 value: alg,
                 mono: true,
-                options: [for (var i = 0; i < 8; i++) (i, ref.watch(settingsProvider).uiDigits('${i + 1}'))],
+                options: [for (var i = 0; i < 8; i++) (i, s.uiDigits('${i + 1}'))],
                 onChanged: (v) => ref.read(projectProvider.notifier).setInstrumentValue(channelId, 'alg', v.toDouble()),
               ),
               children: [
@@ -469,7 +465,9 @@ class _OrbitBody extends ConsumerWidget {
               if (o > 1) const SizedBox(width: Sp.x2),
               Expanded(
                 child: _Block(
-                  title: orbitAlgorithms[alg].$2 & (1 << (o - 1)) != 0 ? l.orbitCarrier(o) : l.orbitModulator(o),
+                  title: s.uiDigits(
+                    orbitAlgorithms[alg].$2 & (1 << (o - 1)) != 0 ? l.orbitCarrier(o) : l.orbitModulator(o),
+                  ),
                   children: [
                     k('op$o.ratio', l.orbitRatio),
                     k('op$o.detune', l.paramFine),
@@ -600,7 +598,8 @@ class _KitBodyState extends ConsumerState<_KitBody> {
     final l = L10n.of(context);
     final c = context.colors;
     final s = ref.watch(settingsProvider);
-    final inst = ref.watch(projectProvider.select((p) => p.channelById(widget.channelId)!.instrument));
+    final inst = ref.watch(projectProvider.select((p) => p.channelById(widget.channelId)?.instrument));
+    if (inst == null) return const SizedBox.shrink();
     final pads = inst.pads;
     final pn = ref.read(projectProvider.notifier);
     final pad = pads[_pad.clamp(0, pads.length - 1)];
@@ -629,29 +628,21 @@ class _KitBodyState extends ConsumerState<_KitBody> {
       value: norm,
       onChanged: (v) => setPad(f(v), key),
       onChangeEnd: (_) => pn.seal(),
-      builder: (context, b) => SizedBox(
+      builder: (context, b) => ControlCell(
         width: 62,
-        child: Column(
-          children: [
-            Mm6Knob(
-              value: b.value,
-              automated: b.automated,
-              defaultValue: def,
-              size: 36,
-              bipolar: bipolar,
-              label: label,
-              showLabel: false,
-              valueText: txt,
-              onChanged: b.onChanged,
-              onChangeEnd: b.onChangeEnd,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              context.type.isPersian ? label : label.toUpperCase(),
-              style: context.type.label.copyWith(color: c.text3, fontSize: 10),
-            ),
-            Text(txt(b.value), style: context.type.mono(10).copyWith(color: c.text2)),
-          ],
+        label: label,
+        value: txt(b.value),
+        control: Mm6Knob(
+          value: b.value,
+          automated: b.automated,
+          defaultValue: def,
+          size: 36,
+          bipolar: bipolar,
+          label: label,
+          showLabel: false,
+          valueText: txt,
+          onChanged: b.onChanged,
+          onChangeEnd: b.onChangeEnd,
         ),
       ),
     );
@@ -674,7 +665,7 @@ class _KitBodyState extends ConsumerState<_KitBody> {
                           child: Padding(
                             padding: const EdgeInsets.only(right: Sp.x1),
                             child: _Pad(
-                              index: row * 4 + col,
+                              number: s.uiDigits('${row * 4 + col + 1}'),
                               name: _padName(l, pads[row * 4 + col]),
                               keyName: noteName(kitBaseKey + row * 4 + col),
                               selected: _pad == row * 4 + col,
@@ -737,7 +728,7 @@ class _KitBodyState extends ConsumerState<_KitBody> {
                 (pad.tune + 24) / 48,
                 0.5,
                 (v) => pad.copyWith(tune: ((v * 48 - 24) * 10).round() / 10),
-                (v) => s.uiDigits('${v * 48 - 24 >= 0 ? '+' : ''}${(v * 48 - 24).toStringAsFixed(1)} st'),
+                (v) => s.uiDigits('${plusSigned(fixedBy(v * 48 - 24, (_) => 1))} st'),
                 bipolar: true,
               ),
               knob(
@@ -763,11 +754,14 @@ class _KitBodyState extends ConsumerState<_KitBody> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.kitChoke, style: context.type.sm.copyWith(color: c.text2)),
+                    ExcludeSemantics(
+                      child: Text(l.kitChoke, style: context.type.sm.copyWith(color: c.text2)),
+                    ),
                     const SizedBox(height: Sp.x1),
                     Mm6Dropdown<int>(
                       width: 96,
                       value: pad.choke,
+                      semanticLabel: l.kitChoke,
                       hint: l.kitChokeHint,
                       options: [(0, l.kitChokeNone), for (var g = 1; g <= 8; g++) (g, s.uiDigits('$g'))],
                       onChanged: (g) => setPad(pad.copyWith(choke: g)),
@@ -785,7 +779,7 @@ class _KitBodyState extends ConsumerState<_KitBody> {
 
 class _Pad extends StatelessWidget {
   const _Pad({
-    required this.index,
+    required this.number,
     required this.name,
     required this.keyName,
     required this.selected,
@@ -794,7 +788,7 @@ class _Pad extends StatelessWidget {
     required this.onDown,
     required this.onUp,
   });
-  final int index;
+  final String number;
   final String name;
   final String keyName;
   final bool selected;
@@ -806,25 +800,34 @@ class _Pad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Listener(
-      onPointerDown: (_) => onDown(),
-      onPointerUp: (_) => onUp(),
-      onPointerCancel: (_) => onUp(),
-      child: AnimatedContainer(
-        duration: Motion.fast,
+    final l = L10n.of(context);
+    return Holdable(
+      label: '${missing ? l.spokenMissing(name) : name}, ${l.kitPad(number, keyName)}',
+      selected: selected,
+      onDown: onDown,
+      onUp: onUp,
+      builder: (context, _, focused) => AnimatedContainer(
+        duration: context.motion(Motion.fast),
         height: 62,
         padding: const EdgeInsets.all(Sp.x1),
         decoration: BoxDecoration(
           color: lit ? c.accent : c.surface2,
           borderRadius: Radii.controlBr,
-          border: Border.all(color: selected ? c.text1 : c.hairline, width: selected ? 1.5 : 1),
+          border: Border.all(
+            color: focused
+                ? c.accent
+                : selected
+                ? c.text1
+                : c.hairline,
+            width: focused || selected ? 1.5 : 1,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Text('${index + 1}', style: context.type.mono(10).copyWith(color: lit ? c.onAccent : c.text3)),
+                Text(number, style: context.type.mono(10).copyWith(color: lit ? c.onAccent : c.text3)),
                 const Spacer(),
                 Text(keyName, style: context.type.mono(9).copyWith(color: lit ? c.onAccent : c.text3)),
               ],
@@ -852,7 +855,8 @@ class _SoundFontBody extends ConsumerWidget {
     final l = L10n.of(context);
     final c = context.colors;
     final s = ref.watch(settingsProvider);
-    final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)!.instrument));
+    final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)?.instrument));
+    if (inst == null) return const SizedBox.shrink();
     final missing = inst.fontId != null && ref.watch(missingSamplesProvider).contains(inst.fontId);
     final presets = inst.fontId == null
         ? const <Sf2PresetDto>[]
@@ -900,37 +904,40 @@ class _SoundFontBody extends ConsumerWidget {
             border: Border.all(color: c.hairline),
             borderRadius: Radii.controlBr,
           ),
-          child: ListView.builder(
-            itemCount: presets.length,
-            itemExtent: 24,
-            itemBuilder: (context, i) {
+          child: PickList(
+            // Another SoundFont starts at its own preset.
+            key: ValueKey(inst.fontId),
+            label: l.sfPresets(s.uiDigits('${presets.length}')),
+            count: presets.length,
+            chosen: presets.indexWhere((p) => p.bank == inst.bank && p.preset == inst.preset),
+            nameOf: (i) => presets[i].name,
+            onChoose: (i) {
+              final p = presets[i];
+              pn.setInstrument(channelId, inst.copyWith(bank: p.bank, preset: p.preset, presetName: p.name));
+            },
+            rowBuilder: (context, i) {
               final p = presets[i];
               final on = p.bank == inst.bank && p.preset == inst.preset;
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () =>
-                    pn.setInstrument(channelId, inst.copyWith(bank: p.bank, preset: p.preset, presetName: p.name)),
-                child: Container(
-                  color: on ? c.accent : null,
-                  padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 72,
-                        child: Text(
-                          '${p.bank.toString().padLeft(3, '0')}:${p.preset.toString().padLeft(3, '0')}',
-                          style: context.type.mono(11).copyWith(color: on ? c.onAccent : c.text3),
-                        ),
+              return Container(
+                color: on ? c.accent : null,
+                padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 72,
+                      child: Text(
+                        '${p.bank.toString().padLeft(3, '0')}:${p.preset.toString().padLeft(3, '0')}',
+                        style: context.type.mono(11).copyWith(color: on ? c.onAccent : c.text3),
                       ),
-                      Expanded(
-                        child: Text(
-                          p.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.type.sm.copyWith(color: on ? c.onAccent : c.text1),
-                        ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        p.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.sm.copyWith(color: on ? c.onAccent : c.text1),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -943,8 +950,9 @@ class _SoundFontBody extends ConsumerWidget {
   }
 }
 
-class _MixRow extends ConsumerWidget {
-  const _MixRow({required this.channel});
+/// The channel's place in the mix.
+class _MixBlock extends ConsumerWidget {
+  const _MixBlock({required this.channel});
   final Channel channel;
 
   @override
@@ -954,52 +962,67 @@ class _MixRow extends ConsumerWidget {
     final pn = ref.read(projectProvider.notifier);
     final p = channel.params;
     final id = channel.id;
-    return Row(
+
+    Widget knob(
+      String key,
+      String label,
+      double value,
+      double def,
+      ChannelParams Function(ChannelParams x, double v) set,
+      String Function(double) text, {
+      bool bipolar = false,
+    }) => AutoControl(
+      target: channelTarget(id, key),
+      name: '${channel.name} · $label',
+      value: value,
+      onChanged: (v) => pn.setParams(id, (x) => set(x, v), mergeKey: 'ie:$key:$id'),
+      onChangeEnd: (_) => pn.seal(),
+      builder: (context, b) => ControlCell(
+        width: _cellWidth,
+        label: label,
+        value: text(b.value),
+        control: Mm6Knob(
+          value: b.value,
+          automated: b.automated,
+          defaultValue: def,
+          size: 36,
+          bipolar: bipolar,
+          label: label,
+          showLabel: false,
+          valueText: text,
+          onChanged: b.onChanged,
+          onChangeEnd: b.onChangeEnd,
+        ),
+      ),
+    );
+
+    return _Block(
+      title: l.csMix,
       children: [
-        AutoControl(
-          target: channelTarget(id, 'vol'),
-          name: '${channel.name} · ${l.csVolume}',
-          value: p.volume,
-          onChanged: (v) => pn.setParams(id, (x) => x.copyWith(volume: v), mergeKey: 'ie:vol:$id'),
-          onChangeEnd: (_) => pn.seal(),
-          builder: (context, b) => Mm6Knob(
-            value: b.value,
-            automated: b.automated,
-            defaultValue: 0.78,
-            size: 36,
-            label: l.csVolume,
-            valueText: (v) => volumeText(s, v),
-            onChanged: b.onChanged,
-            onChangeEnd: b.onChangeEnd,
-          ),
+        knob('vol', l.csVolume, p.volume, 0.78, (x, v) => x.copyWith(volume: v), (v) => volumeText(s, v)),
+        knob(
+          'pan',
+          l.csPan,
+          (p.pan + 1) / 2,
+          0.5,
+          (x, v) => x.copyWith(pan: v * 2 - 1),
+          (v) => panText(s, v * 2 - 1),
+          bipolar: true,
         ),
-        const SizedBox(width: Sp.x4),
-        AutoControl(
-          target: channelTarget(id, 'pan'),
-          name: '${channel.name} · ${l.csPan}',
-          value: (p.pan + 1) / 2,
-          onChanged: (v) => pn.setParams(id, (x) => x.copyWith(pan: v * 2 - 1), mergeKey: 'ie:pan:$id'),
-          onChangeEnd: (_) => pn.seal(),
-          builder: (context, b) => Mm6Knob(
-            value: b.value,
-            automated: b.automated,
-            defaultValue: 0.5,
-            size: 36,
-            bipolar: true,
-            label: l.csPan,
-            valueText: (v) => panText(s, v * 2 - 1),
-            onChanged: b.onChanged,
-            onChangeEnd: b.onChangeEnd,
+        ControlCell(
+          width: _cellWidth,
+          label: l.csInsert,
+          control: SizedBox(
+            height: 36,
+            child: Center(
+              child: InsertBox(
+                value: p.insert,
+                text: insertText(s, p.insert),
+                hint: l.rackInsertHint,
+                onChanged: (v) => pn.setParams(id, (x) => x.copyWith(insert: v), mergeKey: 'ie:ins:$id'),
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: Sp.x4),
-        Text(l.csInsert, style: context.type.sm.copyWith(color: context.colors.text2)),
-        const SizedBox(width: Sp.x2),
-        InsertBox(
-          value: p.insert,
-          text: insertText(s, p.insert),
-          hint: l.rackInsertHint,
-          onChanged: (v) => pn.setParams(id, (x) => x.copyWith(insert: v), mergeKey: 'ie:ins:$id'),
         ),
       ],
     );
@@ -1132,7 +1155,3 @@ class KeyboardPainter extends CustomPainter {
   @override
   bool shouldRepaint(KeyboardPainter old) => old.held != held || old.white != white;
 }
-
-/// Unawaited helper used by menus.
-void openInstrumentEditor(BuildContext context, WidgetRef ref, int channelId) =>
-    unawaited(showInstrumentEditor(context, ref, channelId));

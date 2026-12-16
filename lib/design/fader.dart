@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../core/theme/theme.dart';
 import 'hint.dart';
 import 'knob.dart' show ContinuousControl;
+import 'shape_batch.dart';
+import 'spoken.dart';
 
 /// Vertical channel fader: recessed slot, dB scale ticks, flat cap with a
 /// centre line. Same interaction model as the knob.
@@ -13,7 +17,7 @@ class Mm6Fader extends StatefulWidget {
     this.onChanged,
     this.onChangeEnd,
     this.defaultValue = 0.8,
-    this.height = 140,
+    this.height,
     this.width = 28,
     this.label,
     this.valueText,
@@ -28,7 +32,9 @@ class Mm6Fader extends StatefulWidget {
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
   final double defaultValue;
-  final double height;
+
+  /// null = all the room there is.
+  final double? height;
   final double width;
   final String? label;
   final String Function(double)? valueText;
@@ -39,13 +45,15 @@ class Mm6Fader extends StatefulWidget {
 }
 
 class _Mm6FaderState extends State<Mm6Fader> with ContinuousControl {
-  String _fmt(double v) => widget.valueText?.call(v) ?? '${(v * 100).round()}%';
-
   bool _focused = false;
   bool _hover = false;
 
   @override
   double get value => widget.value;
+  @override
+  String? get name => widget.label ?? widget.hint;
+  @override
+  String textOf(double v) => widget.valueText?.call(v) ?? '${(v * 100).round()}%';
   @override
   double get defaultValue => widget.defaultValue;
   @override
@@ -53,15 +61,15 @@ class _Mm6FaderState extends State<Mm6Fader> with ContinuousControl {
   @override
   ValueChanged<double>? get onChangeEnd => widget.onChangeEnd;
   @override
-  double get dragRange => widget.height - 20;
+  double get dragRange => math.max(20, context.size!.height - 20);
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final text = _fmt(widget.value);
+    final text = textOf(widget.value);
     Widget w = SizedBox(
       width: widget.width,
-      height: widget.height,
+      height: widget.height ?? double.infinity,
       child: CustomPaint(
         painter: _FaderPainter(
           value: widget.value,
@@ -73,9 +81,12 @@ class _Mm6FaderState extends State<Mm6Fader> with ContinuousControl {
           capLine: c.accent,
           unity: widget.defaultValue,
           mark: widget.automated ? c.accent : null,
+          pixel: pixelOf(context),
         ),
       ),
     );
+    // Its lane moves it all the time: nothing around it is drawn again.
+    if (widget.automated) w = RepaintBoundary(child: w);
     w = Focus(
       onFocusChange: (f) => setState(() => _focused = f),
       onKeyEvent: key,
@@ -86,6 +97,8 @@ class _Mm6FaderState extends State<Mm6Fader> with ContinuousControl {
         child: Listener(
           onPointerSignal: scroll,
           child: GestureDetector(
+            // Screen readers turn it with the actions below.
+            excludeFromSemantics: true,
             onVerticalDragStart: dragStart,
             onVerticalDragUpdate: dragUpdate,
             onVerticalDragEnd: dragEnd,
@@ -95,14 +108,14 @@ class _Mm6FaderState extends State<Mm6Fader> with ContinuousControl {
         ),
       ),
     );
-    w = Semantics(
-      slider: true,
-      label: widget.label,
+    w = SpokenValue(
+      label: name,
       value: text,
-      increasedValue: _fmt((widget.value + 0.02).clamp(0.0, 1.0)),
-      decreasedValue: _fmt((widget.value - 0.02).clamp(0.0, 1.0)),
-      onIncrease: () => setValue(widget.value + 0.02),
-      onDecrease: () => setValue(widget.value - 0.02),
+      hint: widget.hint,
+      more: textOf((widget.value + 0.02).clamp(0.0, 1.0)),
+      less: textOf((widget.value - 0.02).clamp(0.0, 1.0)),
+      onMore: () => setValue(widget.value + 0.02),
+      onLess: () => setValue(widget.value - 0.02),
       child: w,
     );
     return Hint(
@@ -123,9 +136,10 @@ class _FaderPainter extends CustomPainter {
     required this.capLine,
     required this.unity,
     this.mark,
+    this.pixel = 1,
   });
 
-  final double value, unity;
+  final double value, unity, pixel;
   final Color slot, slotEdge, tick, cap, capEdge, capLine;
   final Color? mark;
 
@@ -138,59 +152,49 @@ class _FaderPainter extends CustomPainter {
     final bottom = size.height - capH / 2;
     double yFor(double v) => bottom - (bottom - top) * v;
 
+    final batch = ShapeBatch(canvas, pixel: pixel);
+
     // Scale ticks on both sides; the unity mark is longer.
-    final tp = Paint()
-      ..color = tick
-      ..strokeWidth = 1;
+    final t = argb(tick);
     for (var i = 0; i <= 10; i++) {
-      final y = (yFor(i / 10)).roundToDouble() + 0.5;
-      canvas.drawLine(Offset(1, y), Offset(5, y), tp);
-      canvas.drawLine(Offset(size.width - 5, y), Offset(size.width - 1, y), tp);
+      final y = yFor(i / 10);
+      batch.horizontal(1, 5, y, t);
+      batch.horizontal(size.width - 5, size.width - 1, y, t);
     }
-    final uy = yFor(unity).roundToDouble() + 0.5;
-    canvas.drawLine(Offset(0, uy), Offset(7, uy), tp..strokeWidth = 1.5);
-    canvas.drawLine(Offset(size.width - 7, uy), Offset(size.width, uy), tp);
+    final uy = yFor(unity);
+    batch.horizontal(0, 7, uy, t, width: 2);
+    batch.horizontal(size.width - 7, size.width, uy, t, width: 2);
 
     // Slot.
-    final slotRect = Rect.fromLTRB(cx - 2, top, cx + 2, bottom);
-    canvas.drawRect(slotRect, Paint()..color = slot);
-    canvas.drawRect(
-      slotRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = slotEdge,
-    );
+    batch.rect(cx - 2.5, top - 0.5, cx + 2.5, bottom + 0.5, argb(slotEdge));
+    batch.rect(cx - 1.5, top + 0.5, cx + 1.5, bottom - 0.5, argb(slot));
 
     // Automation mark above the slot.
-    if (mark case final m?) {
-      canvas.drawRect(Rect.fromCenter(center: Offset(cx, 3), width: 5, height: 5), Paint()..color = m);
-    }
+    if (mark case final m?) batch.rect(cx - 2.5, 0.5, cx + 2.5, 5.5, argb(m));
 
     // Cap.
-    final y = yFor(value.clamp(0.0, 1.0));
-    final capRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(cx, y), width: size.width - 12, height: capH),
-      const Radius.circular(Radii.control),
-    );
-    canvas.drawRRect(capRect, Paint()..color = cap);
+    batch.flush();
+    final box = Rect.fromLTRB(6, 0, size.width - 6, capH).translate(0, batch.snap(yFor(value.clamp(0.0, 1.0)) - top));
+    canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(Radii.control)), Paint()..color = cap);
     canvas.drawRRect(
-      capRect.deflate(0.5),
+      RRect.fromRectAndRadius(box.deflate(0.5), const Radius.circular(Radii.control - 0.5)),
       Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = capEdge,
+        ..color = capEdge
+        ..style = PaintingStyle.stroke,
     );
-    canvas.drawLine(
-      Offset(capRect.left + 3, y),
-      Offset(capRect.right - 3, y),
-      Paint()
-        ..color = capLine
-        ..strokeWidth = 2,
+    canvas.drawRect(
+      Rect.fromLTRB(box.left + 3, box.center.dy - 1, box.right - 3, box.center.dy + 1),
+      Paint()..color = capLine,
     );
   }
 
   @override
   bool shouldRepaint(_FaderPainter old) =>
-      old.value != value || old.cap != cap || old.capEdge != capEdge || old.slot != slot || old.mark != mark;
+      old.value != value ||
+      old.unity != unity ||
+      old.cap != cap ||
+      old.capEdge != capEdge ||
+      old.slot != slot ||
+      old.mark != mark ||
+      old.pixel != pixel;
 }

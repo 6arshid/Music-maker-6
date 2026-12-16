@@ -73,14 +73,3 @@ Clip stretchTo(Clip c, int newEnd) {
 /// offset (the clip's "natural" length).
 int naturalAudioLength(Clip c, double durationSecs, double tempo) =>
     math.max(minClipTicks, c.ticksFor(math.max(0, durationSecs - c.sourceOffset), tempo).round());
-
-/// Copies of [clips] placed right after them (the span rounded up to
-/// [grid]), with ids from [firstId].
-List<Clip> duplicateAfter(List<Clip> clips, int grid, int firstId) {
-  if (clips.isEmpty) return const [];
-  final lo = clips.map((c) => c.start).reduce(math.min);
-  final hi = clips.map((c) => c.end).reduce(math.max);
-  final g = math.max(1, grid);
-  final span = ((hi - lo + g - 1) ~/ g) * g;
-  return [for (var i = 0; i < clips.length; i++) clips[i].copyWith(id: firstId + i, start: clips[i].start + span)];
-}

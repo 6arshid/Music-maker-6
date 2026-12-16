@@ -11,9 +11,66 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 4 — Mixer, effects, routing, sidechain | done |
 | 5 — Automation, audio recording | done |
 | 6 — Project files, undo/redo, browser, export | done |
-| 7 — VoiceStudio narration | **done** |
-| 8 — Polish, installer | not started |
+| 7 — VoiceStudio narration | done |
+| 8 — Polish, installer | **done** |
 | 9 — Optional: CLAP/VST3, mobile layouts | not started |
+
+---
+
+## Stage 8 — 2026-12-16
+
+### Built
+- **Shortcuts** (`lib/features/shortcuts/`): every command has a key that can be changed in Options › Settings › Keyboard shortcuts. The dialog has a search, records a key as it is pressed, warns about conflicts and lists all mouse gestures. Menus and hints show the keys in use.
+- **Cut, copy, paste** for notes, clips and steps, also between patterns and channels.
+- **Editor windows**: effects, instruments, audio clips and automation open as movable windows over the panels, several at once. A window closes when what it edits is deleted.
+- **Speed**: the interface was measured with 100 channels, 13 000 notes in one pattern, 120 tracks and 3000 clips, and reworked until hardly a frame came late (numbers in `docs/ARCHITECTURE.md`, "Drawing"). The playhead now glides between the engine's reports.
+- **Accessibility**: everything can be reached and used with the keyboard and has a name for screen readers, down to single steps, notes and clips. Values can be typed (Enter on a knob or fader). High contrast in both themes. Animations stop when Windows has them switched off.
+- **Sample song** (Help › Open the sample song): an original piece in D minor, 104 BPM, 36 bars. It shows patterns, melody, arrangement, effects, sends, sidechain and automation, with our own instruments only. The names in it follow the language of the interface.
+- **Quick guide** (F1): opens by itself at the first start only, and leads to the sample song.
+- **Windows installer** (`installer/`, `tool/build_installer.ps1`, Inno Setup): for the current user without administrator rights, English and Persian, optional desktop icon and `.mm6` files. It does not replace files while the app runs, and uninstalling leaves the user's projects alone.
+- **Settings › Storage**: shows the room taken by sounds from opened projects and by narration takes, and deletes what nothing needs any more. Left over from stages 6 and 7.
+- **Files from Explorer**: sounds and SoundFonts can be dropped on the Channel Rack, sounds on a sampler row or the Playlist, projects and MIDI files anywhere. Several at once work too.
+- **The app remembers** its panel layout and the place of its window.
+- **The API key for VoiceStudio is encrypted** (DPAPI). This ends deviation 4 of stage 7. A key that was already saved is encrypted at the next start.
+- **Error log** on this computer, with a button in Settings › Storage. Nothing is sent.
+- **README** in English and Persian.
+
+### Found and fixed along the way (from earlier stages)
+1. **The ruler of the piano roll had no height**: no bar numbers, and clicks on it did nothing.
+2. **Deleting a channel while its window was open** threw errors.
+3. **An older project could overtake a newer one** on its way to the engine, which then played the wrong one until the next edit.
+4. **A control moved just before stop** could lose its last recorded value.
+5. **The numbers under faders did not follow their automation.**
+6. **Screen readers could not press any button.**
+
+### How to try
+1. Run `build\installer\MusicMaker6-1.0.0-x64-setup.exe`, or `build\windows\x64\runner\Release\music_maker_6.exe` without installing.
+2. Help › Open the sample song, then Space. Double-click a clip to see its notes.
+3. Drag a WAV file from Explorer onto the Channel Rack, then onto the Playlist.
+4. Options › Settings › Keyboard shortcuts: give a command another key.
+5. Press Tab through the window and watch the hint bar. Press Enter on a knob and type a value.
+6. Move the window and a panel, close the app and start it again.
+
+### Deviations from the spec (and why)
+1. **On screens faster than 90 Hz the playhead follows the engine's reports** (about 60 a second) instead of a `Ticker`. A ticker would draw the whole window up to four times as often, for a line that moves a pixel at a time.
+2. **Panels and editors cannot leave the main window.** Flutter's API for several system windows is still experimental. They float inside the main window.
+3. **The installer is not signed.** There is no certificate, so Windows SmartScreen warns about an unknown publisher.
+4. **The API key is encrypted on Windows only.** The other platforms need a store of their own when they are built.
+5. **The layout is saved when the app closes**, not while it runs. After a crash the one before comes back.
+
+### Verification (stage 8 gate)
+- `flutter analyze`: no issues. `flutter test`: 706 passed, none skipped. The sample song is rendered with the engine library of the release build: 85.2 s, peak −1.0 dBFS, −15 LUFS, not clipped.
+- `cargo test`: 244 passed, 1 ignored (real device). `cargo clippy --all-targets`: clean.
+- **Integration test** (`integration_test/app_test.dart`; real app, engine and audio device, master muted): 3 passed. A pattern is made with the mouse, played and exported, and the WAV has a kick on every beat, is not silent and does not clip. A file is dropped through the same OLE interface Explorer uses and becomes a channel. The sample song opens and exports. It ran as a debug program built with `-t integration_test/app_test.dart`.
+- `flutter build windows --release`: succeeded. Smoke run with separate user folders: the window comes back to its saved place, also maximized; a place that is on no screen is ignored; an API key in plain text is encrypted; the app closes cleanly.
+- **Installer**: silent install, start, refusal while the app runs, uninstall. Afterwards no registry entry, Start menu entry or program file was left. The wizard was looked at in both languages.
+- **Frame times** measured again in the finished app: no slow frame in any scene of the table, on a 240 Hz screen.
+- Alt and F10 alone no longer send the keyboard to the window menu; Alt+Space still opens it.
+- Goldens: new ones for the guide, the sample song, shortcuts, editor windows and high contrast. Older ones were updated after looking at them.
+- Not tested: a drag with a real mouse from a real Explorer window, and a full session with a screen reader. Both need someone at the computer.
+
+### Next: stage 9 (optional)
+CLAP and VST3 plugins, and a layout for tablets and phones. Before it starts: a report on the licences of both SDKs.
 
 ---
 

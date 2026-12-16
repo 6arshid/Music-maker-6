@@ -1,11 +1,19 @@
-"""Generates the Music Maker 6 icon set into assets/icons/.
+"""Generates the Music Maker 6 icon set.
 
 Rules: 20x20 grid, 1.5 px stroke, butt caps, miter joins, content inside
 3..17. Filled glyphs (transport) use fill instead of stroke. Colour is
-applied at runtime with a srcIn filter, so everything is drawn in black.
+applied at runtime, so everything is drawn in black here.
+
+Writes the SVG files (assets/icons/, the drawings to look at and reuse)
+and lib/design/icons.g.dart, the same shapes as plain numbers: that is what
+the app draws. Going through an SVG library cost ten times as much for
+every icon in view, in every frame.
 Run: python tool/gen_icons.py
 """
+import math
 import os
+import re
+import xml.etree.ElementTree as ET
 
 HEAD = ('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" '
         'fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter">')
@@ -91,6 +99,7 @@ ICONS = {
     'scissors': '<circle cx="5.5" cy="14" r="2.25"/><circle cx="14.5" cy="14" r="2.25"/><path d="M7.25 12.5L14 3M12.75 12.5L6 3"/>',
     'zoom_in': '<circle cx="8.5" cy="8.5" r="4.75"/><path d="M12 12l4.75 4.75M8.5 6.5v4M6.5 8.5h4"/>',
     'zoom_out': '<circle cx="8.5" cy="8.5" r="4.75"/><path d="M12 12l4.75 4.75M6.5 8.5h4"/>',
+    'fit': '<path d="M3.25 4v12M16.75 4v12"/><path d="M5.5 10h9"/><path d="M8 7.25L5.25 10 8 12.75M12 7.25L14.75 10 12 12.75"/>',
     # mixer routing / effects
     'power': '<path d="M10 3v6.75"/><path d="M6.25 5.75a6 6 0 1 0 7.5 0"/>',
     'polarity': '<circle cx="10" cy="10" r="5.25"/><path d="M15.75 4.25L4.25 15.75"/>',
@@ -102,10 +111,146 @@ ICONS = {
     'language': '<circle cx="10" cy="10" r="7"/><path d="M3 10h14"/><path d="M10 3c-2.25 2-2.25 12 0 14M10 3c2.25 2 2.25 12 0 14"/>',
     'cpu': '<path d="M5.25 5.25h9.5v9.5h-9.5z"/><path d="M8 8h4v4H8z"/><path d="M8 2.5v2.75M12 2.5v2.75M8 14.75v2.75M12 14.75v2.75M2.5 8h2.75M2.5 12h2.75M14.75 8h2.75M14.75 12h2.75"/>',
     'memory': '<path d="M2.75 6.25h14.5v7.5H2.75z"/><path d="M5.5 13.75v2.5M8.5 13.75v2.5M11.5 13.75v2.5M14.5 13.75v2.5"/><path d="M5.25 8.75h2.25v2.5H5.25zM9 8.75h2.25v2.5H9zM12.75 8.75H15v2.5h-2.25z"/>',
+    'keyboard': '<path d="M2.75 5.25h14.5v9.5H2.75z"/><path d="M6.75 12.25h6.5"/>'
+                f'<path {F} d="M5 7.25h1.5v1.5H5zM7.85 7.25h1.5v1.5h-1.5zM10.7 7.25h1.5v1.5h-1.5zM13.5 7.25H15v1.5h-1.5z"/>',
 }
 
+# How far the handles of a curve reach that stands for a quarter circle.
+KAPPA = 4 / 3 * math.tan(math.pi / 8)
+
+# What the numbers in icons.g.dart begin with, each followed by its points.
+MOVE, LINE, CURVE, CLOSE = 0, 1, 2, 3
+
+
+def arc(x0, y0, rx, ry, turn, large, sweep, x1, y1):
+    """An SVG arc as curves of at most a quarter turn (SVG 1.1, F.6.5)."""
+    if (x0, y0) == (x1, y1):
+        return []
+    phi = math.radians(turn)
+    c, s = math.cos(phi), math.sin(phi)
+    dx, dy = (x0 - x1) / 2, (y0 - y1) / 2
+    px, py = c * dx + s * dy, -s * dx + c * dy
+    grow = (px / rx) ** 2 + (py / ry) ** 2
+    if grow > 1:
+        rx, ry = rx * math.sqrt(grow), ry * math.sqrt(grow)
+    top = (rx * ry) ** 2 - (rx * py) ** 2 - (ry * px) ** 2
+    k = math.sqrt(max(0, top / ((rx * py) ** 2 + (ry * px) ** 2))) * (-1 if large == sweep else 1)
+    qx, qy = k * rx * py / ry, -k * ry * px / rx
+    cx, cy = c * qx - s * qy + (x0 + x1) / 2, s * qx + c * qy + (y0 + y1) / 2
+    start = math.atan2((py - qy) / ry, (px - qx) / rx)
+    span = math.atan2((-py - qy) / ry, (-px - qx) / rx) - start
+    if sweep and span < 0:
+        span += 2 * math.pi
+    if not sweep and span > 0:
+        span -= 2 * math.pi
+    n = max(1, math.ceil(abs(span) / (math.pi / 2) - 1e-9))
+    step = span / n
+    h = 4 / 3 * math.tan(step / 4)
+
+    def at(x, y):
+        return c * rx * x - s * ry * y + cx, s * rx * x + c * ry * y + cy
+
+    out = []
+    for i in range(n):
+        u, v = start + i * step, start + (i + 1) * step
+        out.append((CURVE, *at(math.cos(u) - h * math.sin(u), math.sin(u) + h * math.cos(u)),
+                    *at(math.cos(v) + h * math.sin(v), math.sin(v) - h * math.cos(v)), *at(math.cos(v), math.sin(v))))
+    return out
+
+
+def shapes(d):
+    """The path [d] as moves, lines, curves and closings in absolute numbers."""
+    parts = re.findall(r'[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)', d)
+    out = []
+    x = y = sx = sy = 0.0
+    last = None  # the second handle of the curve before, for S and s
+    cmd = None
+    i = 0
+
+    def take(n):
+        nonlocal i
+        got = [float(v) for v in parts[i:i + n]]
+        assert len(got) == n, d
+        i += n
+        return got
+
+    while i < len(parts):
+        if parts[i].isalpha():
+            cmd = parts[i]
+            i += 1
+        rel = cmd.islower()
+        ox, oy = (x, y) if rel else (0.0, 0.0)
+        kind = cmd.upper()
+        handle = None
+        if kind == 'M':
+            x, y = (a + b for a, b in zip(take(2), (ox, oy)))
+            sx, sy = x, y
+            out.append((MOVE, x, y))
+            cmd = 'l' if rel else 'L'
+        elif kind == 'L':
+            x, y = (a + b for a, b in zip(take(2), (ox, oy)))
+            out.append((LINE, x, y))
+        elif kind == 'H':
+            x = take(1)[0] + ox
+            out.append((LINE, x, y))
+        elif kind == 'V':
+            y = take(1)[0] + oy
+            out.append((LINE, x, y))
+        elif kind in 'CS':
+            if kind == 'C':
+                ax, ay = (a + b for a, b in zip(take(2), (ox, oy)))
+            else:
+                ax, ay = (2 * x - last[0], 2 * y - last[1]) if last else (x, y)
+            bx, by, ex, ey = (a + b for a, b in zip(take(4), (ox, oy, ox, oy)))
+            out.append((CURVE, ax, ay, bx, by, ex, ey))
+            x, y, handle = ex, ey, (bx, by)
+        elif kind == 'A':
+            rx, ry, turn, large, sweep, ex, ey = take(7)
+            ex, ey = ex + ox, ey + oy
+            out += arc(x, y, rx, ry, turn, large != 0, sweep != 0, ex, ey)
+            x, y = ex, ey
+        elif kind == 'Z':
+            out.append((CLOSE,))
+            x, y = sx, sy
+        else:
+            raise ValueError(f'{cmd} in {d}')
+        last = handle
+    return out
+
+
+def circle(cx, cy, r):
+    k = r * KAPPA
+    return [(MOVE, cx + r, cy),
+            (CURVE, cx + r, cy + k, cx + k, cy + r, cx, cy + r),
+            (CURVE, cx - k, cy + r, cx - r, cy + k, cx - r, cy),
+            (CURVE, cx - r, cy - k, cx - k, cy - r, cx, cy - r),
+            (CURVE, cx + k, cy - r, cx + r, cy - k, cx + r, cy),
+            (CLOSE,)]
+
+
+def drawn(svg):
+    """What an icon is made of: (filled shapes, stroked shapes)."""
+    fill, stroke = [], []
+    for e in ET.fromstring(svg):
+        tag = e.tag.split('}')[1]
+        if tag == 'path':
+            s = shapes(e.get('d'))
+        elif tag == 'circle':
+            s = circle(*(float(e.get(k)) for k in ('cx', 'cy', 'r')))
+        else:
+            raise ValueError(tag)
+        (fill if e.get('fill') else stroke).extend(s)
+    return fill, stroke
+
+
+def numbers(parts):
+    # "+ 0.0" makes 0 of -0.
+    return '[' + ', '.join(f'{round(v, 3) + 0.0:g}' for p in parts for v in p) + ']'
+
+
 def main():
-    out = os.path.join(os.path.dirname(__file__), '..', 'assets', 'icons')
+    root = os.path.join(os.path.dirname(__file__), '..')
+    out = os.path.join(root, 'assets', 'icons')
     os.makedirs(out, exist_ok=True)
     for name in os.listdir(out):
         if name.endswith('.svg'):
@@ -113,20 +258,30 @@ def main():
     for name, body in ICONS.items():
         with open(os.path.join(out, name + '.svg'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(HEAD + body + '</svg>\n')
-    # Dart enum kept in sync with the files.
-    dart = os.path.join(os.path.dirname(__file__), '..', 'lib', 'design', 'icons.g.dart')
-    os.makedirs(os.path.dirname(dart), exist_ok=True)
+
     def camel(n):
-        p = n.split('_'); return p[0] + ''.join(x.capitalize() for x in p[1:])
-    with open(dart, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('// GENERATED by tool/gen_icons.py. Do not edit.\n\n')
-        f.write('/// The Music Maker 6 icon set (assets/icons/*.svg).\n')
+        p = n.split('_')
+        return p[0] + ''.join(x.capitalize() for x in p[1:])
+
+    with open(os.path.join(root, 'lib', 'design', 'icons.g.dart'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('// GENERATED by tool/gen_icons.py. Do not edit.\n// dart format off\n\n')
+        f.write('/// The Music Maker 6 icon set on its 20 px grid (drawings: assets/icons/*.svg).\n')
+        f.write('///\n')
+        f.write('/// [fill] and [stroke] are shapes in plain numbers: $MOVE and a point,\n'
+                '/// $LINE and a point, $CURVE and three points, or $CLOSE to close the outline.\n'
+                .replace('$MOVE', str(MOVE)).replace('$LINE', str(LINE))
+                .replace('$CURVE', str(CURVE)).replace('$CLOSE', str(CLOSE)))
         f.write('enum Mm6Icons {\n')
-        for n in ICONS:
-            f.write(f"  {camel(n)}('{n}'),\n")
-        f.write(';\n\n  const Mm6Icons(this.file);\n  final String file;\n')
-        f.write("  String get asset => 'assets/icons/$file.svg';\n}\n")
+        for n, body in ICONS.items():
+            fill, stroke = drawn(HEAD + body + '</svg>')
+            parts = ([f'fill: {numbers(fill)}'] if fill else []) + ([f'stroke: {numbers(stroke)}'] if stroke else [])
+            f.write(f"  {camel(n)}('{n}', {', '.join(parts)}),\n")
+        f.write(';\n\n')
+        f.write('  const Mm6Icons(this.file, {this.fill = const [], this.stroke = const []});\n\n')
+        f.write('  /// The name of the drawing.\n  final String file;\n')
+        f.write('  final List<double> fill;\n  final List<double> stroke;\n}\n')
     print(len(ICONS), 'icons')
+
 
 if __name__ == '__main__':
     main()

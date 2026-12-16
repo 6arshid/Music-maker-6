@@ -17,7 +17,11 @@ import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
 import '../../services/midi_file.dart';
 import '../../services/project_file.dart';
+import '../playlist/playlist_state.dart';
+import '../shortcuts/commands.dart';
+import '../shortcuts/shortcuts_state.dart';
 import '../transport/transport_state.dart';
+import '../workspace/workspace_state.dart';
 import 'document.dart';
 import 'export_dialog.dart';
 import 'midi_exchange.dart';
@@ -88,6 +92,19 @@ class ProjectActions {
     if (_busy || !await confirmDiscard() || !context.mounted) return;
     final start = builtinTemplate(t, _l);
     _doc.load(start.project, start.song);
+  }
+
+  /// Opens the sample song as a new project, with its arrangement in view.
+  /// True when it opened.
+  Future<bool> openSampleSong() async {
+    if (_busy || !await confirmDiscard() || !context.mounted) return false;
+    final start = builtinTemplate(BuiltinTemplate.song, _l);
+    _doc.load(start.project, start.song);
+    ref.read(workspaceProvider.notifier).show(PanelId.playlist);
+    final a = start.project.arrangement;
+    ref.read(playlistProvider.notifier).fit(a.end, a.tracks.length);
+    _notice.show(_l.songOpened(ref.read(shortcutsProvider).label(AppCommand.playStop) ?? _l.transportPlay));
+    return true;
   }
 
   Future<void> newFromTemplateFile(String path) async {
@@ -475,7 +492,7 @@ class _MissingFilesDialogState extends ConsumerState<_MissingFilesDialog> {
                 const Spacer(),
                 Mm6Button(
                   label: l.dialogOk,
-                  selected: true,
+                  primary: true,
                   tone: Mm6ButtonTone.accent,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -551,7 +568,7 @@ class _MidiImportDialogState extends ConsumerState<_MidiImportDialog> {
                 const SizedBox(width: Sp.x2),
                 Mm6Button(
                   label: l.midiImport,
-                  selected: true,
+                  primary: true,
                   tone: Mm6ButtonTone.accent,
                   onPressed: () => Navigator.of(context).pop(_useTempo && tempo != null),
                 ),

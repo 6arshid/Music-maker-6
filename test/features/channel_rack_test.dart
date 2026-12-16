@@ -28,7 +28,7 @@ void main() {
         extraOverrides: [openFileDialogProvider.overrideWithValue((kind, {initialDirectory}) async => pickedFile)],
       ),
     );
-    await settleSvgs(tester);
+    await settleAll(tester);
     return ProviderScope.containerOf(tester.element(find.byType(ChannelRack)));
   }
 

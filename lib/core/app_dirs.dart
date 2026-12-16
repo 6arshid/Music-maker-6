@@ -9,7 +9,8 @@ import 'package:path/path.dart' as p;
 class AppDirs {
   const AppDirs({required this.support, required this.cache, required this.documents});
 
-  /// Small, per-user state: autosave, templates (Windows: %APPDATA%).
+  /// Small, per-user state: autosave, templates, the error log (Windows:
+  /// %APPDATA%).
   final String support;
 
   /// Large, rebuildable data: media extracted from opened projects
@@ -22,6 +23,7 @@ class AppDirs {
 
   String get autosave => p.join(support, 'Autosave');
   String get templates => p.join(support, 'Templates');
+  String get logs => p.join(support, 'Logs');
   String get media => p.join(cache, 'Media');
   String get projects => p.join(documents, 'Projects');
   String get exports => p.join(documents, 'Exports');

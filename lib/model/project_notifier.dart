@@ -162,7 +162,8 @@ class ProjectNotifier extends Notifier<Project> {
 
   void setPatternSteps(int steps) => edit(
     _l.histPatternLength,
-    (p) => p.pattern.steps == steps ? p : p.updatePattern((pat) => pat.copyWith(steps: steps.clamp(1, 512))),
+    (p) =>
+        p.pattern.steps == steps ? p : p.updatePattern((pat) => pat.copyWith(steps: steps.clamp(1, maxPatternSteps))),
     mergeKey: 'pattern-length',
   );
 
@@ -252,16 +253,31 @@ class ProjectNotifier extends Notifier<Project> {
         return next == c.params ? p : p.updateChannel(channelId, (c) => c.copyWith(params: next));
       }, mergeKey: mergeKey);
 
-  void toggleMute(int channelId) => setParams(channelId, (x) => x.copyWith(mute: !x.mute));
+  void toggleMute(int channelId) => toggleMutes({channelId});
 
-  /// Solo exclusively (or un-solo if this channel is the only solo).
-  void toggleSolo(int channelId) => edit(_l.histChannelParam, (p) {
-    final c = p.channelById(channelId);
-    if (c == null) return p;
-    final soloOn = !c.params.solo;
+  /// Mutes [ids], or unmutes them when all of them are muted.
+  void toggleMutes(Set<int> ids) => edit(_l.histChannelParam, (p) {
+    final some = p.channels.where((c) => ids.contains(c.id));
+    if (some.isEmpty) return p;
+    final mute = !some.every((c) => c.params.mute);
     return p.copyWith(
       channels: List.unmodifiable([
-        for (final x in p.channels) x.copyWith(params: x.params.copyWith(solo: x.id == channelId && soloOn)),
+        for (final c in p.channels) ids.contains(c.id) ? c.copyWith(params: c.params.copyWith(mute: mute)) : c,
+      ]),
+    );
+  });
+
+  /// Solo exclusively (or un-solo if this channel is the only solo).
+  void toggleSolo(int channelId) => toggleSolos({channelId});
+
+  /// Only [ids] play; or all do again, when [ids] have solo already.
+  void toggleSolos(Set<int> ids) => edit(_l.histChannelParam, (p) {
+    final some = p.channels.where((c) => ids.contains(c.id));
+    if (some.isEmpty) return p;
+    final on = !some.every((c) => c.params.solo);
+    return p.copyWith(
+      channels: List.unmodifiable([
+        for (final c in p.channels) c.copyWith(params: c.params.copyWith(solo: on && ids.contains(c.id))),
       ]),
     );
   });
@@ -313,23 +329,33 @@ class ProjectNotifier extends Notifier<Project> {
     return id;
   }
 
-  int cloneChannel(int channelId) {
-    final src = state.channelById(channelId);
-    if (src == null) return -1;
-    final id = state.nextId;
+  int cloneChannel(int channelId) => cloneChannels({channelId}).firstOrNull ?? -1;
+
+  /// A copy of each channel (with its notes in every pattern) right after
+  /// it, as one undo step; returns the new ids.
+  List<int> cloneChannels(Set<int> ids) {
+    final made = <int, int>{};
     edit(_l.histCloneChannel, (p) {
-      final list = [...p.channels]
-        ..insert(p.indexOfChannel(channelId) + 1, src.copyWith(id: id, name: _l.channelCopyName(src.name)));
+      var next = p.nextId;
+      made.clear();
+      final list = <Channel>[];
+      for (final c in p.channels) {
+        list.add(c);
+        if (!ids.contains(c.id)) continue;
+        made[c.id] = next;
+        list.add(c.copyWith(id: next++, name: _l.channelCopyName(c.name)));
+      }
+      if (made.isEmpty) return p;
       return p.copyWith(
         channels: List.unmodifiable(list),
         patterns: List.unmodifiable([
           for (final pat in p.patterns)
-            pat.notesOf(channelId).isEmpty ? pat : pat.withNotes(id, pat.notesOf(channelId)),
+            made.entries.fold(pat, (x, e) => pat.notesOf(e.key).isEmpty ? x : x.withNotes(e.value, pat.notesOf(e.key))),
         ]),
-        nextId: p.nextId + 1,
+        nextId: next,
       );
     });
-    return id;
+    return made.values.toList();
   }
 
   void deleteChannels(Iterable<int> ids) {
@@ -400,13 +426,22 @@ class ProjectNotifier extends Notifier<Project> {
 
   /// Replaces a channel's notes in the current pattern. The pattern grows
   /// (whole bars) to hold notes that end past it.
-  void setNotes(int channelId, List<Note> notes, {String? label, Object? mergeKey}) => edit(label ?? _l.histNotes, (p) {
+  void setNotes(int channelId, List<Note> notes, {String? label, Object? mergeKey}) =>
+      setNotesOf({channelId: notes}, label: label, mergeKey: mergeKey);
+
+  /// [setNotes] for several channels, as one undo step.
+  void setNotesOf(Map<int, List<Note>> notes, {String? label, Object? mergeKey}) => edit(label ?? _l.histNotes, (p) {
     final pat = p.pattern;
-    if (listEquals(pat.notesOf(channelId), notes)) return p;
+    if (notes.entries.every((e) => listEquals(pat.notesOf(e.key), e.value))) return p;
     var steps = pat.steps;
-    final end = notes.fold<int>(0, (m, n) => n.end > m ? n.end : m);
+    final end = notes.values.expand((list) => list).fold<int>(0, (m, n) => n.end > m ? n.end : m);
     if (end > pat.lengthTicks) steps = ((end + stepTicks * 16 - 1) ~/ (stepTicks * 16)) * 16;
-    return p.updatePattern((x) => x.withNotes(channelId, notes).copyWith(steps: steps.clamp(1, 512)));
+    return p.updatePattern((x) {
+      for (final e in notes.entries) {
+        x = x.withNotes(e.key, e.value);
+      }
+      return x.copyWith(steps: steps.clamp(1, maxPatternSteps));
+    });
   }, mergeKey: mergeKey);
 
   /// Adds recorded notes to the current pattern. A whole take shares
@@ -560,10 +595,10 @@ class ProjectNotifier extends Notifier<Project> {
   }
 
   /// Deletes clips; an erase drag passes one [mergeKey] for the stroke.
-  void deleteClips(Iterable<int> ids, {Object? mergeKey}) {
+  void deleteClips(Iterable<int> ids, {String? label, Object? mergeKey}) {
     final set = ids.toSet();
     if (set.isEmpty) return;
-    edit(_l.histDeleteClips, (p) {
+    edit(label ?? _l.histDeleteClips, (p) {
       final a = p.arrangement;
       if (!a.clips.any((c) => set.contains(c.id))) return p;
       return p.copyWith(arrangement: a.withClips(a.clips.where((c) => !set.contains(c.id))));
@@ -1066,13 +1101,26 @@ class ProjectNotifier extends Notifier<Project> {
     (fx) => EffectSlot.create(fx.id, fx.kind).copyWith(enabled: fx.enabled, mix: fx.mix),
   );
 
-  void moveChannel(int channelId, int delta) => edit(_l.histMoveChannel, (p) {
-    final i = p.indexOfChannel(channelId);
-    final j = (i + delta).clamp(0, p.channels.length - 1);
-    if (i < 0 || i == j) return p;
-    final list = [...p.channels];
-    final c = list.removeAt(i);
-    list.insert(j, c);
+  void moveChannel(int channelId, int delta) => moveChannels({channelId}, delta);
+
+  /// Moves channels up or down the rack by [delta] places, keeping their
+  /// order; they stop together at the edge.
+  void moveChannels(Set<int> ids, int delta) => edit(_l.histMoveChannel, (p) {
+    final at = [
+      for (final (i, c) in p.channels.indexed)
+        if (ids.contains(c.id)) i,
+    ];
+    if (at.isEmpty) return p;
+    final d = delta.clamp(-at.first, p.channels.length - 1 - at.last);
+    if (d == 0) return p;
+    final list = [
+      for (final c in p.channels)
+        if (!ids.contains(c.id)) c,
+    ];
+    // Each lands [d] places from where it was.
+    for (final i in at) {
+      list.insert(i + d, p.channels[i]);
+    }
     return p.copyWith(channels: List.unmodifiable(list));
   });
 

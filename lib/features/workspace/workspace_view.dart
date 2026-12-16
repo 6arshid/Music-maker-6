@@ -6,17 +6,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../automation/automation_editor.dart';
 import '../browser/browser_panel.dart';
 import '../channel_rack/channel_rack.dart';
+import '../instruments/channel_window.dart';
 import '../mixer/fx_window.dart';
 import '../mixer/mixer_panel.dart';
-import '../mixer/mixer_state.dart';
 import '../narration/narration_panel.dart';
 import '../piano_roll/piano_roll.dart';
+import '../playlist/audio_clip_window.dart';
 import '../playlist/playlist.dart';
+import '../shortcuts/commands.dart';
+import '../shortcuts/shortcuts_state.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
 import '../../design/icon.dart';
 import '../../design/panel.dart';
+import '../../design/spoken.dart';
 import '../../l10n/app_localizations.dart';
+import 'panel_focus.dart';
+import 'window_frame.dart';
+import 'windows_state.dart';
 import 'workspace_state.dart';
 
 String panelTitle(L10n l, PanelId p) => switch (p) {
@@ -41,43 +48,65 @@ Mm6Icons panelIcon(PanelId p) => switch (p) {
 bool isTimeEditor(PanelId p) => p == PanelId.channelRack || p == PanelId.pianoRoll || p == PanelId.playlist;
 
 /// Central workspace: docked panels with draggable splits, a tab area for
-/// Playlist / Piano Roll, maximize, and floating panel windows.
+/// Playlist / Piano Roll, maximize, floating panels, and over them all the
+/// editor windows.
 class WorkspaceView extends ConsumerWidget {
   const WorkspaceView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ws = ref.watch(workspaceProvider);
-    final fxWindows = ref.watch(fxWindowsProvider);
-    final autoEditor = ref.watch(automationEditorProvider);
+    // What moves by itself in a panel or window (automated knobs) has the
+    // LayoutBuilders here laid out again with every frame. All they draw are
+    // a few frames; the boundary keeps the window's background out of it.
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final filling = ws.filling;
+          final docked = filling != null ? _DockedPanel(id: filling) : _DockLayout(ws: ws);
+          return Stack(
+            children: [
+              Positioned.fill(child: docked),
+              for (final e in ws.floating.entries)
+                if (ws.isOpen(e.key))
+                  _FloatingPanel(key: ValueKey(e.key), id: e.key, rect: e.value, bounds: box.biggest),
+              const Positioned.fill(child: WindowLayer()),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The editor windows (effects, instruments, clips), the front one on top.
+class WindowLayer extends ConsumerWidget {
+  const WindowLayer({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final windows = ref.watch(windowsProvider);
     return LayoutBuilder(
       builder: (context, box) {
-        final docked = ws.maximized != null && ws.isDocked(ws.maximized!)
-            ? _DockedPanel(id: ws.maximized!)
-            : _DockLayout(ws: ws);
+        ref.read(windowsProvider.notifier).area = box.biggest;
         return Stack(
           children: [
-            Positioned.fill(child: docked),
-            for (final e in ws.floating.entries)
-              if (ws.isOpen(e.key)) _FloatingPanel(id: e.key, rect: e.value, bounds: box.biggest),
-            // Effect editors float above the panels.
-            for (var i = 0; i < fxWindows.length; i++)
-              FxWindowFrame(
-                key: ValueKey('fx-${fxWindows[i].effectId}'),
-                window: fxWindows[i],
-                bounds: box.biggest,
-                front: i == fxWindows.length - 1,
-              ),
-            if (autoEditor != null)
-              AutomationEditorFrame(
-                key: ValueKey('auto-${autoEditor.clipId}'),
-                window: autoEditor,
-                bounds: box.biggest,
-              ),
+            for (final (i, w) in windows.indexed)
+              _window(WindowPlace(w, bounds: box.biggest, front: i == windows.length - 1)),
           ],
         );
       },
     );
+  }
+
+  static Widget _window(WindowPlace place) {
+    final key = ValueKey(place.window.id);
+    return switch (place.window.kind) {
+      WindowKind.effect => EffectWindow(key: key, place: place),
+      WindowKind.channel => ChannelWindow(key: key, place: place),
+      WindowKind.audio => AudioClipWindow(key: key, place: place),
+      WindowKind.automation => AutomationWindow(key: key, place: place),
+    };
   }
 }
 
@@ -191,6 +220,7 @@ class _SplitterState extends State<_Splitter> {
       onEnter: (_) => setState(() => _active = true),
       onExit: (_) => setState(() => _active = false),
       child: GestureDetector(
+        excludeFromSemantics: true,
         behavior: HitTestBehavior.opaque,
         onHorizontalDragUpdate: h ? (d) => widget.onDrag(d.delta.dx) : null,
         onVerticalDragUpdate: h ? null : (d) => widget.onDrag(d.delta.dy),
@@ -199,7 +229,7 @@ class _SplitterState extends State<_Splitter> {
           height: h ? null : Sp.x1,
           child: Center(
             child: AnimatedContainer(
-              duration: Motion.fast,
+              duration: context.motion(Motion.fast),
               width: h ? 1 : null,
               height: h ? null : 1,
               color: _active ? c.accent : const Color(0x00000000),
@@ -230,14 +260,16 @@ class _DockedPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ws = ref.watch(workspaceProvider);
+    final maximized = ref.watch(workspaceProvider.select((w) => w.filling == id));
+    final active = ref.watch(activePanelProvider.select((p) => p == id));
+    final keys = ref.watch(shortcutsProvider);
     final wn = ref.read(workspaceProvider.notifier);
     final l = L10n.of(context);
-    final maximized = ws.maximized == id;
-    return Mm6Panel(
+    final panel = Mm6Panel(
       header: PanelHeader(
         number: id.number,
         title: panelTitle(l, id),
+        active: active,
         onDoubleTap: () => wn.toggleMaximize(id),
         leading: tabs == null ? null : _TabStrip(tabs: tabs!, active: id),
         actions: [
@@ -254,12 +286,26 @@ class _DockedPanel extends ConsumerWidget {
           HeaderAction(
             icon: maximized ? Mm6Icons.restore : Mm6Icons.maximize,
             label: maximized ? l.panelRestore : l.panelMaximize,
+            hint: active
+                ? keys.hint(l, maximized ? l.panelRestore : l.panelMaximize, [AppCommand.maximizePanel])
+                : null,
             onPressed: () => wn.toggleMaximize(id),
           ),
-          HeaderAction(icon: Mm6Icons.close, label: l.panelClose, onPressed: () => wn.close(id)),
+          HeaderAction(
+            icon: Mm6Icons.close,
+            label: l.panelClose,
+            hint: keys.hint(l, l.panelClose, [panelCommand(id)]),
+            onPressed: () => wn.close(id),
+          ),
         ],
       ),
       child: PanelBody(id: id),
+    );
+    // The tabs take turns in one place: each has a focus area of its own.
+    return PanelFocus(
+      key: ValueKey(id),
+      id: id,
+      child: SpokenGroup(label: panelTitle(l, id), child: panel),
     );
   }
 }
@@ -272,6 +318,7 @@ class _TabStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
+    final keys = ref.watch(shortcutsProvider);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -285,8 +332,8 @@ class _TabStrip extends ConsumerWidget {
                 iconSize: 13,
                 height: 22,
                 dense: true,
-                hint: l.panelToggleHint(panelTitle(l, t), t.keyLabel),
-                onPressed: () => ref.read(workspaceProvider.notifier).activateTab(t),
+                hint: keys.hint(l, l.panelToggleHint(panelTitle(l, t)), [panelCommand(t)]),
+                onPressed: () => ref.read(workspaceProvider.notifier).show(t),
               ),
             ),
       ],
@@ -295,7 +342,7 @@ class _TabStrip extends ConsumerWidget {
 }
 
 class _FloatingPanel extends ConsumerWidget {
-  const _FloatingPanel({required this.id, required this.rect, required this.bounds});
+  const _FloatingPanel({super.key, required this.id, required this.rect, required this.bounds});
   final PanelId id;
   final Rect rect;
   final Size bounds;
@@ -311,80 +358,70 @@ class _FloatingPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final wn = ref.read(workspaceProvider.notifier);
+    final active = ref.watch(activePanelProvider.select((p) => p == id));
+    final keys = ref.watch(shortcutsProvider);
     final l = L10n.of(context);
     final c = context.colors;
     final r = _clamp(rect);
     return Positioned.fromRect(
       rect: r,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: Radii.panelBr,
-          // A second hairline ring separates the window from what it
-          // overlaps — no drop shadow.
-          border: Border.all(color: c.bg, width: 2),
-        ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Mm6Panel(
-                highlighted: true,
-                header: MouseRegion(
-                  cursor: SystemMouseCursors.move,
-                  child: GestureDetector(
-                    onPanUpdate: (d) => wn.moveFloating(id, _clamp(rect.shift(d.delta))),
-                    child: PanelHeader(
-                      number: id.number,
-                      title: panelTitle(l, id),
-                      dragHandle: true,
-                      actions: [
-                        HeaderAction(icon: Mm6Icons.dock, label: l.panelDock, onPressed: () => wn.dock(id)),
-                        HeaderAction(icon: Mm6Icons.close, label: l.panelClose, onPressed: () => wn.close(id)),
-                      ],
+      child: PanelFocus(
+        id: id,
+        child: SpokenGroup(
+          label: panelTitle(l, id),
+          child: Listener(
+            onPointerDown: (_) => wn.front(id),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: Radii.panelBr,
+                // A second hairline ring separates the window from what it
+                // overlaps — no drop shadow.
+                border: Border.all(color: c.bg, width: 2),
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Mm6Panel(
+                      highlighted: true,
+                      header: MouseRegion(
+                        cursor: SystemMouseCursors.move,
+                        child: GestureDetector(
+                          excludeFromSemantics: true,
+                          onPanUpdate: (d) => wn.moveFloating(id, (r) => _clamp(r.shift(d.delta))),
+                          child: PanelHeader(
+                            number: id.number,
+                            title: panelTitle(l, id),
+                            dragHandle: true,
+                            active: active,
+                            actions: [
+                              HeaderAction(icon: Mm6Icons.dock, label: l.panelDock, onPressed: () => wn.dock(id)),
+                              HeaderAction(
+                                icon: Mm6Icons.close,
+                                label: l.panelClose,
+                                hint: keys.hint(l, l.panelClose, [panelCommand(id)]),
+                                onPressed: () => wn.close(id),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      child: PanelBody(id: id),
                     ),
                   ),
-                ),
-                child: PanelBody(id: id),
-              ),
-            ),
-            // Resize grip, bottom-right in screen space.
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.resizeDownRight,
-                child: GestureDetector(
-                  onPanUpdate: (d) => wn.moveFloating(
-                    id,
-                    _clamp(Rect.fromLTWH(rect.left, rect.top, rect.width + d.delta.dx, rect.height + d.delta.dy)),
+                  ResizeGrip(
+                    onDrag: (d) => wn.moveFloating(
+                      id,
+                      (r) => _clamp(Rect.fromLTWH(r.left, r.top, r.width + d.dx, r.height + d.dy)),
+                    ),
                   ),
-                  child: SizedBox(width: 14, height: 14, child: CustomPaint(painter: _GripPainter(c.text3))),
-                ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
-}
-
-class _GripPainter extends CustomPainter {
-  _GripPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    for (var i = 1; i <= 3; i++) {
-      final o = i * 3.5;
-      canvas.drawLine(Offset(size.width - o, size.height - 2), Offset(size.width - 2, size.height - o), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GripPainter old) => old.color != color;
 }
 
 /// Panel contents.

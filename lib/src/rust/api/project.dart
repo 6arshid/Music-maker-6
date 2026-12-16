@@ -8,8 +8,8 @@ import 'instruments.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_project`, `build_arrangement`, `build_lanes`, `finite_or`, `resolve_instrument`, `value_map`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These functions are ignored because they are not marked as `pub`: `apply_project`, `build_arrangement`, `build_lanes`, `finite_or`, `notes`, `resolve_instrument`, `value_map`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Builds the engine song from a full project description. Unknown
 /// sample / SoundFont ids leave the channel silent and are returned so the
@@ -236,19 +236,56 @@ class AutoPointSync {
           curve == other.curve;
 }
 
+/// The notes of one channel in a pattern, one value per note in each list.
+/// Lists of numbers cross the bridge in one piece, however long they are.
 class ChannelNotes {
   final int channelId;
-  final List<NoteSync> notes;
 
-  const ChannelNotes({required this.channelId, required this.notes});
+  /// In ticks (PPQ 960), like `length`.
+  final Uint32List start;
+  final Uint32List length;
+  final Uint8List key;
+  final Float32List velocity;
+  final Float32List pan;
+
+  /// Not 0: glides the sounding notes to this key instead of starting a
+  /// new one.
+  final Uint8List slide;
+
+  const ChannelNotes({
+    required this.channelId,
+    required this.start,
+    required this.length,
+    required this.key,
+    required this.velocity,
+    required this.pan,
+    required this.slide,
+  });
+
+  static Future<ChannelNotes> default_() => RustLib.instance.api.crateApiProjectChannelNotesDefault();
 
   @override
-  int get hashCode => channelId.hashCode ^ notes.hashCode;
+  int get hashCode =>
+      channelId.hashCode ^
+      start.hashCode ^
+      length.hashCode ^
+      key.hashCode ^
+      velocity.hashCode ^
+      pan.hashCode ^
+      slide.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ChannelNotes && runtimeType == other.runtimeType && channelId == other.channelId && notes == other.notes;
+      other is ChannelNotes &&
+          runtimeType == other.runtimeType &&
+          channelId == other.channelId &&
+          start == other.start &&
+          length == other.length &&
+          key == other.key &&
+          velocity == other.velocity &&
+          pan == other.pan &&
+          slide == other.slide;
 }
 
 class ChannelParamsDto {
@@ -358,42 +395,6 @@ class ChannelSync {
           sampleId == other.sampleId &&
           params == other.params &&
           instrument == other.instrument;
-}
-
-class NoteSync {
-  final BigInt start;
-  final BigInt length;
-  final int key;
-  final double velocity;
-  final double pan;
-
-  /// Glide the sounding notes to this key instead of a new note.
-  final bool slide;
-
-  const NoteSync({
-    required this.start,
-    required this.length,
-    required this.key,
-    required this.velocity,
-    required this.pan,
-    required this.slide,
-  });
-
-  @override
-  int get hashCode =>
-      start.hashCode ^ length.hashCode ^ key.hashCode ^ velocity.hashCode ^ pan.hashCode ^ slide.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is NoteSync &&
-          runtimeType == other.runtimeType &&
-          start == other.start &&
-          length == other.length &&
-          key == other.key &&
-          velocity == other.velocity &&
-          pan == other.pan &&
-          slide == other.slide;
 }
 
 /// Positions and lengths are in ticks (PPQ 960).

@@ -11,6 +11,7 @@ import '../../design/dropdown.dart';
 import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../design/ltr_editor.dart';
+import '../../design/pressable.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/eq_response.dart';
 import '../../model/project.dart';
@@ -409,28 +410,29 @@ class _BandTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Semantics(
-      button: true,
-      selected: selected,
+    return Pressable(
       label: hint,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 24,
-            height: 20,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: on ? color : c.surface2,
-              borderRadius: Radii.controlBr,
-              border: Border.all(color: selected ? c.text1 : c.hairline, width: selected ? 1.5 : 1),
-            ),
-            child: Text(
-              label,
-              style: context.type.mono(10, weight: FontWeight.w700).copyWith(color: on ? c.bg : c.text2),
-            ),
+      chosen: selected,
+      onPressed: onTap,
+      builder: (context, _, focused) => Container(
+        width: 24,
+        height: 20,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? color : c.surface2,
+          borderRadius: Radii.controlBr,
+          border: Border.all(
+            color: focused
+                ? c.accent
+                : selected
+                ? c.text1
+                : c.hairline,
+            width: focused || selected ? 1.5 : 1,
           ),
+        ),
+        child: Text(
+          label,
+          style: context.type.mono(10, weight: FontWeight.w700).copyWith(color: on ? c.bg : c.text2),
         ),
       ),
     );
@@ -509,6 +511,7 @@ class _ContourGraphState extends ConsumerState<ContourGraph> {
             pn.setEffectParam(widget.fx.id, qi, q, mergeKey: 'eq-q:${widget.fx.id}:$b');
           },
           child: GestureDetector(
+            excludeFromSemantics: true,
             onTapDown: (d) {
               final b = _hit(d.localPosition, size);
               if (b != null) widget.onSelect(b);

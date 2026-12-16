@@ -90,11 +90,12 @@ class TransportState {
   /// Ticks per beat of the time signature (a beat is 1/beatUnit note).
   int get ticksPerBeat => ppq * 4 ~/ beatUnit;
 
+  int get ticksPerBar => ticksPerBeat * beatsPerBar;
+
   /// "001:01:000" — bar:beat:tick, 1-based bar and beat.
   String formatBarsBeats(int ticks) {
-    final perBar = ticksPerBeat * beatsPerBar;
-    final bar = ticks ~/ perBar + 1;
-    final beat = (ticks % perBar) ~/ ticksPerBeat + 1;
+    final bar = ticks ~/ ticksPerBar + 1;
+    final beat = (ticks % ticksPerBar) ~/ ticksPerBeat + 1;
     final tick = ticks % ticksPerBeat;
     return '${bar.toString().padLeft(3, '0')}:${beat.toString().padLeft(2, '0')}:${tick.toString().padLeft(3, '0')}';
   }
@@ -111,6 +112,11 @@ class TransportState {
 
   String positionText(int ticks) =>
       timeFormat == TimeFormat.barsBeats ? formatBarsBeats(ticks) : formatMinutesSeconds(ticks);
+
+  int beatsPerBarBeside(int dir) => (beatsPerBar + dir).clamp(1, 16);
+
+  int beatUnitBeside(int dir) =>
+      allowedBeatUnits[(allowedBeatUnits.indexOf(beatUnit) + dir).clamp(0, allowedBeatUnits.length - 1)];
 
   /// Tempo readout with three decimals, e.g. "130.000".
   String get tempoText => tempo.toStringAsFixed(3).padLeft(7, ' ');
@@ -237,6 +243,11 @@ class TransportNotifier extends Notifier<TransportState> {
     const units = TransportState.allowedBeatUnits;
     _setSignature(state.beatsPerBar, units[(units.indexOf(state.beatUnit) + 1) % units.length]);
   }
+
+  /// One up or down, not round the end.
+  void stepBeatsPerBar(int dir) => _setSignature(state.beatsPerBarBeside(dir), state.beatUnit);
+
+  void stepBeatUnit(int dir) => _setSignature(state.beatsPerBar, state.beatUnitBeside(dir));
 
   void _setSignature(int beats, int unit) {
     _engine.setSignature(beats, unit);

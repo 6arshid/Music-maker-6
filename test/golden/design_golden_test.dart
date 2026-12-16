@@ -16,6 +16,7 @@ import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/design_board/design_board.dart';
 import 'package:music_maker_6/features/mixer/mixer_panel.dart';
 import 'package:music_maker_6/features/mixer/mixer_state.dart';
+import 'package:music_maker_6/features/workspace/windows_state.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 
@@ -46,7 +47,7 @@ void main() {
           ),
         ),
       );
-      await settleSvgs(tester);
+      await settleAll(tester);
       // Shrink the surface to the board's real height.
       final h = tester.getSize(find.byKey(key)).height;
       tester.view.physicalSize = Size(1280, h);
@@ -60,7 +61,7 @@ void main() {
       addTearDown(tester.view.reset);
       await prepareAssets(tester);
       await tester.pumpWidget(testApp(await testPrefs(lang: lang, theme: theme)));
-      await settleSvgs(tester);
+      await settleAll(tester);
       await expectLater(
         find.byType(Directionality).first,
         matchesGoldenFile('../../docs/design/shell_${theme}_$lang.png'),
@@ -86,15 +87,15 @@ void main() {
           engine: engine,
         ),
       );
-      await settleSvgs(tester);
+      await settleAll(tester);
       final c = ProviderScope.containerOf(tester.element(find.byType(MixerPanel)));
       final pn = c.read(projectProvider.notifier);
-      final windows = c.read(fxWindowsProvider.notifier);
+      final windows = c.read(windowsProvider.notifier);
       void show(int slot, int kind, Rect rect, [Map<int, double> params = const {}]) {
         final id = pn.addEffect(1, slot, kind);
         pn.setEffectParams(id, params);
-        windows.open(id, kind, const Size(1440, 820));
-        windows.move(id, rect);
+        windows.open(WindowKind.effect, id, size: fxWindowSize(kind), min: fxWindowMinSize(kind));
+        windows.reshape(id, (_) => rect);
       }
 
       final b = ContourP.band;
@@ -122,6 +123,23 @@ void main() {
       );
       windows.closeAll();
       await tester.pump();
+    });
+  }
+
+  for (final (theme, lang) in const [('dark', 'en'), ('light', 'fa')]) {
+    testWidgets('shell in high contrast · $theme · $lang', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 900);
+      addTearDown(tester.view.reset);
+      await prepareAssets(tester);
+      await tester.pumpWidget(
+        testApp(await testPrefs(lang: lang, theme: theme, more: const {'settings.highContrast': true})),
+      );
+      await settleAll(tester);
+      await expectLater(
+        find.byType(Directionality).first,
+        matchesGoldenFile('../../docs/design/shell_contrast_${theme}_$lang.png'),
+      );
     });
   }
 

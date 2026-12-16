@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 616320461;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 85051743;
 
 // Section: executor
 
@@ -436,6 +436,39 @@ fn wire__crate__api__samples__builtin_sounds_impl(
                 let output_ok = Result::<_, ()>::Ok(crate::api::samples::builtin_sounds())?;
                 Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__project__channel_notes_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "channel_notes_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Result::<_, ()>::Ok(crate::api::project::ChannelNotes::default())?;
+                    Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -2544,10 +2577,20 @@ impl SseDecode for crate::api::project::ChannelNotes {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_channelId = <u32>::sse_decode(deserializer);
-        let mut var_notes = <Vec<crate::api::project::NoteSync>>::sse_decode(deserializer);
+        let mut var_start = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_length = <Vec<u32>>::sse_decode(deserializer);
+        let mut var_key = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_velocity = <Vec<f32>>::sse_decode(deserializer);
+        let mut var_pan = <Vec<f32>>::sse_decode(deserializer);
+        let mut var_slide = <Vec<u8>>::sse_decode(deserializer);
         return crate::api::project::ChannelNotes {
             channel_id: var_channelId,
-            notes: var_notes,
+            start: var_start,
+            length: var_length,
+            key: var_key,
+            velocity: var_velocity,
+            pan: var_pan,
+            slide: var_slide,
         };
     }
 }
@@ -3063,18 +3106,6 @@ impl SseDecode for Vec<crate::api::mixer::MixerInsertSync> {
     }
 }
 
-impl SseDecode for Vec<crate::api::project::NoteSync> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut len_ = <i32>::sse_decode(deserializer);
-        let mut ans_ = Vec::with_capacity(len_ as usize);
-        for idx_ in 0..len_ {
-            ans_.push(<crate::api::project::NoteSync>::sse_decode(deserializer));
-        }
-        return ans_;
-    }
-}
-
 impl SseDecode for Vec<crate::api::instruments::OpDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3297,26 +3328,6 @@ impl SseDecode for crate::api::mixer::MixerSync {
         let mut var_inserts = <Vec<crate::api::mixer::MixerInsertSync>>::sse_decode(deserializer);
         return crate::api::mixer::MixerSync {
             inserts: var_inserts,
-        };
-    }
-}
-
-impl SseDecode for crate::api::project::NoteSync {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_start = <u64>::sse_decode(deserializer);
-        let mut var_length = <u64>::sse_decode(deserializer);
-        let mut var_key = <u8>::sse_decode(deserializer);
-        let mut var_velocity = <f32>::sse_decode(deserializer);
-        let mut var_pan = <f32>::sse_decode(deserializer);
-        let mut var_slide = <bool>::sse_decode(deserializer);
-        return crate::api::project::NoteSync {
-            start: var_start,
-            length: var_length,
-            key: var_key,
-            velocity: var_velocity,
-            pan: var_pan,
-            slide: var_slide,
         };
     }
 }
@@ -3827,24 +3838,27 @@ fn pde_ffi_dispatcher_primary_impl(
         5 => wire__crate__api__audio__audio_input_open_impl(port, ptr, rust_vec_len, data_len),
         9 => wire__crate__api__audio__audio_start_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__api__audio__audio_stop_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__export__export_find_ffmpeg_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__mixer__fx_pitch_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__mixer__fx_spectrum_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__engine__init_app_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__samples__load_sample_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__instruments__load_soundfont_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__midi__midi_close_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__midi__midi_inputs_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__midi__midi_open_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__midi__midi_stream_impl(port, ptr, rust_vec_len, data_len),
-        35 => {
+        13 => {
+            wire__crate__api__project__channel_notes_default_impl(port, ptr, rust_vec_len, data_len)
+        }
+        16 => wire__crate__api__export__export_find_ffmpeg_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__mixer__fx_pitch_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__mixer__fx_spectrum_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__engine__init_app_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__samples__load_sample_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__instruments__load_soundfont_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__midi__midi_close_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__midi__midi_inputs_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__midi__midi_open_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__midi__midi_stream_impl(port, ptr, rust_vec_len, data_len),
+        36 => {
             wire__crate__api__samples__prepare_audio_variant_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => wire__crate__api__samples__preview_sample_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__samples__sample_peak_level_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__samples__sample_peaks_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__project__sync_project_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__audio__telemetry_stream_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__samples__preview_sample_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__samples__sample_peak_level_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__samples__sample_peaks_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__project__sync_project_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__audio__telemetry_stream_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3863,57 +3877,57 @@ fn pde_ffi_dispatcher_sync_impl(
         8 => wire__crate__api__audio__audio_set_insert_input_impl(ptr, rust_vec_len, data_len),
         10 => wire__crate__api__audio__audio_status_impl(ptr, rust_vec_len, data_len),
         12 => wire__crate__api__samples__builtin_sounds_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__engine__engine_info_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__export__export_cancel_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__export__export_start_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__export__export_status_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__mixer__fx_readouts_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__mixer__fx_scope_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__audio__meter_bus_count_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__midi__midi_open_port_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__midi__midi_set_target_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__project__note_off_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__project__note_on_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__samples__peak_level_sizes_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__samples__preview_set_gain_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__samples__preview_stop_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__audio__recorder_configure_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__audio__recorder_take_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__samples__sample_info_impl(ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__project__set_channel_params_impl(ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__project__set_current_pattern_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__mixer__set_fx_slot_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__mixer__set_insert_params_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__instruments__set_kit_pad_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__instruments__set_orbit_params_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__mixer__set_route_level_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__instruments__set_sf2_program_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__project__set_swing_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__instruments__set_trio_params_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__instruments__soundfont_presets_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__mixer__sync_mixer_impl(ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__project__touch_automation_impl(ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__transport__transport_pause_impl(ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__transport__transport_play_impl(ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__transport__transport_set_count_in_impl(ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__transport__transport_set_loop_impl(ptr, rust_vec_len, data_len),
-        63 => {
+        14 => wire__crate__api__engine__engine_info_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__export__export_cancel_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__export__export_start_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__export__export_status_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__mixer__fx_readouts_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__mixer__fx_scope_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__audio__meter_bus_count_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__midi__midi_open_port_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__midi__midi_set_target_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__project__note_off_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__project__note_on_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__samples__peak_level_sizes_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__samples__preview_set_gain_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__samples__preview_stop_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__audio__recorder_configure_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__audio__recorder_take_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__samples__sample_info_impl(ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__project__set_channel_params_impl(ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__project__set_current_pattern_impl(ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__mixer__set_fx_slot_impl(ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__mixer__set_insert_params_impl(ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__instruments__set_kit_pad_impl(ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__instruments__set_orbit_params_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__mixer__set_route_level_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__instruments__set_sf2_program_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__project__set_swing_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__instruments__set_trio_params_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__instruments__soundfont_presets_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__mixer__sync_mixer_impl(ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__project__touch_automation_impl(ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__transport__transport_pause_impl(ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__transport__transport_play_impl(ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__transport__transport_set_count_in_impl(ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__transport__transport_set_loop_impl(ptr, rust_vec_len, data_len),
+        64 => {
             wire__crate__api__transport__transport_set_metronome_impl(ptr, rust_vec_len, data_len)
         }
-        64 => wire__crate__api__transport__transport_set_position_impl(ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__transport__transport_set_record_armed_impl(
+        65 => wire__crate__api__transport__transport_set_position_impl(ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__transport__transport_set_record_armed_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        66 => {
+        67 => {
             wire__crate__api__transport__transport_set_signature_impl(ptr, rust_vec_len, data_len)
         }
-        67 => {
+        68 => {
             wire__crate__api__transport__transport_set_song_mode_impl(ptr, rust_vec_len, data_len)
         }
-        68 => wire__crate__api__transport__transport_set_tempo_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__transport__transport_stop_impl(ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__transport__transport_set_tempo_impl(ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__transport__transport_stop_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4126,7 +4140,12 @@ impl flutter_rust_bridge::IntoDart for crate::api::project::ChannelNotes {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.channel_id.into_into_dart().into_dart(),
-            self.notes.into_into_dart().into_dart(),
+            self.start.into_into_dart().into_dart(),
+            self.length.into_into_dart().into_dart(),
+            self.key.into_into_dart().into_dart(),
+            self.velocity.into_into_dart().into_dart(),
+            self.pan.into_into_dart().into_dart(),
+            self.slide.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4562,28 +4581,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::mixer::MixerSync>
     for crate::api::mixer::MixerSync
 {
     fn into_into_dart(self) -> crate::api::mixer::MixerSync {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::project::NoteSync {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.start.into_into_dart().into_dart(),
-            self.length.into_into_dart().into_dart(),
-            self.key.into_into_dart().into_dart(),
-            self.velocity.into_into_dart().into_dart(),
-            self.pan.into_into_dart().into_dart(),
-            self.slide.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::project::NoteSync {}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::project::NoteSync>
-    for crate::api::project::NoteSync
-{
-    fn into_into_dart(self) -> crate::api::project::NoteSync {
         self
     }
 }
@@ -5204,7 +5201,12 @@ impl SseEncode for crate::api::project::ChannelNotes {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.channel_id, serializer);
-        <Vec<crate::api::project::NoteSync>>::sse_encode(self.notes, serializer);
+        <Vec<u32>>::sse_encode(self.start, serializer);
+        <Vec<u32>>::sse_encode(self.length, serializer);
+        <Vec<u8>>::sse_encode(self.key, serializer);
+        <Vec<f32>>::sse_encode(self.velocity, serializer);
+        <Vec<f32>>::sse_encode(self.pan, serializer);
+        <Vec<u8>>::sse_encode(self.slide, serializer);
     }
 }
 
@@ -5578,16 +5580,6 @@ impl SseEncode for Vec<crate::api::mixer::MixerInsertSync> {
     }
 }
 
-impl SseEncode for Vec<crate::api::project::NoteSync> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(self.len() as _, serializer);
-        for item in self {
-            <crate::api::project::NoteSync>::sse_encode(item, serializer);
-        }
-    }
-}
-
 impl SseEncode for Vec<crate::api::instruments::OpDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5758,18 +5750,6 @@ impl SseEncode for crate::api::mixer::MixerSync {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::api::mixer::MixerInsertSync>>::sse_encode(self.inserts, serializer);
-    }
-}
-
-impl SseEncode for crate::api::project::NoteSync {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u64>::sse_encode(self.start, serializer);
-        <u64>::sse_encode(self.length, serializer);
-        <u8>::sse_encode(self.key, serializer);
-        <f32>::sse_encode(self.velocity, serializer);
-        <f32>::sse_encode(self.pan, serializer);
-        <bool>::sse_encode(self.slide, serializer);
     }
 }
 

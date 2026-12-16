@@ -31,7 +31,6 @@ export '../src/rust/api/project.dart'
         ChannelNotes,
         ChannelParamsDto,
         ChannelSync,
-        NoteSync,
         PatternClipSync,
         PatternSync,
         ProjectSync,
@@ -271,10 +270,10 @@ class RustEngineApi implements EngineApi {
   bool get _ok => info != null;
 
   /// Loads the native library. Never throws: the UI stays usable and shows
-  /// the error if the engine is missing.
-  static Future<EngineApi> load() async {
+  /// the error if the engine is missing. [library] names another one (tests).
+  static Future<EngineApi> load({String? library}) async {
     try {
-      final bundled = bundledEngine();
+      final bundled = library ?? bundledEngine();
       await RustLib.init(externalLibrary: bundled == null ? null : ExternalLibrary.open(bundled));
       final i = rust.engineInfo();
       return RustEngineApi._(EngineInfoData(name: i.name, version: i.version, ppq: i.ppq), null);
@@ -592,6 +591,7 @@ class FakeEngineApi implements EngineApi {
     bool countIn = false,
     bool recording = false,
     int takesReady = 0,
+    Float32List? meters,
     Float32List? inputPeaks,
     double inputLatency = -1,
     double outputLatency = -1,
@@ -602,7 +602,7 @@ class FakeEngineApi implements EngineApi {
     countIn: countIn,
     cpuLoad: 0,
     voices: 0,
-    meters: Float32List(0),
+    meters: meters ?? Float32List(0),
     recording: recording,
     inputLatency: inputLatency,
     outputLatency: outputLatency,
@@ -722,10 +722,15 @@ class FakeEngineApi implements EngineApi {
   @override
   void setRecordArmed(bool on) => calls.add('recordArmed:$on');
 
+  /// Completes project syncs; null = at once.
+  Completer<void>? syncGate;
+
   @override
   Future<List<String>> syncProject(project.ProjectSync sync) async {
     calls.add('sync');
     lastSync = sync;
+    final gate = syncGate;
+    if (gate != null) await gate.future;
     // Like the real engine: SoundFonts and audio files must be loaded, and
     // stretched variants rendered, before a sync plays them.
     return {

@@ -4,12 +4,13 @@ import 'package:flutter/widgets.dart';
 import '../core/theme/theme.dart';
 import 'hint.dart';
 import 'icon.dart';
+import 'spoken.dart';
 
 enum Mm6ButtonTone { normal, accent, record }
 
 /// The one button of the app: square-ish, hairline border, 3 px radius.
 /// [selected] turns it into a latching (toggle) button with an accent LED
-/// strip instead of a filled pill.
+/// strip instead of a filled pill; [primary] fills the one that goes on.
 class Mm6Button extends StatefulWidget {
   const Mm6Button({
     super.key,
@@ -17,6 +18,7 @@ class Mm6Button extends StatefulWidget {
     this.icon,
     this.onPressed,
     this.selected,
+    this.primary = false,
     this.tone = Mm6ButtonTone.normal,
     this.hint,
     this.height = 26,
@@ -25,6 +27,8 @@ class Mm6Button extends StatefulWidget {
     this.iconSize = 16,
     this.dense = false,
     this.mirrorIconInRtl = false,
+    this.expanded,
+    this.focusNode,
   });
 
   final String? label;
@@ -33,6 +37,9 @@ class Mm6Button extends StatefulWidget {
 
   /// null = momentary button; true/false = latching button state.
   final bool? selected;
+
+  /// What one came for: filled with its [tone], though it does not latch.
+  final bool primary;
   final Mm6ButtonTone tone;
   final String? hint;
   final double height;
@@ -41,6 +48,13 @@ class Mm6Button extends StatefulWidget {
   final double iconSize;
   final bool dense;
   final bool mirrorIconInRtl;
+
+  /// For a button with a menu: whether it is open.
+  final bool? expanded;
+  final FocusNode? focusNode;
+
+  /// What screen readers call it.
+  String? get spokenLabel => semanticLabel ?? label ?? hint;
 
   @override
   State<Mm6Button> createState() => _Mm6ButtonState();
@@ -60,7 +74,7 @@ class _Mm6ButtonState extends State<Mm6Button> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final on = widget.selected ?? false;
+    final on = widget.selected ?? widget.primary;
     final fill = switch (widget.tone) {
       Mm6ButtonTone.accent when on => c.accent,
       Mm6ButtonTone.record when on => c.record,
@@ -92,7 +106,7 @@ class _Mm6ButtonState extends State<Mm6Button> {
     ];
 
     Widget body = AnimatedContainer(
-      duration: Motion.fast,
+      duration: context.motion(Motion.fast),
       curve: Motion.curve,
       height: widget.height,
       constraints: BoxConstraints(minWidth: widget.minWidth),
@@ -100,7 +114,7 @@ class _Mm6ButtonState extends State<Mm6Button> {
       decoration: BoxDecoration(
         color: fill,
         borderRadius: Radii.controlBr,
-        border: Border.all(color: _focus ? c.accent : (filled ? fill : c.hairline)),
+        border: Border.all(color: _focus ? (filled ? c.text1 : c.accent) : (filled ? fill : c.hairline)),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -113,7 +127,7 @@ class _Mm6ButtonState extends State<Mm6Button> {
               right: 5,
               bottom: 2,
               child: AnimatedContainer(
-                duration: Motion.fast,
+                duration: context.motion(Motion.fast),
                 height: 2,
                 color: on ? c.accent : c.hairline.withValues(alpha: 0.0),
               ),
@@ -124,6 +138,7 @@ class _Mm6ButtonState extends State<Mm6Button> {
 
     body = FocusableActionDetector(
       enabled: _enabled,
+      focusNode: widget.focusNode,
       mouseCursor: _enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onShowHoverHighlight: (v) => setState(() => _hover = v),
       onShowFocusHighlight: (v) => setState(() => _focus = v),
@@ -134,16 +149,17 @@ class _Mm6ButtonState extends State<Mm6Button> {
         onTapUp: _enabled ? (_) => setState(() => _down = false) : null,
         onTapCancel: _enabled ? () => setState(() => _down = false) : null,
         onTap: _enabled ? _activate : null,
-        child: body,
+        // The name and the state below say it all.
+        child: ExcludeSemantics(child: body),
       ),
     );
 
-    body = Semantics(
-      button: true,
+    body = Spoken(
+      label: widget.spokenLabel,
+      hint: widget.hint,
       enabled: _enabled,
-      toggled: widget.selected,
-      label: widget.semanticLabel ?? widget.label,
-      excludeSemantics: true,
+      on: widget.selected,
+      expanded: widget.expanded,
       child: body,
     );
     if (widget.hint != null) body = Hint(message: widget.hint!, child: body);
@@ -221,11 +237,9 @@ class _SegmentState extends State<_Segment> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final sel = widget.selected;
-    return Semantics(
-      button: true,
-      selected: sel,
+    return Spoken(
       label: widget.label,
-      excludeSemantics: true,
+      chosen: sel,
       child: FocusableActionDetector(
         mouseCursor: SystemMouseCursors.click,
         onShowHoverHighlight: (v) => setState(() => _hover = v),
@@ -233,25 +247,27 @@ class _SegmentState extends State<_Segment> {
         actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap())},
         child: GestureDetector(
           onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: Motion.fast,
-            padding: EdgeInsets.symmetric(horizontal: widget.dense ? Sp.x2 : Sp.x3),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: sel ? c.surface1 : (_hover ? c.surface3 : const Color(0x00000000)),
-              border: _focus ? Border.all(color: c.accent) : null,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  widget.label,
-                  style: (widget.dense ? context.type.xs : context.type.sm).copyWith(
-                    color: sel ? c.text1 : c.text2,
-                    fontWeight: sel ? FontWeight.w600 : FontWeight.w400,
+          child: ExcludeSemantics(
+            child: AnimatedContainer(
+              duration: context.motion(Motion.fast),
+              padding: EdgeInsets.symmetric(horizontal: widget.dense ? Sp.x2 : Sp.x3),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: sel ? c.surface1 : (_hover ? c.surface3 : const Color(0x00000000)),
+                border: _focus ? Border.all(color: c.accent) : null,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    widget.label,
+                    style: (widget.dense ? context.type.xs : context.type.sm).copyWith(
+                      color: sel ? c.text1 : c.text2,
+                      fontWeight: sel ? FontWeight.w600 : FontWeight.w400,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

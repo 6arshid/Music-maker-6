@@ -34,7 +34,7 @@ void main() {
         extraOverrides: narrationOverrides(service, FakeHost(), files: {}),
       ),
     );
-    await settleSvgs(tester);
+    await settleAll(tester);
     final ctx = tester.element(find.byType(HintBar));
     c = ProviderScope.containerOf(ctx);
     l = L10n.of(ctx);

@@ -12,6 +12,7 @@ class AppSettings {
     this.languageCode = 'en',
     this.theme = ThemePref.dark,
     this.uiScale = 1.0,
+    this.highContrast = false,
     this.latinDigitsInDisplays = false,
     this.autosaveMinutes = 2,
   });
@@ -21,6 +22,10 @@ class AppSettings {
 
   /// Whole-interface zoom, 0.8 – 1.5.
   final double uiScale;
+
+  /// Stronger texts and lines. They are also used while Windows has a
+  /// contrast theme, whatever is set here.
+  final bool highContrast;
 
   /// Persian UI only: keep Latin digits in time/tempo displays.
   final bool latinDigitsInDisplays;
@@ -48,12 +53,14 @@ class AppSettings {
     String? languageCode,
     ThemePref? theme,
     double? uiScale,
+    bool? highContrast,
     bool? latinDigitsInDisplays,
     int? autosaveMinutes,
   }) => AppSettings(
     languageCode: languageCode ?? this.languageCode,
     theme: theme ?? this.theme,
     uiScale: uiScale ?? this.uiScale,
+    highContrast: highContrast ?? this.highContrast,
     latinDigitsInDisplays: latinDigitsInDisplays ?? this.latinDigitsInDisplays,
     autosaveMinutes: autosaveMinutes ?? this.autosaveMinutes,
   );
@@ -64,11 +71,12 @@ class AppSettings {
       other.languageCode == languageCode &&
       other.theme == theme &&
       other.uiScale == uiScale &&
+      other.highContrast == highContrast &&
       other.latinDigitsInDisplays == latinDigitsInDisplays &&
       other.autosaveMinutes == autosaveMinutes;
 
   @override
-  int get hashCode => Object.hash(languageCode, theme, uiScale, latinDigitsInDisplays, autosaveMinutes);
+  int get hashCode => Object.hash(languageCode, theme, uiScale, highContrast, latinDigitsInDisplays, autosaveMinutes);
 }
 
 /// Overridden in main() with the instance loaded before runApp.
@@ -82,6 +90,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
   static const _kLang = 'settings.language';
   static const _kTheme = 'settings.theme';
   static const _kScale = 'settings.uiScale';
+  static const _kContrast = 'settings.highContrast';
   static const _kLatinDigits = 'settings.latinDigitsInDisplays';
   static const _kAutosave = 'settings.autosaveMinutes';
 
@@ -96,6 +105,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       languageCode: AppSettings.supportedLanguages.contains(lang) ? lang! : 'en',
       theme: ThemePref.values.firstWhere((t) => t.name == themeName, orElse: () => ThemePref.dark),
       uiScale: (p.getDouble(_kScale) ?? 1.0).clamp(AppSettings.minScale, AppSettings.maxScale),
+      highContrast: p.getBool(_kContrast) ?? false,
       latinDigitsInDisplays: p.getBool(_kLatinDigits) ?? false,
       autosaveMinutes: switch (p.getInt(_kAutosave)) {
         final m? when AppSettings.autosaveChoices.contains(m) => m,
@@ -124,6 +134,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final clamped = s.clamp(AppSettings.minScale, AppSettings.maxScale).toDouble();
     state = state.copyWith(uiScale: clamped);
     _prefs.setDouble(_kScale, clamped);
+  }
+
+  void setHighContrast(bool value) {
+    state = state.copyWith(highContrast: value);
+    _prefs.setBool(_kContrast, value);
   }
 
   void setLatinDigitsInDisplays(bool value) {

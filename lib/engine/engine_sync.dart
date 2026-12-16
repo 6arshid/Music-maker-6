@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/monotonic.dart';
 import '../design/meter.dart';
 import '../features/transport/transport_state.dart';
 import '../model/project.dart';
@@ -13,7 +14,8 @@ import 'quiet_telemetry.dart';
 
 /// Mirrors the project into the engine. Parameter-only changes (knobs,
 /// mute, solo) take the fast path; structural changes send the whole
-/// project, which the engine swaps in atomically.
+/// project, which the engine swaps in atomically. One project is on its way
+/// at a time: changes made meanwhile go together in the next.
 ///
 /// Audio clips whose stretch / pitch settings need a time-stretched copy
 /// play a stand-in until the engine has rendered it: the sync reports the
@@ -51,9 +53,30 @@ class EngineSync {
   bool _resyncQueued = false;
   Project? _latest;
 
+  /// A project is on its way to the engine.
+  bool _sending = false;
+
+  /// The project has changed since that one was sent.
+  bool _changed = false;
+
+  /// Files are being loaded for the project.
+  int _loading = 0;
+  bool _disposed = false;
+
   Set<String> get rendering => Set.unmodifiable(_rendering);
 
+  /// Whether the engine has the latest project and the audio it needs (as
+  /// far as it can be had).
+  bool get settled =>
+      !_sending &&
+      !_resyncQueued &&
+      _loading == 0 &&
+      _rendering.isEmpty &&
+      !(_renderTimer?.isActive ?? false) &&
+      !(_tempoTimer?.isActive ?? false);
+
   void dispose() {
+    _disposed = true;
     _renderTimer?.cancel();
     _tempoTimer?.cancel();
   }
@@ -65,20 +88,29 @@ class EngineSync {
       _full(next);
       return;
     }
+    var moved = false;
     for (var i = 0; i < next.channels.length; i++) {
       final a = prev.channels[i];
       final b = next.channels[i];
-      if (a.params != b.params && !engine.setChannelParams(b.id, b.params.toDto())) {
-        _full(next);
-        return;
+      if (a.params != b.params) {
+        moved = true;
+        if (!engine.setChannelParams(b.id, b.params.toDto())) return _full(next);
       }
-      if (a.instrument != b.instrument && !_instrumentFast(a.instrument, b)) {
-        _full(next);
-        return;
+      if (a.instrument != b.instrument) {
+        moved = true;
+        if (!_instrumentFast(a.instrument, b)) return _full(next);
       }
     }
-    if (prev.currentPattern != next.currentPattern) engine.setCurrentPattern(next.currentPattern);
-    if (prev.swing != next.swing) engine.setSwing(next.swing);
+    if (prev.currentPattern != next.currentPattern) {
+      moved = true;
+      engine.setCurrentPattern(next.currentPattern);
+    }
+    if (prev.swing != next.swing) {
+      moved = true;
+      engine.setSwing(next.swing);
+    }
+    // A project on its way does not have these yet and would undo them.
+    if (moved && _sending) _changed = true;
   }
 
   /// Mirrors the mixer: knob moves take the fast paths; new routes or
@@ -156,9 +188,32 @@ class EngineSync {
     return true;
   }
 
+  /// Sends the whole project, or marks it to be sent when the one on its
+  /// way has arrived: the engine takes projects in on other threads, where
+  /// a second one could overtake the first. A drag so sends as many as the
+  /// engine can take, and the last always arrives last.
   void _full(Project p) {
+    if (_sending) {
+      _changed = true;
+      return;
+    }
+    unawaited(_send(p));
+  }
+
+  Future<void> _send(Project p) async {
+    _sending = true;
+    _changed = false;
     fullSyncs++;
-    unawaited(engine.syncProject(p.toSync()).then(_handleMissing, onError: (Object _) {}));
+    List<String>? missing;
+    try {
+      missing = await engine.syncProject(p.toSync());
+    } catch (_) {
+      // The next change sends the project again.
+    }
+    _sending = false;
+    if (_disposed) return;
+    if (_changed) return _full(_latest!);
+    if (missing != null) await _handleMissing(missing);
   }
 
   /// The tempo changed: clips locked to it in stretch mode need new
@@ -179,7 +234,7 @@ class EngineSync {
     scheduleMicrotask(() {
       _resyncQueued = false;
       final p = _latest;
-      if (p != null) _full(p);
+      if (p != null && !_disposed) _full(p);
     });
   }
 
@@ -200,6 +255,7 @@ class EngineSync {
               .then(
                 (_) {
                   _rendering.remove(id);
+                  if (_disposed) return;
                   onRendering?.call(rendering);
                   _queueResync();
                 },
@@ -207,7 +263,7 @@ class EngineSync {
                   // The clip keeps playing its stand-in.
                   _rendering.remove(id);
                   _failedVariants.add(id);
-                  onRendering?.call(rendering);
+                  if (!_disposed) onRendering?.call(rendering);
                 },
               ),
         );
@@ -236,6 +292,7 @@ class EngineSync {
     }
     _attempted.addAll(todo);
     var loadedAny = false;
+    _loading++;
     for (final id in todo) {
       try {
         if (id.startsWith('sf2:')) {
@@ -248,6 +305,8 @@ class EngineSync {
         // Reported as missing below.
       }
     }
+    _loading--;
+    if (_disposed) return;
     final latest = _latest;
     if (loadedAny && latest != null) {
       _full(latest);
@@ -303,18 +362,39 @@ final telemetryProvider = StreamProvider<TelemetryFrame>(
   (ref) => ref.watch(engineApiProvider).telemetry().where(QuietTelemetry().passes),
 );
 
-/// Engine play position in ticks (0 when idle or before the first frame).
+/// Engine play position in ticks (0 when idle or before the first frame), as
+/// reported. What is drawn follows the `PlayClock`.
 final playheadProvider = Provider<double>((ref) => ref.watch(telemetryProvider).value?.positionTicks ?? 0);
 
 /// Whether the engine is actually playing (count-in included).
 final enginePlayingProvider = Provider<bool>((ref) => ref.watch(telemetryProvider).value?.playing ?? false);
 
-/// DSP load 0..1+ (null while the device is not running).
-final engineLoadProvider = Provider<double?>((ref) {
-  final t = ref.watch(telemetryProvider).value;
-  if (t == null) return null;
-  return t.cpuLoad;
-});
+/// DSP load 0..1+ (null before the first report): the highest of the last
+/// half second, so that the figure can be read.
+final engineLoadProvider = NotifierProvider<EngineLoad, double?>(EngineLoad.new);
+
+class EngineLoad extends Notifier<double?> {
+  static const window = Duration(milliseconds: 500);
+
+  double _highest = 0;
+  Duration? _since;
+
+  @override
+  double? build() {
+    final now = ref.watch(monotonicProvider);
+    ref.listen(telemetryProvider, (_, next) {
+      final f = next.value;
+      if (f == null) return;
+      _highest = math.max(_highest, f.cpuLoad);
+      final at = now();
+      if (_since case final since? when state != null && at - since < window) return;
+      _since = at;
+      state = _highest;
+      _highest = 0;
+    });
+    return ref.read(telemetryProvider).value?.cpuLoad;
+  }
+}
 
 /// Converts raw peak/RMS telemetry into meter readings with peak hold
 /// (1.5 s hold, then 20 dB/s fall) and a smooth peak release.
@@ -357,28 +437,52 @@ class MeterBank {
   }
 }
 
-/// Meter readings of every mixer insert, fed by telemetry. Meters listen
-/// to it and repaint without rebuilding their strips.
-class MixerMeters extends ChangeNotifier {
+/// Meter readings of every mixer insert (the first is the master), fed by
+/// telemetry. A meter listens to its [bus] and repaints without rebuilding
+/// its strip, and only when its reading has changed.
+class MixerMeters {
+  MixerMeters(this.now);
+
+  final Duration Function() now;
   final _bank = MeterBank(mixerInsertCount);
-  Float32List _frame = Float32List(0);
+  late final _buses = List.generate(mixerInsertCount, (_) => _MeterBus(), growable: false);
   Duration? _last;
-  final _clock = Stopwatch()..start();
 
   void feed(Float32List meters) {
-    final now = _clock.elapsed;
-    final dt = _last == null ? 1 / 60 : (now - _last!).inMicroseconds / 1e6;
-    _last = now;
+    final at = now();
+    final dt = _last == null ? 1 / 60 : (at - _last!).inMicroseconds / 1e6;
+    _last = at;
     _bank.feed(meters, dt.clamp(0.0, 0.25));
-    _frame = meters;
-    notifyListeners();
+    for (var i = 0; i < _buses.length; i++) {
+      _buses[i].show(_bank.reading(i, 0, meters), _bank.reading(i, 1, meters));
+    }
   }
 
-  MeterReading reading(int bus, int ch) => _bank.reading(bus, ch, _frame);
+  /// Tells when the readings of insert [bus] change.
+  Listenable bus(int bus) => _buses[bus];
+
+  /// The readings of insert [bus]: left and right.
+  List<MeterReading> readings(int bus) => _buses[bus].readings;
+
+  void dispose() {
+    for (final b in _buses) {
+      b.dispose();
+    }
+  }
+}
+
+class _MeterBus extends ChangeNotifier {
+  List<MeterReading> readings = const [MeterReading.silent, MeterReading.silent];
+
+  void show(MeterReading left, MeterReading right) {
+    if (readings[0] == left && readings[1] == right) return;
+    readings = [left, right];
+    notifyListeners();
+  }
 }
 
 final mixerMetersProvider = Provider<MixerMeters>((ref) {
-  final m = MixerMeters();
+  final m = MixerMeters(ref.watch(monotonicProvider));
   ref.listen(telemetryProvider, (_, next) {
     final f = next.value;
     if (f != null) m.feed(f.meters);
@@ -386,26 +490,3 @@ final mixerMetersProvider = Provider<MixerMeters>((ref) {
   ref.onDispose(m.dispose);
   return m;
 });
-
-/// Master bus meter readings (left, right), updated with telemetry.
-final masterMeterProvider = NotifierProvider<MasterMeterNotifier, List<MeterReading>>(MasterMeterNotifier.new);
-
-class MasterMeterNotifier extends Notifier<List<MeterReading>> {
-  final _bank = MeterBank(1);
-  Duration? _last;
-  final _clock = Stopwatch()..start();
-
-  @override
-  List<MeterReading> build() {
-    ref.listen(telemetryProvider, (_, next) {
-      final f = next.value;
-      if (f == null) return;
-      final now = _clock.elapsed;
-      final dt = _last == null ? 1 / 60 : (now - _last!).inMicroseconds / 1e6;
-      _last = now;
-      _bank.feed(f.meters, dt.clamp(0.0, 0.25));
-      state = [_bank.reading(0, 0, f.meters), _bank.reading(0, 1, f.meters)];
-    });
-    return const [MeterReading.silent, MeterReading.silent];
-  }
-}

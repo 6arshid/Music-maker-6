@@ -16,9 +16,12 @@ class Notice {
   String toString() => text;
 }
 
-/// The hint bar's message slot; a message clears itself after [showFor].
+/// The hint bar's message slot; a message clears itself after a while.
 class AppNotice extends Notifier<Notice?> {
   static const showFor = Duration(seconds: 8);
+
+  /// For small confirmations ("3 notes copied").
+  static const brief = Duration(seconds: 3);
   Timer? _timer;
 
   @override
@@ -27,9 +30,9 @@ class AppNotice extends Notifier<Notice?> {
     return null;
   }
 
-  void show(String text, {bool warning = false}) {
+  void show(String text, {bool warning = false, Duration lasting = showFor}) {
     _timer?.cancel();
-    _timer = Timer(showFor, clear);
+    _timer = Timer(lasting, clear);
     state = Notice(text, warning: warning);
   }
 

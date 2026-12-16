@@ -7,6 +7,7 @@ import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/piano_roll/note_tools.dart';
 import 'package:music_maker_6/features/piano_roll/piano_roll.dart';
 import 'package:music_maker_6/features/piano_roll/piano_roll_state.dart';
+import 'package:music_maker_6/features/workspace/workspace_state.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 
@@ -22,9 +23,10 @@ void main() {
     addTearDown(tester.view.reset);
     engine = FakeEngineApi();
     await prepareAssets(tester);
-    await tester.pumpWidget(testApp(await testPrefs(), engine: engine, home: const PianoRoll()));
-    await settleSvgs(tester);
+    await tester.pumpWidget(testApp(await testPrefs(), engine: engine, home: panelHome(PanelId.pianoRoll)));
     c = ProviderScope.containerOf(tester.element(find.byType(PianoRoll)));
+    c.read(workspaceProvider.notifier).show(PanelId.pianoRoll);
+    await settleAll(tester);
   }
 
   Finder painter(String type) => find.byWidgetPredicate((w) => w is CustomPaint && '${w.painter.runtimeType}' == type);
@@ -37,6 +39,17 @@ void main() {
   }
 
   List<Note> notes() => c.read(projectProvider).pattern.notesOf(1);
+
+  testWidgets('a click on the ruler puts the play position on that step', (tester) async {
+    await pumpRoll(tester);
+    final ruler = painter('_RulerPainter');
+    expect(tester.getSize(ruler).height, 22, reason: 'the bar numbers have room');
+    engine.calls.clear();
+    final x = RollGeometry(c.read(pianoRollProvider)).x(6 * stepTicks);
+    await tester.tapAt(tester.getTopLeft(ruler) + Offset(x + 4, 11));
+    await tester.pump();
+    expect(engine.calls, ['position:${6.0 * stepTicks}']);
+  });
 
   testWidgets('a click draws a note on the grid and auditions it', (tester) async {
     await pumpRoll(tester);

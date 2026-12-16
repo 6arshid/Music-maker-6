@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -393,6 +394,13 @@ class BrowserViewNotifier extends Notifier<BrowserView> {
     return true;
   }
 }
+
+/// The search field, for the key that goes there.
+final browserSearchFocusProvider = Provider<FocusNode>((ref) {
+  final node = FocusNode(debugLabel: 'browser search');
+  ref.onDispose(node.dispose);
+  return node;
+});
 
 final browserViewProvider = NotifierProvider<BrowserViewNotifier, BrowserView>(BrowserViewNotifier.new);
 

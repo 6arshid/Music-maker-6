@@ -5,13 +5,30 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/theme/theme.dart';
+import '../core/typed_value.dart';
 import 'buttons.dart' show isShiftHeld;
 import 'hint.dart';
+import 'pressable.dart' show isEnter;
+import 'spoken.dart';
+import 'value_entry.dart';
+
+/// Runs [turned] (true = up) for a turn of the wheel over a control, which
+/// then does not scroll the page around it.
+void onWheel(PointerSignalEvent e, ValueChanged<bool> turned) {
+  if (e is! PointerScrollEvent || e.scrollDelta.dy == 0) return;
+  GestureBinding.instance.pointerSignalResolver.register(e, (_) => turned(e.scrollDelta.dy < 0));
+}
 
 /// Shared drag/scroll/keyboard behaviour for continuous controls working on
 /// a normalized 0..1 value.
 mixin ContinuousControl<T extends StatefulWidget> on State<T> {
   double get value;
+
+  /// What it is called.
+  String? get name;
+
+  /// What it reads at a position.
+  String textOf(double v);
   double get defaultValue;
   ValueChanged<double>? get onChanged;
   ValueChanged<double>? get onChangeEnd => null;
@@ -43,15 +60,29 @@ mixin ContinuousControl<T extends StatefulWidget> on State<T> {
     onChangeEnd?.call(defaultValue);
   }
 
-  void scroll(PointerSignalEvent e) {
-    if (e is PointerScrollEvent) {
-      final step = isShiftHeld ? 0.002 : 0.02;
-      setValue(value + (e.scrollDelta.dy < 0 ? step : -step));
-    }
+  void scroll(PointerSignalEvent e) => onWheel(e, (up) {
+    final step = isShiftHeld ? 0.002 : 0.02;
+    setValue(value + (up ? step : -step));
+  });
+
+  /// Whether it reads a number, so that one can be typed.
+  bool get canType => onChanged != null && readNumber(textOf(value)) != null;
+
+  /// Asks for the value and sets it.
+  Future<void> typeValue() async {
+    final to = await askForPosition(context, name: name ?? '', position: value, textOf: textOf);
+    if (to == null || !mounted) return;
+    setValue(to);
+    onChangeEnd?.call(to);
   }
 
   KeyEventResult key(FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final kb = HardwareKeyboard.instance;
+    if (e is KeyUpEvent || kb.isControlPressed || kb.isAltPressed || kb.isMetaPressed) return KeyEventResult.ignored;
+    if (isEnter(e) && canType) {
+      if (e is KeyDownEvent) typeValue();
+      return KeyEventResult.handled;
+    }
     final step = isShiftHeld ? 0.002 : 0.02;
     if (e.logicalKey == LogicalKeyboardKey.arrowUp || e.logicalKey == LogicalKeyboardKey.arrowRight) {
       setValue(value + step);
@@ -67,6 +98,22 @@ mixin ContinuousControl<T extends StatefulWidget> on State<T> {
     }
     return KeyEventResult.ignored;
   }
+}
+
+/// The first knob or fader below [context].
+ContinuousControl? controlBelow(BuildContext context) {
+  ContinuousControl? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e is StatefulElement && e.state is ContinuousControl) {
+      found = e.state as ContinuousControl;
+    } else {
+      e.visitChildren(visit);
+    }
+  }
+
+  context.visitChildElements(visit);
+  return found;
 }
 
 /// Rotary control: graduated ring, accent value arc, pointer line. Flat —
@@ -117,13 +164,15 @@ class Mm6Knob extends StatefulWidget {
 }
 
 class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
-  String _fmt(double v) => widget.valueText?.call(v) ?? '${(v * 100).round()}%';
-
   bool _focused = false;
   bool _hover = false;
 
   @override
   double get value => widget.value;
+  @override
+  String? get name => widget.label ?? widget.hint;
+  @override
+  String textOf(double v) => widget.valueText?.call(v) ?? '${(v * 100).round()}%';
   @override
   double get defaultValue => widget.defaultValue;
   @override
@@ -134,7 +183,7 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final text = _fmt(widget.value);
+    final text = textOf(widget.value);
     Widget knob = SizedBox.square(
       dimension: widget.size,
       child: CustomPaint(
@@ -151,6 +200,8 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
         ),
       ),
     );
+    // Its lane moves it all the time: nothing around it is drawn again.
+    if (widget.automated) knob = RepaintBoundary(child: knob);
 
     knob = Focus(
       onFocusChange: (f) => setState(() => _focused = f),
@@ -162,6 +213,8 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
         child: Listener(
           onPointerSignal: scroll,
           child: GestureDetector(
+            // Screen readers turn it with the actions below.
+            excludeFromSemantics: true,
             onVerticalDragStart: dragStart,
             onVerticalDragUpdate: dragUpdate,
             onVerticalDragEnd: dragEnd,
@@ -172,14 +225,14 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
       ),
     );
 
-    knob = Semantics(
-      slider: true,
-      label: widget.label,
+    knob = SpokenValue(
+      label: name,
       value: text,
-      increasedValue: _fmt((widget.value + 0.02).clamp(0.0, 1.0)),
-      decreasedValue: _fmt((widget.value - 0.02).clamp(0.0, 1.0)),
-      onIncrease: () => setValue(widget.value + 0.02),
-      onDecrease: () => setValue(widget.value - 0.02),
+      hint: widget.hint,
+      more: textOf((widget.value + 0.02).clamp(0.0, 1.0)),
+      less: textOf((widget.value - 0.02).clamp(0.0, 1.0)),
+      onMore: () => setValue(widget.value + 0.02),
+      onLess: () => setValue(widget.value - 0.02),
       child: knob,
     );
 
@@ -192,8 +245,53 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
       children: [
         knob,
         const SizedBox(height: 2),
-        Text(widget.label!, style: context.type.xs.copyWith(color: c.text2), maxLines: 1),
+        ExcludeSemantics(
+          child: Text(widget.label!, style: context.type.xs.copyWith(color: c.text2), maxLines: 1),
+        ),
       ],
+    );
+  }
+}
+
+/// A control with its name and its value under it: the grid of knobs in the
+/// editors of sounds.
+class ControlCell extends StatelessWidget {
+  const ControlCell({super.key, required this.control, required this.label, this.value, this.width, this.gap = 2});
+
+  final Widget control;
+  final String label;
+  final String? value;
+
+  /// null = as wide as it needs to be.
+  final double? width;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = context.type;
+    return SizedBox(
+      width: width,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          control,
+          SizedBox(height: gap),
+          // The control says both itself.
+          ExcludeSemantics(
+            child: Text(
+              t.isPersian ? label : label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.label.copyWith(color: c.text3, fontSize: 10),
+            ),
+          ),
+          if (value case final v?)
+            ExcludeSemantics(
+              child: Text(v, style: t.mono(10).copyWith(color: c.text2)),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -221,6 +319,21 @@ class KnobPainter extends CustomPainter {
   static const double _start = 135 * math.pi / 180; // 7:30 o'clock
   static const double _sweep = 270 * math.pi / 180;
 
+  /// The ticks by size: there are many knobs, but few sizes.
+  static final Map<Size, Path> _tickPaths = {};
+
+  static Path _ticksOf(Size size, Offset center, double from, double to) => _tickPaths.putIfAbsent(size, () {
+    final path = Path();
+    for (var i = 0; i <= 10; i++) {
+      final a = _start + _sweep * i / 10;
+      final (x, y) = (math.cos(a), math.sin(a));
+      path
+        ..moveTo(center.dx + x * from, center.dy + y * from)
+        ..lineTo(center.dx + x * to, center.dy + y * to);
+    }
+    return path;
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
@@ -230,14 +343,13 @@ class KnobPainter extends CustomPainter {
     final bodyR = ringR - arcStroke / 2 - s * 0.09;
 
     // Graduation: 11 ticks just inside the arc.
-    final tickPaint = Paint()
-      ..color = ticks
-      ..strokeWidth = 1;
-    for (var i = 0; i <= 10; i++) {
-      final a = _start + _sweep * i / 10;
-      final dir = Offset(math.cos(a), math.sin(a));
-      canvas.drawLine(center + dir * (bodyR + 1.5), center + dir * (bodyR + s * 0.07), tickPaint);
-    }
+    canvas.drawPath(
+      _ticksOf(size, center, bodyR + 1.5, bodyR + s * 0.07),
+      Paint()
+        ..color = ticks
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
 
     // Arc track and value arc (butt caps — no rounded "pill" ends).
     final rect = Rect.fromCircle(center: center, radius: ringR);

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/theme/theme.dart';
+import 'shape_batch.dart';
 
 /// Progress as a row of LEDs: the lit part is [value] (0–1); with no value
 /// a short run of LEDs steps along instead. Always left to right, like the
@@ -60,7 +61,13 @@ class _Mm6LedProgressState extends State<Mm6LedProgress> with SingleTickerProvid
           height: widget.height,
           width: double.infinity,
           child: CustomPaint(
-            painter: LedProgressPainter(value: v, run: v == null ? _run : null, on: c.accent, off: c.meterOff),
+            painter: LedProgressPainter(
+              value: v,
+              run: v == null ? _run : null,
+              on: c.accent,
+              off: c.meterOff,
+              pixel: pixelOf(context),
+            ),
           ),
         ),
       ),
@@ -69,13 +76,14 @@ class _Mm6LedProgressState extends State<Mm6LedProgress> with SingleTickerProvid
 }
 
 class LedProgressPainter extends CustomPainter {
-  LedProgressPainter({required this.value, required this.run, required this.on, required this.off})
+  LedProgressPainter({required this.value, required this.run, required this.on, required this.off, this.pixel = 1})
     : super(repaint: run);
 
   final double? value;
   final Animation<double>? run;
   final Color on;
   final Color off;
+  final double pixel;
 
   static const double _led = 6;
   static const double _gap = 2;
@@ -86,7 +94,7 @@ class LedProgressPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final n = math.max(1, ((size.width + _gap) / (_led + _gap)).floor());
-    final width = (size.width + _gap) / n - _gap;
+    final pitch = (size.width + _gap) / n;
     final v = value;
     final int from;
     final int to;
@@ -99,13 +107,16 @@ class LedProgressPainter extends CustomPainter {
       from = at - _runLength;
       to = at;
     }
-    final paint = Paint();
+    final batch = ShapeBatch(canvas, shapes: n, pixel: pixel);
+    final space = batch.lineWidth(_gap);
     for (var i = 0; i < n; i++) {
-      paint.color = i >= from && i < to ? on : off;
-      canvas.drawRect(Rect.fromLTWH(i * (width + _gap), 0, width, size.height), paint);
+      final right = i == n - 1 ? size.width : batch.snap((i + 1) * pitch) - space;
+      batch.rect(batch.snap(i * pitch), 0, right, size.height, argb(i >= from && i < to ? on : off));
     }
+    batch.flush();
   }
 
   @override
-  bool shouldRepaint(LedProgressPainter old) => old.value != value || old.run != run || old.on != on || old.off != off;
+  bool shouldRepaint(LedProgressPainter old) =>
+      old.value != value || old.run != run || old.on != on || old.off != off || old.pixel != pixel;
 }

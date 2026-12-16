@@ -46,13 +46,70 @@ lib/
   features/   transport/ channel_rack/ piano_roll/ playlist/ mixer/ browser/ settings/ about/ narration/ design_board/
   services/   project_io (.mm6 zip), autosave, recent, export, narration/
 ```
-- Riverpod (manual `Notifier`s, without riverpod_generator to keep builds light) · `flutter_localizations` + `intl` + ARB · `shared_preferences` (settings) · `package_info_plus`, `url_launcher`, `file_selector`, `archive`, `crypto`, `flutter_svg`: all MIT/BSD. HTTP is `dart:io`'s own client.
+- Riverpod (manual `Notifier`s, without riverpod_generator to keep builds light) · `flutter_localizations` + `intl` + ARB · `shared_preferences` (settings) · `package_info_plus`, `url_launcher`, `file_selector`, `archive`, `crypto`: all MIT/BSD. HTTP is `dart:io`'s own client.
 - **No Material look:** a `ThemeData` with `splashFactory: NoSplash`, no AppBar or Material icons; all of our own widgets. Every color comes from `Mm6Colors`.
 - **Shell layout:** transport bar at the top · browser on the side (on the right in Persian) · central workspace with splittable/tabbed/maximizable panels (detaching into separate windows: see the deviations section) · hint bar at the bottom · UI zoom 80–150% via `MediaQuery.textScaler` + a scale transform.
 - **RTL:** every time-based editor is wrapped in a shared `LtrEditor` widget (= `Directionality(ltr)`).
-- **Performance:** CustomPainter that draws only the viewport, `RepaintBoundary`, picture caching for static grids, playhead on its own layer, moved by the engine's position reports (60 a second). While nothing sounds or moves, `QuietTelemetry` lets only two of those reports a second through, because each one redraws the window.
+- **Performance:** see "Drawing" and "Sending the project to the engine" below.
 
 ---
+
+## Drawing
+
+The interface has to stay fluent with more than 100 tracks and thousands of notes. On Windows a frame is paid for twice: once to build and record it (the UI thread) and once to draw it (the raster thread). Each has 16.7 ms at 60 Hz.
+
+**What costs time** (measured on this computer with Skia, in microseconds for recording / drawing):
+
+| Operation | Recording | Drawing |
+|---|---|---|
+| one rectangle with `drawRect` | 0.5–0.7 | 0.8–1.4 |
+| one rectangle in a `ShapeBatch` | 0.4–0.6 | 0.2–0.6 |
+| filled and outlined rounded rectangle | 2.0–2.2 | 3.1–3.4 |
+| an icon as a path that is kept | 0.8 | 5–6 |
+| the same icon through `flutter_svg` | | 55 |
+| one path out of many rounded outlines, for each outline | | 10–35 |
+| 8000 rectangles in a layer that did not change | 0 | 11 700, or 760 with the hint of `Still` |
+
+**The rules that follow:**
+
+1. **Draw what is in view**, and no text or detail that is too small to see.
+2. **Collect rectangles and lines in a `ShapeBatch`** (`lib/design/shape_batch.dart`). It draws them with one call. It does not smooth edges, so it puts them on whole pixels of the screen; that is also why lines look equally strong at 125 or 175 % display scaling. Its `pixel` comes from `pixelOf(context)`, which knows the interface scale too.
+3. **Put what stands still into a `Still`** (`lib/design/still.dart`): a repaint boundary that asks Skia to keep its pictures as textures after a few equal frames. Grids, clips, notes, rows, strips and window contents are in one. Hints only reach pictures directly in the layer, so a clipped area needs a `Still` inside the clip.
+4. **What moves by itself listens, it is not rebuilt.** Play positions (`PlayheadPainter`), the position readout (`LiveSegmentDisplay`) and meters (`LiveLedMeter`) are painters with a `repaint` listenable, each in a boundary of its own.
+5. **Mind the `LayoutBuilder`.** It builds its content while it is laid out. A rebuild anywhere below it has it laid out again, and then everything up to the next boundary above it is drawn again. So a boundary belongs above it, and its content belongs in boundaries of its own. Automated knobs and faders are rebuilt with every frame; they carry a boundary while a lane drives them.
+6. **A row watches only its own data.** Rack rows, clips and toolbars `select` what they show. Lists go through `Values` (`lib/core/values.dart`), which compares their content. A `select` also runs for an object that has just been deleted, so it must not use `!`.
+7. **Labels are laid out once**: `labelPainter` (`lib/design/label_cache.dart`).
+
+**The play position.** The engine reports its position about 60 times a second, but once for each audio buffer and out of step with the screen. `PlayClock` (`lib/features/transport/play_clock.dart`) runs on at the song's tempo between the reports and lets each report pull it gently into place. On screens up to 90 Hz it is driven by a `Ticker`. On faster ones it moves with the reports, about 60 times a second, because a running ticker would draw the whole window up to four times as often.
+
+**While nothing moves** `QuietTelemetry` lets only two reports a second through, so an idle window is hardly drawn at all.
+
+**Tests and measurements.**
+- `test/features/drawing_test.dart` opens a project far larger than songs are (`tool/perf/stress_project.dart`: 100 channels, 13 000 notes in one pattern, 120 tracks, 3000 clips). It limits the number of drawing operations in every panel and checks that only what moves is drawn again during playback.
+- `tool/perf/main.dart` is a build of the app that plays, scrolls, zooms and edits this project by itself and writes down the frame times. How to run it is in its first lines.
+
+Measured with it in a window of 1424×861 (release build, Intel UHD graphics). The numbers are averages for recording / drawing in ms, and the frames that took longer than 16.7 ms:
+
+| Scene | Before stage 8 | After the drawing work | End of stage 8, 240 Hz |
+|---|---|---|---|
+| all panels, the song plays | 3.1 / 18.5, 116 slow | 1.6 / 4.2, none | 0.5 / 1.5, none |
+| playlist, zooming | 7.0 / 14.6, 63 slow | 6.4 / 7.8, none | 3.5 / 3.1, none |
+| playlist, dragging 60 clips | 13.0 / 11.9, 48 slow | 9.4 / 7.2, 5 slow | 3.8 / 2.2, none |
+| piano roll, 8192 notes in view | 5.7 / 27.8, 109 slow | 0.7 / 2.5, none | 0.2 / 0.8, none |
+| piano roll, dragging 400 notes | 12.9 / 6.5, 54 slow | 8.3 / 4.4, none | 3.3 / 1.4, none |
+| rack, a pattern plays | 1.0 / 16.5, 27 slow | 0.8 / 3.2, none | 0.2 / 1.1, none |
+| mixer, a pattern plays | 1.8 / 6.3, none | 1.6 / 3.9, none | 0.5 / 1.4, none |
+
+The last column is the finished app, measured again with the screen at 240 Hz. It is there to show that nothing got slower. The drawing code is the same as in the column before it, and a fast screen keeps the processor at a higher clock, so the two columns cannot be compared directly. Windows stops the frames of a window that is completely covered: a scene with 0 frames means that, and needs another run.
+
+## Sending the project to the engine
+
+`EngineSync` (`lib/engine/engine_sync.dart`) watches the project and tells the engine what changed.
+
+- **Small things go at once:** knobs, the current pattern, swing, mixer levels. Each has a call of its own in the engine.
+- **Everything else sends the whole project.** The engine builds its new state on a control thread and hands it to the audio thread without a lock.
+- **One project is on its way at a time.** The bridge runs calls on several threads, so an older project could otherwise overtake a newer one. What changed meanwhile is sent as soon as the last one has arrived. Whoever needs the engine to be up to date (the export) waits for `settled`.
+- **Notes travel as lists of numbers** (`ChannelNotes`), one set for each channel, and a list that did not change is not converted again. An edit in a pattern with 8192 notes takes 1 ms to describe and arrives within 4–7 ms.
 
 ## Narration (stage 7)
 
@@ -99,8 +156,65 @@ A frame at 60 Hz has 16.7 ms, so with Impeller there was almost nothing left. Me
 - `dockSizes` (workspace) gives the side panels and the mixer the sizes the user dragged, as long as the middle stays usable. In a narrow window narration gives way first, then the browser.
 - The transport bar has tiers (`_BarPart`): parts leave the bar from the least to the most important, and all of them stay reachable in the menus.
 
-### Keys while typing
-The app's shortcuts sit in a `CallbackShortcuts` above everything, so every text field needs `TypingKeys` (`lib/design/typing.dart`) around it. Without it, Space starts the song instead of typing a space. `Mm6TextField` already has it.
+### The runner channel
+`mm6/window` connects the C++ runner with `lib/services/native_window.dart`. On other platforms, and in tests, its calls do nothing.
+
+| Method | Direction | What for |
+|---|---|---|
+| `setTitle` | to the runner | name of the project, and `*` for unsaved changes |
+| `reduceMotion` | both | "Animation effects" of Windows, which Flutter does not pass on |
+| `placement`, `setPlacement` | to the runner | the window's place, read when the app closes and set before it is shown |
+| `fileDrag`, `fileDragLeave`, `fileDrop` | to Dart | files from Explorer, see below |
+
+The runner also swallows `SC_KEYMENU` for Alt and F10 alone. Otherwise one tap would send the keyboard to the window menu. Alt+Space still opens it.
+
+### Files from Explorer
+`FileDrop` (`windows/runner/file_drop.cpp`) is the `IDropTarget` of the Flutter view. Windows wants to know at once whether a place takes the files, but Dart answers a moment later, so the runner gives the answer to the last place asked about. Only copying is offered: a drag can never move or delete a file.
+
+`FileDropArea` (in the shell) finds the `BrowserDropTarget` under the pointer with a hit test. Files from outside therefore go exactly where rows of the browser go. Several files only go to targets with `onDropAll`. Projects and MIDI files can be dropped anywhere. Nothing is taken while a dialog is open.
+
+### What the app remembers, and where
+- Settings, shortcuts, panel layout and window place: the app's preferences. Layout and place are written when the app closes (`SavedLayout`). A saved layout that cannot be read is ignored.
+- The API key for VoiceStudio: in the preferences too, sealed with the DPAPI of Windows (`SecretStore`). Only this user on this computer can open it. A key an earlier version wrote in plain text is sealed when it is read.
+- Uncaught errors: `%APPDATA%\Music Maker 6\Logs\errors.log` (`ErrorLog`), at most 256 KB and one older file. Nothing is sent.
+
+---
+
+## Commands, shortcuts and the keyboard
+
+- **`AppCommand`** (`lib/features/shortcuts/commands.dart`) lists everything a key can do, with its default keys. A command belongs to a group, and the group to a scope: the whole app, all editors, or one panel. Two commands may share a key when their scopes cannot meet.
+- **`ShortcutMap`** holds the keys. Only what the user changed is saved, so new defaults of later versions arrive. The menus, hints and the shortcuts dialog read their keys from it.
+- **`AppShortcuts`** is above the whole shell and runs the command for a key. Widgets below it see each key first. While a text field has the keyboard, keys that type something, and the commands of the panels, stay with the field (`isTyping`). Every text field therefore needs `TypingKeys` (`lib/design/typing.dart`); `Mm6TextField` has it. Dialogs are not below the shell, so the app's shortcuts rest while one is open.
+- **`runCommand`** is the one place that carries a command out, for keys and menus alike. Commands of an editor go to the editor that is on the screen (`editor_commands.dart`).
+- **`PanelFocus`** gives each panel one focus node. `panelFocusProvider` knows the panel used last; it decides which editor a key or the Edit menu works on.
+- Space always plays, Enter presses the focused control.
+
+## Editor windows
+
+Effects, instruments, audio clips and automation open as windows over the panels (`WindowLayer`). `windowsProvider` holds them, the front one last. A window names what it edits only by its id. When that is deleted or undone, or another project is opened, the window closes by itself. They are windows inside the main window: Flutter's API for several system windows is still experimental.
+
+## Accessibility
+
+`lib/design/spoken.dart` is the one place that knows what Flutter really passes on to Windows:
+
+- `Spoken` for a control, `SpokenValue` for a readout, `SpokenGroup` for a panel or row, `SpokenArea` for the part of a panel with keys of its own.
+- A node marked as a button loses its on/off state on Windows, so switches use `toggled` and options `checked`. `tooltip` arrives, `hint` does not. Announcements arrive, live regions do not.
+- `Pressable`, `Holdable`, `Adjustable` and `PickList` bring the keyboard along. A new control should be built on one of them.
+- Editors name the notes and clips in view, up to a limit, and say with `announce` what the arrow keys select or move.
+- Every value can be typed (Enter on a knob or fader).
+- High contrast (`Mm6Colors.darkContrast` and `lightContrast`) can be chosen, and comes by itself with a contrast theme of Windows. `context.motion(...)` is zero when animations are off.
+
+`test/features/accessibility_test.dart` walks through every panel, window and dialog in both languages. It fails for anything that can be used but has no name.
+
+## The sample song and the templates
+
+`ProjectBuilder` (`lib/features/project/project_builder.dart`) writes projects in Dart: channels with presets, patterns, tracks, clips, automation, sends and sidechain. The templates and the sample song (`sample_song.dart`) are made with it, so they contain no files, follow the language of the interface and always fit the current file format. `test/engine/sample_song_test.dart` renders the song with the real engine and checks length, level and loudness.
+
+## Stored files and clearing them
+
+Two folders grow without the user noticing: sounds taken out of opened projects (`Media`) and narration takes (`Narration`). `measureStorage` (`lib/services/storage.dart`) compares them with everything that may need them: the open project and its undo steps, the clipboard, autosaves, recent projects, the projects and templates folders, and the browser's folders.
+
+When in doubt, files stay. Nothing counts as unused while another window of the app runs or an autosave cannot be read. Takes are only deleted after a question. Recordings, exports and projects are never touched.
 
 ---
 
@@ -131,9 +245,11 @@ The app's shortcuts sit in a `CallbackShortcuts` above everything, so every text
 - Integration: build pattern → offline render → WAV → non-silent (RMS > threshold) and no clipping (peak < 0 dBFS).
 - Golden: core widgets and the Design Board × 2 themes × 2 languages (real fonts loaded in the test).
 - Narration: a mock `HttpServer` in the Dart test (health, profiles, generate, 503 + Retry-After).
+- The whole way (`integration_test/app_test.dart`): the real app with the real engine and audio device. It makes a pattern with the mouse, plays it, exports it and listens to the file; it drops a file through OLE the way Explorer does; it exports the sample song. The master is muted while it plays, and the user's files are not touched.
+- Tests that render with the engine need its library: `MM6_ENGINE` can name it.
 
 ## Planned deviations (also recorded in PROGRESS.md)
-- **Detachable panels:** Flutter's multi-window on desktop is not yet stable for production. First "floating panel inside the main window" is built; true detaching into a separate OS window comes at the end of stage 8 if the multi-window API is stable.
+- **Detachable panels:** Flutter's multi-window on desktop is not yet stable for production. First "floating panel inside the main window" is built; true detaching into a separate OS window was looked at again at the end of stage 8: the API is still experimental, so it stays at floating panels.
 - **ASIO:** only if the SDK is present (it now has a GPL-compatible license, but it's optional); WASAPI is the default.
 - **MP3:** only via system ffmpeg; if it's missing, the option is disabled with a message.
 - **Git:** per the spec, each stage's commit goes directly on `main` (the repo is new); push only when you ask.

@@ -291,7 +291,7 @@ class _VoiceStudioInstallDialogState extends ConsumerState<VoiceStudioInstallDia
             if (install != null && !answers) ...[
               Mm6Button(
                 label: l.narrStart,
-                selected: true,
+                primary: true,
                 tone: Mm6ButtonTone.accent,
                 onPressed: () {
                   unawaited(service.launch());

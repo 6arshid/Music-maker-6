@@ -3,14 +3,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/app/app.dart';
+import 'package:music_maker_6/core/monotonic.dart';
 import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/design/knob.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/engine/engine_sync.dart';
 import 'package:music_maker_6/features/automation/auto_control.dart';
-import 'package:music_maker_6/features/automation/automation_editor.dart';
 import 'package:music_maker_6/features/automation/automation_state.dart';
 import 'package:music_maker_6/features/transport/transport_state.dart';
+import 'package:music_maker_6/features/workspace/windows_state.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 
@@ -24,7 +25,11 @@ void main() {
     final prefs = await testPrefs();
     engine = FakeEngineApi();
     c = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs), engineApiProvider.overrideWithValue(engine)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        engineApiProvider.overrideWithValue(engine),
+        monotonicProvider.overrideWithValue(testClock()),
+      ],
     );
     addTearDown(c.dispose);
     c.read(transportProvider);
@@ -54,8 +59,8 @@ void main() {
     expect(clip.isAutomation, isTrue);
     expect(clip.points, const [AutoPoint(0, 0.7), AutoPoint(3840, 0.7)]);
     expect(pn.history.undoLabel, 'Create automation clip');
-    expect(engine.lastSync!.arrangement.automation.single.target, 'ch:1:vol');
     await tester.pump(const Duration(seconds: 2));
+    expect(engine.lastSync!.arrangement.automation.single.target, 'ch:1:vol');
   });
 
   testWidgets('stopping keeps what the lanes set, without an undo step', (tester) async {
@@ -71,12 +76,14 @@ void main() {
     expect(c.read(liveAutomationProvider('ch:1:vol')), closeTo(0.5, 1e-9));
     engine.calls.clear();
     tn.stop();
-    expect(c.read(projectProvider).channelById(1)!.params.volume, closeTo(0.5, 1e-9));
+    // The lane went on for the 16 ms since the last report, at its own tempo.
+    const at = (3840 + 0.016 * 210 / 60 * ppq) / (8 * ppq);
+    expect(c.read(projectProvider).channelById(1)!.params.volume, closeTo(at, 1e-9));
     expect(pn.history.entries.length, steps, reason: 'no undo step');
     expect(c.read(transportProvider).tempo, 210, reason: 'tempo lanes set the transport');
     // The engine hears the committed values before it stops.
     expect(engine.calls.indexOf('params:1'), lessThan(engine.calls.indexOf('stop')));
-    expect(engine.paramUpdates[1]!.volume, closeTo(0.5, 1e-6));
+    expect(engine.paramUpdates[1]!.volume, closeTo(at, 1e-6));
     await tester.pump(const Duration(seconds: 2));
   });
 
@@ -99,8 +106,10 @@ void main() {
     final clips = c.read(projectProvider).arrangement.clips.where((x) => x.isAutomation).toList();
     final rec = clips.singleWhere((x) => x.name == 'Kick · Pan');
     expect(rec.target, 'ch:1:pan');
-    expect(rec.start, closeTo(960, 30));
-    expect(rec.end, closeTo(1920, 30));
+    // Each move came 16 ms after the last report of the engine.
+    const later = 0.016 * 130 / 60 * ppq;
+    expect(rec.start, closeTo(960 + later, 1));
+    expect(rec.end, closeTo(1920 + later, 1));
     expect(rec.points.first.value, closeTo(0.2, 1e-9));
     expect(rec.points.last.value, 1.0);
     // The old clip was cut around the recorded range.
@@ -252,7 +261,7 @@ void main() {
     expect(clip.target, 'ch:1:vol');
     expect(clip.name, 'Kick · Volume');
     expect(clip.length, 4 * 4 * ppq, reason: 'four bars without a loop range');
-    expect(c.read(automationEditorProvider)?.clipId, clip.id);
+    expect(c.read(windowsProvider).map((w) => (w.kind, w.id)), [(WindowKind.automation, clip.id)]);
     expect(tester.widget<Mm6Knob>(find.byType(Mm6Knob)).automated, isTrue);
 
     await tester.tap(find.byType(Mm6Knob), buttons: kSecondaryButton);

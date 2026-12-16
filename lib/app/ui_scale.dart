@@ -46,6 +46,7 @@ class UiScale extends StatelessWidget {
               child: MediaQuery(
                 data: mq.copyWith(
                   size: size,
+                  devicePixelRatio: mq.devicePixelRatio * scale,
                   padding: mq.padding / scale,
                   viewPadding: mq.viewPadding / scale,
                   viewInsets: mq.viewInsets / scale,

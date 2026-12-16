@@ -52,19 +52,69 @@ void main() {
     expect(engine.calls, ['swing:0.3', 'pattern:0']);
   });
 
-  test('structural edits (steps, channels, samples) resync the project', () {
+  test('structural edits (steps, channels, samples) resync the project', () async {
     final pn = c.read(projectProvider.notifier);
-    engine.calls.clear();
-    pn.toggleStep(1, 0);
-    pn.addChannel(sampleId: 'builtin:rim', name: 'Rim');
-    pn.setChannelSample(1, sampleId: 'builtin:kick_punch', name: 'Kick Punch', rootKey: 60);
-    expect(engine.calls, ['sync', 'sync', 'sync']);
+    for (final edit in <void Function()>[
+      () => pn.toggleStep(1, 0),
+      () => pn.addChannel(sampleId: 'builtin:rim', name: 'Rim'),
+      () => pn.setChannelSample(1, sampleId: 'builtin:kick_punch', name: 'Kick Punch', rootKey: 60),
+    ]) {
+      await pumpEventQueue();
+      engine.calls.clear();
+      edit();
+      expect(engine.calls, ['sync']);
+    }
     expect(engine.lastSync!.channels.first.sampleId, 'builtin:kick_punch');
   });
 
-  test('undo is mirrored like any edit', () {
+  test('one project is on its way at a time, the last one arrives last', () async {
+    final pn = c.read(projectProvider.notifier);
+    final sync = c.read(engineSyncProvider);
+    await pumpEventQueue();
+    expect(sync.settled, isTrue);
+    engine.calls.clear();
+    final first = engine.syncGate = Completer<void>();
+    for (var step = 0; step < 8; step++) {
+      pn.toggleStep(1, step);
+    }
+    await pumpEventQueue();
+    expect(engine.calls, ['sync'], reason: 'the first edit went out, the others wait for it');
+    expect(engine.lastSync!.patterns.single.channelNotes.single.start, hasLength(1));
+    expect(sync.settled, isFalse);
+    engine.syncGate = null;
+    first.complete();
+    await pumpEventQueue();
+    expect(engine.calls, ['sync', 'sync'], reason: 'what changed meanwhile goes together');
+    expect(engine.lastSync!.patterns.single.channelNotes.single.start, hasLength(8));
+    expect(sync.settled, isTrue);
+  });
+
+  test('a project on its way does not undo a knob moved meanwhile', () async {
+    final pn = c.read(projectProvider.notifier);
+    await pumpEventQueue();
+    engine.calls.clear();
+    final gate = engine.syncGate = Completer<void>();
+    pn.toggleStep(1, 0);
+    pn.setParams(2, (x) => x.copyWith(volume: 0.25));
+    pn.setSwing(0.5);
+    expect(engine.calls, ['sync', 'params:2', 'swing:0.5'], reason: 'heard at once');
+    expect(engine.lastSync!.channels[1].params.volume, isNot(0.25), reason: 'taken before the knob moved');
+    gate.complete();
+    await pumpEventQueue();
+    expect(engine.calls.last, 'sync');
+    expect(engine.lastSync!.channels[1].params.volume, 0.25);
+    expect(engine.lastSync!.swing, 0.5);
+    // Nothing is on its way: the fast path is enough.
+    engine.calls.clear();
+    pn.setParams(2, (x) => x.copyWith(volume: 0.75));
+    await pumpEventQueue();
+    expect(engine.calls, ['params:2']);
+  });
+
+  test('undo is mirrored like any edit', () async {
     final pn = c.read(projectProvider.notifier);
     pn.toggleStep(1, 5);
+    await pumpEventQueue();
     engine.calls.clear();
     pn.undo();
     expect(engine.calls, ['sync']);
@@ -84,9 +134,10 @@ void main() {
     expect(engine.calls, ['orbit:$o']);
   });
 
-  test('kit pad knobs are fast, pad sounds resync', () {
+  test('kit pad knobs are fast, pad sounds resync', () async {
     final pn = c.read(projectProvider.notifier);
     final id = pn.addInstrumentChannel(Instrument.kit(), 'Kit');
+    await pumpEventQueue();
     engine.calls.clear();
     final pad = c.read(projectProvider).channelById(id)!.instrument.pads[2];
     pn.setKitPad(id, 2, pad.copyWith(tune: 5));
@@ -127,8 +178,9 @@ void main() {
       sourceBpm: bpm,
     );
 
-    test('clips and tracks resync the whole project with the arrangement', () {
+    test('clips and tracks resync the whole project with the arrangement', () async {
       final pn = c.read(projectProvider.notifier);
+      await pumpEventQueue();
       engine.calls.clear();
       final pid = c.read(projectProvider).pattern.id;
       final id = pn
@@ -142,10 +194,13 @@ void main() {
       expect(s.tracks, hasLength(8));
       expect((s.patternClips.single.track, s.patternClips.single.start), (2, ppq * 4));
       pn.toggleTrackMute(c.read(projectProvider).arrangement.tracks[2].id);
+      await pumpEventQueue();
       expect(engine.lastSync!.arrangement.tracks[2].mute, isTrue);
       pn.setLoopRange(0, ppq * 8);
+      await pumpEventQueue();
       expect(engine.lastSync!.arrangement.loopEnd, ppq * 8);
       pn.deleteClips([id]);
+      await pumpEventQueue();
       expect(engine.lastSync!.arrangement.patternClips, isEmpty);
     });
 

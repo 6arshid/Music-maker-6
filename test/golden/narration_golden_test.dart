@@ -82,7 +82,7 @@ void main() {
         ],
       ),
     );
-    await settleSvgs(tester);
+    await settleAll(tester);
     c = ProviderScope.containerOf(tester.element(find.byType(HintBar)));
   }
 
@@ -122,7 +122,7 @@ void main() {
     }
     speech.progress(const NarrationProgress(NarrationPhase.receiving, received: 13, total: 20));
     pn.setNarrationDucking(true, depthDb: 12);
-    c.read(workspaceProvider.notifier).activateTab(PanelId.playlist);
+    c.read(workspaceProvider.notifier).show(PanelId.playlist);
     c.read(narrationDraftProvider.notifier).set('');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

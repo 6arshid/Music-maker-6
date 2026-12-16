@@ -33,6 +33,92 @@ class SegmentDisplay extends StatelessWidget {
   }
 }
 
+/// A [SegmentDisplay] for what changes all the time (the play position): it
+/// draws what [read] returns whenever [listenable] fires, and nothing is
+/// built or laid out for it as long as the text keeps its length.
+///
+/// It says nothing to screen readers: what it shows belongs to the widget
+/// around it.
+class LiveSegmentDisplay extends StatefulWidget {
+  const LiveSegmentDisplay({super.key, required this.listenable, required this.read, this.digitHeight = 22});
+
+  final Listenable listenable;
+  final String Function() read;
+  final double digitHeight;
+
+  @override
+  State<LiveSegmentDisplay> createState() => _LiveSegmentDisplayState();
+}
+
+class _LiveSegmentDisplayState extends State<LiveSegmentDisplay> {
+  int _length = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.listenable.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(LiveSegmentDisplay old) {
+    super.didUpdateWidget(old);
+    if (identical(old.listenable, widget.listenable)) return;
+    old.listenable.removeListener(_changed);
+    widget.listenable.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.listenable.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (widget.read().length != _length) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = widget.read();
+    _length = text.length;
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: SegmentLayout(text, widget.digitHeight).size,
+        painter: _LiveSegmentPainter(
+          repaint: widget.listenable,
+          read: widget.read,
+          digitHeight: widget.digitHeight,
+          on: c.segmentOn,
+          off: c.segmentOff,
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveSegmentPainter extends CustomPainter {
+  _LiveSegmentPainter({
+    required Listenable repaint,
+    required this.read,
+    required this.digitHeight,
+    required this.on,
+    required this.off,
+  }) : super(repaint: repaint);
+
+  final String Function() read;
+  final double digitHeight;
+  final Color on, off;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      SegmentPainter(layout: SegmentLayout(read(), digitHeight), on: on, off: off).paint(canvas, size);
+
+  @override
+  bool shouldRepaint(_LiveSegmentPainter old) =>
+      old.read != read || old.digitHeight != digitHeight || old.on != on || old.off != off;
+}
+
 class SegmentLayout {
   SegmentLayout(this.text, this.h) {
     var x = 0.0;
@@ -129,8 +215,10 @@ class SegmentPainter extends CustomPainter {
     final h = layout.h;
     final t = layout.thickness;
     final w = layout.digitW;
-    final onPaint = Paint()..color = on;
-    final offPaint = Paint()..color = off;
+    // Everything lit is one shape, everything unlit another.
+    final lit = Path();
+    final unlit = Path();
+    final strokes = Path();
     canvas.save();
     // Slant the whole readout like a real LED module.
     canvas.transform(_skewX(-SegmentLayout.slant, h));
@@ -141,78 +229,74 @@ class SegmentPainter extends CustomPainter {
       if (rune == 0x3A) {
         final s = t * 1.05;
         final cx = x + h * 0.11 - s / 2;
-        canvas.drawRect(Rect.fromLTWH(cx, h * 0.3 - s / 2, s, s), onPaint);
-        canvas.drawRect(Rect.fromLTWH(cx, h * 0.7 - s / 2, s, s), onPaint);
+        lit
+          ..addRect(Rect.fromLTWH(cx, h * 0.3 - s / 2, s, s))
+          ..addRect(Rect.fromLTWH(cx, h * 0.7 - s / 2, s, s));
         continue;
       }
       if (rune == 0x2E) {
         final s = t * 1.05;
-        canvas.drawRect(Rect.fromLTWH(x + h * 0.03, h - s, s, s), onPaint);
+        lit.addRect(Rect.fromLTWH(x + h * 0.03, h - s, s, s));
         continue;
       }
       final persian = _persian[rune];
       if (persian != null) {
-        _drawPersian(canvas, x, w, h, t, rune, persian, onPaint);
+        _addPersian(lit, strokes, x, w, h, t, rune, persian);
         continue;
       }
       final mask = _latin[rune];
       if (mask == null) continue;
       if (rune == 0x20) continue;
       for (var s = 0; s < 7; s++) {
-        final lit = (mask >> s) & 1 == 1;
-        canvas.drawPath(_segment(s, x, w, h, t), lit ? onPaint : offPaint);
+        _addSegment((mask >> s) & 1 == 1 ? lit : unlit, s, x, w, h, t);
       }
     }
+    canvas.drawPath(unlit, Paint()..color = off);
+    canvas.drawPath(lit, Paint()..color = on);
+    canvas.drawPath(
+      strokes,
+      Paint()
+        ..color = on
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = t
+        ..strokeCap = StrokeCap.square
+        ..strokeJoin = StrokeJoin.bevel,
+    );
     canvas.restore();
   }
 
-  void _drawPersian(
-    Canvas canvas,
-    double x,
-    double w,
-    double h,
-    double t,
-    int rune,
-    List<List<Offset>> strokes,
-    Paint on,
-  ) {
+  /// A digit that is stroked ([to]), or the dot of the zero, which is filled.
+  void _addPersian(Path filled, Path to, double x, double w, double h, double t, int rune, List<List<Offset>> strokes) {
     final inset = t / 2;
     Offset map(Offset p) => Offset(x + inset + p.dx * (w - t), inset + p.dy / 2 * (h - t));
     if (rune == 0x06F0) {
       // ۰ — a small diamond at mid-height.
       final c = map(const Offset(0.5, 1.0));
       final r = t * 0.95;
-      final p = Path()
+      filled
         ..moveTo(c.dx, c.dy - r)
         ..lineTo(c.dx + r, c.dy)
         ..lineTo(c.dx, c.dy + r)
         ..lineTo(c.dx - r, c.dy)
         ..close();
-      canvas.drawPath(p, on);
       return;
     }
-    final stroke = Paint()
-      ..color = on.color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = t
-      ..strokeCap = StrokeCap.square
-      ..strokeJoin = StrokeJoin.bevel;
     for (final s in strokes) {
-      final p = Path()..moveTo(map(s.first).dx, map(s.first).dy);
+      final first = map(s.first);
+      to.moveTo(first.dx, first.dy);
       for (final pt in s.skip(1)) {
         final m = map(pt);
-        p.lineTo(m.dx, m.dy);
+        to.lineTo(m.dx, m.dy);
       }
-      canvas.drawPath(p, stroke);
     }
   }
 
   /// Hexagonal segment `s` (a..g) of a digit at x.
-  Path _segment(int s, double x, double w, double h, double t) {
+  void _addSegment(Path path, int s, double x, double w, double h, double t) {
     final g = t * 0.22; // gap between segments
     final l = x + t / 2, r = x + w - t / 2;
     final top = t / 2, mid = h / 2, bot = h - t / 2;
-    Path hor(double y) => Path()
+    void hor(double y) => path
       ..moveTo(l + g, y)
       ..lineTo(l + g + t / 2, y - t / 2)
       ..lineTo(r - g - t / 2, y - t / 2)
@@ -220,7 +304,7 @@ class SegmentPainter extends CustomPainter {
       ..lineTo(r - g - t / 2, y + t / 2)
       ..lineTo(l + g + t / 2, y + t / 2)
       ..close();
-    Path ver(double cx, double y0, double y1) => Path()
+    void ver(double cx, double y0, double y1) => path
       ..moveTo(cx, y0 + g)
       ..lineTo(cx + t / 2, y0 + g + t / 2)
       ..lineTo(cx + t / 2, y1 - g - t / 2)
@@ -228,15 +312,22 @@ class SegmentPainter extends CustomPainter {
       ..lineTo(cx - t / 2, y1 - g - t / 2)
       ..lineTo(cx - t / 2, y0 + g + t / 2)
       ..close();
-    return switch (s) {
-      0 => hor(top),
-      1 => ver(r, top, mid),
-      2 => ver(r, mid, bot),
-      3 => hor(bot),
-      4 => ver(l, mid, bot),
-      5 => ver(l, top, mid),
-      _ => hor(mid),
-    };
+    switch (s) {
+      case 0:
+        hor(top);
+      case 1:
+        ver(r, top, mid);
+      case 2:
+        ver(r, mid, bot);
+      case 3:
+        hor(bot);
+      case 4:
+        ver(l, mid, bot);
+      case 5:
+        ver(l, top, mid);
+      default:
+        hor(mid);
+    }
   }
 
   @override

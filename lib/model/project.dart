@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 
 import '../engine/engine_api.dart';
@@ -18,6 +20,9 @@ const int ppq = 960;
 
 /// One step of the step sequencer = a 16th note.
 const int stepTicks = ppq ~/ 4;
+
+/// Longest pattern, in steps (32 bars of 4/4).
+const int maxPatternSteps = 512;
 
 /// Key that step-sequencer notes use unless their pitch is edited.
 const int defaultStepKey = 60;
@@ -269,15 +274,6 @@ class Note {
     slide: slide ?? this.slide,
   );
 
-  NoteSync toSync() => NoteSync(
-    start: BigInt.from(start),
-    length: BigInt.from(length),
-    key: key,
-    velocity: velocity,
-    pan: pan,
-    slide: slide,
-  );
-
   Map<String, Object?> toJson() => {'s': start, 'l': length, 'k': key, 'v': velocity, 'p': pan, if (slide) 'g': true};
 
   static Note fromJson(Map<String, Object?> j) => Note(
@@ -301,6 +297,23 @@ class Note {
 
   @override
   int get hashCode => Object.hash(start, length, key, velocity, pan, slide);
+}
+
+/// The order of the notes in a pattern: by start, chords from the lowest
+/// key up.
+int compareNotes(Note a, Note b) {
+  final c = a.start.compareTo(b.start);
+  return c != 0 ? c : a.key.compareTo(b.key);
+}
+
+List<Note> sortNotes(Iterable<Note> notes) => [...notes]..sort(compareNotes);
+
+/// [list] with its notes in order of their start; most are already.
+List<Note> _inOrder(List<Note> list) {
+  for (var i = 1; i < list.length; i++) {
+    if (list[i].start < list[i - 1].start) return sortNotes(list);
+  }
+  return list;
 }
 
 @immutable
@@ -412,12 +425,11 @@ class Pattern {
 
   /// Replaces the notes of one channel (kept sorted, empty lists removed).
   Pattern withNotes(int channelId, List<Note> list) {
-    final sorted = [...list]..sort((a, b) => a.start.compareTo(b.start));
     final next = Map<int, List<Note>>.of(notes);
-    if (sorted.isEmpty) {
+    if (list.isEmpty) {
       next.remove(channelId);
     } else {
-      next[channelId] = List.unmodifiable(sorted);
+      next[channelId] = List.unmodifiable(_inOrder(list));
     }
     return copyWith(notes: Map.unmodifiable(next));
   }
@@ -439,12 +451,55 @@ class Pattern {
       steps: (j['steps'] as num?)?.toInt() ?? 16,
       notes: Map.unmodifiable({
         for (final e in raw.entries)
-          int.parse(e.key): List<Note>.unmodifiable([
-            for (final n in (e.value! as List)) Note.fromJson((n as Map).cast<String, Object?>()),
-          ]),
+          int.parse(e.key): List<Note>.unmodifiable(
+            _inOrder([for (final n in (e.value! as List)) Note.fromJson((n as Map).cast<String, Object?>())]),
+          ),
       }),
     );
   }
+}
+
+/// The notes of a list as the engine takes them: one list of numbers per
+/// property. They are kept with the notes, because every edit sends the
+/// whole project and changes very few of its lists.
+class _NoteValues {
+  _NoteValues(List<Note> notes)
+    : start = Uint32List(notes.length),
+      length = Uint32List(notes.length),
+      key = Uint8List(notes.length),
+      velocity = Float32List(notes.length),
+      pan = Float32List(notes.length),
+      slide = Uint8List(notes.length) {
+    for (var i = 0; i < notes.length; i++) {
+      final n = notes[i];
+      start[i] = n.start;
+      length[i] = n.length;
+      key[i] = n.key;
+      velocity[i] = n.velocity;
+      pan[i] = n.pan;
+      if (n.slide) slide[i] = 1;
+    }
+  }
+
+  static final Expando<_NoteValues> _known = Expando();
+
+  /// The notes of a pattern never change in place, so a list is converted
+  /// once.
+  static _NoteValues of(List<Note> notes) => _known[notes] ??= _NoteValues(notes);
+
+  final Uint32List start, length;
+  final Uint8List key, slide;
+  final Float32List velocity, pan;
+
+  ChannelNotes toSync(int channelId) => ChannelNotes(
+    channelId: channelId,
+    start: start,
+    length: length,
+    key: key,
+    velocity: velocity,
+    pan: pan,
+    slide: slide,
+  );
 }
 
 @immutable
@@ -550,10 +605,7 @@ class Project {
       for (final p in patterns)
         PatternSync(
           lengthTicks: BigInt.from(p.lengthTicks),
-          channelNotes: [
-            for (final e in p.notes.entries)
-              ChannelNotes(channelId: e.key, notes: [for (final n in e.value) n.toSync()]),
-          ],
+          channelNotes: [for (final e in p.notes.entries) _NoteValues.of(e.value).toSync(e.key)],
         ),
     ],
     currentPattern: currentPattern,

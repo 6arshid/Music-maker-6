@@ -285,7 +285,7 @@ void main() {
       final fake = FakeEngineApi();
       await prepareAssets(tester);
       await tester.pumpWidget(testApp(await testPrefs(), engine: fake));
-      await settleSvgs(tester);
+      await settleAll(tester);
       final cc = ProviderScope.containerOf(tester.element(find.byType(MixerPanel)));
       final ll = L10n.of(tester.element(find.byType(MixerPanel)));
       Finder strip(int i) => find.byWidgetPredicate((w) => w is MixerStrip && w.index == i);

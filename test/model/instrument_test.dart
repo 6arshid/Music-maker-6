@@ -88,7 +88,7 @@ void main() {
     expect(sync.channels[3].instrument.sf2!.fontId, 'sf2:C:/sf/gm.sf2');
     expect(sync.channels[0].sampleId, isNull);
     expect(sync.channels[4].sampleId, 'builtin:kick');
-    expect(sync.patterns.first.channelNotes.single.notes.single.slide, isTrue);
+    expect(sync.patterns.first.channelNotes.single.slide, [1]);
   });
 
   test('structure vs knob changes', () {

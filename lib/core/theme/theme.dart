@@ -35,6 +35,9 @@ abstract final class Motion {
 extension Mm6ThemeContext on BuildContext {
   Mm6Colors get colors => Theme.of(this).extension<Mm6Colors>()!;
   Mm6Type get type => Theme.of(this).extension<Mm6Type>()!;
+
+  /// [time], or none while animations are switched off in the system.
+  Duration motion(Duration time) => MediaQuery.disableAnimationsOf(this) ? Duration.zero : time;
 }
 
 /// Material is only the host framework here (text input, licence page,
