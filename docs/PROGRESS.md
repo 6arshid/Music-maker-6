@@ -17,6 +17,19 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | AI — assistant, MCP server, online voices (asked for by the user) | **done** |
 | More project formats and the tour (asked for by the user) | **done** |
 | Devices and sync, and the app on Android (asked for by the user) | **done** |
+| Store listing material for Microsoft Store and Google Play (asked for by the user) | **done** |
+
+---
+
+## Store listing material — 2026-12-18
+
+Asked for by the user: screenshots of Windows and Android, store texts, icons and a privacy policy, in English and Persian, in one folder.
+
+- **`store/`**: `store_listing.html` (every field of Play Console and Partner Center in both languages, with live character counts against each limit and copy buttons; Data safety, content rating and permission answers; a checklist), `privacy_policy.html` (English and Persian, written from what the code does), `screenshots/`, `icons/`, and the fonts the two pages use (OFL, with their licences).
+- **Screenshots** are drawn by the app itself, like the goldens: `tool/store/store_shots_test.dart`, outside the test suite (`flutter test --update-goldens tool/store/store_shots_test.dart`). Windows 1920 × 1080 (sample song, piano roll, Trio and automation, effects, assistant, narration, devices), Android 1080 × 1920 upright and 1920 × 1080 for the studio on its side. English in the dark theme, Persian in the light one. Fake services as in the goldens; no real voices or devices.
+- **Icons and art**: `tool/store/make_store_art.py` (Pillow with raqm) makes the Microsoft Store logos 300/150/71, box art 1080 × 1080, poster art 720 × 1080, the Play icon 512 × 512 and the Play feature graphic 1024 × 500 (English and Persian).
+
+**Deviations:** the request asked for a focus on "fal va talebini" (fortune telling), which this app does not do; the texts focus on making music instead. The store texts name no other DAW: other programs' projects are listed by file extension. Memory and display requirements in the listing are suggestions, not measured.
 
 ---
 

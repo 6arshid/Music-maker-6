@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Maker 6 — Store listing (Microsoft Store and Google Play)</title>
+<style>
+@font-face { font-family: "Plex Condensed"; src: url("fonts/IBMPlexSansCondensed-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Plex Condensed"; src: url("fonts/IBMPlexSansCondensed-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Plex Mono"; src: url("fonts/IBMPlexMono-Regular.ttf"); }
+@font-face { font-family: "Estedad"; src: url("fonts/Estedad-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Estedad"; src: url("fonts/Estedad-Bold.ttf"); font-weight: 700; }
+:root {
+  --bg: #131211; --s1: #1B1A18; --s2: #23211F; --s3: #2D2A27; --line: #3A3632;
+  --t1: #ECE6DC; --t2: #A39B90; --t3: #8F8880; --accent: #FF6A2B; --ok: #7FBF5A; --bad: #EC6A6C;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--t1); }
+body { margin: 0; font: 15px/1.55 "Plex Condensed", "Segoe UI", sans-serif; }
+[dir="rtl"], .fa { font-family: "Estedad", "Segoe UI", Tahoma, sans-serif; }
+.num, code, .count { font-family: "Plex Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+header { border-bottom: 1px solid var(--line); padding: 28px 32px 24px; display: flex; gap: 24px; align-items: center; }
+header img { width: 88px; height: 88px; }
+header h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: .01em; }
+header p { margin: 4px 0 0; color: var(--t2); }
+nav { position: sticky; top: 0; z-index: 2; background: var(--s1); border-bottom: 1px solid var(--line); padding: 0 32px; display: flex; flex-wrap: wrap; }
+nav a { color: var(--t2); text-decoration: none; padding: 10px 14px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; border-bottom: 2px solid transparent; }
+nav a:hover { color: var(--t1); border-bottom-color: var(--accent); }
+main { padding: 8px 32px 64px; max-width: 1500px; }
+section { margin-top: 40px; }
+h2 { display: flex; align-items: baseline; gap: 14px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--t2); margin: 0 0 16px; }
+h2 .n { color: var(--accent); font-family: "Plex Mono", monospace; font-size: 15px; letter-spacing: 0; }
+h2::after { content: ""; flex: 1; border-top: 1px solid var(--line); transform: translateY(-4px); }
+h3 { font-size: 15px; font-weight: 600; margin: 28px 0 10px; }
+p.note { color: var(--t2); margin: 6px 0 14px; max-width: 980px; }
+.field { border: 1px solid var(--line); border-radius: 6px; background: var(--s1); margin: 0 0 14px; }
+.field > .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.field > .head b { font-weight: 600; }
+.field > .head span { color: var(--t3); font-size: 13px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; }
+.pair > div { padding: 10px 12px 12px; min-width: 0; }
+.pair > div + div { border-left: 1px solid var(--line); }
+.lang { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--t3); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-family: "Plex Condensed", sans-serif; }
+.lang .tools { display: flex; align-items: center; gap: 10px; }
+.count { font-size: 12px; color: var(--ok); letter-spacing: 0; direction: ltr; unicode-bidi: isolate; }
+.count.over { color: var(--bad); }
+button.copy { font: 600 12px "Plex Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--t1); background: var(--s2); border: 1px solid var(--line); border-radius: 3px; padding: 3px 10px; cursor: pointer; }
+button.copy:hover { border-color: var(--accent); }
+button.copy.done { color: var(--accent); }
+pre.t { margin: 0; white-space: pre-wrap; word-wrap: break-word; font: inherit; color: var(--t1); }
+[dir="rtl"] pre.t { font-family: "Estedad", Tahoma, sans-serif; line-height: 1.9; }
+table { border-collapse: collapse; width: 100%; background: var(--s1); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+th, td { text-align: start; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { color: var(--t2); font-weight: 600; font-size: 13px; letter-spacing: .04em; background: var(--s2); }
+tr:last-child td { border-bottom: 0; }
+td.fa { direction: rtl; text-align: right; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.shots.phone { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+figure { margin: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--s1); overflow: hidden; }
+figure img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+figcaption { padding: 8px 10px; font-size: 13px; color: var(--t2); }
+figcaption code { color: var(--t3); font-size: 11px; display: block; margin-bottom: 2px; }
+.icons { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; }
+.icons figure { background: var(--s2); }
+.icons figure img { width: auto; }
+a { color: var(--accent); }
+ul.check { margin: 0; padding-inline-start: 20px; }
+ul.check li { margin: 4px 0; }
+.warn { border-left: 3px solid var(--accent); background: var(--s1); padding: 10px 14px; margin: 12px 0; max-width: 1100px; }
+@media (max-width: 900px) { .pair { grid-template-columns: 1fr; } .pair > div + div { border-left: 0; border-top: 1px solid var(--line); } main, header, nav { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="icons/microsoft_store/store_logo_300x300.png" alt="Music Maker 6 logo">
+  <div>
+    <h1>Music Maker 6 — store listing</h1>
+    <p>Everything to fill in on Microsoft Store (Partner Center) and Google Play (Play Console), in English and Persian. Every text has a copy button and a live character count against the store's limit.</p>
+    <p class="fa" dir="rtl">همهٔ متن‌ها و فایل‌های لازم برای مایکروسافت استور و گوگل پلی، به انگلیسی و فارسی. هر متن دکمهٔ کپی و شمارندهٔ حروف دارد.</p>
+  </div>
+</header>
+<nav>
+  <a href="#common">Common</a>
+  <a href="#play">Google Play</a>
+  <a href="#msstore">Microsoft Store</a>
+  <a href="#shots">Screenshots</a>
+  <a href="#art">Icons &amp; art</a>
+  <a href="#forms">Forms &amp; ratings</a>
+  <a href="#checklist">Checklist</a>
+</nav>
+<main>
+
+<!-- ============================================================ COMMON -->
+<section id="common">
+  <h2><span class="n">01</span>Common details</h2>
+  <table>
+    <tr><th style="width:22%">Field</th><th>English</th><th style="width:34%">فارسی</th></tr>
+    <tr><td>App name</td><td>Music Maker 6</td><td class="fa">Music Maker 6 (نام برند لاتین می‌ماند)</td></tr>
+    <tr><td>Developer / publisher</td><td>6arshid</td><td class="fa">6arshid</td></tr>
+    <tr><td>Support email</td><td><a href="mailto:info@6arshid.com">info@6arshid.com</a></td><td class="fa"><a href="mailto:info@6arshid.com">info@6arshid.com</a></td></tr>
+    <tr><td>Website</td><td><a href="https://www.6arshid.com">https://www.6arshid.com</a></td><td class="fa"><a href="https://www.6arshid.com">https://www.6arshid.com</a></td></tr>
+    <tr><td>Privacy policy</td><td><a href="privacy_policy.html">privacy_policy.html</a> — upload it to your site and enter its public URL in both stores (for example <code>https://www.6arshid.com/music-maker-6/privacy_policy.html</code>).</td><td class="fa"><a href="privacy_policy.html">privacy_policy.html</a> — این فایل را روی سایت بگذارید و نشانی عمومی آن را در هر دو فروشگاه وارد کنید.</td></tr>
+    <tr><td>Source code</td><td><a href="https://github.com/6arshid/Music-maker-6">github.com/6arshid/Music-maker-6</a></td><td class="fa"><a href="https://github.com/6arshid/Music-maker-6">github.com/6arshid/Music-maker-6</a></td></tr>
+    <tr><td>Category</td><td>Microsoft Store: <b>Music</b> · Google Play: <b>Music &amp; Audio</b></td><td class="fa">مایکروسافت استور: Music · گوگل پلی: Music &amp; Audio</td></tr>
+    <tr><td>Version</td><td class="num">1.0.0 (build 1)</td><td class="fa num">1.0.0 (build 1)</td></tr>
+    <tr><td>Languages of the app</td><td>English, Persian (Farsi)</td><td class="fa">انگلیسی، فارسی</td></tr>
+    <tr><td>Price</td><td>Free, no ads, no in-app purchases</td><td class="fa">رایگان، بدون تبلیغ، بدون خرید درون‌برنامه‌ای</td></tr>
+    <tr><td>Package ids</td><td>Android: <code>com.sixarshid.musicmaker6</code> · Windows: reserved name "Music Maker 6" in Partner Center</td><td class="fa">اندروید: <code>com.sixarshid.musicmaker6</code></td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ GOOGLE PLAY -->
+<section id="play">
+  <h2><span class="n">02</span>Google Play — main store listing</h2>
+  <p class="note">Play Console › Grow users › Store presence › Main store listing. Add Persian as a translation (fa-IR) and paste the Persian column there. The Android app is the phone companion with the studio on its side; recording and plug-ins are Windows only, and the texts say so.</p>
+
+  <div class="field" data-limit="30">
+    <div class="head"><b>App name</b><span>max 30 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">Music Maker 6: Beat &amp; Song</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">Music Maker 6: ساخت بیت و آهنگ</pre></div>
+    </div>
+  </div>
+
+  <div class="field" data-limit="80">
+    <div class="head"><b>Short description</b><span>max 80 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">Make beats and songs: step sequencer, piano roll, mixer. Syncs with your PC.</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">بیت و آهنگ بسازید: استپ سکوئنسر، پیانو رول و میکسر. همگام با کامپیوتر شما.</pre></div>
+    </div>
+  </div>
+
+  <div class="field" data-limit="4000">
+    <div class="head"><b>Full description</b><span>max 4000 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">Music Maker 6 is a music studio in your pocket and the companion of Music Maker 6 on your Windows computer. Start a beat on the bus, finish the song at your desk: your projects stay the same on both, over your own Wi‑Fi.
+
+THE STUDIO ON YOUR PHONE
+Turn the phone on its side and the whole studio opens, one panel at a time:
+• Step sequencer: velocity, pan and pitch for every step, swing and groups
+• Piano roll: draw melodies and chords, with scales, ghost notes, slides and quantize
+• Playlist: arrange patterns, audio and automation into a full song with intro, verse and chorus
+• Mixer: inserts, ten effects per track, sends and meters
+• Browser: the built-in sounds and your own audio files
+
+SOUNDS OF ITS OWN
+Every built-in sound is made by the app's own audio engine: Trio (subtractive synth), Orbit (FM synth), Kitbox (drum pads), a sampler, and a player for SF2 SoundFonts. No third-party sample packs, nothing to buy.
+
+YOUR SONGS, WHEREVER YOU ARE
+• Songs: every project, export and recording in one list, with play, search and share
+• Open any project in the studio, or start a new song
+• Devices &amp; sync: pair with your computer by scanning a QR code; a saved song is on the other side a few seconds later
+• Straight from device to device, encrypted, with no account and no cloud
+• A file changed on both sides is kept twice; replaced files are kept for 30 days and can be put back
+• A sample song to listen to and take apart
+
+TWO LANGUAGES, DONE PROPERLY
+The whole app is in English and Persian (Farsi): right-to-left menus and dialogs, Persian digits, and editors that always run left to right in time.
+
+PRIVATE BY DESIGN
+No account, no ads, no tracking. Your music stays on your devices.
+
+GOOD TO KNOW
+• Android 10 or newer
+• Recording and VST/CLAP plug-ins are in the Windows version only
+• Sync works while the app is open on both devices, on the same network
+• The Windows version adds an AI assistant, narration and much more
+
+Made by 6arshid · www.6arshid.com · info@6arshid.com</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">Music Maker 6 یک استودیوی موسیقی در جیب شماست و همراهِ نسخهٔ ویندوزی Music Maker 6 روی کامپیوترتان. بیت را در اتوبوس شروع کنید و آهنگ را پشت میزتان تمام کنید: پروژه‌ها از طریق وای‌فای خودتان روی هر دو دستگاه یکسان می‌مانند.
+
+استودیو روی گوشی
+گوشی را افقی کنید تا کل استودیو باز شود، هر بار یک پنل:
+• استپ سکوئنسر: ولوسیتی، پن و زیروبمی برای هر استپ، سوئینگ و گروه‌ها
+• پیانو رول: ملودی و آکورد بکشید، با گام‌ها، نت‌های سایه، اسلاید و کوانتایز
+• پلی‌لیست: الگوها، صدا و اتوماسیون را به یک آهنگ کامل با مقدمه، بند و ترجیع تبدیل کنید
+• میکسر: کانال‌ها، ده افکت برای هر ترک، ارسال‌ها و نمایشگرهای سطح صدا
+• مرورگر: صداهای داخلی و فایل‌های صوتی خودتان
+
+صداهای مخصوص خودش
+همهٔ صداهای داخلی را موتور صوتی خودِ برنامه می‌سازد: Trio (سینتی‌سایزر کاهشی)، Orbit (سینتی‌سایزر FM)، Kitbox (پدهای درام)، یک سمپلر و یک پخش‌کنندهٔ SoundFont با فرمت SF2. بدون بستهٔ سمپل دیگران و بدون چیزی برای خریدن.
+
+آهنگ‌هایتان، هر جا که باشید
+• آهنگ‌ها: همهٔ پروژه‌ها، خروجی‌ها و ضبط‌ها در یک فهرست، با پخش، جست‌وجو و اشتراک‌گذاری
+• هر پروژه را در استودیو باز کنید یا آهنگ تازه‌ای شروع کنید
+• دستگاه‌ها و همگام‌سازی: با اسکن یک کد QR به کامپیوترتان وصل شوید؛ آهنگی که ذخیره می‌کنید چند ثانیه بعد آن طرف است
+• مستقیم از دستگاهی به دستگاه دیگر، رمزگذاری‌شده، بدون حساب کاربری و بدون فضای ابری
+• فایلی که در هر دو طرف تغییر کرده دو بار نگه داشته می‌شود؛ فایل‌های جایگزین‌شده تا ۳۰ روز می‌مانند و برمی‌گردند
+• یک آهنگ نمونه برای شنیدن و یاد گرفتن
+
+دو زبان، درست و کامل
+تمام برنامه به فارسی و انگلیسی است: منوها و پنجره‌های راست‌به‌چپ، اعداد فارسی، و ویرایشگرهای زمانی که همیشه از چپ به راست جلو می‌روند.
+
+حریم خصوصی از پایه
+بدون حساب کاربری، بدون تبلیغ، بدون ردیابی. موسیقی شما روی دستگاه‌های خودتان می‌ماند.
+
+خوب است بدانید
+• اندروید ۱۰ یا جدیدتر
+• ضبط صدا و پلاگین‌های VST/CLAP فقط در نسخهٔ ویندوز هستند
+• همگام‌سازی وقتی کار می‌کند که برنامه روی هر دو دستگاه باز باشد و هر دو در یک شبکه باشند
+• نسخهٔ ویندوز دستیار هوش مصنوعی، گویندگی متن و امکانات بسیار بیشتری دارد
+
+ساختهٔ 6arshid · www.6arshid.com · info@6arshid.com</pre></div>
+    </div>
+  </div>
+
+  <div class="field" data-limit="500">
+    <div class="head"><b>Release notes (What's new)</b><span>max 500 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">First release on Google Play.
+• The studio on your phone: step sequencer, piano roll, playlist, mixer and browser
+• Songs: play, search and share every project, export and recording
+• Devices &amp; sync with your computer by QR code, encrypted, without a cloud
+• English and Persian</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">نخستین نسخه در گوگل پلی.
+• استودیو روی گوشی: استپ سکوئنسر، پیانو رول، پلی‌لیست، میکسر و مرورگر
+• آهنگ‌ها: پخش، جست‌وجو و اشتراک همهٔ پروژه‌ها، خروجی‌ها و ضبط‌ها
+• همگام‌سازی با کامپیوتر با کد QR، رمزگذاری‌شده و بدون فضای ابری
+• فارسی و انگلیسی</pre></div>
+    </div>
+  </div>
+
+  <h3>Play Console tags (choose up to 5)</h3>
+  <p class="note">Suggested: Music maker · Music production · Beat maker · Synthesizer · Music player. Pick the closest ones Google offers in Store settings › Tags.</p>
+</section>
+
+<!-- ============================================================ MICROSOFT STORE -->
+<section id="msstore">
+  <h2><span class="n">03</span>Microsoft Store — store listing</h2>
+  <p class="note">Partner Center › Apps and games › Music Maker 6 › Store listings. Add English (en-us) and Persian (fa-ir) and paste each column into its language.</p>
+
+  <div class="field" data-limit="10000">
+    <div class="head"><b>Description</b><span>max 10,000 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">Music Maker 6 is a complete studio for making music on Windows. Write beats and melodies, arrange them into a song, record, mix and export, in English or Persian, with an audio engine of its own.
+
+MAKE BEATS
+• Step sequencer with velocity, pan and pitch for every step, swing, and channel groups
+• Built-in drum kit and Kitbox drum pads, all made by the engine itself
+
+WRITE MELODIES AND CHORDS
+• Piano roll with chord and scale stamps, ghost notes, slides, quantize, strum, arpeggio and humanize
+• Play notes with a MIDI keyboard or the computer keyboard
+
+ARRANGE A WHOLE SONG
+• Playlist with patterns, audio clips and automation on as many tracks as you need
+• Stretch, split, fade, markers, song and pattern mode
+
+INSTRUMENTS OF ITS OWN
+• Trio: subtractive synthesizer with three oscillators and unison
+• Orbit: FM synthesizer with operators and algorithms
+• Kitbox: drum pads · Sampler · SF2 SoundFont player
+• Every built-in sound is synthesized by the engine; there are no third-party samples
+
+MIX LIKE ON A CONSOLE
+• 32 insert tracks and a master, ten effect slots each, sends and sidechain
+• 18 effects of our own: parametric EQ, compressor, limiter, noise gate, de-esser, sidechain compressor, reverb, delay, chorus, flanger, phaser, distortion, bitcrusher, filter, stereo widener, spectrum analyzer, oscilloscope and tuner
+• Segmented LED meters with peak hold
+
+PLUG-INS
+• VST3, VST2 and CLAP instruments and effects, with their own windows, automation and latency compensation
+• Install a plug-in from inside the app: drop its file on the window
+
+RECORD
+• Audio and MIDI, punch in and out, count-in, monitoring and latency compensation
+
+AUTOMATION
+• Draw or record the movement of any knob or fader
+
+OPEN YOUR OLDER PROJECTS
+• Opens projects of other music programs: .flp, .flm, .als, .rpp, .mmp, .mmpz and .dawproject, plus MIDI files
+• A report lists anything that could not come along; the original file is never changed
+
+FILES AND EXPORT
+• One .mm6 file keeps the project with all its sounds
+• Autosave and recovery after a crash, project history
+• Export to WAV, FLAC, MP3, stems and MIDI
+
+AI ASSISTANT (OPTIONAL)
+• Describe what you want to hear; the AI service you choose writes notes, patterns and narration into your project, all editable
+• Works with your own API key; nothing is sent without one
+• Built-in MCP server lets AI programs on your computer work in the open project
+
+NARRATION (OPTIONAL)
+• Turn text into speech for intros, stories and podcasts, placed right on the playlist
+• Uses a free text-to-speech program on your own computer, or online voices with your own key
+
+YOUR PHONE AND YOUR OTHER COMPUTERS
+• Devices &amp; sync keeps projects, exports, recordings and any shared file the same on all your devices
+• Straight over your own Wi‑Fi, encrypted, no account, no cloud
+• Pair a phone by scanning a QR code; the Android app opens the same studio on its side
+
+MADE WITH CARE
+• The whole app in English and Persian, with right-to-left menus and Persian digits
+• Every shortcut can be changed; full keyboard and screen-reader access; high-contrast mode
+• Dark and light themes, interface scale from 80 to 150 %
+• A guided tour and a sample song to take apart
+• No account, no ads, no tracking
+
+Made by 6arshid · www.6arshid.com · info@6arshid.com</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">Music Maker 6 یک استودیوی کامل برای ساخت موسیقی روی ویندوز است. بیت و ملودی بنویسید، آن‌ها را به یک آهنگ تبدیل کنید، ضبط کنید، میکس کنید و خروجی بگیرید؛ به فارسی یا انگلیسی و با موتور صوتی مخصوص خودش.
+
+بیت بسازید
+• استپ سکوئنسر با ولوسیتی، پن و زیروبمی برای هر استپ، سوئینگ و گروه‌بندی کانال‌ها
+• کیت درام داخلی و پدهای درام Kitbox که همه را خودِ موتور می‌سازد
+
+ملودی و آکورد بنویسید
+• پیانو رول با مهر آکورد و گام، نت‌های سایه، اسلاید، کوانتایز، استرام، آرپژ و انسانی‌سازی
+• نواختن با کیبورد MIDI یا کیبورد خودِ کامپیوتر
+
+یک آهنگ کامل تنظیم کنید
+• پلی‌لیست با الگوها، کلیپ‌های صوتی و اتوماسیون روی هر تعداد ترک که لازم دارید
+• کش دادن، برش، فید، نشانگرها، حالت آهنگ و حالت الگو
+
+سازهای مخصوص خودش
+• Trio: سینتی‌سایزر کاهشی با سه اسیلاتور و یونیسون
+• Orbit: سینتی‌سایزر FM با اپراتورها و الگوریتم‌ها
+• Kitbox: پدهای درام · سمپلر · پخش‌کنندهٔ SoundFont با فرمت SF2
+• همهٔ صداهای داخلی را موتور برنامه می‌سازد؛ هیچ سمپلی از دیگران در کار نیست
+
+میکس مثل پشت میز میکسر
+• ۳۲ کانال و یک مستر، ده جای افکت برای هر کدام، ارسال و ساید‌چین
+• ۱۸ افکت مخصوص برنامه: اکولایزر پارامتریک، کمپرسور، لیمیتر، گیت نویز، دی‌اسر، کمپرسور ساید‌چین، ریورب، دیلِی، کورس، فلنجر، فیزر، دیستورشن، بیت‌کراشر، فیلتر، پهن‌کنندهٔ استریو، طیف‌نما، اسیلوسکوپ و تیونر
+• نمایشگرهای LED سطح صدا با نگه‌داشتن قله
+
+پلاگین‌ها
+• ساز و افکت‌های VST3، VST2 و CLAP با پنجرهٔ خودشان، اتوماسیون و جبران تأخیر
+• نصب پلاگین از داخل برنامه: کافی است فایلش را روی پنجره بیندازید
+
+ضبط
+• ضبط صدا و MIDI، پانچ این و اوت، شمارش پیش از ضبط، مانیتورینگ و جبران تأخیر
+
+اتوماسیون
+• حرکت هر دکمه و فیدر را بکشید یا ضبط کنید
+
+پروژه‌های قدیمی‌تان را باز کنید
+• پروژه‌های برنامه‌های موسیقی دیگر را باز می‌کند: ‎.flp، ‎.flm، ‎.als، ‎.rpp، ‎.mmp، ‎.mmpz و ‎.dawproject، به‌علاوهٔ فایل‌های MIDI
+• گزارشی چیزهایی را که منتقل نشد فهرست می‌کند؛ فایل اصلی هرگز تغییر نمی‌کند
+
+فایل‌ها و خروجی
+• یک فایل ‎.mm6 پروژه را با همهٔ صداهایش نگه می‌دارد
+• ذخیرهٔ خودکار، بازیابی پس از خطا و تاریخچهٔ پروژه
+• خروجی WAV، FLAC، MP3، استم‌ها و MIDI
+
+دستیار هوش مصنوعی (اختیاری)
+• بگویید چه می‌خواهید بشنوید؛ سرویس هوش مصنوعی‌ای که انتخاب کرده‌اید نت‌ها، الگوها و متن گویندگی را در پروژه می‌نویسد و همه قابل ویرایش است
+• با کلید API خودتان کار می‌کند؛ بدون کلید چیزی ارسال نمی‌شود
+• سرور MCP داخلی به برنامه‌های هوش مصنوعی روی کامپیوترتان اجازه می‌دهد در پروژهٔ باز کار کنند
+
+گویندگی متن (اختیاری)
+• متن را به گفتار تبدیل کنید، برای مقدمه، قصه و پادکست، و مستقیم روی پلی‌لیست بگذارید
+• با یک برنامهٔ رایگان تبدیل متن به گفتار روی کامپیوتر خودتان، یا صداهای آنلاین با کلید خودتان
+
+گوشی و کامپیوترهای دیگرتان
+• «دستگاه‌ها و همگام‌سازی» پروژه‌ها، خروجی‌ها، ضبط‌ها و هر فایل اشتراکی را روی همهٔ دستگاه‌هایتان یکسان نگه می‌دارد
+• مستقیم از طریق وای‌فای خودتان، رمزگذاری‌شده، بدون حساب کاربری و بدون فضای ابری
+• گوشی را با اسکن کد QR وصل کنید؛ برنامهٔ اندروید همین استودیو را به‌صورت افقی باز می‌کند
+
+با دقت ساخته شده
+• تمام برنامه به فارسی و انگلیسی، با منوهای راست‌به‌چپ و اعداد فارسی
+• همهٔ میان‌برها قابل تغییرند؛ دسترسی کامل با کیبورد و صفحه‌خوان؛ حالت کنتراست بالا
+• پوستهٔ تیره و روشن، بزرگ‌نمایی رابط از ۸۰ تا ۱۵۰ درصد
+• تور راهنما و یک آهنگ نمونه برای یاد گرفتن
+• بدون حساب کاربری، بدون تبلیغ، بدون ردیابی
+
+ساختهٔ 6arshid · www.6arshid.com · info@6arshid.com</pre></div>
+    </div>
+  </div>
+
+  <div class="field" data-limit="1000">
+    <div class="head"><b>Short description</b><span>max 1,000 characters (shown at the top of the listing)</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">A complete music studio for Windows, in English and Persian. Make beats in the step sequencer, write melodies in the piano roll, arrange songs in the playlist, mix with 32 tracks and our own effects, record audio and MIDI, use VST3 and CLAP plug-ins, and export to WAV, FLAC and MP3. Your songs stay in sync with your phone over your own Wi‑Fi. No account, no ads.</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">یک استودیوی کامل موسیقی برای ویندوز، به فارسی و انگلیسی. در استپ سکوئنسر بیت بسازید، در پیانو رول ملودی بنویسید، در پلی‌لیست آهنگ را تنظیم کنید، با ۳۲ کانال و افکت‌های خودمان میکس کنید، صدا و MIDI ضبط کنید، از پلاگین‌های VST3 و CLAP استفاده کنید و خروجی WAV، FLAC و MP3 بگیرید. آهنگ‌هایتان از طریق وای‌فای خودتان با گوشی همگام می‌مانند. بدون حساب کاربری، بدون تبلیغ.</pre></div>
+    </div>
+  </div>
+
+  <div class="field" data-limit="1500">
+    <div class="head"><b>What's new in this version</b><span>max 1,500 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">First release in the Microsoft Store.
+• Step sequencer, piano roll, playlist, mixer with 32 tracks
+• Own instruments (Trio, Orbit, Kitbox, sampler, SF2) and effects
+• VST3, VST2 and CLAP plug-ins
+• Audio and MIDI recording, automation
+• Opens projects of other music programs
+• Optional AI assistant, narration and MCP server
+• Devices &amp; sync with your phone and other computers
+• English and Persian, dark and light themes</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">نخستین نسخه در مایکروسافت استور.
+• استپ سکوئنسر، پیانو رول، پلی‌لیست و میکسر با ۳۲ کانال
+• سازها (Trio، Orbit، Kitbox، سمپلر، SF2) و افکت‌های مخصوص برنامه
+• پلاگین‌های VST3، VST2 و CLAP
+• ضبط صدا و MIDI، اتوماسیون
+• باز کردن پروژه‌های برنامه‌های موسیقی دیگر
+• دستیار هوش مصنوعی، گویندگی متن و سرور MCP (اختیاری)
+• همگام‌سازی با گوشی و کامپیوترهای دیگر
+• فارسی و انگلیسی، پوستهٔ تیره و روشن</pre></div>
+    </div>
+  </div>
+
+  <h3>Product features (up to 20, max 200 characters each)</h3>
+  <div id="features"></div>
+
+  <h3>Search terms (up to 7, max 30 characters each, 21 words in all)</h3>
+  <div class="field" data-limit="30" data-each="1">
+    <div class="head"><b>Search terms</b><span>one per line · max 30 characters each</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">music maker
+beat maker
+DAW
+music production
+piano roll
+step sequencer
+song maker</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">ساخت آهنگ
+آهنگسازی
+بیت ساز
+استودیو موسیقی
+پیانو رول
+میکس و مستر
+تنظیم آهنگ</pre></div>
+    </div>
+  </div>
+
+  <div class="field" data-limit="200">
+    <div class="head"><b>Copyright and trademark info</b><span>max 200 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">© 2026 6arshid. VST is a trademark of Steinberg Media Technologies GmbH. All other trademarks belong to their owners.</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">© ۲۰۲۶ 6arshid. VST نشان تجاری Steinberg Media Technologies GmbH است. سایر نشان‌های تجاری متعلق به صاحبانشان هستند.</pre></div>
+    </div>
+  </div>
+
+  <div class="field" data-limit="255">
+    <div class="head"><b>Developed by</b><span>max 255 characters</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">6arshid</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">6arshid</pre></div>
+    </div>
+  </div>
+
+  <h3>System requirements</h3>
+  <table>
+    <tr><th style="width:22%">Item</th><th>Minimum</th><th>Recommended</th><th style="width:30%">فارسی</th></tr>
+    <tr><td>OS</td><td>Windows 10 version 1809, 64-bit</td><td>Windows 11, 64-bit</td><td class="fa">ویندوز ۱۰ نسخهٔ ۱۸۰۹ (۶۴ بیتی) یا ویندوز ۱۱</td></tr>
+    <tr><td>Architecture</td><td>x64</td><td>x64</td><td class="fa">x64</td></tr>
+    <tr><td>Memory</td><td>4 GB</td><td>8 GB</td><td class="fa">حداقل ۴ گیگابایت، پیشنهادی ۸ گیگابایت</td></tr>
+    <tr><td>Display</td><td>1280 × 720</td><td>1920 × 1080</td><td class="fa">حداقل ۱۲۸۰ × ۷۲۰</td></tr>
+    <tr><td>Input</td><td>Mouse and keyboard</td><td>MIDI keyboard, audio interface</td><td class="fa">ماوس و کیبورد؛ پیشنهادی: کیبورد MIDI و کارت صدا</td></tr>
+  </table>
+  <p class="note">Memory and display values are suggestions; the OS and architecture are the real requirements of the build.</p>
+  <div class="field" data-limit="2000">
+    <div class="head"><b>Additional system requirements</b><span>free text</span></div>
+    <div class="pair">
+      <div><div class="lang">English</div><pre class="t">MP3 export uses ffmpeg if it is installed. Plug-ins must be 64-bit. The optional AI assistant and online voices need an API key of your own and an internet connection. Devices &amp; sync needs both devices on the same network.</pre></div>
+      <div dir="rtl"><div class="lang">فارسی</div><pre class="t">خروجی MP3 در صورت نصب بودن ffmpeg از آن استفاده می‌کند. پلاگین‌ها باید ۶۴ بیتی باشند. دستیار هوش مصنوعی و صداهای آنلاین (اختیاری) به کلید API خودتان و اینترنت نیاز دارند. همگام‌سازی نیاز دارد هر دو دستگاه در یک شبکه باشند.</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ SCREENSHOTS -->
+<section id="shots">
+  <h2><span class="n">04</span>Screenshots</h2>
+  <p class="note">Drawn by the app itself at store sizes (re-make them with <code>flutter test --update-goldens tool/store/store_shots_test.dart</code>). English pictures use the dark theme, Persian pictures the light theme. Upload the <code>en</code> folder to the English listing and the <code>fa</code> folder to the Persian one. Captions (Microsoft Store, max 200 characters) are under each picture.</p>
+
+  <h3>Windows — 1920 × 1080 (Microsoft Store desktop; also fine for Play tablet screenshots)</h3>
+  <div class="shots" id="shots-win"></div>
+
+  <h3>Android — phone 1080 × 1920 (upright) and 1920 × 1080 (studio on its side)</h3>
+  <div class="shots phone" id="shots-android"></div>
+</section>
+
+<!-- ============================================================ ART -->
+<section id="art">
+  <h2><span class="n">05</span>Icons and store art</h2>
+  <p class="note">Made from the master logo by <code>python tool/store/make_store_art.py</code>, on the app's dark plate (#131211). Google Play rounds the corners of the icon itself, so it is a full square.</p>
+  <h3>Microsoft Store — Store logos (Partner Center › Store listing › Store logos)</h3>
+  <div class="icons">
+    <figure><img src="icons/microsoft_store/store_logo_300x300.png" width="300" height="300" alt=""><figcaption><code>store_logo_300x300.png</code>300 × 300</figcaption></figure>
+    <figure><img src="icons/microsoft_store/store_logo_150x150.png" width="150" height="150" alt=""><figcaption><code>store_logo_150x150.png</code>150 × 150</figcaption></figure>
+    <figure><img src="icons/microsoft_store/store_logo_71x71.png" width="71" height="71" alt=""><figcaption><code>store_logo_71x71.png</code>71 × 71</figcaption></figure>
+  </div>
+  <h3>Microsoft Store — optional box art and poster art (shown on Windows 11)</h3>
+  <div class="icons">
+    <figure><img src="icons/microsoft_store/box_art_1080x1080.png" width="300" height="300" alt=""><figcaption><code>box_art_1080x1080.png</code>1:1 box art</figcaption></figure>
+    <figure><img src="icons/microsoft_store/poster_art_720x1080_en.png" width="200" height="300" alt=""><figcaption><code>poster_art_720x1080_en.png</code>2:3 poster, English</figcaption></figure>
+    <figure><img src="icons/microsoft_store/poster_art_720x1080_fa.png" width="200" height="300" alt=""><figcaption><code>poster_art_720x1080_fa.png</code>2:3 poster, Persian</figcaption></figure>
+  </div>
+  <h3>Google Play — app icon and feature graphic (both required)</h3>
+  <div class="icons">
+    <figure><img src="icons/google_play/app_icon_512x512.png" width="256" height="256" alt=""><figcaption><code>app_icon_512x512.png</code>512 × 512, 32-bit PNG</figcaption></figure>
+    <figure><img src="icons/google_play/feature_graphic_1024x500_en.png" width="512" height="250" alt=""><figcaption><code>feature_graphic_1024x500_en.png</code>English listing</figcaption></figure>
+    <figure><img src="icons/google_play/feature_graphic_1024x500_fa.png" width="512" height="250" alt=""><figcaption><code>feature_graphic_1024x500_fa.png</code>Persian listing</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============================================================ FORMS -->
+<section id="forms">
+  <h2><span class="n">06</span>Forms, declarations and ratings</h2>
+
+  <h3>Google Play — Data safety</h3>
+  <table>
+    <tr><th style="width:38%">Question</th><th>Answer</th><th style="width:34%">فارسی</th></tr>
+    <tr><td>Does your app collect or share any of the required user data types?</td><td><b>No.</b> The Android app has no account, analytics, ads or AI features. Files sent by Devices &amp; sync go only to the user's own paired devices, end-to-end encrypted, never to the developer or a third party.</td><td class="fa"><b>خیر.</b> نسخهٔ اندروید حساب کاربری، آمار، تبلیغ یا هوش مصنوعی ندارد. فایل‌های همگام‌سازی فقط به دستگاه‌های جفت‌شدهٔ خودِ کاربر و به‌صورت رمزگذاری‌شده می‌روند، نه به سازنده یا شخص ثالث.</td></tr>
+    <tr><td>Is all user data encrypted in transit?</td><td>Yes (TLS between paired devices). The optional browser page for phones without the app is plain HTTP on the local network; it is off by default and the app says so.</td><td class="fa">بله (TLS بین دستگاه‌ها). صفحهٔ مرورگرِ اختیاری برای گوشی‌های بدون برنامه، HTTP ساده در شبکهٔ محلی است؛ به‌طور پیش‌فرض خاموش است.</td></tr>
+    <tr><td>Can users request that data be deleted?</td><td>No data is held by the developer. Users delete their files in the app or by uninstalling.</td><td class="fa">سازنده هیچ داده‌ای نگه نمی‌دارد. کاربر فایل‌ها را در برنامه یا با حذف برنامه پاک می‌کند.</td></tr>
+  </table>
+
+  <h3>Google Play — other declarations</h3>
+  <table>
+    <tr><th style="width:38%">Section</th><th>Answer</th><th style="width:34%">فارسی</th></tr>
+    <tr><td>App access</td><td>All functionality is available without special access (no login).</td><td class="fa">همهٔ امکانات بدون ورود در دسترس است.</td></tr>
+    <tr><td>Ads</td><td>No, the app does not contain ads.</td><td class="fa">خیر، تبلیغ ندارد.</td></tr>
+    <tr><td>Content rating (IARC questionnaire)</td><td>Category: Utility, Productivity, Communication or Other. Answer "No" to violence, sexuality, language, controlled substances, gambling. Users cannot interact with or share content with strangers; no location sharing; no digital purchases. Expected: Everyone / PEGI 3.</td><td class="fa">در پرسش‌نامه به خشونت، محتوای جنسی، زبان نامناسب، مواد و قمار «خیر» بدهید. ارتباط با غریبه‌ها، اشتراک موقعیت و خرید دیجیتال ندارد. رده‌بندی مورد انتظار: همه / PEGI 3.</td></tr>
+    <tr><td>Target audience</td><td>13 and over (avoids the Families policy; the app is not designed for children).</td><td class="fa">۱۳ سال و بالاتر.</td></tr>
+    <tr><td>News app / Government app / Health</td><td>No / No / No</td><td class="fa">خیر / خیر / خیر</td></tr>
+    <tr><td>Permissions to explain</td><td><b>Camera</b>: only to scan the QR code of a computer when pairing; frames are read on the phone and never stored or sent. <b>Network, Wi‑Fi, multicast</b>: to find and reach the user's own devices on the local network.</td><td class="fa"><b>دوربین</b>: فقط برای اسکن کد QR هنگام جفت کردن با کامپیوتر؛ تصویر روی گوشی خوانده می‌شود و ذخیره یا ارسال نمی‌شود. <b>شبکه، وای‌فای، چندپخشی</b>: برای پیدا کردن دستگاه‌های خودِ کاربر در شبکهٔ محلی.</td></tr>
+  </table>
+
+  <h3>Microsoft Store — properties and age rating</h3>
+  <table>
+    <tr><th style="width:38%">Section</th><th>Answer</th><th style="width:34%">فارسی</th></tr>
+    <tr><td>Category / subcategory</td><td>Music</td><td class="fa">Music</td></tr>
+    <tr><td>Privacy policy URL</td><td>Required (the app uses the network). Use the hosted URL of privacy_policy.html.</td><td class="fa">الزامی است؛ نشانی منتشرشدهٔ privacy_policy.html را وارد کنید.</td></tr>
+    <tr><td>Product declarations</td><td>Does not access, collect or transmit personal information to the developer. Keyboard and mouse: recommended (the desktop app is built for them).</td><td class="fa">اطلاعات شخصی را برای سازنده جمع یا ارسال نمی‌کند.</td></tr>
+    <tr><td>Age rating (IARC)</td><td>Same answers as Google Play. Note in the questionnaire that the optional AI assistant sends the user's own prompts to the AI service the user chooses, with the user's own key. Expected: 3+ / Everyone.</td><td class="fa">همان پاسخ‌های گوگل پلی. در پرسش‌نامه بگویید دستیار هوش مصنوعیِ اختیاری، متن خودِ کاربر را با کلید خودش به سرویس انتخابی او می‌فرستد.</td></tr>
+    <tr><td>Capabilities to justify</td><td>Internet (client), private networks (sync), microphone (recording). If submitted as an unpackaged Win32 installer: explain that the installer is per-user, needs no admin rights, and is silent with <code>/VERYSILENT</code>.</td><td class="fa">اینترنت، شبکهٔ خصوصی (همگام‌سازی)، میکروفون (ضبط).</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ CHECKLIST -->
+<section id="checklist">
+  <h2><span class="n">07</span>Before you submit</h2>
+  <ul class="check">
+    <li><b>Privacy policy online:</b> upload <code>privacy_policy.html</code> (and the <code>fonts</code> folder next to it) to www.6arshid.com and use that URL in both stores.</li>
+    <li><b>Google Play needs an Android App Bundle:</b> <code>flutter build appbundle --release</code>, signed with your upload key (Play App Signing). The current builds are APKs for sideloading.</li>
+    <li><b>New Play developer accounts</b> (personal) must run a closed test with at least 12 testers for 14 days before production.</li>
+    <li><b>Microsoft Store:</b> either package as MSIX, or submit the existing Win32 installer by HTTPS URL. A Win32 installer must be code-signed with a certificate from a trusted authority; the GitHub installer is unsigned today.</li>
+    <li><b>Name check:</b> reserve "Music Maker 6" in Partner Center early; a similar product name already exists in the stores, so the reservation or review may ask for a different name.</li>
+    <li>Upload English screenshots to the English listing and Persian ones to the Persian listing (Play: at least 2 phone screenshots; Microsoft: at least 1, up to 10).</li>
+  </ul>
+  <p class="fa" dir="rtl" style="max-width:1100px;color:var(--t2)">پیش از ارسال: سیاست حریم خصوصی را روی سایت بگذارید؛ برای گوگل پلی فایل AAB امضاشده بسازید؛ حساب‌های تازهٔ شخصی گوگل پلی باید ۱۴ روز تست بسته با دست‌کم ۱۲ تستر داشته باشند؛ برای مایکروسافت استور یا MSIX بسازید یا نصب‌کنندهٔ Win32 را با گواهی امضای معتبر ارسال کنید؛ نام «Music Maker 6» را زود رزرو کنید، چون نام مشابهی در فروشگاه‌ها وجود دارد.</p>
+</section>
+
+</main>
+
+<script>
+// Screenshots and their captions (Microsoft Store: max 200 characters each).
+const WIN = [
+  ['01_studio', 'The sample song: step sequencer, playlist and mixer in one window', 'آهنگ نمونه: استپ سکوئنسر، پلی‌لیست و میکسر در یک پنجره'],
+  ['02_piano_roll', 'Piano roll with velocity lane, scales, chords and ghost notes', 'پیانو رول با نوار ولوسیتی، گام‌ها، آکوردها و نت‌های سایه'],
+  ['03_instruments', 'Trio synthesizer and a drawn automation curve', 'سینتی‌سایزر Trio و یک منحنی اتوماسیون'],
+  ['04_mixer_effects', 'Our own effects: parametric EQ, compressor and spectrum analyzer', 'افکت‌های خودمان: اکولایزر پارامتریک، کمپرسور و طیف‌نما'],
+  ['05_ai_assistant', 'Optional AI assistant writes beats and chords you can edit', 'دستیار هوش مصنوعی اختیاری بیت و آکوردهای قابل ویرایش می‌نویسد'],
+  ['06_narration', 'Narration: text to speech, placed on the playlist', 'گویندگی: تبدیل متن به گفتار، مستقیم روی پلی‌لیست'],
+  ['07_devices_sync', 'Devices & sync: pair a phone with a QR code, no cloud', 'همگام‌سازی: گوشی را با کد QR وصل کنید، بدون فضای ابری'],
+];
+const ANDROID = [
+  ['01_songs', 'All your songs, with play, search and share', 'همهٔ آهنگ‌هایتان، با پخش، جست‌وجو و اشتراک'],
+  ['02_studio_beat', 'The studio on its side: step sequencer', 'استودیو به‌صورت افقی: استپ سکوئنسر'],
+  ['03_studio_piano_roll', 'Piano roll on the phone', 'پیانو رول روی گوشی'],
+  ['04_studio_playlist', 'Arrange the whole song in the playlist', 'تنظیم کل آهنگ در پلی‌لیست'],
+  ['05_devices', 'Your songs stay the same on phone and computer', 'آهنگ‌ها روی گوشی و کامپیوتر یکسان می‌مانند'],
+  ['06_studio_mixer', 'Mixer with effects and meters', 'میکسر با افکت‌ها و نمایشگر سطح صدا'],
+];
+function gallery(id, dir, list) {
+  const box = document.getElementById(id);
+  for (const lang of ['en', 'fa']) {
+    for (const [file, en, fa] of list) {
+      const path = `screenshots/${dir}/${lang}/${file}.png`;
+      const f = document.createElement('figure');
+      f.innerHTML = `<a href="${path}"><img src="${path}" loading="lazy" alt=""></a>` +
+        `<figcaption><code>${path}</code>${lang === 'fa' ? `<span dir="rtl" class="fa">${fa}</span>` : en}</figcaption>`;
+      box.appendChild(f);
+    }
+  }
+}
+gallery('shots-win', 'windows', WIN);
+gallery('shots-android', 'android', ANDROID);
+
+// Product features of the Microsoft Store listing.
+const FEATURES = [
+  ['Step sequencer with velocity, pan and pitch for every step, swing and groups', 'استپ سکوئنسر با ولوسیتی، پن و زیروبمی برای هر استپ، سوئینگ و گروه‌ها'],
+  ['Piano roll with chord and scale stamps, ghost notes, slides, quantize, strum and arpeggio', 'پیانو رول با مهر آکورد و گام، نت‌های سایه، اسلاید، کوانتایز، استرام و آرپژ'],
+  ['Playlist for patterns, audio and automation on unlimited tracks', 'پلی‌لیست برای الگوها، صدا و اتوماسیون روی ترک‌های نامحدود'],
+  ['Own instruments: Trio subtractive synth, Orbit FM synth, Kitbox drum pads, sampler, SF2 player', 'سازهای مخصوص: سینتی‌سایزر کاهشی Trio، سینتی‌سایزر FM با نام Orbit، پدهای درام Kitbox، سمپلر، پخش‌کنندهٔ SF2'],
+  ['Every built-in sound synthesized by our own Rust audio engine', 'همهٔ صداهای داخلی ساختهٔ موتور صوتی خودمان با زبان Rust'],
+  ['Mixer with 32 inserts, master, ten effects per track, sends and sidechain', 'میکسر با ۳۲ کانال، مستر، ده افکت برای هر ترک، ارسال و ساید‌چین'],
+  ['18 own effects: EQ, compressor, limiter, gate, de-esser, reverb, delay, chorus, flanger, phaser, distortion, filter, analyzer, scope, tuner', '۱۸ افکت مخصوص: اکولایزر، کمپرسور، لیمیتر، گیت، دی‌اسر، ریورب، دیلِی، کورس، فلنجر، فیزر، دیستورشن، فیلتر، طیف‌نما، اسیلوسکوپ، تیونر'],
+  ['VST3, VST2 and CLAP plug-ins with automation and latency compensation', 'پلاگین‌های VST3، VST2 و CLAP با اتوماسیون و جبران تأخیر'],
+  ['Audio and MIDI recording with punch in/out and monitoring', 'ضبط صدا و MIDI با پانچ این و اوت و مانیتورینگ'],
+  ['Automation of any knob or fader, drawn or recorded', 'اتوماسیون هر دکمه یا فیدر، کشیده یا ضبط‌شده'],
+  ['Opens projects of other music programs (.flp, .als, .rpp, .mmp, .dawproject) and MIDI', 'باز کردن پروژه‌های برنامه‌های موسیقی دیگر (‎.flp، ‎.als، ‎.rpp، ‎.mmp، ‎.dawproject) و MIDI'],
+  ['One .mm6 file per project, autosave, crash recovery and history', 'یک فایل ‎.mm6 برای هر پروژه، ذخیرهٔ خودکار، بازیابی پس از خطا و تاریخچه'],
+  ['Export to WAV, FLAC, MP3, stems and MIDI', 'خروجی WAV، FLAC، MP3، استم و MIDI'],
+  ['Optional AI assistant with your own API key, and a built-in MCP server', 'دستیار هوش مصنوعی اختیاری با کلید API خودتان و سرور MCP داخلی'],
+  ['Optional narration: text to speech placed on the playlist', 'گویندگی اختیاری: تبدیل متن به گفتار روی پلی‌لیست'],
+  ['Devices & sync with your phone and computers, encrypted, no cloud', 'همگام‌سازی با گوشی و کامپیوترها، رمزگذاری‌شده، بدون فضای ابری'],
+  ['Full English and Persian interface with right-to-left layout', 'رابط کامل فارسی و انگلیسی با چیدمان راست‌به‌چپ'],
+  ['Every shortcut can be changed; keyboard and screen-reader access', 'همهٔ میان‌برها قابل تغییر؛ دسترسی با کیبورد و صفحه‌خوان'],
+  ['Dark and light themes, high contrast, interface scale 80–150 %', 'پوستهٔ تیره و روشن، کنتراست بالا، بزرگ‌نمایی ۸۰ تا ۱۵۰ درصد'],
+  ['No account, no ads, no tracking', 'بدون حساب کاربری، بدون تبلیغ، بدون ردیابی'],
+];
+const fbox = document.getElementById('features');
+FEATURES.forEach(([en, fa], i) => {
+  const d = document.createElement('div');
+  d.className = 'field';
+  d.dataset.limit = 200;
+  d.innerHTML = `<div class="head"><b>Feature ${i + 1}</b><span>max 200 characters</span></div>` +
+    `<div class="pair"><div><div class="lang">English</div><pre class="t"></pre></div>` +
+    `<div dir="rtl"><div class="lang">فارسی</div><pre class="t"></pre></div></div>`;
+  const [a, b] = d.querySelectorAll('pre.t');
+  a.textContent = en; b.textContent = fa;
+  fbox.appendChild(d);
+});
+
+// Counters and copy buttons.
+const length = (s) => [...s].length;
+for (const field of document.querySelectorAll('.field[data-limit]')) {
+  const limit = +field.dataset.limit;
+  const each = field.dataset.each === '1';
+  for (const pre of field.querySelectorAll('pre.t')) {
+    const lang = pre.previousElementSibling;
+    const tools = document.createElement('span');
+    tools.className = 'tools';
+    const count = document.createElement('span');
+    count.className = 'count';
+    const text = pre.textContent;
+    if (each) {
+      const lines = text.split('\n').filter(Boolean);
+      const longest = Math.max(...lines.map(length));
+      const words = lines.join(' ').split(/\s+/).length;
+      count.textContent = `${lines.length} terms · longest ${longest}/${limit} · ${words}/21 words`;
+      if (longest > limit || lines.length > 7 || words > 21) count.classList.add('over');
+    } else {
+      const n = length(text);
+      count.textContent = `${n} / ${limit}`;
+      if (n > limit) count.classList.add('over');
+    }
+    const copy = document.createElement('button');
+    copy.className = 'copy';
+    copy.type = 'button';
+    copy.textContent = 'Copy';
+    copy.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(pre.textContent);
+      copy.textContent = 'Copied';
+      copy.classList.add('done');
+      setTimeout(() => { copy.textContent = 'Copy'; copy.classList.remove('done'); }, 1400);
+    });
+    tools.append(count, copy);
+    lang.appendChild(tools);
+  }
+}
+</script>
+</body>
+</html>
