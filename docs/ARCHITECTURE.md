@@ -193,6 +193,37 @@ McpServer (127.0.0.1) ┘ ◀── Claude Code, Codex, Gemini CLI …
 - **Keys** are checked by asking for the list of models, which costs nothing. They are never shown again, logged, or part of an answer.
 - A model that goes round in circles is stopped after 40 rounds, and the assistant stops when another project is opened.
 
+## Devices and sync
+
+Two copies of the app keep folders of the documents folder the same, straight from one to the other over TLS. Either side can start a round; the other one only answers.
+
+```
+SyncNotifier (lib/features/sync/sync_state.dart) ── power, devices, rounds, what arrived
+   │ owns
+   ▼
+SyncNode ─ identity (P-256 certificate) · peers · SyncStore · memory of the last agreement
+   ├─ SyncServer  HTTPS 47610, pinned certificates both ways  ◀── the other device's SyncClient
+   ├─ SyncBeacon  UDP 47612: id, name, port and fingerprint, nothing else
+   └─ WebShare    plain HTTP 47611, a secret path: the page for a phone without the app
+runSync(node, peer)  →  SyncClient.index  →  planSync(here, there, base)  →  _Work: copy / move / remove / keep both
+```
+
+- **`sync_files.dart`**: which folders take part (`SyncFolder`), the key of a path (lower case, `/`), and what is never sent (half-written files, `.part`, `.tmp`…).
+- **`SyncStore`** reads the folders (hashes are kept and only computed again for files whose size or date changed; files younger than two seconds wait), takes in what arrives (written to a `.part` beside the cache in 512 KB pieces, checked against its hash, then put in place with a rename), and moves what is replaced or deleted to "Older versions". On a phone the parts live in the support folder, because Android empties the cache when it likes. A file that is open in the app is "held": the store refuses it and the user is asked.
+- **`planSync`** is a pure function of the two lists and of what both had after the last round (`base`, kept per peer). It tells a new file from a deleted one and an older version from a different one; it never loses anything. Tested on its own in `sync_plan_test.dart`.
+- **Pairing** (`sync_pairing.dart`): the code holds the address, the port, the fingerprint and a token that works once. Two computers compare six digits computed from both certificates instead. After that each one knows the other's fingerprint, and nothing else is believed: a beacon only says where to call.
+- **Rounds**: when something changes here (a folder watcher, 5 s later), when a device turns up, and every 30 s while one is near. `runSync` calls `onHere` for each file as soon as it is in place, so the browser and the song list do not wait for a long file. One round at a time per device; when both start at once, one of them gives way.
+- **Secrets** (`SecretStore`): DPAPI on Windows. On a phone they lie in the app's private storage, which is excluded from backups.
+- **Ports**: the server listens on all addresses so that other devices can reach it. Tests bind to loopback only, so that no firewall question appears.
+
+## On a phone
+
+- **`AppHome`** (`lib/app/home.dart`) shows `PhoneHome` on a phone (Android or iOS, shortest side under 600) and the `Shell` everywhere else.
+- **`PhoneHome`** (`lib/features/phone/`): Songs (projects play in our engine, audio files in the system player, anything else can be shared), Devices (the same view as on the computer) and Options. The studio is the shell in a room of 932 × 480 (`UiScale`), turned on its side, with a rail of panel keys: one panel fills the room at a time.
+- **Audio**: the engine opens AAudio through cpal. When the app goes to the background it saves, and closes the output unless something plays; it opens it again when it comes back.
+- **`PhoneLink`** (`lib/services/phone_link.dart`, `MainActivity.kt`): the device name, hearing broadcasts (a multicast lock), staying awake while files come, the first link the app was opened with, and sharing a file.
+- **Android build**: `rust_builder` (cargokit) builds `mm6_engine` for each ABI with the NDK; `native/mm6_engine/src/android.rs` hands the JVM to cpal and midir. `minSdk` is 29.
+
 ## Windows specifics
 
 ### Skia instead of Impeller
@@ -311,6 +342,8 @@ When in doubt, files stay. Nothing counts as unused while another window of the 
 - Narration: a mock `HttpServer` in the Dart test (health, profiles, generate, 503 + Retry-After).
 - The whole way (`integration_test/app_test.dart`): the real app with the real engine and audio device. It makes a pattern with the mouse, plays it, exports it and listens to the file; it drops a file through OLE the way Explorer does; it exports the sample song; it finds, plays, saves and reopens a plug-in (after `cargo test` has built it). The master is muted while it plays, and the user's files are not touched.
 - Tests that render with the engine need its library: `MM6_ENGINE` can name it.
+- Sync: two or three real devices in one test process, with real files, real TLS and real servers on loopback (`test/helpers/sync_devices.dart`). The planner has its own tests; the view and the phone pages run against a faked node (`test/helpers/fake_sync.dart`).
+- The phone by hand: the Android emulator, started `-read-only -no-window`, reaches a desk on this computer at `10.0.2.2`. For the scanner, `-camera-back virtualscene`, then `adb emu virtualscene-image wall <png of the code>` and `adb emu automation play <sdk>/emulator/resources/macros/Walk_to_image_room` turn the virtual camera to the code.
 
 ## Planned deviations (also recorded in PROGRESS.md)
 - **Detachable panels:** Flutter's multi-window on desktop is not yet stable for production. First "floating panel inside the main window" is built; true detaching into a separate OS window was looked at again at the end of stage 8: the API is still experimental, so it stays at floating panels.

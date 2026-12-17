@@ -16,6 +16,7 @@ import '../../design/icon.dart';
 import '../../design/logo.dart';
 import '../../design/spoken.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/phone_link.dart' show onMobile;
 import '../narration/narration_prefs.dart';
 import '../project/project_actions.dart';
 import '../shortcuts/commands.dart';
@@ -31,6 +32,8 @@ const tourHiddenKey = 'tour.hide';
 /// Shows the tour when the app starts, until the user has ticked "Don't
 /// show again" or has been through it.
 Future<void> showTourAtStart(BuildContext context, WidgetRef ref) async {
+  // It speaks of the mouse and of keys.
+  if (onMobile) return;
   if (ref.read(sharedPreferencesProvider).getBool(tourHiddenKey) ?? false) return;
   await showTour(context, ref);
 }

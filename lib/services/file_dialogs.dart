@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/app_dirs.dart';
+import 'phone_link.dart';
+
 /// Audio formats the engine decodes.
 const audioExtensions = ['wav', 'flac', 'mp3', 'ogg', 'oga', 'm4a', 'mp4', 'aac', 'aif', 'aiff'];
 const soundFontExtensions = ['sf2'];
@@ -56,12 +59,14 @@ class FileKind {
   final String label;
   final List<String> extensions;
 
-  XTypeGroup get _group => XTypeGroup(label: label, extensions: extensions);
+  /// No extensions = files of any kind.
+  XTypeGroup get _group => XTypeGroup(label: label, extensions: extensions.isEmpty ? null : extensions);
 }
 
 /// Native file dialogs. Providers, so tests can substitute them; each
 /// resolves to null when cancelled.
 typedef OpenFileDialog = Future<String?> Function(FileKind kind, {String? initialDirectory});
+typedef OpenFilesDialog = Future<List<String>> Function(FileKind kind, {String? initialDirectory});
 typedef SaveFileDialog = Future<String?> Function(FileKind kind, {String? initialDirectory, String? suggestedName});
 typedef FolderDialog = Future<String?> Function({String? initialDirectory});
 
@@ -74,16 +79,43 @@ final openFileDialogProvider = Provider<OpenFileDialog>(
           (await openFile(acceptedTypeGroups: [kind._group], initialDirectory: _existing(initialDirectory)))?.path,
 );
 
+/// Several files at once; empty when cancelled.
+final openFilesDialogProvider = Provider<OpenFilesDialog>(
+  (ref) =>
+      (kind, {initialDirectory}) async => [
+        for (final f in await openFiles(
+          acceptedTypeGroups: [kind._group],
+          initialDirectory: _existing(initialDirectory),
+        ))
+          f.path,
+      ],
+);
+
 /// Asks where to save; nothing is written. The returned path may lack the
 /// extension: see [withExtension].
 final saveFileDialogProvider = Provider<SaveFileDialog>(
-  (ref) =>
-      (kind, {initialDirectory, suggestedName}) async => (await getSaveLocation(
-        acceptedTypeGroups: [kind._group],
-        initialDirectory: _existing(initialDirectory),
-        suggestedName: suggestedName,
-      ))?.path,
+  (ref) => (kind, {initialDirectory, suggestedName}) async {
+    // Phones have no such dialog: the file goes into the app's folder,
+    // next to what is there.
+    if (onMobile) return _besideOthers(initialDirectory ?? ref.read(appDirsProvider).exports, suggestedName, kind);
+    final picked = await getSaveLocation(
+      acceptedTypeGroups: [kind._group],
+      initialDirectory: _existing(initialDirectory),
+      suggestedName: suggestedName,
+    );
+    return picked?.path;
+  },
 );
+
+String _besideOthers(String folder, String? name, FileKind kind) {
+  Directory(folder).createSync(recursive: true);
+  final base = p.basenameWithoutExtension(name ?? kind.label);
+  final end = name == null ? '.${kind.extensions.first}' : p.extension(name);
+  for (var n = 1; ; n++) {
+    final path = p.join(folder, '$base${n == 1 ? '' : ' $n'}$end');
+    if (!File(path).existsSync()) return path;
+  }
+}
 
 final folderDialogProvider = Provider<FolderDialog>(
   (ref) =>

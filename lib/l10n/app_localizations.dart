@@ -9313,6 +9313,900 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Show or hide this panel'**
   String get tourKeyPanel;
+
+  /// No description provided for @syncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sync'**
+  String get syncTitle;
+
+  /// No description provided for @syncMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sync…'**
+  String get syncMenu;
+
+  /// No description provided for @syncIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs and files stay the same on your devices while the app is open on both. They go straight from one to the other over your own network, encrypted: no account, no cloud.'**
+  String get syncIntro;
+
+  /// No description provided for @syncThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncThisDevice;
+
+  /// No description provided for @syncPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncPower;
+
+  /// No description provided for @syncOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get syncOff;
+
+  /// No description provided for @syncOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get syncOn;
+
+  /// No description provided for @syncName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get syncName;
+
+  /// No description provided for @syncNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What your other devices call this one'**
+  String get syncNameHint;
+
+  /// No description provided for @syncStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get syncStarting;
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync could not start: the network does not allow it. The error log has the reason.'**
+  String get syncFailed;
+
+  /// No description provided for @syncNoNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is not on a network.'**
+  String get syncNoNetwork;
+
+  /// No description provided for @syncReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready at {address}'**
+  String syncReady(String address);
+
+  /// No description provided for @syncDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'My devices'**
+  String get syncDevices;
+
+  /// No description provided for @syncNoDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet. Add one below.'**
+  String get syncNoDevices;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get syncStop;
+
+  /// No description provided for @syncForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get syncForget;
+
+  /// No description provided for @syncForgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this device?'**
+  String get syncForgetTitle;
+
+  /// No description provided for @syncForgetText.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” and this device stop keeping each other the same. The files stay on both.'**
+  String syncForgetText(String name);
+
+  /// No description provided for @syncStConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get syncStConnecting;
+
+  /// No description provided for @syncStComparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing files…'**
+  String get syncStComparing;
+
+  /// No description provided for @syncStReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving {file}'**
+  String syncStReceiving(String file);
+
+  /// No description provided for @syncStSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending {file}'**
+  String syncStSending(String file);
+
+  /// No description provided for @syncStSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is the same · {when}'**
+  String syncStSame(String when);
+
+  /// No description provided for @syncStNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get syncStNear;
+
+  /// No description provided for @syncStAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on this network'**
+  String get syncStAway;
+
+  /// No description provided for @syncStAwaySince.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found on this network · last the same {when}'**
+  String syncStAwaySince(String when);
+
+  /// No description provided for @syncErrUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer. Is the app open there, with sync on, and on the same Wi‑Fi? A firewall can be in the way too.'**
+  String get syncErrUnreachable;
+
+  /// No description provided for @syncErrStranger.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device answered at that address, so nothing was sent.'**
+  String get syncErrStranger;
+
+  /// No description provided for @syncErrSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'That is the code of this very device. Scan the one on the other screen.'**
+  String get syncErrSelf;
+
+  /// No description provided for @syncErrUnpaired.
+  ///
+  /// In en, this message translates to:
+  /// **'It has forgotten this device. Forget it here too and add it again.'**
+  String get syncErrUnpaired;
+
+  /// No description provided for @syncErrBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'It is busy right now. It goes on by itself in a moment.'**
+  String get syncErrBusy;
+
+  /// No description provided for @syncErrVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'It has another version of the app. Update both.'**
+  String get syncErrVersion;
+
+  /// No description provided for @syncErrRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'It said no, or the code is old. Every code is good for one device: use the one on the screen now.'**
+  String get syncErrRefused;
+
+  /// No description provided for @syncErrClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “Devices & sync” on the other device first; only then can it be asked.'**
+  String get syncErrClosed;
+
+  /// No description provided for @syncErrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It broke off. What has arrived stays, and the next time goes on from there.'**
+  String get syncErrFailed;
+
+  /// No description provided for @syncProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Not copied: {count}'**
+  String syncProblems(String count);
+
+  /// No description provided for @syncPrHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'open on the other device'**
+  String get syncPrHeld;
+
+  /// No description provided for @syncPrChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'changed in the meantime; next time'**
+  String get syncPrChanged;
+
+  /// No description provided for @syncPrDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'arrived damaged; next time'**
+  String get syncPrDamaged;
+
+  /// No description provided for @syncPrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'could not be written ({detail})'**
+  String syncPrFailed(String detail);
+
+  /// No description provided for @syncPrPath.
+  ///
+  /// In en, this message translates to:
+  /// **'its folder is switched off there'**
+  String get syncPrPath;
+
+  /// No description provided for @syncMore.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String syncMore(String count);
+
+  /// No description provided for @syncSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left alone: the folder “{folder}” is missing on one of the two. Is a drive not connected?'**
+  String syncSkipped(String folder);
+
+  /// No description provided for @syncKeptBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed on both, so both versions were kept: {files}'**
+  String syncKeptBoth(String files);
+
+  /// No description provided for @syncNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a newer version of the open song “{name}” on another device.'**
+  String syncNewer(String name);
+
+  /// No description provided for @syncNewerLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load it'**
+  String get syncNewerLoad;
+
+  /// No description provided for @syncNewerUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This song has changes that are not saved. Loading the newer version drops them. If you save first, both versions are kept.'**
+  String get syncNewerUnsaved;
+
+  /// No description provided for @syncNewerSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and keep both'**
+  String get syncNewerSave;
+
+  /// No description provided for @syncNewerDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop my changes'**
+  String get syncNewerDrop;
+
+  /// No description provided for @syncAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device'**
+  String get syncAdd;
+
+  /// No description provided for @syncAddText.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “Devices & sync” on the other device and switch it on. A phone scans this code; a computer is found under “Nearby”.'**
+  String get syncAddText;
+
+  /// No description provided for @syncAddTextPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “Devices & sync” on the computer, switch it on and scan the code on its screen.'**
+  String get syncAddTextPhone;
+
+  /// No description provided for @syncAddOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch sync on to add a device.'**
+  String get syncAddOff;
+
+  /// No description provided for @syncCode.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code that pairs another device with this one'**
+  String get syncCode;
+
+  /// No description provided for @syncShowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my code'**
+  String get syncShowCode;
+
+  /// No description provided for @syncHideCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide my code'**
+  String get syncHideCode;
+
+  /// No description provided for @syncScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a code'**
+  String get syncScan;
+
+  /// No description provided for @syncByAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'By address…'**
+  String get syncByAddress;
+
+  /// No description provided for @syncAddressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the other device'**
+  String get syncAddressTitle;
+
+  /// No description provided for @syncAddressBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Like 192.168.1.20, as the other device shows it.'**
+  String get syncAddressBad;
+
+  /// No description provided for @syncNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get syncNearby;
+
+  /// No description provided for @syncLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for devices on this network…'**
+  String get syncLooking;
+
+  /// No description provided for @syncConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get syncConnect;
+
+  /// No description provided for @syncAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking…'**
+  String get syncAsking;
+
+  /// No description provided for @syncCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it the same number?'**
+  String get syncCompareTitle;
+
+  /// No description provided for @syncCompareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the screen of “{name}”. Connect only when it shows this same number.'**
+  String syncCompareText(String name);
+
+  /// No description provided for @syncCompareYes.
+  ///
+  /// In en, this message translates to:
+  /// **'It is the same'**
+  String get syncCompareYes;
+
+  /// No description provided for @syncCompareNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get syncCompareNo;
+
+  /// No description provided for @syncConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to this device?'**
+  String get syncConnectTitle;
+
+  /// No description provided for @syncConnectText.
+  ///
+  /// In en, this message translates to:
+  /// **'The link belongs to “{name}”. From then on, the songs and files of both are kept the same. Only do this if it is your own.'**
+  String syncConnectText(String name);
+
+  /// No description provided for @syncFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get syncFailedTitle;
+
+  /// No description provided for @syncWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What is kept the same'**
+  String get syncWhat;
+
+  /// No description provided for @syncFoProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get syncFoProjects;
+
+  /// No description provided for @syncFoExports.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported songs'**
+  String get syncFoExports;
+
+  /// No description provided for @syncFoRecordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings'**
+  String get syncFoRecordings;
+
+  /// No description provided for @syncFoShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared files (any kind)'**
+  String get syncFoShared;
+
+  /// No description provided for @syncFoTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get syncFoTemplates;
+
+  /// No description provided for @syncFoNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration takes'**
+  String get syncFoNarration;
+
+  /// No description provided for @syncFoNarrationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects hold copies of the takes they use, so this is rarely needed.'**
+  String get syncFoNarrationHint;
+
+  /// No description provided for @syncRemoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete here what is deleted on another device'**
+  String get syncRemoves;
+
+  /// No description provided for @syncRemovesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted files stay in “Older versions” for 30 days. When this is off, they simply stay.'**
+  String get syncRemovesHint;
+
+  /// No description provided for @syncAddFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files…'**
+  String get syncAddFiles;
+
+  /// No description provided for @syncAddFilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies any files into the shared folder; they go to all your devices.'**
+  String get syncAddFilesHint;
+
+  /// No description provided for @syncAnyFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Any file'**
+  String get syncAnyFile;
+
+  /// No description provided for @syncAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Files added: {count}'**
+  String syncAdded(String count);
+
+  /// No description provided for @syncOpenShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared folder'**
+  String get syncOpenShared;
+
+  /// No description provided for @syncOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older versions…'**
+  String get syncOlder;
+
+  /// No description provided for @syncOlderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Older versions'**
+  String get syncOlderTitle;
+
+  /// No description provided for @syncOlderText.
+  ///
+  /// In en, this message translates to:
+  /// **'What another device has replaced or deleted here, kept for 30 days.'**
+  String get syncOlderText;
+
+  /// No description provided for @syncOlderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get syncOlderNone;
+
+  /// No description provided for @syncRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back'**
+  String get syncRestore;
+
+  /// No description provided for @syncRestoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'restored'**
+  String get syncRestoreLabel;
+
+  /// No description provided for @syncRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Back as “{name}”.'**
+  String syncRestored(String name);
+
+  /// No description provided for @syncRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be brought back: {detail}'**
+  String syncRestoreFailed(String detail);
+
+  /// No description provided for @syncElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs of yours in other folders, which are not synced: {count}'**
+  String syncElsewhere(String count);
+
+  /// No description provided for @syncBring.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy them in'**
+  String get syncBring;
+
+  /// No description provided for @syncBringHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies them into the projects folder. “Open recent” leads to the copies from then on; the originals stay.'**
+  String get syncBringHint;
+
+  /// No description provided for @syncWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone without the app'**
+  String get syncWeb;
+
+  /// No description provided for @syncWebText.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a page in the browser of any phone, also an iPhone: listen to songs, save them, and send files here. Whoever has the code can do that, and what goes over this page is not encrypted: use it on your own Wi‑Fi and switch it off afterwards.'**
+  String get syncWebText;
+
+  /// No description provided for @syncWebPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get syncWebPage;
+
+  /// No description provided for @syncWebCode.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code that opens the page'**
+  String get syncWebCode;
+
+  /// No description provided for @syncWebCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get syncWebCopy;
+
+  /// No description provided for @syncWebCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied.'**
+  String get syncWebCopied;
+
+  /// No description provided for @syncWebFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The page could not be opened: {detail}'**
+  String syncWebFailed(String detail);
+
+  /// No description provided for @syncFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'When Windows asks whether the app may use the network, allow it for private networks.'**
+  String get syncFirewall;
+
+  /// No description provided for @syncNewsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {received} received, {sent} sent.'**
+  String syncNewsDone(String name, String received, String sent);
+
+  /// No description provided for @syncNewsPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {name}.'**
+  String syncNewsPaired(String name);
+
+  /// No description provided for @syncNewsUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} has arrived from the page.'**
+  String syncNewsUpload(String file);
+
+  /// No description provided for @syncBarOn.
+  ///
+  /// In en, this message translates to:
+  /// **'SYNC'**
+  String get syncBarOn;
+
+  /// No description provided for @syncBarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices & sync: click for the list of your devices'**
+  String get syncBarHint;
+
+  /// No description provided for @syncBarWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'PAGE'**
+  String get syncBarWeb;
+
+  /// No description provided for @webIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}. Listen, save, or send something there.'**
+  String webIntro(String name);
+
+  /// No description provided for @webSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get webSongs;
+
+  /// No description provided for @webEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get webEmpty;
+
+  /// No description provided for @webSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get webSave;
+
+  /// No description provided for @webSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send files'**
+  String get webSend;
+
+  /// No description provided for @webSendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings, songs, lyrics: anything.'**
+  String get webSendHint;
+
+  /// No description provided for @webSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get webSending;
+
+  /// No description provided for @webSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent.'**
+  String get webSent;
+
+  /// No description provided for @webFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Is the page still open on the computer?'**
+  String get webFailed;
+
+  /// No description provided for @scanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code'**
+  String get scanTitle;
+
+  /// No description provided for @scanText.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the code on the other screen.'**
+  String get scanText;
+
+  /// No description provided for @scanOther.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a code from Music Maker 6.'**
+  String get scanOther;
+
+  /// No description provided for @scanNoCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not be opened. Allow it in the settings of the phone, or connect under “Nearby”.'**
+  String get scanNoCamera;
+
+  /// No description provided for @phoneSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get phoneSongs;
+
+  /// No description provided for @phoneDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get phoneDevices;
+
+  /// No description provided for @phoneOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get phoneOptions;
+
+  /// No description provided for @phoneEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs yet. Connect your computer under “Devices”, and everything you made there comes here. Or make one in the studio.'**
+  String get phoneEmpty;
+
+  /// No description provided for @phoneConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a device'**
+  String get phoneConnect;
+
+  /// No description provided for @phoneProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get phoneProjects;
+
+  /// No description provided for @phoneAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get phoneAudio;
+
+  /// No description provided for @phoneOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other files'**
+  String get phoneOther;
+
+  /// No description provided for @phonePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {name}'**
+  String phonePlay(String name);
+
+  /// No description provided for @phonePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get phonePause;
+
+  /// No description provided for @phoneStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get phoneStudio;
+
+  /// No description provided for @phoneNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New song'**
+  String get phoneNew;
+
+  /// No description provided for @phoneOpenStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the studio'**
+  String get phoneOpenStudio;
+
+  /// No description provided for @phoneStudioNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The studio is made for a large screen and a mouse. On a phone it is small: good for a change, not for a whole song.'**
+  String get phoneStudioNote;
+
+  /// No description provided for @phoneShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share…'**
+  String get phoneShare;
+
+  /// No description provided for @phoneShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'No app here takes this file.'**
+  String get phoneShareFailed;
+
+  /// No description provided for @phoneDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get phoneDelete;
+
+  /// No description provided for @phoneDeleteText.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” goes to “Older versions” on this device for 30 days. On your other devices it stays, unless they delete along.'**
+  String phoneDeleteText(String name);
+
+  /// No description provided for @phonePlayFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be played: {detail}'**
+  String phonePlayFailed(String detail);
+
+  /// No description provided for @phoneLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get phoneLibrary;
+
+  /// No description provided for @phoneSaveName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the song'**
+  String get phoneSaveName;
+
+  /// No description provided for @phoneMoreFor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String phoneMoreFor(String name);
+
+  /// No description provided for @phoneSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get phoneSearch;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

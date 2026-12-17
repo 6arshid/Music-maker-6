@@ -2,7 +2,7 @@
 
 [فارسی](README.fa.md)
 
-A studio for making music on Windows: write beats and melodies, arrange them into a song, record, mix, and export the result. The interface is in English and Persian and the sound comes from an audio engine of its own, written in Rust.
+A studio for making music on Windows, with an app for Android phones: write beats and melodies, arrange them into a song, record, mix, and export the result. The interface is in English and Persian and the sound comes from an audio engine of its own, written in Rust.
 
 ![The sample song in the Playlist](docs/design/sample_song_dark_en.png)
 
@@ -21,6 +21,7 @@ A studio for making music on Windows: write beats and melodies, arrange them int
 - **Narration (off until you switch it on):** turns text into speech with [VoiceStudio](https://github.com/debpalash/VoiceStudio), a separate program on your computer, or with the voices of ElevenLabs, Gemini, ChatGPT or Grok.
 - **AI assistant:** say what you want to hear, and ChatGPT, Claude, Gemini, Grok or DeepSeek writes it into your project as notes, patterns and narration you can edit. It needs an API key of your own.
 - **MCP server (off until you switch it on):** lets AI programs on your computer, such as Claude Code or Codex, work in the open project.
+- **Devices & sync (off until you switch it on):** songs and any other files stay the same on your phone and your computers, straight over your own Wi‑Fi, encrypted. A phone joins by scanning a QR code.
 - Every shortcut can be changed, and everything is open to the keyboard and to screen readers.
 
 ## Install
@@ -87,6 +88,22 @@ The voices are made by AI. Some services ask you to tell your listeners so.
 **With an AI program you already use.** Switch on the MCP server, press the button with the name of the program, and paste what was copied where the app says. The program can then read and change the open project. Only programs on this computer that have the secret can connect. Chat websites cannot.
 
 
+## Your phone and your other computers
+
+**File › Devices & sync…** keeps your projects, exports, recordings, shared files and templates the same on all your devices, while the app is open on them. Files go straight from one device to the other over your own network, encrypted; there is no account and no cloud.
+
+1. On the computer, open **Devices & sync** and switch it on. A QR code appears.
+2. On an Android phone (Android 10 or newer), install the app, open **Devices**, switch it on and scan the code. A second computer finds the first one under **Nearby**; both show the same six digits, and you say yes on both.
+3. Save a song on either side: a few seconds later it is on the other one. Any file put in `Music\Music Maker 6\Shared` goes along too.
+
+A file changed on both sides is kept twice. A file deleted on one side stays on the other, unless you want deletions followed. Replaced and deleted files are kept for 30 days under **Older versions**. The song that is open is never replaced under your hands: a bar offers the newer version.
+
+On the phone, **Songs** lists everything with a play button, and **Studio** opens the full studio on its side, one panel at a time. Recording and plug-ins are only on the computer.
+
+**A phone without the app**, such as an iPhone, can open a page in its browser to listen to songs, save them and send files to the computer. That page is not encrypted: use it on your own Wi‑Fi and switch it off afterwards.
+
+Windows asks once whether the app may use the network. Both devices must be on the same network; guest networks that keep devices apart do not work.
+
 ## Your files
 
 | What | Where |
@@ -95,7 +112,7 @@ The voices are made by AI. Some services ask you to tell your listeners so.
 | Autosave, templates, the error log | `%APPDATA%\Music Maker 6` |
 | Sounds unpacked from projects | `%LOCALAPPDATA%\Music Maker 6` |
 
-The app sends nothing to anyone, with one exception: what you write to the AI assistant, a description of the project, and text to be spoken or made into sound go to the AI service you chose. Without a key, nothing does. A program connected over MCP reads the project too, and may pass it on to its own service. API keys are stored encrypted for your Windows account. The error log stays on your computer; **Settings › Storage** shows where it is.
+The app sends nothing to anyone, with two exceptions. Devices & sync sends your files to the devices you added yourself, and to no one else. And what you write to the AI assistant, a description of the project, and text to be spoken or made into sound go to the AI service you chose. Without a key, nothing does. A program connected over MCP reads the project too, and may pass it on to its own service. API keys are stored encrypted for your Windows account. The error log stays on your computer; **Settings › Storage** shows where it is.
 
 ## Build it
 
@@ -105,6 +122,13 @@ You need Flutter (stable), Visual Studio Build Tools 2022 with the C++ workload,
 flutter run -d windows
 flutter build windows --release
 powershell -ExecutionPolicy Bypass -File tool\build_installer.ps1    # needs Inno Setup 6
+```
+
+For Android you also need the Android SDK with its NDK, and the Rust targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android` (`rustup target add …`):
+
+```
+flutter build apk --release                                    # every phone
+flutter build apk --release --target-platform android-arm64    # smaller, for most phones
 ```
 
 Checks:

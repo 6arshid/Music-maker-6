@@ -4,6 +4,8 @@
 //! locks, performs I/O or logs. See CLAUDE.md at the repository root.
 
 pub mod analysis;
+#[cfg(target_os = "android")]
+mod android;
 pub mod automation;
 pub mod api;
 pub mod controller;

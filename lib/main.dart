@@ -20,13 +20,15 @@ import 'services/file_dialogs.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final errors = ErrorLog(AppDirs.fromEnvironment().logs)..attach();
+  final dirs = await AppDirs.find();
+  final errors = ErrorLog(dirs.logs)..attach();
   registerBundledLicenses();
   final results = await Future.wait([SharedPreferences.getInstance(), RustEngineApi.load()]);
   final prefs = results[0] as SharedPreferences;
   await SavedLayout.placeWindow(prefs);
   final container = ProviderContainer(
     overrides: [
+      appDirsProvider.overrideWithValue(dirs),
       errorLogProvider.overrideWithValue(errors),
       sharedPreferencesProvider.overrideWithValue(prefs),
       engineApiProvider.overrideWithValue(results[1] as EngineApi),

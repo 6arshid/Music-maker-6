@@ -1,5 +1,5 @@
 """Collects licences of every Rust crate linked into mm6_engine (Windows
-target, normal dependencies only) into assets/licenses/rust_crates.json.
+and Android, normal dependencies only) into assets/licenses/rust_crates.json.
 
 Fails when a crate offers no permissive option (GPL/AGPL/LGPL/unknown), so
 a copyleft dependency can never slip into the app unnoticed.
@@ -16,7 +16,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRATE = os.path.join(ROOT, "native", "mm6_engine")
 OUT = os.path.join(ROOT, "assets", "licenses", "rust_crates.json")
-TARGET = "x86_64-pc-windows-msvc"
+TARGETS = ("x86_64-pc-windows-msvc", "aarch64-linux-android")
 
 # Permissive licences acceptable inside the app (see CLAUDE.md).
 ALLOWED = {
@@ -49,10 +49,11 @@ def classify(text: str) -> str:
     return ""
 
 
-def main() -> int:
+def linked(target: str) -> dict:
+    """The crates that end up in the engine for [target], by package id."""
     meta = json.loads(
         subprocess.check_output(
-            ["cargo", "metadata", "--format-version", "1", "--filter-platform", TARGET],
+            ["cargo", "metadata", "--format-version", "1", "--filter-platform", target],
             cwd=CRATE,
         )
     )
@@ -71,9 +72,16 @@ def main() -> int:
             if any(k["kind"] is None for k in dep["dep_kinds"]):
                 stack.append(dep["pkg"])
     seen.discard(root)
+    return {i: pkgs[i] for i in seen}
+
+
+def main() -> int:
+    pkgs = {}
+    for target in TARGETS:
+        pkgs.update(linked(target))
 
     problems, groups = [], {}
-    for pid in sorted(seen, key=lambda i: (pkgs[i]["name"], pkgs[i]["version"])):
+    for pid in sorted(pkgs, key=lambda i: (pkgs[i]["name"], pkgs[i]["version"])):
         p = pkgs[pid]
         expr = p.get("license") or ""
         if not expr and p.get("license_file"):

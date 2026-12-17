@@ -185,4 +185,33 @@ void main() {
       await expectLater(find.byKey(key), matchesGoldenFile('../../assets/branding/icon_$size.png'));
     });
   }
+
+  testWidgets('app icon on Android', (tester) async {
+    // The system cuts the shape out of 108 units; the middle 66 are sure to
+    // be seen.
+    const side = 432.0;
+    const mark = 250.0;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size.square(side);
+    addTearDown(tester.view.reset);
+    const key = ValueKey('icon');
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+          key: key,
+          child: Center(
+            child: CustomPaint(
+              size: const Size.square(mark),
+              painter: Logo6Painter(ink: const Color(0xFFECE6DC), accent: const Color(0xFFFF6A2B)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await expectLater(
+      find.byKey(key),
+      matchesGoldenFile('../../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png'),
+    );
+  });
 }

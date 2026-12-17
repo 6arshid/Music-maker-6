@@ -20,6 +20,7 @@ import '../../services/import/bundle.dart';
 import '../../services/import/draft.dart' show RemarkKind;
 import '../../services/import/foreign_project.dart';
 import '../../services/midi_file.dart';
+import '../../services/phone_link.dart';
 import '../../services/project_file.dart';
 import '../channel_rack/rack_state.dart';
 import '../mixer/mixer_state.dart';
@@ -216,17 +217,32 @@ class ProjectActions {
 
   Future<bool> saveAs() async {
     if (_busy) return false;
-    final picked = await ref.read(saveFileDialogProvider)(
-      _projectKind,
-      initialDirectory: projectFolder,
-      suggestedName: '$documentName.$projectExtension',
-    );
+    final picked = onMobile
+        ? await _askName()
+        : await ref.read(saveFileDialogProvider)(
+            _projectKind,
+            initialDirectory: projectFolder,
+            suggestedName: '$documentName.$projectExtension',
+          );
     if (picked == null || !context.mounted) return false;
     final path = withExtension(picked, projectExtensions);
     // The dialog asked about replacing the name as typed, not this one.
     if (path != picked && File(path).existsSync() && !await _confirmReplace(path)) return false;
     if (!context.mounted) return false;
     return _saveTo(path);
+  }
+
+  /// Phones have no dialog for saving: songs have a name, not a place.
+  Future<String?> _askName() async {
+    final name = await showTextInputDialog(
+      context,
+      title: _l.phoneSaveName,
+      initial: documentName,
+      okLabel: _l.docSave,
+      cancelLabel: _l.dialogCancel,
+    );
+    final safe = safeFileName(name ?? '');
+    return safe.isEmpty ? null : p.join(ref.read(appDirsProvider).projects, safe);
   }
 
   Future<bool> _saveTo(String path) async {

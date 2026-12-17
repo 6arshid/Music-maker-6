@@ -16,6 +16,50 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 9 — Optional: plug-ins, projects of other programs, mobile layouts | part 1 (CLAP) and part 2 (VST, installing, other programs' projects) **done** |
 | AI — assistant, MCP server, online voices (asked for by the user) | **done** |
 | More project formats and the tour (asked for by the user) | **done** |
+| Devices and sync, and the app on Android (asked for by the user) | **done** |
+
+---
+
+## Devices and sync, and the app on Android — 2026-12-17
+
+Asked for by the user: keep every song and every other file the same on a phone and a computer, or on two computers, over the same Wi‑Fi or by a QR code.
+
+### Built
+- **File › Devices & sync…** (and the SYNC field in the status bar; `lib/features/sync/`): switch it on, give the device a name, add a device, choose what is kept the same. Off until it is switched on.
+- **What is kept the same**: Projects, Exports, Recordings, Shared (any kind of file), Templates, and Narration (off at first). Both ways, folders inside them too. A file changed on both sides is kept twice, with the name of the device in one of them. A file deleted on one side stays on the other, unless that is wanted. What is replaced or deleted goes to "Older versions" for 30 days and can be put back. A new name does not send the file again. A file cut off in the middle goes on where it stopped, also after the app was closed or updated.
+- **Adding a device**: the phone scans the code on the computer's screen (one time, it holds the address and the fingerprint of the computer), or two computers find each other on the network and both show the same six digits. A link `mm6://pair…` from outside the app asks first. Strangers can only ask while "Devices & sync" is open.
+- **Safety** (`lib/services/sync/`): every device makes its own certificate, and the other one is recognised by its fingerprint. Everything goes over TLS, straight from one device to the other: no account, no server. The private key is kept with DPAPI on Windows, and in the app's own storage on a phone.
+- **The project that is open** is not replaced under the hands of the user: a bar says a newer version came, and offers to load it.
+- **A phone without the app** (also an iPhone): a page in its browser to listen to songs, save them and send files to the computer. Its address holds a secret and is shown as a QR code. It is not encrypted, and the panel says so.
+- **Music Maker 6 on Android** (Android 10 and newer): on a phone it opens on its own page with three tabs, Songs (play, search, share, open in the studio), Devices and Options. The studio opens on its side, with one panel at a time and a rail of panel keys on the side. Our engine plays through AAudio, and stops when the app goes to the background. A tablet gets the window of the computer.
+- **Fixed on the way**: a project saved over by renaming (as our own save does) was not noticed; two dialogs could fight over the same provider and leave an empty answer, so the second version of a song never came; the camera was started twice when Android asked whether it may be used, and then never read a code; dialogs were hidden by the keyboard of a phone on its side.
+
+### How to try
+1. On the computer: File › Devices & sync…, switch it on. A QR code appears.
+2. On the phone: install `build/app/outputs/flutter-apk/app-release.apk`, open it, Devices › switch on › Scan a code, point it at the computer.
+3. Save a song on either side: after a few seconds it is on the other one. Or drop any file into `Music\Music Maker 6\Shared`.
+4. Two computers: switch it on on both; each finds the other under "Nearby". Compare the six digits and say yes on both.
+
+### Deviations from the spec, and limits
+1. **None of this is in the spec**, which plans layouts for phones as an optional part of stage 9.
+2. **Only while the app is open on both devices.** Android does not let an app listen on the network in the background without a lasting notification; that was not wanted.
+3. **No cloud and no internet**: both devices must reach each other on the same network (or a phone hotspot). Networks that keep devices apart (guest Wi‑Fi, some office networks) do not work; adding by address is there for networks without broadcast.
+4. **On a phone**: no recording and no plug-ins (CLAP and VST are desktop formats). MIDI devices on a phone were not tried. The studio is the computer's, made to fit a screen of 932 × 480; that is small, but complete.
+5. **iOS**: the code is ready for it (camera and network texts, the `mm6` scheme), but it was not built or tried; that needs a Mac.
+6. **The browser page is not encrypted**: a browser would not trust our own certificate. It is off until it is switched on, and its address holds a secret.
+7. **Windows asks once** whether the app may use the network, the first time sync is switched on. That is Windows' own question.
+8. **Tested on an emulator, not on two real devices**: the phone part ran on the Android 16 emulator, reaching the computer over `10.0.2.2`. The camera read the code from a picture in the emulator's virtual room. Real Wi‑Fi between two separate devices, and a real camera, were not tried here.
+9. **arm64**: the app was built for x86_64 (the emulator) and for arm64 (real phones); only the first was run.
+10. **Installed for the build**: the Rust targets for Android (`rustup target add`, about 420 MB for three of them). The Android SDK and NDK were there already.
+
+### Verification
+- `flutter analyze`: no issues. `cargo test`: 286 passed, 2 ignored. `flutter build windows --release`: succeeded. `flutter build apk --release`: succeeded for x86_64 and for arm64 (41 MB).
+- `flutter test`, one full run of 1035 tests: all passed but the four pictures of the design board, which show the five new icons. They were looked at and updated, and passed afterwards. New tests: two and three devices with real files and real TLS on this computer, the planner, the store, the beacon, the browser page, the view of the devices, the pages of the phone, and the dialog above the keyboard.
+- **Phone and computer, for real** (release build on the Android 16 emulator, a desk on this computer reached at `10.0.2.2`): the camera read the code from a picture in the emulator's virtual room and the devices were paired; a project, a WAV with a Persian name and a file of 80 MB arrived; the 80 MB file went on where it stopped after the app was closed by force and after it was updated; the song and the WAV played on the phone while the big file was still coming; a beat made in the studio of the phone and saved there was on the computer a few seconds later; the unsaved beat was offered back after the app had been killed; the app closes its audio output in the background and opens it again in front.
+- **Real Windows app** (release build, on a desktop of its own, with separate user folders): starts, opens no network port while sync is off, writes no error, and closes normally.
+
+### Next
+Trying it between two real devices on a real Wi‑Fi, then the layout for tablets.
 
 ---
 

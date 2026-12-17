@@ -5173,4 +5173,518 @@ class L10nFa extends L10n {
 
   @override
   String get tourKeyPanel => 'نمایش یا پنهان کردن این پنل';
+
+  @override
+  String get syncTitle => 'دستگاه‌ها و همگام‌سازی';
+
+  @override
+  String get syncMenu => 'دستگاه‌ها و همگام‌سازی…';
+
+  @override
+  String get syncIntro =>
+      'آهنگ‌ها و فایل‌ها روی دستگاه‌های شما یکسان می‌مانند، تا وقتی برنامه روی هر دو باز است. مستقیم و رمزگذاری‌شده از شبکهٔ خودتان رد می‌شوند: نه حساب کاربری لازم است، نه فضای ابری.';
+
+  @override
+  String get syncThisDevice => 'این دستگاه';
+
+  @override
+  String get syncPower => 'همگام‌سازی';
+
+  @override
+  String get syncOff => 'خاموش';
+
+  @override
+  String get syncOn => 'روشن';
+
+  @override
+  String get syncName => 'نام';
+
+  @override
+  String get syncNameHint => 'نامی که دستگاه‌های دیگر شما این دستگاه را با آن می‌شناسند';
+
+  @override
+  String get syncStarting => 'در حال شروع…';
+
+  @override
+  String get syncFailed => 'همگام‌سازی شروع نشد: شبکه اجازه نداد. دلیلش در گزارش خطاهاست.';
+
+  @override
+  String get syncNoNetwork => 'این دستگاه به شبکه‌ای وصل نیست.';
+
+  @override
+  String syncReady(String address) {
+    return 'آماده در $address';
+  }
+
+  @override
+  String get syncDevices => 'دستگاه‌های من';
+
+  @override
+  String get syncNoDevices => 'هنوز دستگاهی نیست. پایین همین صفحه اضافه کنید.';
+
+  @override
+  String get syncNow => 'همگام کن';
+
+  @override
+  String get syncStop => 'توقف';
+
+  @override
+  String get syncForget => 'فراموش کن';
+
+  @override
+  String get syncForgetTitle => 'این دستگاه فراموش شود؟';
+
+  @override
+  String syncForgetText(String name) {
+    return '«$name» و این دستگاه دیگر یکسان نگه داشته نمی‌شوند. فایل‌ها روی هر دو می‌مانند.';
+  }
+
+  @override
+  String get syncStConnecting => 'در حال اتصال…';
+
+  @override
+  String get syncStComparing => 'در حال مقایسهٔ فایل‌ها…';
+
+  @override
+  String syncStReceiving(String file) {
+    return 'دریافت $file';
+  }
+
+  @override
+  String syncStSending(String file) {
+    return 'فرستادن $file';
+  }
+
+  @override
+  String syncStSame(String when) {
+    return 'همه‌چیز یکسان است · $when';
+  }
+
+  @override
+  String get syncStNear => 'وصل';
+
+  @override
+  String get syncStAway => 'در این شبکه پیدا نشد';
+
+  @override
+  String syncStAwaySince(String when) {
+    return 'در این شبکه پیدا نشد · آخرین همگامی $when';
+  }
+
+  @override
+  String get syncErrUnreachable =>
+      'جوابی نیامد. آیا برنامه آنجا باز است، همگام‌سازی روشن است و هر دو روی یک وای‌فای هستند؟ فایروال هم می‌تواند مانع باشد.';
+
+  @override
+  String get syncErrStranger => 'در آن نشانی دستگاه دیگری جواب داد؛ برای همین چیزی فرستاده نشد.';
+
+  @override
+  String get syncErrSelf => 'این کدِ همین دستگاه است. کد روی صفحهٔ دستگاه دیگر را اسکن کنید.';
+
+  @override
+  String get syncErrUnpaired => 'این دستگاه را فراموش کرده است. اینجا هم فراموشش کنید و دوباره اضافه کنید.';
+
+  @override
+  String get syncErrBusy => 'همین حالا مشغول است. چند لحظهٔ دیگر خودش ادامه می‌دهد.';
+
+  @override
+  String get syncErrVersion => 'نسخهٔ برنامه روی آن فرق دارد. هر دو را به‌روز کنید.';
+
+  @override
+  String get syncErrRefused =>
+      'نپذیرفت، یا کد قدیمی است. هر کد برای یک دستگاه است: کدی را که الان روی صفحه است به کار ببرید.';
+
+  @override
+  String get syncErrClosed =>
+      'اول «دستگاه‌ها و همگام‌سازی» را روی دستگاه دیگر باز کنید؛ فقط آن وقت می‌شود از آن درخواست کرد.';
+
+  @override
+  String get syncErrFailed => 'نیمه‌کاره ماند. آنچه رسیده می‌ماند و دفعهٔ بعد از همان‌جا ادامه می‌دهد.';
+
+  @override
+  String syncProblems(String count) {
+    return 'کپی نشد: $count';
+  }
+
+  @override
+  String get syncPrHeld => 'روی دستگاه دیگر باز است';
+
+  @override
+  String get syncPrChanged => 'در این فاصله عوض شد؛ دفعهٔ بعد';
+
+  @override
+  String get syncPrDamaged => 'خراب رسید؛ دفعهٔ بعد';
+
+  @override
+  String syncPrFailed(String detail) {
+    return 'نوشته نشد ($detail)';
+  }
+
+  @override
+  String get syncPrPath => 'پوشه‌اش آنجا خاموش است';
+
+  @override
+  String syncMore(String count) {
+    return 'و $count مورد دیگر';
+  }
+
+  @override
+  String syncSkipped(String folder) {
+    return 'دست‌نخورده ماند: پوشهٔ «$folder» روی یکی از دو دستگاه نیست. شاید درایوی وصل نیست؟';
+  }
+
+  @override
+  String syncKeptBoth(String files) {
+    return 'روی هر دو عوض شده بود؛ هر دو نسخه نگه داشته شد: $files';
+  }
+
+  @override
+  String syncNewer(String name) {
+    return 'از آهنگ باز «$name» نسخهٔ تازه‌تری روی دستگاه دیگر هست.';
+  }
+
+  @override
+  String get syncNewerLoad => 'باز کردن نسخهٔ تازه';
+
+  @override
+  String get syncNewerUnsaved =>
+      'این آهنگ تغییرهای ذخیره‌نشده دارد. باز کردن نسخهٔ تازه‌تر آن‌ها را از بین می‌برد. اگر اول ذخیره کنید، هر دو نسخه می‌ماند.';
+
+  @override
+  String get syncNewerSave => 'ذخیره و نگه داشتن هر دو';
+
+  @override
+  String get syncNewerDrop => 'تغییرهای من دور ریخته شود';
+
+  @override
+  String get syncAdd => 'افزودن دستگاه';
+
+  @override
+  String get syncAddText =>
+      'روی دستگاه دیگر هم «دستگاه‌ها و همگام‌سازی» را باز و روشن کنید. گوشی این کد را اسکن می‌کند؛ کامپیوتر زیر «نزدیک» پیدا می‌شود.';
+
+  @override
+  String get syncAddTextPhone =>
+      'روی کامپیوتر «دستگاه‌ها و همگام‌سازی» را باز و روشن کنید و کد روی صفحه‌اش را اسکن کنید.';
+
+  @override
+  String get syncAddOff => 'برای افزودن دستگاه، همگام‌سازی را روشن کنید.';
+
+  @override
+  String get syncCode => 'کد QR برای جفت کردن دستگاه دیگر با این دستگاه';
+
+  @override
+  String get syncShowCode => 'نمایش کد من';
+
+  @override
+  String get syncHideCode => 'پنهان کردن کد من';
+
+  @override
+  String get syncScan => 'اسکن کد';
+
+  @override
+  String get syncByAddress => 'با نشانی…';
+
+  @override
+  String get syncAddressTitle => 'نشانی دستگاه دیگر';
+
+  @override
+  String get syncAddressBad => 'مثل 192.168.1.20، همان که دستگاه دیگر نشان می‌دهد.';
+
+  @override
+  String get syncNearby => 'نزدیک';
+
+  @override
+  String get syncLooking => 'در حال گشتن این شبکه…';
+
+  @override
+  String get syncConnect => 'اتصال';
+
+  @override
+  String get syncAsking => 'در حال درخواست…';
+
+  @override
+  String get syncCompareTitle => 'عدد یکی است؟';
+
+  @override
+  String syncCompareText(String name) {
+    return 'به صفحهٔ «$name» نگاه کنید. فقط وقتی همین عدد را نشان می‌دهد وصل کنید.';
+  }
+
+  @override
+  String get syncCompareYes => 'یکی است';
+
+  @override
+  String get syncCompareNo => 'نه';
+
+  @override
+  String get syncConnectTitle => 'به این دستگاه وصل شود؟';
+
+  @override
+  String syncConnectText(String name) {
+    return 'این پیوند مال «$name» است. از آن به بعد آهنگ‌ها و فایل‌های هر دو یکسان نگه داشته می‌شوند. فقط اگر دستگاه خودتان است این کار را بکنید.';
+  }
+
+  @override
+  String get syncFailedTitle => 'وصل نشد';
+
+  @override
+  String get syncWhat => 'چه چیزهایی یکسان بماند';
+
+  @override
+  String get syncFoProjects => 'پروژه‌ها';
+
+  @override
+  String get syncFoExports => 'آهنگ‌های خروجی';
+
+  @override
+  String get syncFoRecordings => 'ضبط‌ها';
+
+  @override
+  String get syncFoShared => 'فایل‌های مشترک (هر نوع)';
+
+  @override
+  String get syncFoTemplates => 'الگوها';
+
+  @override
+  String get syncFoNarration => 'برداشت‌های گفتار';
+
+  @override
+  String get syncFoNarrationHint => 'پروژه‌ها کپی برداشت‌هایشان را دارند؛ این به‌ندرت لازم می‌شود.';
+
+  @override
+  String get syncRemoves => 'آنچه روی دستگاه دیگر حذف شد اینجا هم حذف شود';
+
+  @override
+  String get syncRemovesHint =>
+      'فایل‌های حذف‌شده ۳۰ روز در «نسخه‌های قبلی» می‌مانند. اگر خاموش باشد، فایل سر جایش می‌ماند.';
+
+  @override
+  String get syncAddFiles => 'افزودن فایل…';
+
+  @override
+  String get syncAddFilesHint => 'هر فایلی را در پوشهٔ مشترک کپی می‌کند تا به همهٔ دستگاه‌های شما برود.';
+
+  @override
+  String get syncAnyFile => 'هر فایلی';
+
+  @override
+  String syncAdded(String count) {
+    return 'فایل اضافه شد: $count';
+  }
+
+  @override
+  String get syncOpenShared => 'پوشهٔ مشترک';
+
+  @override
+  String get syncOlder => 'نسخه‌های قبلی…';
+
+  @override
+  String get syncOlderTitle => 'نسخه‌های قبلی';
+
+  @override
+  String get syncOlderText => 'آنچه دستگاه دیگری اینجا جایگزین یا حذف کرده، تا ۳۰ روز.';
+
+  @override
+  String get syncOlderNone => 'هنوز چیزی نیست.';
+
+  @override
+  String get syncRestore => 'برگردان';
+
+  @override
+  String get syncRestoreLabel => 'بازگردانده';
+
+  @override
+  String syncRestored(String name) {
+    return 'با نام «$name» برگشت.';
+  }
+
+  @override
+  String syncRestoreFailed(String detail) {
+    return 'برگردانده نشد: $detail';
+  }
+
+  @override
+  String syncElsewhere(String count) {
+    return 'آهنگ‌های شما در پوشه‌های دیگر که همگام نمی‌شوند: $count';
+  }
+
+  @override
+  String get syncBring => 'کپی در پروژه‌ها';
+
+  @override
+  String get syncBringHint =>
+      'آن‌ها را در پوشهٔ پروژه‌ها کپی می‌کند. از آن به بعد «پروژه‌های اخیر» کپی‌ها را باز می‌کند؛ اصل‌ها سر جایشان می‌مانند.';
+
+  @override
+  String get syncWeb => 'گوشی بدون برنامه';
+
+  @override
+  String get syncWebText =>
+      'صفحه‌ای در مرورگر هر گوشی باز می‌کند، آیفون هم: گوش دادن به آهنگ‌ها، ذخیره کردنشان و فرستادن فایل به اینجا. هر کس کد را داشته باشد می‌تواند، و آنچه از این صفحه رد می‌شود رمزگذاری نشده است: روی وای‌فای خودتان به کار ببرید و بعد خاموشش کنید.';
+
+  @override
+  String get syncWebPage => 'صفحه';
+
+  @override
+  String get syncWebCode => 'کد QR برای باز کردن صفحه';
+
+  @override
+  String get syncWebCopy => 'کپی نشانی';
+
+  @override
+  String get syncWebCopied => 'نشانی کپی شد.';
+
+  @override
+  String syncWebFailed(String detail) {
+    return 'صفحه باز نشد: $detail';
+  }
+
+  @override
+  String get syncFirewall =>
+      'وقتی ویندوز می‌پرسد برنامه اجازهٔ استفاده از شبکه را دارد یا نه، برای شبکه‌های خصوصی اجازه بدهید.';
+
+  @override
+  String syncNewsDone(String name, String received, String sent) {
+    return '$name: $received دریافت، $sent ارسال.';
+  }
+
+  @override
+  String syncNewsPaired(String name) {
+    return 'به $name وصل شد.';
+  }
+
+  @override
+  String syncNewsUpload(String file) {
+    return '$file از صفحهٔ مرورگر رسید.';
+  }
+
+  @override
+  String get syncBarOn => 'همگام';
+
+  @override
+  String get syncBarHint => 'دستگاه‌ها و همگام‌سازی: برای دیدن فهرست دستگاه‌ها کلیک کنید';
+
+  @override
+  String get syncBarWeb => 'صفحه';
+
+  @override
+  String webIntro(String name) {
+    return 'از $name. گوش بدهید، ذخیره کنید یا چیزی بفرستید.';
+  }
+
+  @override
+  String get webSongs => 'آهنگ‌ها';
+
+  @override
+  String get webEmpty => 'هنوز چیزی اینجا نیست.';
+
+  @override
+  String get webSave => 'ذخیره';
+
+  @override
+  String get webSend => 'فرستادن فایل';
+
+  @override
+  String get webSendHint => 'ضبط، آهنگ، متن ترانه: هر چیزی.';
+
+  @override
+  String get webSending => 'در حال فرستادن';
+
+  @override
+  String get webSent => 'فرستاده شد.';
+
+  @override
+  String get webFailed => 'نشد. آیا صفحه هنوز روی کامپیوتر روشن است؟';
+
+  @override
+  String get scanTitle => 'اسکن کد';
+
+  @override
+  String get scanText => 'دوربین را رو به کد روی صفحهٔ دیگر بگیرید.';
+
+  @override
+  String get scanOther => 'این کد از Music Maker 6 نیست.';
+
+  @override
+  String get scanNoCamera => 'دوربین باز نشد. در تنظیمات گوشی اجازه بدهید، یا از «نزدیک» وصل شوید.';
+
+  @override
+  String get phoneSongs => 'آهنگ‌ها';
+
+  @override
+  String get phoneDevices => 'دستگاه‌ها';
+
+  @override
+  String get phoneOptions => 'تنظیمات';
+
+  @override
+  String get phoneEmpty =>
+      'هنوز آهنگی نیست. در «دستگاه‌ها» کامپیوترتان را وصل کنید تا هر چه آنجا ساخته‌اید بیاید. یا در استودیو یکی بسازید.';
+
+  @override
+  String get phoneConnect => 'اتصال دستگاه';
+
+  @override
+  String get phoneProjects => 'پروژه‌ها';
+
+  @override
+  String get phoneAudio => 'صدا';
+
+  @override
+  String get phoneOther => 'فایل‌های دیگر';
+
+  @override
+  String phonePlay(String name) {
+    return 'پخش $name';
+  }
+
+  @override
+  String get phonePause => 'مکث';
+
+  @override
+  String get phoneStudio => 'استودیو';
+
+  @override
+  String get phoneNew => 'آهنگ تازه';
+
+  @override
+  String get phoneOpenStudio => 'باز کردن در استودیو';
+
+  @override
+  String get phoneStudioNote =>
+      'استودیو برای صفحهٔ بزرگ و ماوس ساخته شده است. روی گوشی کوچک است: برای یک تغییر خوب است، نه برای یک آهنگ کامل.';
+
+  @override
+  String get phoneShare => 'اشتراک‌گذاری…';
+
+  @override
+  String get phoneShareFailed => 'هیچ برنامه‌ای اینجا این فایل را نمی‌گیرد.';
+
+  @override
+  String get phoneDelete => 'حذف';
+
+  @override
+  String phoneDeleteText(String name) {
+    return '«$name» ۳۰ روز به «نسخه‌های قبلی» همین دستگاه می‌رود. روی دستگاه‌های دیگر می‌ماند، مگر آنجا هم‌حذف روشن باشد.';
+  }
+
+  @override
+  String phonePlayFailed(String detail) {
+    return 'پخش نشد: $detail';
+  }
+
+  @override
+  String get phoneLibrary => 'کتابخانه';
+
+  @override
+  String get phoneSaveName => 'نام آهنگ';
+
+  @override
+  String phoneMoreFor(String name) {
+    return 'بیشتر برای $name';
+  }
+
+  @override
+  String get phoneSearch => 'جستجو';
 }

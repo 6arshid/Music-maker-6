@@ -6,21 +6,24 @@ import 'package:flutter/widgets.dart';
 /// smaller/larger logical space and transforming it to fill the window.
 /// Pointer input is mapped through the same transform.
 ///
-/// The app is never laid out in less than [minRoom]: in a window too small
+/// The app is never laid out in less than [room]: in a window too small
 /// for the chosen scale everything is drawn smaller, not cut off.
 class UiScale extends StatelessWidget {
-  const UiScale({super.key, required this.scale, required this.child});
+  const UiScale({super.key, required this.scale, this.room = minRoom, required this.child});
 
   final double scale;
+
+  /// The least room [child] works in.
+  final Size room;
   final Widget child;
 
   /// The least room the main window's layout works in.
   static const minRoom = Size(880, 480);
 
   /// The scale really used in a window of [window] size.
-  static double effective(double scale, Size window) {
+  static double effective(double scale, Size window, [Size room = minRoom]) {
     if (window.isEmpty || !window.isFinite) return scale;
-    final fits = math.min(window.width / minRoom.width, window.height / minRoom.height);
+    final fits = math.min(window.width / room.width, window.height / room.height);
     return math.max(0.4, math.min(scale, fits));
   }
 
@@ -31,7 +34,7 @@ class UiScale extends StatelessWidget {
     // when the window or the scale changes.
     return LayoutBuilder(
       builder: (context, box) {
-        final scale = effective(this.scale, box.biggest);
+        final scale = effective(this.scale, box.biggest, room);
         final size = Size(box.maxWidth / scale, box.maxHeight / scale);
         return ClipRect(
           child: OverflowBox(

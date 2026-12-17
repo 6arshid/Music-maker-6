@@ -14,6 +14,7 @@ import '../../engine/engine_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../automation/automation_state.dart';
 import '../settings/settings_dialog.dart';
+import '../sync/sync_status.dart';
 
 /// Bottom bar: explains whatever control is under the pointer.
 class HintBar extends ConsumerWidget {
@@ -81,6 +82,7 @@ class HintBar extends ConsumerWidget {
               Mm6Link(text: l.autoMidiCancel, style: t.xs, onTap: () => ref.read(midiLearnProvider.notifier).cancel()),
               const SizedBox(width: Sp.x3),
             ],
+            const SyncStatus(),
             Text(s.uiDigits('${(s.uiScale * 100).round()}%'), style: t.mono(10).copyWith(color: c.text3)),
             const SizedBox(width: Sp.x3),
             Hint(

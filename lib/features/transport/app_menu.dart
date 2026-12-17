@@ -27,6 +27,7 @@ import '../shortcuts/commands.dart';
 import '../shortcuts/editor_commands.dart';
 import '../shortcuts/run_command.dart';
 import '../shortcuts/shortcuts_state.dart';
+import '../sync/sync_dialogs.dart';
 import '../workspace/panel_focus.dart';
 import '../workspace/workspace_state.dart';
 import '../workspace/workspace_view.dart' show panelTitle;
@@ -67,6 +68,8 @@ class AppMenu extends ConsumerWidget {
           _Item(AppCommand.exportAudio, l.menuExportAudio, run),
           _Item(AppCommand.importMidi, l.menuImportMidi, run),
           _Item(AppCommand.exportMidi, l.menuExportMidi, run),
+          const _MenuDivider(),
+          MenuItemButton(onPressed: () => showSyncDialog(context), child: Text(l.syncMenu)),
           const _MenuDivider(),
           MenuItemButton(
             // The system's own key.

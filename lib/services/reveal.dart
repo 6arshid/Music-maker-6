@@ -23,5 +23,21 @@ Future<void> revealInFolder(String path) async {
   }
 }
 
+/// Opens [folder] itself in the system file manager.
+Future<void> openInFileManager(String folder) async {
+  try {
+    if (Platform.isWindows) {
+      await Process.run('explorer.exe', [p.normalize(folder)]);
+    } else if (Platform.isMacOS) {
+      await Process.run('open', [folder]);
+    } else {
+      await launchUrl(Uri.directory(folder));
+    }
+  } on Exception {
+    // Nothing to show: the dialog says where it is.
+  }
+}
+
 /// Overridden in tests.
 final revealFileProvider = Provider<RevealFile>((ref) => revealInFolder);
+final openFolderProvider = Provider<RevealFile>((ref) => openInFileManager);

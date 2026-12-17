@@ -28,6 +28,12 @@ dependencies:
   file_selector: ^1.1.0
   crypto: ^3.0.6
   ffi: ^2.2.0
+  qr: ^4.0.1
+  pointycastle: ^4.0.0
+  zxing2: ^0.2.4
+  camera: ^0.12.2
+  just_audio: ^0.10.6
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:

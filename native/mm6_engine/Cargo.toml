@@ -37,6 +37,11 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# Both are there already, through cpal and midir.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.22", default-features = false }
+ndk-context = "0.1"
+
 # Our own test plugins as a file; not part of the app.
 [[example]]
 name = "mm6_test_clap"

@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/settings/app_settings.dart';
 import '../core/theme/theme.dart';
+import '../features/phone/phone_home.dart';
+import '../features/sync/sync_state.dart' show libraryViewProvider;
 import '../l10n/app_localizations.dart';
 import '../services/native_window.dart';
-import 'shell.dart';
+import '../services/phone_link.dart' show onMobile;
+import 'home.dart';
 import 'ui_scale.dart';
 
 class Mm6App extends ConsumerWidget {
-  const Mm6App({super.key, this.home = const Shell()});
+  const Mm6App({super.key, this.home = const AppHome()});
 
   final Widget home;
 
@@ -17,6 +20,7 @@ class Mm6App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
     final still = ref.watch(reduceMotionProvider);
+    final library = ref.watch(libraryViewProvider);
     ThemeData theme(Mm6Colors colors) => buildTheme(colors, s.locale);
     return MaterialApp(
       title: 'Music Maker 6',
@@ -40,7 +44,9 @@ class Mm6App extends ConsumerWidget {
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(disableAnimations: still || mq.disableAnimations),
-          child: UiScale(scale: s.uiScale, child: child!),
+          child: library
+              ? UiScale(scale: PhoneHome.scale * s.uiScale, room: PhoneHome.room, child: child!)
+              : UiScale(scale: s.uiScale, room: onMobile ? PhoneHome.studioRoom : UiScale.minRoom, child: child!),
         );
       },
       home: home,

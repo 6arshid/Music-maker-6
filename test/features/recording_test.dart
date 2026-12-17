@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/core/notice.dart';
+import 'package:music_maker_6/core/app_dirs.dart';
 import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/design/buttons.dart';
 import 'package:music_maker_6/engine/audio_input.dart';
@@ -60,7 +61,11 @@ void main() {
     }
     engine = FakeEngineApi();
     c = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(p), engineApiProvider.overrideWithValue(engine)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(p),
+        engineApiProvider.overrideWithValue(engine),
+        appDirsProvider.overrideWithValue(testDirs),
+      ],
     );
     addTearDown(c.dispose);
     // Sample loads the sync starts finish before the container goes.
@@ -206,7 +211,7 @@ void main() {
     test('the record filter and punch (the loop range) reach the engine', () async {
       await setUpContainer();
       expect(engine.capture, (audio: true, punchStart: null, punchEnd: null));
-      expect(engine.recorderConfig?.$1, defaultRecordingsFolder());
+      expect(engine.recorderConfig?.$1, testDirs.recordings);
       final t = c.read(transportProvider.notifier);
       t.togglePunch();
       await Future<void>.delayed(Duration.zero);

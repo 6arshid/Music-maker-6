@@ -129,7 +129,14 @@ class AndroidEnvironment {
 
     final ndkVersionParsed = Version.parse(ndkVersion);
     final rustFlagsKey = 'CARGO_ENCODED_RUSTFLAGS';
-    final rustFlagsValue = _libGccWorkaround(targetTempDir, ndkVersionParsed);
+    var rustFlagsValue = _libGccWorkaround(targetTempDir, ndkVersionParsed);
+
+    // Music Maker 6: on Windows the wrapper below is a batch file, which hid
+    // the errors of the linker: the build went on without the library. Clang
+    // itself is an .exe there and only needs to be told the target.
+    if (Platform.isWindows) {
+      rustFlagsValue = '$rustFlagsValue\x1f-C\x1flink-arg=$targetArg';
+    }
 
     final runRustTool =
         Platform.isWindows ? 'run_build_tool.cmd' : 'run_build_tool.sh';
@@ -158,7 +165,7 @@ class AndroidEnvironment {
       cxxFlagsKey: cxxFlagsValue,
       ranlibKey: ranlibValue,
       rustFlagsKey: rustFlagsValue,
-      linkerKey: selfPath,
+      linkerKey: Platform.isWindows ? ccValue : selfPath,
       // Recognized by main() so we know when we're acting as a wrapper
       '_CARGOKIT_NDK_LINK_TARGET': targetArg,
       '_CARGOKIT_NDK_LINK_CLANG': ccValue,

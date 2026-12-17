@@ -56,69 +56,77 @@ class Mm6Dialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = context.type;
+    // What is typed stays in sight above the keyboard of a phone.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final room = MediaQuery.sizeOf(context).height - keyboard - (keyboard > 0 ? Sp.x4 : 64);
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop()},
-      child: Center(
-        child: SpokenGroup(
-          label: title,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Container(
-              width: width,
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - 64),
-              decoration: BoxDecoration(
-                color: c.surface1,
-                borderRadius: Radii.panelBr,
-                border: Border.all(color: c.hairline),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    height: 40,
-                    padding: const EdgeInsetsDirectional.only(start: Sp.x4, end: Sp.x2),
-                    decoration: BoxDecoration(
-                      border: Border(bottom: BorderSide(color: c.hairline)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(width: 8, height: 8, color: c.accent),
-                        const SizedBox(width: Sp.x3),
-                        Expanded(
-                          child: ExcludeSemantics(
-                            child: Text(
-                              t.isPersian ? title : title.toUpperCase(),
-                              style: t.label.copyWith(color: c.text2, fontSize: 12),
-                            ),
-                          ),
-                        ),
-                        Mm6Button(
-                          icon: Mm6Icons.close,
-                          semanticLabel: closeLabel,
-                          hint: closeLabel,
-                          iconSize: 14,
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (top != null)
-                    DecoratedBox(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: Center(
+          child: SpokenGroup(
+            label: title,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Container(
+                width: width,
+                // On a phone it is as wide as the screen.
+                margin: const EdgeInsets.symmetric(horizontal: Sp.x2),
+                constraints: BoxConstraints(maxHeight: room < 120 ? 120 : room),
+                decoration: BoxDecoration(
+                  color: c.surface1,
+                  borderRadius: Radii.panelBr,
+                  border: Border.all(color: c.hairline),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      height: 40,
+                      padding: const EdgeInsetsDirectional.only(start: Sp.x4, end: Sp.x2),
                       decoration: BoxDecoration(
                         border: Border(bottom: BorderSide(color: c.hairline)),
                       ),
-                      child: top,
-                    ),
-                  Flexible(child: SingleChildScrollView(child: child)),
-                  if (bottom != null)
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border(top: BorderSide(color: c.hairline)),
+                      child: Row(
+                        children: [
+                          Container(width: 8, height: 8, color: c.accent),
+                          const SizedBox(width: Sp.x3),
+                          Expanded(
+                            child: ExcludeSemantics(
+                              child: Text(
+                                t.isPersian ? title : title.toUpperCase(),
+                                style: t.label.copyWith(color: c.text2, fontSize: 12),
+                              ),
+                            ),
+                          ),
+                          Mm6Button(
+                            icon: Mm6Icons.close,
+                            semanticLabel: closeLabel,
+                            hint: closeLabel,
+                            iconSize: 14,
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                        ],
                       ),
-                      child: bottom,
                     ),
-                ],
+                    if (top != null)
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border(bottom: BorderSide(color: c.hairline)),
+                        ),
+                        child: top,
+                      ),
+                    Flexible(child: SingleChildScrollView(child: child)),
+                    if (bottom != null)
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border(top: BorderSide(color: c.hairline)),
+                        ),
+                        child: bottom,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

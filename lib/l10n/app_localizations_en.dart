@@ -5171,4 +5171,516 @@ class L10nEn extends L10n {
 
   @override
   String get tourKeyPanel => 'Show or hide this panel';
+
+  @override
+  String get syncTitle => 'Devices & sync';
+
+  @override
+  String get syncMenu => 'Devices & sync…';
+
+  @override
+  String get syncIntro =>
+      'Songs and files stay the same on your devices while the app is open on both. They go straight from one to the other over your own network, encrypted: no account, no cloud.';
+
+  @override
+  String get syncThisDevice => 'This device';
+
+  @override
+  String get syncPower => 'Sync';
+
+  @override
+  String get syncOff => 'Off';
+
+  @override
+  String get syncOn => 'On';
+
+  @override
+  String get syncName => 'Name';
+
+  @override
+  String get syncNameHint => 'What your other devices call this one';
+
+  @override
+  String get syncStarting => 'Starting…';
+
+  @override
+  String get syncFailed => 'Sync could not start: the network does not allow it. The error log has the reason.';
+
+  @override
+  String get syncNoNetwork => 'This device is not on a network.';
+
+  @override
+  String syncReady(String address) {
+    return 'Ready at $address';
+  }
+
+  @override
+  String get syncDevices => 'My devices';
+
+  @override
+  String get syncNoDevices => 'None yet. Add one below.';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncStop => 'Stop';
+
+  @override
+  String get syncForget => 'Forget';
+
+  @override
+  String get syncForgetTitle => 'Forget this device?';
+
+  @override
+  String syncForgetText(String name) {
+    return '“$name” and this device stop keeping each other the same. The files stay on both.';
+  }
+
+  @override
+  String get syncStConnecting => 'Connecting…';
+
+  @override
+  String get syncStComparing => 'Comparing files…';
+
+  @override
+  String syncStReceiving(String file) {
+    return 'Receiving $file';
+  }
+
+  @override
+  String syncStSending(String file) {
+    return 'Sending $file';
+  }
+
+  @override
+  String syncStSame(String when) {
+    return 'Everything is the same · $when';
+  }
+
+  @override
+  String get syncStNear => 'Connected';
+
+  @override
+  String get syncStAway => 'Not found on this network';
+
+  @override
+  String syncStAwaySince(String when) {
+    return 'Not found on this network · last the same $when';
+  }
+
+  @override
+  String get syncErrUnreachable =>
+      'No answer. Is the app open there, with sync on, and on the same Wi‑Fi? A firewall can be in the way too.';
+
+  @override
+  String get syncErrStranger => 'Another device answered at that address, so nothing was sent.';
+
+  @override
+  String get syncErrSelf => 'That is the code of this very device. Scan the one on the other screen.';
+
+  @override
+  String get syncErrUnpaired => 'It has forgotten this device. Forget it here too and add it again.';
+
+  @override
+  String get syncErrBusy => 'It is busy right now. It goes on by itself in a moment.';
+
+  @override
+  String get syncErrVersion => 'It has another version of the app. Update both.';
+
+  @override
+  String get syncErrRefused =>
+      'It said no, or the code is old. Every code is good for one device: use the one on the screen now.';
+
+  @override
+  String get syncErrClosed => 'Open “Devices & sync” on the other device first; only then can it be asked.';
+
+  @override
+  String get syncErrFailed => 'It broke off. What has arrived stays, and the next time goes on from there.';
+
+  @override
+  String syncProblems(String count) {
+    return 'Not copied: $count';
+  }
+
+  @override
+  String get syncPrHeld => 'open on the other device';
+
+  @override
+  String get syncPrChanged => 'changed in the meantime; next time';
+
+  @override
+  String get syncPrDamaged => 'arrived damaged; next time';
+
+  @override
+  String syncPrFailed(String detail) {
+    return 'could not be written ($detail)';
+  }
+
+  @override
+  String get syncPrPath => 'its folder is switched off there';
+
+  @override
+  String syncMore(String count) {
+    return 'and $count more';
+  }
+
+  @override
+  String syncSkipped(String folder) {
+    return 'Left alone: the folder “$folder” is missing on one of the two. Is a drive not connected?';
+  }
+
+  @override
+  String syncKeptBoth(String files) {
+    return 'Changed on both, so both versions were kept: $files';
+  }
+
+  @override
+  String syncNewer(String name) {
+    return 'There is a newer version of the open song “$name” on another device.';
+  }
+
+  @override
+  String get syncNewerLoad => 'Load it';
+
+  @override
+  String get syncNewerUnsaved =>
+      'This song has changes that are not saved. Loading the newer version drops them. If you save first, both versions are kept.';
+
+  @override
+  String get syncNewerSave => 'Save and keep both';
+
+  @override
+  String get syncNewerDrop => 'Drop my changes';
+
+  @override
+  String get syncAdd => 'Add a device';
+
+  @override
+  String get syncAddText =>
+      'Open “Devices & sync” on the other device and switch it on. A phone scans this code; a computer is found under “Nearby”.';
+
+  @override
+  String get syncAddTextPhone => 'Open “Devices & sync” on the computer, switch it on and scan the code on its screen.';
+
+  @override
+  String get syncAddOff => 'Switch sync on to add a device.';
+
+  @override
+  String get syncCode => 'QR code that pairs another device with this one';
+
+  @override
+  String get syncShowCode => 'Show my code';
+
+  @override
+  String get syncHideCode => 'Hide my code';
+
+  @override
+  String get syncScan => 'Scan a code';
+
+  @override
+  String get syncByAddress => 'By address…';
+
+  @override
+  String get syncAddressTitle => 'Address of the other device';
+
+  @override
+  String get syncAddressBad => 'Like 192.168.1.20, as the other device shows it.';
+
+  @override
+  String get syncNearby => 'Nearby';
+
+  @override
+  String get syncLooking => 'Looking for devices on this network…';
+
+  @override
+  String get syncConnect => 'Connect';
+
+  @override
+  String get syncAsking => 'Asking…';
+
+  @override
+  String get syncCompareTitle => 'Is it the same number?';
+
+  @override
+  String syncCompareText(String name) {
+    return 'Look at the screen of “$name”. Connect only when it shows this same number.';
+  }
+
+  @override
+  String get syncCompareYes => 'It is the same';
+
+  @override
+  String get syncCompareNo => 'No';
+
+  @override
+  String get syncConnectTitle => 'Connect to this device?';
+
+  @override
+  String syncConnectText(String name) {
+    return 'The link belongs to “$name”. From then on, the songs and files of both are kept the same. Only do this if it is your own.';
+  }
+
+  @override
+  String get syncFailedTitle => 'Not connected';
+
+  @override
+  String get syncWhat => 'What is kept the same';
+
+  @override
+  String get syncFoProjects => 'Projects';
+
+  @override
+  String get syncFoExports => 'Exported songs';
+
+  @override
+  String get syncFoRecordings => 'Recordings';
+
+  @override
+  String get syncFoShared => 'Shared files (any kind)';
+
+  @override
+  String get syncFoTemplates => 'Templates';
+
+  @override
+  String get syncFoNarration => 'Narration takes';
+
+  @override
+  String get syncFoNarrationHint => 'Projects hold copies of the takes they use, so this is rarely needed.';
+
+  @override
+  String get syncRemoves => 'Delete here what is deleted on another device';
+
+  @override
+  String get syncRemovesHint =>
+      'Deleted files stay in “Older versions” for 30 days. When this is off, they simply stay.';
+
+  @override
+  String get syncAddFiles => 'Add files…';
+
+  @override
+  String get syncAddFilesHint => 'Copies any files into the shared folder; they go to all your devices.';
+
+  @override
+  String get syncAnyFile => 'Any file';
+
+  @override
+  String syncAdded(String count) {
+    return 'Files added: $count';
+  }
+
+  @override
+  String get syncOpenShared => 'Shared folder';
+
+  @override
+  String get syncOlder => 'Older versions…';
+
+  @override
+  String get syncOlderTitle => 'Older versions';
+
+  @override
+  String get syncOlderText => 'What another device has replaced or deleted here, kept for 30 days.';
+
+  @override
+  String get syncOlderNone => 'Nothing yet.';
+
+  @override
+  String get syncRestore => 'Bring back';
+
+  @override
+  String get syncRestoreLabel => 'restored';
+
+  @override
+  String syncRestored(String name) {
+    return 'Back as “$name”.';
+  }
+
+  @override
+  String syncRestoreFailed(String detail) {
+    return 'It could not be brought back: $detail';
+  }
+
+  @override
+  String syncElsewhere(String count) {
+    return 'Songs of yours in other folders, which are not synced: $count';
+  }
+
+  @override
+  String get syncBring => 'Copy them in';
+
+  @override
+  String get syncBringHint =>
+      'Copies them into the projects folder. “Open recent” leads to the copies from then on; the originals stay.';
+
+  @override
+  String get syncWeb => 'A phone without the app';
+
+  @override
+  String get syncWebText =>
+      'Opens a page in the browser of any phone, also an iPhone: listen to songs, save them, and send files here. Whoever has the code can do that, and what goes over this page is not encrypted: use it on your own Wi‑Fi and switch it off afterwards.';
+
+  @override
+  String get syncWebPage => 'Page';
+
+  @override
+  String get syncWebCode => 'QR code that opens the page';
+
+  @override
+  String get syncWebCopy => 'Copy address';
+
+  @override
+  String get syncWebCopied => 'Address copied.';
+
+  @override
+  String syncWebFailed(String detail) {
+    return 'The page could not be opened: $detail';
+  }
+
+  @override
+  String get syncFirewall => 'When Windows asks whether the app may use the network, allow it for private networks.';
+
+  @override
+  String syncNewsDone(String name, String received, String sent) {
+    return '$name: $received received, $sent sent.';
+  }
+
+  @override
+  String syncNewsPaired(String name) {
+    return 'Connected to $name.';
+  }
+
+  @override
+  String syncNewsUpload(String file) {
+    return '$file has arrived from the page.';
+  }
+
+  @override
+  String get syncBarOn => 'SYNC';
+
+  @override
+  String get syncBarHint => 'Devices & sync: click for the list of your devices';
+
+  @override
+  String get syncBarWeb => 'PAGE';
+
+  @override
+  String webIntro(String name) {
+    return 'From $name. Listen, save, or send something there.';
+  }
+
+  @override
+  String get webSongs => 'Songs';
+
+  @override
+  String get webEmpty => 'Nothing here yet.';
+
+  @override
+  String get webSave => 'Save';
+
+  @override
+  String get webSend => 'Send files';
+
+  @override
+  String get webSendHint => 'Recordings, songs, lyrics: anything.';
+
+  @override
+  String get webSending => 'Sending';
+
+  @override
+  String get webSent => 'Sent.';
+
+  @override
+  String get webFailed => 'That did not work. Is the page still open on the computer?';
+
+  @override
+  String get scanTitle => 'Scan the code';
+
+  @override
+  String get scanText => 'Point the camera at the code on the other screen.';
+
+  @override
+  String get scanOther => 'This is not a code from Music Maker 6.';
+
+  @override
+  String get scanNoCamera =>
+      'The camera could not be opened. Allow it in the settings of the phone, or connect under “Nearby”.';
+
+  @override
+  String get phoneSongs => 'Songs';
+
+  @override
+  String get phoneDevices => 'Devices';
+
+  @override
+  String get phoneOptions => 'Options';
+
+  @override
+  String get phoneEmpty =>
+      'No songs yet. Connect your computer under “Devices”, and everything you made there comes here. Or make one in the studio.';
+
+  @override
+  String get phoneConnect => 'Connect a device';
+
+  @override
+  String get phoneProjects => 'Projects';
+
+  @override
+  String get phoneAudio => 'Audio';
+
+  @override
+  String get phoneOther => 'Other files';
+
+  @override
+  String phonePlay(String name) {
+    return 'Play $name';
+  }
+
+  @override
+  String get phonePause => 'Pause';
+
+  @override
+  String get phoneStudio => 'Studio';
+
+  @override
+  String get phoneNew => 'New song';
+
+  @override
+  String get phoneOpenStudio => 'Open in the studio';
+
+  @override
+  String get phoneStudioNote =>
+      'The studio is made for a large screen and a mouse. On a phone it is small: good for a change, not for a whole song.';
+
+  @override
+  String get phoneShare => 'Share…';
+
+  @override
+  String get phoneShareFailed => 'No app here takes this file.';
+
+  @override
+  String get phoneDelete => 'Delete';
+
+  @override
+  String phoneDeleteText(String name) {
+    return '“$name” goes to “Older versions” on this device for 30 days. On your other devices it stays, unless they delete along.';
+  }
+
+  @override
+  String phonePlayFailed(String detail) {
+    return 'It cannot be played: $detail';
+  }
+
+  @override
+  String get phoneLibrary => 'Library';
+
+  @override
+  String get phoneSaveName => 'Name of the song';
+
+  @override
+  String phoneMoreFor(String name) {
+    return 'More for $name';
+  }
+
+  @override
+  String get phoneSearch => 'Search';
 }

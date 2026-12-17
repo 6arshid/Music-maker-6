@@ -1,22 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/app_dirs.dart';
 import '../core/settings/app_settings.dart';
 import '../model/project_notifier.dart';
 import 'audio_device.dart';
 import 'engine_api.dart';
-
-/// The recordings folder used until the user picks one:
-/// `<home>/Music/Music Maker 6/Recordings`.
-String defaultRecordingsFolder() {
-  final env = Platform.environment;
-  final home = env['USERPROFILE'] ?? env['HOME'];
-  final sep = Platform.pathSeparator;
-  final base = home ?? Directory.systemTemp.path;
-  return [base, 'Music', 'Music Maker 6', 'Recordings'].join(sep);
-}
 
 /// Manual latency offset range (milliseconds).
 const double maxLatencyOffsetMs = 250;
@@ -30,6 +19,7 @@ class AudioInputState {
     this.deviceId,
     this.disabled = false,
     this.folder,
+    this.defaultFolder = '',
     this.offsetMs = 0,
   });
 
@@ -43,15 +33,18 @@ class AudioInputState {
   /// Input switched off in settings ("None").
   final bool disabled;
 
-  /// Recordings folder (null = [defaultRecordingsFolder]).
+  /// Recordings folder (null = [defaultFolder]).
   final String? folder;
+
+  /// The one used until the user picks another: see [AppDirs.recordings].
+  final String defaultFolder;
 
   /// Added to the measured round trip when takes are placed.
   final double offsetMs;
 
   bool get open => status?.open ?? false;
   int get channels => open ? status!.channels : 0;
-  String get folderPath => folder ?? defaultRecordingsFolder();
+  String get folderPath => folder ?? defaultFolder;
 
   AudioInputState copyWith({
     AudioInputStatus? status,
@@ -70,6 +63,7 @@ class AudioInputState {
     deviceId: clearDevice ? null : (deviceId ?? this.deviceId),
     disabled: disabled ?? this.disabled,
     folder: clearFolder ? null : (folder ?? this.folder),
+    defaultFolder: defaultFolder,
     offsetMs: offsetMs ?? this.offsetMs,
   );
 }
@@ -106,6 +100,7 @@ class AudioInputNotifier extends Notifier<AudioInputState> {
       deviceId: p.getString(_kDevice),
       disabled: p.getBool(_kDisabled) ?? false,
       folder: p.getString(_kFolder),
+      defaultFolder: ref.read(appDirsProvider).recordings,
       offsetMs: (p.getDouble(_kOffset) ?? 0).clamp(-maxLatencyOffsetMs, maxLatencyOffsetMs),
       status: _safeStatus(),
     );
@@ -123,7 +118,7 @@ class AudioInputNotifier extends Notifier<AudioInputState> {
   bool get _needed => !state.disabled && ref.read(projectProvider).mixer.inserts.any((x) => x.hasInput);
 
   Future<void> _apply({bool force = false}) async {
-    if (_engine.info == null) return;
+    if (!ref.mounted || _engine.info == null) return;
     final want = _needed ? (state.deviceId ?? '') : null;
     if (!force && _appliedOnce && want == _applied) return;
     _applied = want;
@@ -133,8 +128,10 @@ class AudioInputNotifier extends Notifier<AudioInputState> {
       final s = want == null
           ? await _engine.audioInputClose()
           : await _engine.audioInputOpen(want.isEmpty ? null : want);
+      if (!ref.mounted) return;
       state = state.copyWith(status: s, busy: false);
     } catch (_) {
+      if (!ref.mounted) return;
       state = state.copyWith(busy: false);
     }
   }

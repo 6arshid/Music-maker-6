@@ -27,6 +27,7 @@ import 'package:music_maker_6/features/project/history_dialog.dart';
 import 'package:music_maker_6/features/project/project_actions.dart';
 import 'package:music_maker_6/features/settings/settings_dialog.dart';
 import 'package:music_maker_6/features/shortcuts/shortcuts_dialog.dart';
+import 'package:music_maker_6/features/sync/sync_dialogs.dart';
 import 'package:music_maker_6/features/piano_roll/piano_roll_state.dart';
 import 'package:music_maker_6/features/playlist/playlist_state.dart';
 import 'package:music_maker_6/features/workspace/hint_bar.dart';
@@ -181,6 +182,8 @@ void main() {
           ('export', showExportDialog),
           ('about', showMm6AboutDialog),
           ('install', showVoiceStudioInstallDialog),
+          ('devices', showSyncDialog),
+          ('older versions', showOlderVersions),
           ('missing files', (x) => showMissingFiles(x, const [r'D:\Audio\kick.wav'])),
         ]) {
           unawaited(show(context));

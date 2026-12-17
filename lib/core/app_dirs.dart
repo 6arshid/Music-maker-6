@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 /// Where the app keeps its files.
 @immutable
@@ -32,7 +33,25 @@ class AppDirs {
   /// Narration takes made by the speech service.
   String get narration => p.join(documents, 'Narration');
 
+  /// Files of any kind for the user's other devices.
+  String get shared => p.join(documents, 'Shared');
+
+  /// What another device has replaced or deleted, for a month.
+  String get olderVersions => p.join(documents, 'Older versions');
+
   static const _app = 'Music Maker 6';
+
+  /// The places on this device. Apps on phones are told theirs by the
+  /// system. On Android the music lies where a computer can see it through a
+  /// cable.
+  static Future<AppDirs> find() async {
+    if (!Platform.isAndroid && !Platform.isIOS) return fromEnvironment();
+    final support = await getApplicationSupportDirectory();
+    final cache = await getApplicationCacheDirectory();
+    final open = Platform.isAndroid ? await getExternalStorageDirectory() : null;
+    final documents = open ?? await getApplicationDocumentsDirectory();
+    return AppDirs(support: support.path, cache: cache.path, documents: p.join(documents.path, _app));
+  }
 
   /// The usual places for the platform, from the environment.
   static AppDirs fromEnvironment([Map<String, String>? environment]) {
@@ -62,5 +81,6 @@ class AppDirs {
   }
 }
 
-/// Overridden in tests with folders under a temporary directory.
+/// Overridden in tests with folders under a temporary directory, and on
+/// phones, where only the system knows them.
 final appDirsProvider = Provider<AppDirs>((ref) => AppDirs.fromEnvironment());

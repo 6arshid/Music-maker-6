@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What can be handed to other apps, one file at a time and only when the
+     user shares it: the music, not the settings or keys. -->
+<paths>
+    <external-files-path name="music" path="Music Maker 6/" />
+    <files-path name="music_inside" path="Music Maker 6/" />
+</paths>
