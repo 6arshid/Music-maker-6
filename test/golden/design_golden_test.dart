@@ -11,7 +11,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/design/grain.dart';
-import 'package:music_maker_6/design/logo.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/design_board/design_board.dart';
 import 'package:music_maker_6/features/mixer/mixer_panel.dart';
@@ -142,76 +141,4 @@ void main() {
       );
     });
   }
-
-  // Source renders for the application icon (packed into app_icon.ico by
-  // tool/make_ico.py).
-  for (final size in const [16, 24, 32, 48, 64, 128, 256]) {
-    testWidgets('app icon $size px', (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = Size.square(size.toDouble());
-      addTearDown(tester.view.reset);
-      const key = ValueKey('icon');
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: Center(
-            child: RepaintBoundary(
-              key: key,
-              child: SizedBox.square(
-                dimension: 1, // replaced below
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Center(
-            child: RepaintBoundary(
-              key: key,
-              child: CustomPaint(
-                size: Size.square(size.toDouble()),
-                painter: Logo6Painter(
-                  ink: const Color(0xFFECE6DC),
-                  accent: const Color(0xFFFF6A2B),
-                  background: const Color(0xFF131211),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await expectLater(find.byKey(key), matchesGoldenFile('../../assets/branding/icon_$size.png'));
-    });
-  }
-
-  testWidgets('app icon on Android', (tester) async {
-    // The system cuts the shape out of 108 units; the middle 66 are sure to
-    // be seen.
-    const side = 432.0;
-    const mark = 250.0;
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size.square(side);
-    addTearDown(tester.view.reset);
-    const key = ValueKey('icon');
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: RepaintBoundary(
-          key: key,
-          child: Center(
-            child: CustomPaint(
-              size: const Size.square(mark),
-              painter: Logo6Painter(ink: const Color(0xFFECE6DC), accent: const Color(0xFFFF6A2B)),
-            ),
-          ),
-        ),
-      ),
-    );
-    await expectLater(
-      find.byKey(key),
-      matchesGoldenFile('../../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png'),
-    );
-  });
 }

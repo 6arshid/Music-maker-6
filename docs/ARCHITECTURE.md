@@ -39,7 +39,7 @@ Flutter (Dart)                                   Rust: native/mm6_engine
 lib/
   app/        app.dart, router (panels), shortcuts
   core/       theme/ (Mm6Colors ThemeExtension, typography, spacing), l10n/ (ARB fa/en), digits (Persian/Latin)
-  design/     widgets: Mm6Knob, Mm6Fader, LedMeter, SevenSegment, Mm6Button, PanelHeader("01 — …"), Mm6Icon (40 SVGs), Logo6
+  design/     widgets: Mm6Knob, Mm6Fader, LedMeter, SevenSegment, Mm6Button, PanelHeader("01 — …"), Mm6Icon (40 SVGs), Logo6 (assets/branding/logo.png; app icons from it via tool/make_icons.py)
   model/      Project, Pattern, Channel, Note, Clip, Track, MixerInsert, Automation… (immutable, JSON)
   commands/   Command, CommandStack (undo/redo), edit commands
   engine/     EngineBridge (FRB wrapper), EngineSync (model → commands), Telemetry

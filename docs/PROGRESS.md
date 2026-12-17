@@ -20,6 +20,17 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 
 ---
 
+## New logo everywhere — 2026-12-18
+
+The owner supplied a new logo picture (vinyl record, note, headphones, "Music Maker 6"). It replaces the drawn knob-"6" mark everywhere.
+
+- Master: `assets/branding/logo_master.png`. `tool/make_icons.py` (needs Pillow) makes everything from it: the in-app mark `assets/branding/logo.png`, `icon_16…256.png` (installer), `windows/runner/resources/app_icon.ico`, the Android adaptive-icon foreground, the iOS icons (on the dark `#131211` plate, no alpha) and the macOS icons. It replaces `tool/make_ico.py`.
+- `Logo6` now shows `logo.png` (top bar, About, tour, phone screen, design board). `Logo6Painter` and the icon goldens that drew it are gone.
+- Android: the monochrome (themed) layer was removed — a silhouette of this picture is only a blob, so themed launchers show the full-colour icon.
+- Goldens under `docs/design/` re-rendered.
+
+**Deviation (owner's choice):** the logo is a rendered, metallic picture with an orange glow, which the design rules otherwise forbid (no glow, our own flat SVG language). The owner asked for this exact logo everywhere; the rest of the UI keeps the rules. At 16–24 px the detailed picture is hard to read; a simplified small-size variant could be added later if wanted.
+
 ## Devices and sync, and the app on Android — 2026-12-17
 
 Asked for by the user: keep every song and every other file the same on a phone and a computer, or on two computers, over the same Wi‑Fi or by a QR code.

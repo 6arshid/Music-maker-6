@@ -50,6 +50,7 @@ flutter:
   generate: true
 
   assets:
+    - assets/branding/logo.png
     - assets/licenses/
     - assets/fonts/estedad/OFL.txt
     - assets/fonts/plex_condensed/OFL.txt
