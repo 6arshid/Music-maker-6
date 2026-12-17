@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/narration/cloud_voices.dart';
 import 'narration_state.dart';
 
 /// Keeps the speech service's status fresh while [child] is on screen.
@@ -92,6 +93,19 @@ String ltrPart(String text) => '\u2066$text\u2069';
   }
   final status = v.status;
   if (status == null) return (l.narrChecking, NarrationTone.idle);
+  if (prefs.cloud != null) {
+    final name = ltrPart(prefs.serviceName);
+    return switch (status.state) {
+      NarrationServiceState.ready => (l.narrCloudReady(name), NarrationTone.good),
+      NarrationServiceState.starting => (l.narrChecking, NarrationTone.busy),
+      NarrationServiceState.denied when status.detail == CloudVoices.noKey => (
+        l.narrCloudNoKey(name),
+        NarrationTone.problem,
+      ),
+      NarrationServiceState.denied => (l.narrDenied, NarrationTone.problem),
+      NarrationServiceState.offline => (l.narrCloudOffline(name), NarrationTone.problem),
+    };
+  }
   switch (status.state) {
     case NarrationServiceState.ready:
       final facts = [
@@ -142,18 +156,18 @@ class NarrationLed extends StatelessWidget {
   }
 }
 
-/// What went wrong with a take, in the UI language; the service's own
-/// words are kept as they came.
-String narrationErrorText(L10n l, NarrationException e) {
+/// What went wrong with a take, in the UI language; the own words of the
+/// [service] are kept as they came.
+String narrationErrorText(L10n l, NarrationException e, {required String service}) {
   final said = ltrPart(e.message.isEmpty ? (e.status > 0 ? 'HTTP ${e.status}' : '—') : e.message);
   return switch (e.kind) {
-    NarrationErrorKind.offline => l.narrErrOffline,
-    NarrationErrorKind.unauthorized => l.narrErrUnauthorized,
-    NarrationErrorKind.rejected => l.narrErrRejected(said),
-    NarrationErrorKind.busy => l.narrErrBusy,
-    NarrationErrorKind.timeout => l.narrErrTimeout,
-    NarrationErrorKind.badAudio => l.narrErrBadAudio(said),
-    NarrationErrorKind.server => l.narrErrServer(said),
+    NarrationErrorKind.offline => l.narrErrOffline(service),
+    NarrationErrorKind.unauthorized => l.narrErrUnauthorized(service),
+    NarrationErrorKind.rejected => l.narrErrRejected(service, said),
+    NarrationErrorKind.busy => l.narrErrBusy(service),
+    NarrationErrorKind.timeout => l.narrErrTimeout(service),
+    NarrationErrorKind.badAudio => l.narrErrBadAudio(service, said),
+    NarrationErrorKind.server => l.narrErrServer(service, said),
     NarrationErrorKind.save => l.narrErrSave(said),
     NarrationErrorKind.cancelled => '',
   };

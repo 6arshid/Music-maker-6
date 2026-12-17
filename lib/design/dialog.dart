@@ -190,6 +190,7 @@ class Mm6TextField extends StatelessWidget {
     this.mono = false,
     this.enabled = true,
     this.semanticLabel,
+    this.onKey,
   });
 
   final TextEditingController controller;
@@ -212,6 +213,9 @@ class Mm6TextField extends StatelessWidget {
   final bool mono;
   final bool enabled;
   final String? semanticLabel;
+
+  /// Sees the keys before they edit the text (Enter that sends a message).
+  final FocusOnKeyEventCallback? onKey;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +262,9 @@ class Mm6TextField extends StatelessWidget {
       field = MergeSemantics(
         child: Semantics(label: semanticLabel, textField: true, child: field),
       );
+    }
+    if (onKey != null) {
+      field = Focus(onKeyEvent: onKey, canRequestFocus: false, skipTraversal: true, child: field);
     }
     return SizedBox(
       width: width,

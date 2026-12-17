@@ -79,6 +79,8 @@ void runCommand(BuildContext context, WidgetRef ref, AppCommand c) {
       workspace.toggle(PanelId.browser);
     case AppCommand.panelMixer:
       workspace.toggle(PanelId.mixer);
+    case AppCommand.panelAssistant:
+      workspace.toggle(PanelId.assistant);
     case AppCommand.panelNarration:
       if (ref.read(narrationPrefsProvider).enabled) workspace.toggle(PanelId.narration);
     case AppCommand.searchSounds:

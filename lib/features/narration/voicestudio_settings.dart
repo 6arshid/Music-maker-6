@@ -6,7 +6,9 @@ import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
+import '../../design/dropdown.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/ai/ai_service.dart';
 import '../../services/file_dialogs.dart';
 import '../../services/narration/voicestudio_app.dart';
 import '../../services/open_link.dart';
@@ -16,14 +18,15 @@ import 'narration_status.dart';
 import 'voicestudio_install_dialog.dart';
 
 /// Settings › Narration: the switch for the whole feature and, while it is
-/// on, the connection to VoiceStudio (state, program, address, API key).
+/// on, which service speaks and the connection to it (for VoiceStudio its
+/// program, address and API key).
 class NarrationSettingsSection extends ConsumerWidget {
   const NarrationSettingsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final on = ref.watch(narrationPrefsProvider.select((p) => p.enabled));
+    final (on, cloud) = ref.watch(narrationPrefsProvider.select((p) => (p.enabled, p.cloud)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -36,7 +39,68 @@ class NarrationSettingsSection extends ConsumerWidget {
             onChanged: ref.read(narrationPrefsProvider.notifier).setEnabled,
           ),
         ),
-        if (on) const NarrationServiceWatch(child: _ServiceSettings()) else SettingsNote(l.narrEnableHint),
+        if (!on)
+          SettingsNote(l.narrEnableHint)
+        else ...[
+          SettingsRow(
+            label: l.narrService,
+            hint: l.narrServiceHint,
+            child: Mm6Dropdown<AiService?>(
+              width: 220,
+              semanticLabel: l.narrService,
+              value: cloud,
+              options: [
+                (null, 'VoiceStudio'),
+                for (final s in AiService.values)
+                  if (s.speaks) (s, s.label),
+              ],
+              onChanged: ref.read(narrationPrefsProvider.notifier).setCloud,
+            ),
+          ),
+          NarrationServiceWatch(child: cloud == null ? const _ServiceSettings() : const _CloudSettings()),
+        ],
+      ],
+    );
+  }
+}
+
+/// The state of a service on the internet; its key is in the AI section.
+class _CloudSettings extends ConsumerWidget {
+  const _CloudSettings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final c = context.colors;
+    final t = context.type;
+    final prefs = ref.watch(narrationPrefsProvider);
+    final v = ref.watch(narrationServiceProvider);
+    final (text, tone) = narrationStatusText(l, ref.watch(settingsProvider), v, prefs, DateTime.now());
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsRow(
+          label: l.audioStatus,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NarrationLed(tone),
+                const SizedBox(width: Sp.x2),
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.sm.copyWith(color: tone == NarrationTone.problem ? c.recordText : c.text2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SettingsNote(l.narrCloudNote(prefs.serviceName)),
       ],
     );
   }
@@ -183,7 +247,7 @@ class _ServiceSettingsState extends ConsumerState<_ServiceSettings> {
         ),
         if (v.launchFailed) note(l.narrStartFailed, color: c.recordText),
         if (v.catalogError case final e? when v.ready)
-          note(l.narrCatalogFailed(narrationErrorText(l, e)), color: c.recordText)
+          note(l.narrCatalogFailed(narrationErrorText(l, e, service: prefs.serviceName)), color: c.recordText)
         else if (v.catalog case final cat? when v.ready)
           note(l.narrCatalogInfo(s.uiDigits('${cat.voices.length}'), s.uiDigits('${cat.presets.length}'))),
         if (canStart)

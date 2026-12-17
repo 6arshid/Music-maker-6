@@ -50,6 +50,7 @@ class QuickGuide extends ConsumerWidget {
       (l.guideMix, l.guideMixText, PanelId.mixer),
       (l.guideMove, l.guideMoveText, null),
       if (narration) (l.guideNarration, l.guideNarrationText, PanelId.narration),
+      (l.guideAssistant, l.guideAssistantText, PanelId.assistant),
       (l.guideSave, l.guideSaveText(key(AppCommand.saveProject)), null),
     ];
     final lang = Localizations.localeOf(context).languageCode;

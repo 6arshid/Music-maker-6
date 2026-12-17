@@ -3,18 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/settings/app_settings.dart';
+import '../../services/ai/ai_service.dart';
 import '../../services/narration/voicestudio_client.dart';
 import '../../services/secret_store.dart';
 
 /// App-wide narration preferences (not saved in projects).
 @immutable
 class NarrationPrefs {
-  const NarrationPrefs({this.enabled = false, this.address = '', this.apiKey = '', this.appPath = ''});
+  const NarrationPrefs({this.enabled = false, this.cloud, this.address = '', this.apiKey = '', this.appPath = ''});
 
   /// Narration is part of the interface. Off: nothing about it shows.
   final bool enabled;
 
-  /// The speech service's address; '' = VoiceStudio on this computer.
+  /// The service on the internet that speaks; null = VoiceStudio.
+  final AiService? cloud;
+
+  /// VoiceStudio's address; '' = on this computer.
   final String address;
 
   /// Sent as a bearer token (VoiceStudio wants one from other computers).
@@ -25,14 +29,26 @@ class NarrationPrefs {
 
   Uri get base => VoiceStudioClient.parseBase(address) ?? VoiceStudioClient.defaultBase;
 
+  /// The name of the service that speaks (the same in every language).
+  String get serviceName => cloud?.label ?? 'VoiceStudio';
+
   /// The service runs on this computer, so it can be found and started.
   bool get isLocal {
+    if (cloud != null) return false;
     final h = base.host.toLowerCase();
     return h == '127.0.0.1' || h == 'localhost' || h == '::1' || h == '[::1]';
   }
 
-  NarrationPrefs copyWith({bool? enabled, String? address, String? apiKey, String? appPath}) => NarrationPrefs(
+  NarrationPrefs copyWith({
+    bool? enabled,
+    AiService? cloud,
+    bool clearCloud = false,
+    String? address,
+    String? apiKey,
+    String? appPath,
+  }) => NarrationPrefs(
     enabled: enabled ?? this.enabled,
+    cloud: clearCloud ? null : (cloud ?? this.cloud),
     address: address ?? this.address,
     apiKey: apiKey ?? this.apiKey,
     appPath: appPath ?? this.appPath,
@@ -42,18 +58,20 @@ class NarrationPrefs {
   bool operator ==(Object other) =>
       other is NarrationPrefs &&
       enabled == other.enabled &&
+      cloud == other.cloud &&
       address == other.address &&
       apiKey == other.apiKey &&
       appPath == other.appPath;
 
   @override
-  int get hashCode => Object.hash(enabled, address, apiKey, appPath);
+  int get hashCode => Object.hash(enabled, cloud, address, apiKey, appPath);
 }
 
 final narrationPrefsProvider = NotifierProvider<NarrationPrefsNotifier, NarrationPrefs>(NarrationPrefsNotifier.new);
 
 class NarrationPrefsNotifier extends Notifier<NarrationPrefs> {
   static const _kEnabled = 'narration.enabled';
+  static const _kCloud = 'narration.service';
   static const _kAddress = 'narration.address';
   static const _kKey = 'narration.apiKey';
   static const _kApp = 'narration.appPath';
@@ -65,6 +83,7 @@ class NarrationPrefsNotifier extends Notifier<NarrationPrefs> {
     final p = ref.watch(sharedPreferencesProvider);
     return NarrationPrefs(
       enabled: p.getBool(_kEnabled) ?? false,
+      cloud: AiService.values.where((s) => s.speaks && s.name == p.getString(_kCloud)).firstOrNull,
       address: p.getString(_kAddress) ?? '',
       apiKey: _readKey(p),
       appPath: p.getString(_kApp) ?? '',
@@ -74,6 +93,12 @@ class NarrationPrefsNotifier extends Notifier<NarrationPrefs> {
   void setEnabled(bool on) {
     state = state.copyWith(enabled: on);
     _prefs.setBool(_kEnabled, on);
+  }
+
+  /// Lets [service] speak from now on (null = VoiceStudio).
+  void setCloud(AiService? service) {
+    state = state.copyWith(cloud: service, clearCloud: service == null);
+    service == null ? _prefs.remove(_kCloud) : _prefs.setString(_kCloud, service.name);
   }
 
   /// False (nothing changes) when [address] is not an http(s) address; ''

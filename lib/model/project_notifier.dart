@@ -1295,9 +1295,19 @@ class ProjectNotifier extends Notifier<Project> {
   /// [narrationStarts]), as one undo step. Lines without a take or already
   /// on the playlist are left out. Returns the new clip ids: empty when
   /// nothing was placed, or when no mixer insert is free for the narrator.
-  List<int> insertNarration(List<int> lineIds, {required int from, required double tempo}) {
+  ///
+  /// [placement] counts instead of the setting when given; with the same
+  /// [mergeKey] several calls are one undo step.
+  List<int> insertNarration(
+    List<int> lineIds, {
+    required int from,
+    required double tempo,
+    NarrationPlacement? placement,
+    String? label,
+    Object? mergeKey,
+  }) {
     final ids = <int>[];
-    edit(_l.histNarrationInsert, (p0) {
+    edit(label ?? _l.histNarrationInsert, mergeKey: mergeKey, (p0) {
       ids.clear();
       final lines = [
         for (final id in lineIds)
@@ -1327,7 +1337,9 @@ class ProjectNotifier extends Notifier<Project> {
         lengths: lengths,
         from: from,
         gapTicks: (s.gapSecs * tempo / 60 * ppq).round(),
-        markers: s.placement == NarrationPlacement.markers ? [for (final m in p.arrangement.markers) m.tick] : const [],
+        markers: (placement ?? s.placement) == NarrationPlacement.markers
+            ? [for (final m in p.arrangement.markers) m.tick]
+            : const [],
         occupied: [
           for (final c in p.arrangement.clips)
             if (c.trackId == track.id) (c.start, c.end),

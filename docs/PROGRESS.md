@@ -14,6 +14,45 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 7 — VoiceStudio narration | done |
 | 8 — Polish, installer | **done** |
 | 9 — Optional: plug-ins, projects of other programs, mobile layouts | part 1 (CLAP) and part 2 (VST, installing, other programs' projects) **done** |
+| AI — assistant, MCP server, online voices (asked for by the user) | **done** |
+
+---
+
+## AI: the assistant, the MCP server and online voices — 2026-12-17
+
+Asked for by the user: an MCP section that connects to ChatGPT, Claude, DeepSeek, Grok, Gemini and ElevenLabs, with a separate API key for each, and that makes narration as well as music.
+
+### Built
+- **Settings › AI · MCP**: a key for each of the six services, checked at once without cost, encrypted with DPAPI and never shown again. The model can be chosen for each service that chats.
+- **AI Assistant** (panel 07, F12; `lib/features/assistant/`): say what you want to hear. The model works with 17 tools in the open project: tempo, channels with our own sounds, patterns, arrangement, markers, levels, reverb and echo, narration text, speaking it, ducking. Everything stays editable, and each step can be undone, except tempo and time signature, which were never part of the undo history. It can be stopped, tried again, and handed to another service in the middle.
+- **MCP server** (`lib/services/mcp/`): the same tools for AI programs on this computer. Off until it is switched on. One button each copies the setup for Claude Code, Codex, Gemini CLI and others.
+- **Online narration voices**: ElevenLabs, Gemini, ChatGPT and Grok, next to VoiceStudio (Settings › Narration › Speech service).
+- **`make_audio`**: with an ElevenLabs key, the assistant or an MCP program can have a song (also with singing) or a sound effect made. It lands on the playlist, and its file in the recordings folder.
+
+### How to try
+1. Settings (Ctrl+,) › AI · MCP: paste a key, press Save, wait for "Works".
+2. F12, then for example: "Make a calm lo-fi beat, 16 bars, and a short spoken intro".
+3. For Claude Code: switch on the MCP server, press "Claude Code" and run the copied line in a terminal.
+
+### Deviations from the spec, and limits
+1. **None of this is in the spec.** It only asks that other narration services can be added later.
+2. **"MCP" alone would not do what was asked.** The chat websites cannot reach a program on this computer, and an API key is not used by MCP. So there are two ways in: keys for the assistant inside the app, and the MCP server for programs outside.
+3. **Claude and DeepSeek have no voices; ElevenLabs has no chat model.** The settings say so for each.
+4. **ChatGPT speaks through the Realtime API**, because OpenAI ends the older speech route in January 2027. That is a conversation model, so the length of what it said is compared with the text.
+5. **Persian**: promised by ElevenLabs (model v4) and Gemini, not by Grok. The panel says so.
+6. **The ElevenLabs v4 model takes no speed**, so that knob is off for it. Its music needs a paid plan there.
+7. **Claude**: when its safety check declines a request, the service may answer with another Claude model (`fallbacks`).
+8. **Not a secret store for shared computers**: on systems other than Windows the keys are kept as plain text in the preferences.
+
+### Verification
+- `flutter analyze`: no issues. `flutter test`: all 921 tests passed. Ten goldens changed because of the new icon, shortcut, guide step and settings section; they were looked at and updated. `flutter build windows --release`: succeeded.
+- New tests: every service against a server on this computer that speaks its protocol (streams, tools, errors, cancelling), the MCP server in the current protocol revision and two older ones, every tool, the conversation, the panel and the settings. They found three real mistakes, all fixed: Enter did not send the message, closing the settings without MCP threw an error, and the introduction promised undo for the tempo.
+- **Real app** (release build, separate user folders, behind all other windows): the installed Claude Code connected with the copied command ("Connected"), the installed Codex read its setup, and a song of 16 bars was written over MCP.
+- **Not tested: real answers of the paid services.** There was no key. Only the addresses and the error format of ElevenLabs were checked against the real service, with a key that is not one.
+- Rust was not touched, so `cargo test` was not run again.
+
+### Next
+The layout for tablets and phones.
 
 ---
 

@@ -132,6 +132,7 @@ class NarrationCatalog {
     this.supportsSteps = true,
     this.supportsPresets = true,
     this.supportsSeed = true,
+    this.supportsSpeed = true,
     this.maxChars = 0,
   });
 
@@ -146,6 +147,7 @@ class NarrationCatalog {
   final bool supportsSteps;
   final bool supportsPresets;
   final bool supportsSeed;
+  final bool supportsSpeed;
 
   /// Longest text per request (0 = no known limit).
   final int maxChars;

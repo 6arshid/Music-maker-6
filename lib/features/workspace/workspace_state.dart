@@ -19,7 +19,10 @@ enum PanelId {
   browser(5),
 
   /// Only while narration is switched on in the settings.
-  narration(6);
+  narration(6),
+
+  /// The AI that makes music and narration on request.
+  assistant(7);
 
   const PanelId(this.number);
   final int number;
@@ -28,10 +31,22 @@ enum PanelId {
 /// Panels that share the main tab area.
 const mainTabPanels = [PanelId.playlist, PanelId.pianoRoll];
 
+/// Panels that share the side opposite the browser.
+const sideTabPanels = [PanelId.narration, PanelId.assistant];
+
+/// The panels [p] takes turns with in one place, itself included; none when
+/// it has a place of its own.
+List<PanelId> tabsWith(PanelId p) => mainTabPanels.contains(p)
+    ? mainTabPanels
+    : sideTabPanels.contains(p)
+    ? sideTabPanels
+    : const [];
+
 class WorkspaceState {
   const WorkspaceState({
     this.visible = const {PanelId.browser, PanelId.channelRack, PanelId.playlist, PanelId.mixer},
     this.activeTab = PanelId.playlist,
+    this.activeSide = PanelId.narration,
     this.maximized,
     this.floating = const {},
     this.browserWidth = 240,
@@ -42,6 +57,7 @@ class WorkspaceState {
 
   final Set<PanelId> visible;
   final PanelId activeTab;
+  final PanelId activeSide;
   final PanelId? maximized;
 
   /// Panels detached from the dock, with their window rectangle; the front
@@ -51,7 +67,8 @@ class WorkspaceState {
   final double rackFraction;
   final double mixerHeight;
 
-  /// The narration panel docks at the side opposite the browser.
+  /// The width of the side opposite the browser, where narration and the
+  /// assistant dock.
   final double narrationWidth;
 
   bool isOpen(PanelId p) => visible.contains(p);
@@ -64,18 +81,22 @@ class WorkspaceState {
   /// The panel in front of the shared tab area (null = neither is docked).
   PanelId? get frontTab => isDocked(activeTab) ? activeTab : mainTabPanels.where(isDocked).firstOrNull;
 
+  /// The same for the side opposite the browser.
+  PanelId? get frontSide => isDocked(activeSide) ? activeSide : sideTabPanels.where(isDocked).firstOrNull;
+
   /// Whether the panel can be seen: open, and neither behind the other tab
   /// nor behind a maximized panel.
   bool isShown(PanelId p) {
     if (!isOpen(p)) return false;
     if (isFloating(p)) return true;
     if (filling case final m?) return m == p;
-    return !mainTabPanels.contains(p) || frontTab == p;
+    return tabsWith(p).isEmpty || frontTab == p || frontSide == p;
   }
 
   WorkspaceState copyWith({
     Set<PanelId>? visible,
     PanelId? activeTab,
+    PanelId? activeSide,
     PanelId? maximized,
     bool clearMaximized = false,
     Map<PanelId, Rect>? floating,
@@ -86,6 +107,7 @@ class WorkspaceState {
   }) => WorkspaceState(
     visible: visible ?? this.visible,
     activeTab: activeTab ?? this.activeTab,
+    activeSide: activeSide ?? this.activeSide,
     maximized: clearMaximized ? null : (maximized ?? this.maximized),
     floating: floating ?? this.floating,
     browserWidth: browserWidth ?? this.browserWidth,
@@ -97,7 +119,8 @@ class WorkspaceState {
 
 /// The sizes the docked side panels and the mixer are drawn with in a
 /// workspace of [room]: the user's, as long as the middle stays usable. In
-/// a small window narration gives way first, then the browser.
+/// a small window the side of narration and the assistant gives way first, then
+/// the browser.
 ({double browser, double narration, double mixer}) dockSizes(WorkspaceState ws, Size room) {
   const splitter = 4.0;
   const minMiddle = 440.0;
@@ -107,7 +130,7 @@ class WorkspaceState {
   const minMixer = WorkspaceNotifier.minMixerHeight;
 
   final hasBrowser = ws.isDocked(PanelId.browser);
-  final hasNarration = ws.isDocked(PanelId.narration);
+  final hasNarration = ws.frontSide != null;
   var browser = hasBrowser ? ws.browserWidth : 0.0;
   var narration = hasNarration ? ws.narrationWidth : 0.0;
   final sides = room.width - minMiddle - (hasBrowser ? splitter : 0) - (hasNarration ? splitter : 0);
@@ -130,10 +153,15 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   @override
   WorkspaceState build() {
     // The narration panel comes and goes with its switch.
-    ref.listen<bool>(
-      narrationPrefsProvider.select((p) => p.enabled),
-      (_, on) => on ? show(PanelId.narration) : close(PanelId.narration),
-    );
+    ref.listen<bool>(narrationPrefsProvider.select((p) => p.enabled), (_, on) {
+      if (!on) return close(PanelId.narration);
+      // The assistant may have switched it on: it stays in front.
+      if (state.frontSide == PanelId.assistant && state.isShown(PanelId.assistant)) {
+        state = state.copyWith(activeSide: PanelId.assistant, visible: {...state.visible, PanelId.narration});
+      } else {
+        show(PanelId.narration);
+      }
+    });
     final saved = SavedLayout.panels(ref.read(sharedPreferencesProvider));
     if (saved == null) return _initial();
     // It may have been saved while narration was on.
@@ -163,17 +191,21 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   /// Opens [p] if need be, brings it into view and gives it the keyboard:
   /// its editor, or the control [on].
   void show(PanelId p, {FocusNode? on}) {
-    final tab = mainTabPanels.contains(p);
-    var next = state.copyWith(visible: {...state.visible, p}, activeTab: tab ? p : null);
+    final tabs = tabsWith(p);
+    var next = _inFront(p).copyWith(visible: {...state.visible, p});
     // The tabs share one place, maximized too; any other panel would stay
     // hidden behind the maximized one.
     if (next.filling case final m? when m != p && !next.isFloating(p)) {
-      next = tab && mainTabPanels.contains(m) ? next.copyWith(maximized: p) : next.copyWith(clearMaximized: true);
+      next = tabs.contains(m) ? next.copyWith(maximized: p) : next.copyWith(clearMaximized: true);
     }
     state = next;
     front(p);
     ref.read(panelFocusProvider.notifier).focus(p, on: on);
   }
+
+  /// [state] with [p] as the chosen tab of its place.
+  WorkspaceState _inFront(PanelId p) =>
+      state.copyWith(activeTab: mainTabPanels.contains(p) ? p : null, activeSide: sideTabPanels.contains(p) ? p : null);
 
   /// Puts a floating panel over the other ones.
   void front(PanelId p) {
@@ -201,9 +233,15 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
     if (!state.isOpen(p)) return;
     final visible = {...state.visible}..remove(p);
     final floating = {...state.floating}..remove(p);
-    var tab = state.activeTab;
-    if (tab == p) tab = mainTabPanels.firstWhere((t) => t != p && visible.contains(t), orElse: () => tab);
-    state = state.copyWith(visible: visible, floating: floating, activeTab: tab, clearMaximized: state.maximized == p);
+    PanelId left(PanelId tab) =>
+        tab == p ? tabsWith(p).firstWhere((t) => t != p && visible.contains(t), orElse: () => tab) : tab;
+    state = state.copyWith(
+      visible: visible,
+      floating: floating,
+      activeTab: left(state.activeTab),
+      activeSide: left(state.activeSide),
+      clearMaximized: state.maximized == p,
+    );
   }
 
   /// Fills the workspace with [p] (a floating one docks), or goes back to
@@ -211,12 +249,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   void toggleMaximize(PanelId p) {
     state = state.filling == p
         ? state.copyWith(clearMaximized: true)
-        : state.copyWith(
-            maximized: p,
-            visible: {...state.visible, p},
-            floating: {...state.floating}..remove(p),
-            activeTab: mainTabPanels.contains(p) ? p : null,
-          );
+        : _inFront(p).copyWith(maximized: p, visible: {...state.visible, p}, floating: {...state.floating}..remove(p));
     ref.read(panelFocusProvider.notifier).focus(p);
   }
 

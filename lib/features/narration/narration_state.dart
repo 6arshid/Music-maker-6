@@ -10,9 +10,11 @@ import '../../core/app_dirs.dart';
 import '../../engine/engine_api.dart';
 import '../../model/narration.dart';
 import '../../model/project_notifier.dart';
+import '../../services/narration/cloud_voices.dart';
 import '../../services/narration/narration_provider.dart';
 import '../../services/narration/voicestudio_app.dart';
 import '../../services/narration/voicestudio_client.dart';
+import '../assistant/ai_prefs.dart';
 import '../browser/browser_state.dart';
 import '../transport/transport_state.dart';
 import 'narration_prefs.dart';
@@ -23,12 +25,26 @@ export 'narration_prefs.dart';
 /// The speech service, made again when the address or key change; null
 /// while narration is off.
 final narrationProviderProvider = Provider<NarrationProvider?>((ref) {
-  final (enabled, base, key) = ref.watch(narrationPrefsProvider.select((p) => (p.enabled, p.base, p.apiKey)));
+  final (enabled, cloud) = ref.watch(narrationPrefsProvider.select((p) => (p.enabled, p.cloud)));
   if (!enabled) return null;
+  if (cloud != null) {
+    final voices = ref.watch(cloudVoicesFactoryProvider)(
+      cloud,
+      ref.watch(aiPrefsProvider.select((p) => p.keyOf(cloud))),
+    );
+    ref.onDispose(voices.close);
+    return voices;
+  }
+  final (base, key) = ref.watch(narrationPrefsProvider.select((p) => (p.base, p.apiKey)));
   final client = VoiceStudioClient(base: base, apiKey: key);
   ref.onDispose(client.close);
   return client;
 });
+
+/// Makes the voices of a service on the internet; replaced in tests.
+final cloudVoicesFactoryProvider = Provider<NarrationProvider Function(AiService service, String key)>(
+  (ref) => createCloudVoices,
+);
 
 /// Finding and starting VoiceStudio; replaced in tests.
 final voiceStudioHostProvider = Provider<VoiceStudioHost>((ref) => VoiceStudioHost());
@@ -388,7 +404,13 @@ class NarrationJobsNotifier extends Notifier<Map<int, NarrationJob>> {
 
   /// Queues takes for [lineIds] (lines already queued or running stay).
   void generate(Iterable<int> lineIds) {
-    final settings = ref.read(projectProvider).narration.settings;
+    var settings = ref.read(projectProvider).narration.settings;
+    // A voice of another service means nothing to one on the internet: it
+    // takes its usual voice, and the take should not say otherwise.
+    final voices = ref.read(narrationServiceProvider).catalog;
+    if (ref.read(narrationPrefsProvider).cloud != null && voices?.voice(settings.voiceId) == null) {
+      settings = settings.copyWith(voiceId: '', voiceName: '');
+    }
     for (final id in lineIds) {
       if (state[id]?.active ?? false) continue;
       _queue.add((id, settings, _generation));

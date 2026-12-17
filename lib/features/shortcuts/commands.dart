@@ -69,6 +69,7 @@ enum AppCommand {
   panelBrowser(CommandGroup.view, [KeyCombo(LogicalKeyboardKey.f8)]),
   panelMixer(CommandGroup.view, [KeyCombo(LogicalKeyboardKey.f9)]),
   panelNarration(CommandGroup.view, [KeyCombo(LogicalKeyboardKey.f10)]),
+  panelAssistant(CommandGroup.view, [KeyCombo(LogicalKeyboardKey.f12)]),
   searchSounds(CommandGroup.view, [KeyCombo(LogicalKeyboardKey.keyF, control: true)]),
   maximizePanel(CommandGroup.view, [KeyCombo(LogicalKeyboardKey.f11)]),
   nextPanel(CommandGroup.view, [KeyCombo(LogicalKeyboardKey.tab, control: true)], repeats: true),
@@ -158,6 +159,7 @@ AppCommand panelCommand(PanelId p) => switch (p) {
   PanelId.mixer => AppCommand.panelMixer,
   PanelId.browser => AppCommand.panelBrowser,
   PanelId.narration => AppCommand.panelNarration,
+  PanelId.assistant => AppCommand.panelAssistant,
 };
 
 String commandGroupTitle(L10n l, CommandGroup g) => switch (g) {
@@ -189,6 +191,7 @@ String commandTitle(L10n l, AppCommand c) => switch (c) {
   AppCommand.panelBrowser => l.panelBrowser,
   AppCommand.panelMixer => l.panelMixer,
   AppCommand.panelNarration => l.panelNarration,
+  AppCommand.panelAssistant => l.panelAssistant,
   AppCommand.searchSounds => l.cmdSearchSounds,
   AppCommand.maximizePanel => l.cmdMaximizePanel,
   AppCommand.nextPanel => l.cmdNextPanel,

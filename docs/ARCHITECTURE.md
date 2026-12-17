@@ -43,8 +43,8 @@ lib/
   model/      Project, Pattern, Channel, Note, Clip, Track, MixerInsert, Automation… (immutable, JSON)
   commands/   Command, CommandStack (undo/redo), edit commands
   engine/     EngineBridge (FRB wrapper), EngineSync (model → commands), Telemetry
-  features/   transport/ channel_rack/ piano_roll/ playlist/ mixer/ browser/ settings/ about/ narration/ design_board/
-  services/   project_io (.mm6 zip), autosave, recent, export, narration/
+  features/   transport/ channel_rack/ piano_roll/ playlist/ mixer/ browser/ settings/ about/ narration/ assistant/ design_board/
+  services/   project_io (.mm6 zip), autosave, recent, export, narration/, ai/, mcp/
 ```
 - Riverpod (manual `Notifier`s, without riverpod_generator to keep builds light) · `flutter_localizations` + `intl` + ARB · `shared_preferences` (settings) · `package_info_plus`, `url_launcher`, `file_selector`, `archive`, `crypto`: all MIT/BSD. HTTP is `dart:io`'s own client.
 - **No Material look:** a `ThemeData` with `splashFactory: NoSplash`, no AppBar or Material icons; all of our own widgets. Every color comes from `Mm6Colors`.
@@ -163,6 +163,28 @@ NarrationPanel ── NarrationActions ──┬─ narrationServiceProvider   s
   - Ducking is a "Music" bus whose first effect is the sidechain compressor Tide, keyed by the narrator's insert. Everything that fed the master directly is moved onto that bus.
   - The engine has no narration code at all.
 - **Off means absent.** With the switch off, `narrationProviderProvider` is null, the panel is not part of the workspace, and no request is sent.
+- **Online voices** (`cloud_voices.dart`) are four more `NarrationProvider`s: ElevenLabs, Gemini, OpenAI (over its Realtime WebSocket) and Grok. They use the keys of the assistant. `NarrationPrefs.cloud` says which one speaks; null is VoiceStudio.
+
+## The AI assistant and the MCP server
+
+Both give a language model the same tools; they differ in who runs the model.
+
+```
+AssistantPanel ─ AssistantChat ─ AiSession (one per service) ──▶ the API of the service
+                      │ the model asks for tools
+                      ▼
+               AssistantTools ─▶ ProjectNotifier, transport, narration   (what the user does by hand)
+                      ▲
+McpServer (127.0.0.1) ┘ ◀── Claude Code, Codex, Gemini CLI …
+```
+
+- **`AssistantTools`** (`lib/features/assistant/assistant_tools.dart`) is the only way from a model into the app. A tool checks all of its input before it changes anything, makes one undo step, and answers with what came of it. Mistakes are answered with what is allowed, so the model can correct itself. Paths of files are never told, only their names.
+- **Notes are text** (`note_text.dart`): `0 C4+E4+G4 8 70` is a chord at step 0, eight steps long; drums can be a grid, `x---x---`. This is shorter than JSON and models make fewer mistakes with it. The changes themselves are pure functions on `Project` (`song_edits.dart`).
+- **`AiClient` / `AiSession`** (`lib/services/ai/`): one interface, four wire formats: Claude Messages, OpenAI Responses (ChatGPT and Grok), Gemini Interactions, and chat completions (DeepSeek). A session keeps the messages in the service's own form, because most of them want their reasoning back unchanged. All of it streams and can be cancelled. After an error, or when the service changes, a new session gets the conversation as plain text.
+- **`SoundMaker`** (`lib/services/ai/elevenlabs.dart`) makes finished recordings for the tool `make_audio`. A request is never repeated by itself, because each may be paid for, and the file is kept even when the project is gone by then. ElevenLabs has no chat model (`AiService.chats`), so the assistant never offers it.
+- **`McpServer`** (`lib/services/mcp/`) speaks the streamable HTTP transport on `dart:io`, in the stateless revision 2026-07-28 and in the three before it. It listens on 127.0.0.1 only, wants the secret with every request, and refuses requests from web pages (`Origin`) and for other host names. Long tools send progress, so that clients do not give up.
+- **Keys** are checked by asking for the list of models, which costs nothing. They are never shown again, logged, or part of an answer.
+- A model that goes round in circles is stopped after 40 rounds, and the assistant stops when another project is opened.
 
 ## Windows specifics
 
@@ -205,7 +227,7 @@ The runner also swallows `SC_KEYMENU` for Alt and F10 alone. Otherwise one tap w
 
 ### What the app remembers, and where
 - Settings, shortcuts, panel layout and window place: the app's preferences. Layout and place are written when the app closes (`SavedLayout`). A saved layout that cannot be read is ignored.
-- The API key for VoiceStudio: in the preferences too, sealed with the DPAPI of Windows (`SecretStore`). Only this user on this computer can open it. A key an earlier version wrote in plain text is sealed when it is read.
+- The API keys (VoiceStudio, the AI services) and the secret of the MCP server: in the preferences too, sealed with the DPAPI of Windows (`SecretStore`). Only this user on this computer can open it. A key an earlier version wrote in plain text is sealed when it is read.
 - Uncaught errors: `%APPDATA%\Music Maker 6\Logs\errors.log` (`ErrorLog`), at most 256 KB and one older file. Nothing is sent.
 
 ---

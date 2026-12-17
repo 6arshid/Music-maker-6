@@ -1647,7 +1647,7 @@
   "narrInsertName": "Narrator",
   "narrMusicBusName": "Music",
   "narrEnable": "Narration panel",
-  "narrEnableHint": "Speaks your text with VoiceStudio and places it on a Narrator track. Off: nothing about it shows in the app.",
+  "narrEnableHint": "Speaks your text and places it on a Narrator track. Off: nothing about it shows in the app.",
   "narrOff": "Off",
   "narrOn": "On",
   "narrChecking": "Checking…",
@@ -1814,9 +1814,12 @@
       }
     }
   },
-  "narrVoiceMissing": "{name} (not in this VoiceStudio)",
+  "narrVoiceMissing": "{name} (not in {service})",
   "@narrVoiceMissing": {
     "placeholders": {
+      "service": {
+        "type": "String"
+      },
       "name": {
         "type": "String"
       }
@@ -1824,9 +1827,12 @@
   },
   "narrLanguage": "Language",
   "narrLangAuto": "Auto",
-  "narrLangUnknown": "The active engine of VoiceStudio does not list {language}.",
+  "narrLangUnknown": "{service} does not list {language} among its languages.",
   "@narrLangUnknown": {
     "placeholders": {
+      "service": {
+        "type": "String"
+      },
       "language": {
         "type": "String"
       }
@@ -1847,7 +1853,14 @@
   "narrSeedHint": "The same seed, text and settings give the same reading.",
   "narrSeedRandom": "Random",
   "narrSeedFixed": "Fixed",
-  "narrUnsupported": "This VoiceStudio does not take this setting.",
+  "narrUnsupported": "{service} does not take this setting.",
+  "@narrUnsupported": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
   "narrScript": "Text",
   "narrScriptPlaceholder": "Write or paste what the narrator says…",
   "narrSplitLines": "Each line",
@@ -1908,9 +1921,12 @@
     }
   },
   "narrOutdated": "The text changed after this take.",
-  "narrTooLong": "Longer than {n} characters: this VoiceStudio refuses it. Split it.",
+  "narrTooLong": "Longer than {n} characters: {service} refuses it. Split it.",
   "@narrTooLong": {
     "placeholders": {
+      "service": {
+        "type": "String"
+      },
       "n": {
         "type": "String"
       }
@@ -1933,9 +1949,12 @@
   "narrConnecting": "Sending…",
   "narrGenerating": "Speaking…",
   "narrReceiving": "Receiving…",
-  "narrBusyRetry": "VoiceStudio is busy; attempt {n} in {secs} s",
+  "narrBusyRetry": "{service} is busy; attempt {n} in {secs} s",
   "@narrBusyRetry": {
     "placeholders": {
+      "service": {
+        "type": "String"
+      },
       "n": {
         "type": "String"
       },
@@ -1954,29 +1973,66 @@
   },
   "narrRetry": "Try again",
   "narrDismiss": "Dismiss",
-  "narrErrOffline": "VoiceStudio does not answer.",
-  "narrErrUnauthorized": "VoiceStudio refuses the API key. Check it in the settings.",
-  "narrErrRejected": "VoiceStudio refused this line: {error}",
+  "narrErrOffline": "{service} does not answer.",
+  "@narrErrOffline": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrErrUnauthorized": "{service} refuses the API key. Check it in the settings.",
+  "@narrErrUnauthorized": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrErrRejected": "{service} refused this line: {error}",
   "@narrErrRejected": {
     "placeholders": {
+      "service": {
+        "type": "String"
+      },
       "error": {
         "type": "String"
       }
     }
   },
-  "narrErrBusy": "VoiceStudio stayed busy for too long.",
-  "narrErrTimeout": "VoiceStudio did not finish in time.",
-  "narrErrBadAudio": "VoiceStudio sent something that is not a WAV file ({error}).",
+  "narrErrBusy": "{service} stayed busy for too long.",
+  "@narrErrBusy": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrErrTimeout": "{service} did not finish in time.",
+  "@narrErrTimeout": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrErrBadAudio": "{service} sent something that is not a WAV file ({error}).",
   "@narrErrBadAudio": {
     "placeholders": {
+      "service": {
+        "type": "String"
+      },
       "error": {
         "type": "String"
       }
     }
   },
-  "narrErrServer": "VoiceStudio reported an error: {error}",
+  "narrErrServer": "{service} reported an error: {error}",
   "@narrErrServer": {
     "placeholders": {
+      "service": {
+        "type": "String"
+      },
       "error": {
         "type": "String"
       }
@@ -2874,5 +2930,267 @@
         "type": "String"
       }
     }
-  }
+  },
+  "narrService": "Speech service",
+  "narrServiceHint": "VoiceStudio runs on your computer. The others speak over the internet, with the API key from “AI · MCP”.",
+  "narrCloudReady": "Ready · {service}",
+  "@narrCloudReady": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrCloudNoKey": "{service} has no API key yet",
+  "@narrCloudNoKey": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrCloudOffline": "{service} cannot be reached",
+  "@narrCloudOffline": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrCloudVoiceHint": "The voices of {service}.",
+  "@narrCloudVoiceHint": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "narrCloudNote": "The text you have spoken goes to {service}, and its price applies. The voice is made by AI: say so where you publish it.",
+  "@narrCloudNote": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAssistant": "AI Assistant",
+  "histAssistant": "AI: {what}",
+  "@histAssistant": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "aiToolProject": "Look at the project",
+  "aiToolNotes": "Read notes",
+  "aiToolSong": "Song settings",
+  "aiToolAddChannels": "Add channels",
+  "aiToolSetChannels": "Change channels",
+  "aiToolPattern": "Write a pattern",
+  "aiToolArrange": "Arrange the song",
+  "aiToolDelete": "Delete",
+  "aiToolClear": "Clear the music",
+  "aiToolPlay": "Play",
+  "aiToolStop": "Stop playing",
+  "aiToolWriteText": "Write narration text",
+  "aiToolEditText": "Edit narration text",
+  "aiToolVoices": "Look at the voices",
+  "aiToolSpeak": "Speak the narration",
+  "aiToolDuck": "Duck the music",
+  "aiToolMakeAudio": "Make a recording",
+  "aiIntro": "Say what you want to hear. The assistant writes notes, sounds and narration into your project. Undo takes its steps back, all but the tempo and the time signature.",
+  "aiExamples": "For example",
+  "aiExampleBeat": "Make a calm lo-fi beat with drums, bass and electric piano, 16 bars",
+  "aiExampleNarration": "Write a short intro for my podcast, speak it, and put soft music under it",
+  "aiExampleMore": "Add a melody and a break to the song I have",
+  "aiNoKeyYet": "The assistant needs a key. Enter the API key of ChatGPT, Claude, Gemini, Grok or DeepSeek in the settings; one is enough.",
+  "aiEnterKey": "Enter a key…",
+  "aiOpenSettings": "AI settings…",
+  "aiMessage": "Message",
+  "aiPlaceholder": "What should it make?",
+  "aiSend": "Send",
+  "aiSendHint": "Enter sends, Shift+Enter starts a new line.",
+  "aiStop": "Stop",
+  "aiStopHint": "Stops the assistant. What it has done so far stays.",
+  "aiNewChat": "New conversation",
+  "aiNewChatHint": "Forgets this conversation; the project stays as it is.",
+  "aiThinking": "Thinking… {secs} s",
+  "@aiThinking": {
+    "placeholders": {
+      "secs": {
+        "type": "String"
+      }
+    }
+  },
+  "aiYou": "You",
+  "aiService": "AI service",
+  "aiModel": "Model",
+  "aiStopped": "Stopped.",
+  "aiRetry": "Try again",
+  "aiCutOff": "The answer became too long and was cut off. Write “go on” to continue.",
+  "aiRefused": "{service} declined to answer this.",
+  "@aiRefused": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTooMany": "It stopped after {n} rounds. Write “go on” to continue.",
+  "@aiTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiOtherProject": "Another project was opened, so the work stopped.",
+  "aiErrOffline": "{service} cannot be reached. Check the internet connection.",
+  "@aiErrOffline": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiErrKey": "{service} refuses the API key. Check it in the settings.",
+  "@aiErrKey": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiErrCredit": "The {service} account has no credit left.",
+  "@aiErrCredit": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiErrBusy": "{service} is busy, or the limit of your account is reached. Try again in a moment.",
+  "@aiErrBusy": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiErrRejected": "{service} refused the request: {error}",
+  "@aiErrRejected": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiErrTimeout": "{service} did not answer in time.",
+  "@aiErrTimeout": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiErrServer": "{service} reported an error: {error}",
+  "@aiErrServer": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSectionAi": "AI · MCP",
+  "aiKeysNote": "Each service has its own key, made on its own site and paid there. A key is kept on this computer, on Windows encrypted for your account, and is sent only to its own service. What you write to the assistant and a description of the project go to the service you choose.",
+  "aiKeyOf": "{service} API key",
+  "@aiKeyOf": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyDoesAll": "Music and narration voices",
+  "aiKeyDoesSound": "Narration voices, songs and sound effects; it does not chat",
+  "aiKeyWorks": "Works",
+  "aiKeyDoesMusic": "Music and narration text; it has no voices",
+  "aiKeyGet": "Get a key",
+  "aiKeySave": "Save",
+  "aiKeyRemove": "Remove",
+  "aiKeyRemoveOf": "Remove the {service} key",
+  "@aiKeyRemoveOf": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKeyNone": "No key",
+  "aiKeySaved": "Saved",
+  "aiKeyChecking": "Checking…",
+  "aiKeyGood": "Works · {n} models",
+  "@aiKeyGood": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiModelOf": "Model of {service}",
+  "@aiModelOf": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpServer": "MCP server",
+  "mcpServerHint": "Lets AI programs on this computer, such as Claude Code, Codex or Gemini CLI, make music and narration in the open project. Nothing outside this computer can connect.",
+  "mcpRunning": "Running",
+  "mcpStarting": "Starting…",
+  "mcpClient": "Connected: {name}",
+  "@mcpClient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpFailed": "Port {port} is in use. Choose another one.",
+  "@mcpFailed": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpPort": "Port",
+  "mcpPortBad": "Write a number from 1024 to 65535.",
+  "mcpAddress": "Address",
+  "mcpCopyFor": "Copy the setup for",
+  "mcpCopyForHint": "It contains the secret that lets a program in: do not show it to others.",
+  "mcpOther": "Others (JSON)",
+  "mcpCopiedCommand": "Copied. Run it in a terminal.",
+  "mcpCopiedConfig": "Copied. Paste it into {file}.",
+  "@mcpCopiedConfig": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "mcpCopiedOther": "Copied. Paste it into the MCP settings of the program.",
+  "mcpNewSecret": "New secret",
+  "mcpNewSecretHint": "Programs that were set up before must be set up again.",
+  "mcpWebNote": "The websites of ChatGPT, Claude, Gemini, Grok and DeepSeek cannot reach a program on your computer. To use them here, enter their API key above.",
+  "guideAssistant": "Let AI help",
+  "guideAssistantText": "Enter the key of one service in the settings, open the assistant and write what you want. It makes channels, patterns and narration you can change yourself afterwards."
 }

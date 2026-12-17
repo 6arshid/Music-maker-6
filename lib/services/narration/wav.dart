@@ -9,6 +9,7 @@ class WavInfo {
     required this.sampleRate,
     required this.bitsPerSample,
     required this.dataBytes,
+    this.dataStart = 44,
   });
 
   /// 1 = PCM, 3 = IEEE float, 0xFFFE = extensible.
@@ -19,6 +20,9 @@ class WavInfo {
 
   /// Length of the sample data.
   final int dataBytes;
+
+  /// Where it begins in the file.
+  final int dataStart;
 
   int get frameBytes => channels * ((bitsPerSample + 7) ~/ 8);
 
@@ -50,10 +54,40 @@ WavInfo? parseWav(Uint8List bytes) {
       if (channels == 0 || rate == 0 || bits == 0) return null;
       final rest = bytes.length - body;
       final len = size == 0 || size == 0xFFFFFFFF || size > rest ? rest : size;
-      return WavInfo(format: format, channels: channels, sampleRate: rate, bitsPerSample: bits, dataBytes: len);
+      return WavInfo(
+        format: format,
+        channels: channels,
+        sampleRate: rate,
+        bitsPerSample: bits,
+        dataBytes: len,
+        dataStart: body,
+      );
     }
     // Chunks are padded to an even size.
     at = body + size + (size & 1);
   }
   return null;
+}
+
+/// A WAV file of raw 16-bit little-endian samples.
+Uint8List pcm16Wav(Uint8List pcm, {required int sampleRate, int channels = 1}) {
+  final size = pcm.length & ~1;
+  final out = Uint8List(44 + size);
+  final d = ByteData.sublistView(out);
+  void tag(int at, String text) => out.setAll(at, text.codeUnits);
+  tag(0, 'RIFF');
+  d.setUint32(4, 36 + size, Endian.little);
+  tag(8, 'WAVEfmt ');
+  d
+    ..setUint32(16, 16, Endian.little)
+    ..setUint16(20, 1, Endian.little)
+    ..setUint16(22, channels, Endian.little)
+    ..setUint32(24, sampleRate, Endian.little)
+    ..setUint32(28, sampleRate * channels * 2, Endian.little)
+    ..setUint16(32, channels * 2, Endian.little)
+    ..setUint16(34, 16, Endian.little);
+  tag(36, 'data');
+  d.setUint32(40, size, Endian.little);
+  out.setRange(44, 44 + size, pcm);
+  return out;
 }

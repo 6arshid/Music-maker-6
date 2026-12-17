@@ -2654,7 +2654,7 @@ class L10nEn extends L10n {
 
   @override
   String get narrEnableHint =>
-      'Speaks your text with VoiceStudio and places it on a Narrator track. Off: nothing about it shows in the app.';
+      'Speaks your text and places it on a Narrator track. Off: nothing about it shows in the app.';
 
   @override
   String get narrOff => 'Off';
@@ -2904,8 +2904,8 @@ class L10nEn extends L10n {
   }
 
   @override
-  String narrVoiceMissing(String name) {
-    return '$name (not in this VoiceStudio)';
+  String narrVoiceMissing(String service, String name) {
+    return '$name (not in $service)';
   }
 
   @override
@@ -2915,8 +2915,8 @@ class L10nEn extends L10n {
   String get narrLangAuto => 'Auto';
 
   @override
-  String narrLangUnknown(String language) {
-    return 'The active engine of VoiceStudio does not list $language.';
+  String narrLangUnknown(String service, String language) {
+    return '$service does not list $language among its languages.';
   }
 
   @override
@@ -2966,7 +2966,9 @@ class L10nEn extends L10n {
   String get narrSeedFixed => 'Fixed';
 
   @override
-  String get narrUnsupported => 'This VoiceStudio does not take this setting.';
+  String narrUnsupported(String service) {
+    return '$service does not take this setting.';
+  }
 
   @override
   String get narrScript => 'Text';
@@ -3054,8 +3056,8 @@ class L10nEn extends L10n {
   String get narrOutdated => 'The text changed after this take.';
 
   @override
-  String narrTooLong(String n) {
-    return 'Longer than $n characters: this VoiceStudio refuses it. Split it.';
+  String narrTooLong(String service, String n) {
+    return 'Longer than $n characters: $service refuses it. Split it.';
   }
 
   @override
@@ -3091,8 +3093,8 @@ class L10nEn extends L10n {
   String get narrReceiving => 'Receiving…';
 
   @override
-  String narrBusyRetry(String n, String secs) {
-    return 'VoiceStudio is busy; attempt $n in $secs s';
+  String narrBusyRetry(String service, String n, String secs) {
+    return '$service is busy; attempt $n in $secs s';
   }
 
   @override
@@ -3107,30 +3109,38 @@ class L10nEn extends L10n {
   String get narrDismiss => 'Dismiss';
 
   @override
-  String get narrErrOffline => 'VoiceStudio does not answer.';
-
-  @override
-  String get narrErrUnauthorized => 'VoiceStudio refuses the API key. Check it in the settings.';
-
-  @override
-  String narrErrRejected(String error) {
-    return 'VoiceStudio refused this line: $error';
+  String narrErrOffline(String service) {
+    return '$service does not answer.';
   }
 
   @override
-  String get narrErrBusy => 'VoiceStudio stayed busy for too long.';
-
-  @override
-  String get narrErrTimeout => 'VoiceStudio did not finish in time.';
-
-  @override
-  String narrErrBadAudio(String error) {
-    return 'VoiceStudio sent something that is not a WAV file ($error).';
+  String narrErrUnauthorized(String service) {
+    return '$service refuses the API key. Check it in the settings.';
   }
 
   @override
-  String narrErrServer(String error) {
-    return 'VoiceStudio reported an error: $error';
+  String narrErrRejected(String service, String error) {
+    return '$service refused this line: $error';
+  }
+
+  @override
+  String narrErrBusy(String service) {
+    return '$service stayed busy for too long.';
+  }
+
+  @override
+  String narrErrTimeout(String service) {
+    return '$service did not finish in time.';
+  }
+
+  @override
+  String narrErrBadAudio(String service, String error) {
+    return '$service sent something that is not a WAV file ($error).';
+  }
+
+  @override
+  String narrErrServer(String service, String error) {
+    return '$service reported an error: $error';
   }
 
   @override
@@ -4502,4 +4512,342 @@ class L10nEn extends L10n {
   String importSessionLeftText(String count) {
     return '$count clips of the Session view are not part of the arrangement and were left out.';
   }
+
+  @override
+  String get narrService => 'Speech service';
+
+  @override
+  String get narrServiceHint =>
+      'VoiceStudio runs on your computer. The others speak over the internet, with the API key from “AI · MCP”.';
+
+  @override
+  String narrCloudReady(String service) {
+    return 'Ready · $service';
+  }
+
+  @override
+  String narrCloudNoKey(String service) {
+    return '$service has no API key yet';
+  }
+
+  @override
+  String narrCloudOffline(String service) {
+    return '$service cannot be reached';
+  }
+
+  @override
+  String narrCloudVoiceHint(String service) {
+    return 'The voices of $service.';
+  }
+
+  @override
+  String narrCloudNote(String service) {
+    return 'The text you have spoken goes to $service, and its price applies. The voice is made by AI: say so where you publish it.';
+  }
+
+  @override
+  String get panelAssistant => 'AI Assistant';
+
+  @override
+  String histAssistant(String what) {
+    return 'AI: $what';
+  }
+
+  @override
+  String get aiToolProject => 'Look at the project';
+
+  @override
+  String get aiToolNotes => 'Read notes';
+
+  @override
+  String get aiToolSong => 'Song settings';
+
+  @override
+  String get aiToolAddChannels => 'Add channels';
+
+  @override
+  String get aiToolSetChannels => 'Change channels';
+
+  @override
+  String get aiToolPattern => 'Write a pattern';
+
+  @override
+  String get aiToolArrange => 'Arrange the song';
+
+  @override
+  String get aiToolDelete => 'Delete';
+
+  @override
+  String get aiToolClear => 'Clear the music';
+
+  @override
+  String get aiToolPlay => 'Play';
+
+  @override
+  String get aiToolStop => 'Stop playing';
+
+  @override
+  String get aiToolWriteText => 'Write narration text';
+
+  @override
+  String get aiToolEditText => 'Edit narration text';
+
+  @override
+  String get aiToolVoices => 'Look at the voices';
+
+  @override
+  String get aiToolSpeak => 'Speak the narration';
+
+  @override
+  String get aiToolDuck => 'Duck the music';
+
+  @override
+  String get aiToolMakeAudio => 'Make a recording';
+
+  @override
+  String get aiIntro =>
+      'Say what you want to hear. The assistant writes notes, sounds and narration into your project. Undo takes its steps back, all but the tempo and the time signature.';
+
+  @override
+  String get aiExamples => 'For example';
+
+  @override
+  String get aiExampleBeat => 'Make a calm lo-fi beat with drums, bass and electric piano, 16 bars';
+
+  @override
+  String get aiExampleNarration => 'Write a short intro for my podcast, speak it, and put soft music under it';
+
+  @override
+  String get aiExampleMore => 'Add a melody and a break to the song I have';
+
+  @override
+  String get aiNoKeyYet =>
+      'The assistant needs a key. Enter the API key of ChatGPT, Claude, Gemini, Grok or DeepSeek in the settings; one is enough.';
+
+  @override
+  String get aiEnterKey => 'Enter a key…';
+
+  @override
+  String get aiOpenSettings => 'AI settings…';
+
+  @override
+  String get aiMessage => 'Message';
+
+  @override
+  String get aiPlaceholder => 'What should it make?';
+
+  @override
+  String get aiSend => 'Send';
+
+  @override
+  String get aiSendHint => 'Enter sends, Shift+Enter starts a new line.';
+
+  @override
+  String get aiStop => 'Stop';
+
+  @override
+  String get aiStopHint => 'Stops the assistant. What it has done so far stays.';
+
+  @override
+  String get aiNewChat => 'New conversation';
+
+  @override
+  String get aiNewChatHint => 'Forgets this conversation; the project stays as it is.';
+
+  @override
+  String aiThinking(String secs) {
+    return 'Thinking… $secs s';
+  }
+
+  @override
+  String get aiYou => 'You';
+
+  @override
+  String get aiService => 'AI service';
+
+  @override
+  String get aiModel => 'Model';
+
+  @override
+  String get aiStopped => 'Stopped.';
+
+  @override
+  String get aiRetry => 'Try again';
+
+  @override
+  String get aiCutOff => 'The answer became too long and was cut off. Write “go on” to continue.';
+
+  @override
+  String aiRefused(String service) {
+    return '$service declined to answer this.';
+  }
+
+  @override
+  String aiTooMany(String n) {
+    return 'It stopped after $n rounds. Write “go on” to continue.';
+  }
+
+  @override
+  String get aiOtherProject => 'Another project was opened, so the work stopped.';
+
+  @override
+  String aiErrOffline(String service) {
+    return '$service cannot be reached. Check the internet connection.';
+  }
+
+  @override
+  String aiErrKey(String service) {
+    return '$service refuses the API key. Check it in the settings.';
+  }
+
+  @override
+  String aiErrCredit(String service) {
+    return 'The $service account has no credit left.';
+  }
+
+  @override
+  String aiErrBusy(String service) {
+    return '$service is busy, or the limit of your account is reached. Try again in a moment.';
+  }
+
+  @override
+  String aiErrRejected(String service, String error) {
+    return '$service refused the request: $error';
+  }
+
+  @override
+  String aiErrTimeout(String service) {
+    return '$service did not answer in time.';
+  }
+
+  @override
+  String aiErrServer(String service, String error) {
+    return '$service reported an error: $error';
+  }
+
+  @override
+  String get settingsSectionAi => 'AI · MCP';
+
+  @override
+  String get aiKeysNote =>
+      'Each service has its own key, made on its own site and paid there. A key is kept on this computer, on Windows encrypted for your account, and is sent only to its own service. What you write to the assistant and a description of the project go to the service you choose.';
+
+  @override
+  String aiKeyOf(String service) {
+    return '$service API key';
+  }
+
+  @override
+  String get aiKeyDoesAll => 'Music and narration voices';
+
+  @override
+  String get aiKeyDoesSound => 'Narration voices, songs and sound effects; it does not chat';
+
+  @override
+  String get aiKeyWorks => 'Works';
+
+  @override
+  String get aiKeyDoesMusic => 'Music and narration text; it has no voices';
+
+  @override
+  String get aiKeyGet => 'Get a key';
+
+  @override
+  String get aiKeySave => 'Save';
+
+  @override
+  String get aiKeyRemove => 'Remove';
+
+  @override
+  String aiKeyRemoveOf(String service) {
+    return 'Remove the $service key';
+  }
+
+  @override
+  String get aiKeyNone => 'No key';
+
+  @override
+  String get aiKeySaved => 'Saved';
+
+  @override
+  String get aiKeyChecking => 'Checking…';
+
+  @override
+  String aiKeyGood(String n) {
+    return 'Works · $n models';
+  }
+
+  @override
+  String aiModelOf(String service) {
+    return 'Model of $service';
+  }
+
+  @override
+  String get mcpServer => 'MCP server';
+
+  @override
+  String get mcpServerHint =>
+      'Lets AI programs on this computer, such as Claude Code, Codex or Gemini CLI, make music and narration in the open project. Nothing outside this computer can connect.';
+
+  @override
+  String get mcpRunning => 'Running';
+
+  @override
+  String get mcpStarting => 'Starting…';
+
+  @override
+  String mcpClient(String name) {
+    return 'Connected: $name';
+  }
+
+  @override
+  String mcpFailed(String port) {
+    return 'Port $port is in use. Choose another one.';
+  }
+
+  @override
+  String get mcpPort => 'Port';
+
+  @override
+  String get mcpPortBad => 'Write a number from 1024 to 65535.';
+
+  @override
+  String get mcpAddress => 'Address';
+
+  @override
+  String get mcpCopyFor => 'Copy the setup for';
+
+  @override
+  String get mcpCopyForHint => 'It contains the secret that lets a program in: do not show it to others.';
+
+  @override
+  String get mcpOther => 'Others (JSON)';
+
+  @override
+  String get mcpCopiedCommand => 'Copied. Run it in a terminal.';
+
+  @override
+  String mcpCopiedConfig(String file) {
+    return 'Copied. Paste it into $file.';
+  }
+
+  @override
+  String get mcpCopiedOther => 'Copied. Paste it into the MCP settings of the program.';
+
+  @override
+  String get mcpNewSecret => 'New secret';
+
+  @override
+  String get mcpNewSecretHint => 'Programs that were set up before must be set up again.';
+
+  @override
+  String get mcpWebNote =>
+      'The websites of ChatGPT, Claude, Gemini, Grok and DeepSeek cannot reach a program on your computer. To use them here, enter their API key above.';
+
+  @override
+  String get guideAssistant => 'Let AI help';
+
+  @override
+  String get guideAssistantText =>
+      'Enter the key of one service in the settings, open the assistant and write what you want. It makes channels, patterns and narration you can change yourself afterwards.';
 }

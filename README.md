@@ -18,7 +18,9 @@ A studio for making music on Windows: write beats and melodies, arrange them int
 - **Opens projects** of FL Studio, REAPER, Ableton Live and LMMS.
 - **Automation** of knobs and faders, drawn or recorded.
 - **Files:** projects keep their sounds in one `.mm6` file; autosave and recovery after a crash; export to WAV, FLAC, MP3 (with ffmpeg installed), stems and MIDI.
-- **Narration (off until you switch it on):** turns text into speech with [VoiceStudio](https://github.com/debpalash/VoiceStudio), a separate program on your computer.
+- **Narration (off until you switch it on):** turns text into speech with [VoiceStudio](https://github.com/debpalash/VoiceStudio), a separate program on your computer, or with the voices of ElevenLabs, Gemini, ChatGPT or Grok.
+- **AI assistant:** say what you want to hear, and ChatGPT, Claude, Gemini, Grok or DeepSeek writes it into your project as notes, patterns and narration you can edit. It needs an API key of your own.
+- **MCP server (off until you switch it on):** lets AI programs on your computer, such as Claude Code or Codex, work in the open project.
 - Every shortcut can be changed, and everything is open to the keyboard and to screen readers.
 
 ## Install
@@ -48,6 +50,25 @@ Plug-ins run inside the app, so one that crashes takes the app down with it. Aut
 - Plug-ins have to be installed on this computer too. Until then they stay in the song, silent, with their settings.
 - Projects saved by the trial version of FL Studio are locked. Open them in the full version and save them again.
 
+## AI
+
+Everything here is in **Options › Settings › AI · MCP**.
+
+**With an API key.** Enter the key of one or more services, then open the assistant with **F12**. Each service is paid on its own site; a subscription to its chat website is something else and usually has no API key.
+
+| Service | Music and narration text | Narration voices |
+|---|---|---|
+| ChatGPT, Gemini, Grok | yes | yes |
+| Claude, DeepSeek | yes | no, use the voices of another service or VoiceStudio |
+| ElevenLabs | no, it does not chat | yes, Persian included |
+
+With an ElevenLabs key the assistant can also have finished recordings made: songs with singing (a paid plan is needed) and sound effects. They land on the playlist, and their files in the recordings folder.
+
+The voices are made by AI. Some services ask you to tell your listeners so.
+
+**With an AI program you already use.** Switch on the MCP server, press the button with the name of the program, and paste what was copied where the app says. The program can then read and change the open project. Only programs on this computer that have the secret can connect. Chat websites cannot.
+
+
 ## Your files
 
 | What | Where |
@@ -56,7 +77,7 @@ Plug-ins run inside the app, so one that crashes takes the app down with it. Aut
 | Autosave, templates, the error log | `%APPDATA%\Music Maker 6` |
 | Sounds unpacked from projects | `%LOCALAPPDATA%\Music Maker 6` |
 
-The app sends nothing to anyone. The error log stays on your computer; **Settings › Storage** shows where it is.
+The app sends nothing to anyone, with one exception: what you write to the AI assistant, a description of the project, and text to be spoken or made into sound go to the AI service you chose. Without a key, nothing does. A program connected over MCP reads the project too, and may pass it on to its own service. API keys are stored encrypted for your Windows account. The error log stays on your computer; **Settings › Storage** shows where it is.
 
 ## Build it
 

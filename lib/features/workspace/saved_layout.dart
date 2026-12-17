@@ -39,6 +39,7 @@ abstract final class SavedLayout {
   static Map<String, Object?> _encode(WorkspaceState s) => {
     'visible': [for (final p in s.visible) p.name],
     'tab': s.activeTab.name,
+    'side': s.activeSide.name,
     'floating': [
       for (final MapEntry(key: p, value: r) in s.floating.entries) [p.name, r.left, r.top, r.width, r.height],
     ],
@@ -59,10 +60,12 @@ abstract final class SavedLayout {
     };
     final open = {for (final name in visible) ?panel(name)};
     final tab = panel(json['tab']);
+    final side = panel(json['side']);
     const usual = WorkspaceState();
     return WorkspaceState(
       visible: open,
       activeTab: mainTabPanels.contains(tab) ? tab! : usual.activeTab,
+      activeSide: sideTabPanels.contains(side) ? side! : usual.activeSide,
       floating: {
         for (final f in json['floating'] is List<Object?> ? json['floating']! as List<Object?> : const <Object?>[])
           if (f case [final name, final num x, final num y, final num w, final num h])

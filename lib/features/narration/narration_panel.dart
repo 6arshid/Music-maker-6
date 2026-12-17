@@ -189,7 +189,7 @@ class _StatusStrip extends ConsumerWidget {
     final problem = v.launchFailed && !answers
         ? l.narrStartFailed
         : v.ready && v.catalogError != null
-        ? l.narrCatalogFailed(narrationErrorText(l, v.catalogError!))
+        ? l.narrCatalogFailed(narrationErrorText(l, v.catalogError!, service: prefs.serviceName))
         : null;
 
     return Padding(
@@ -255,6 +255,7 @@ class _VoiceSection extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final n = ref.watch(projectProvider.select((p) => p.narration.settings));
     final cat = ref.watch(narrationServiceProvider.select((v) => v.catalog));
+    final (service, cloud) = ref.watch(narrationPrefsProvider.select((p) => (p.serviceName, p.cloud != null)));
     final pn = ref.read(projectProvider.notifier);
     void set(NarrationSettings Function(NarrationSettings) f, [Object? mergeKey]) =>
         pn.setNarrationSettings(f, mergeKey: mergeKey);
@@ -267,7 +268,7 @@ class _VoiceSection extends ConsumerWidget {
           n.voiceId,
           cat == null
               ? (n.voiceName.isEmpty ? n.voiceId : n.voiceName)
-              : l.narrVoiceMissing(n.voiceName.isEmpty ? n.voiceId : n.voiceName),
+              : l.narrVoiceMissing(service, n.voiceName.isEmpty ? n.voiceId : n.voiceName),
         ),
     ];
     final known = cat?.presets ?? const <NarrationPreset>[];
@@ -325,6 +326,7 @@ class _VoiceSection extends ConsumerWidget {
     int knobToSteps(double v) => NarrationSettings.minSteps + (v * steps).round();
     final stepsOk = cat?.supportsSteps ?? true;
     final seedOk = cat?.supportsSeed ?? true;
+    final speedOk = cat?.supportsSpeed ?? true;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.x3, Sp.x3, Sp.x3, Sp.x1),
@@ -338,7 +340,7 @@ class _VoiceSection extends ConsumerWidget {
               semanticLabel: l.narrVoice,
               value: n.voiceId,
               options: voices,
-              hint: l.narrVoiceHint,
+              hint: cloud ? l.narrCloudVoiceHint(service) : l.narrVoiceHint,
               onChanged: (id) {
                 final name = cat?.voice(id)?.name ?? (id.isEmpty ? '' : n.voiceName);
                 set((x) => x.copyWith(voiceId: id, voiceName: name));
@@ -361,7 +363,7 @@ class _VoiceSection extends ConsumerWidget {
           if (cat != null && !cat.speaks(n.language))
             Padding(
               padding: const EdgeInsets.only(bottom: Sp.x2),
-              child: Text(l.narrLangUnknown(languageName), style: t.xs.copyWith(color: c.accentText)),
+              child: Text(l.narrLangUnknown(service, languageName), style: t.xs.copyWith(color: c.accentText)),
             ),
           if (cat?.supportsPresets ?? true)
             _Field(
@@ -384,8 +386,9 @@ class _VoiceSection extends ConsumerWidget {
                 speedToKnob(n.speed),
                 0.5,
                 (v) => s.uiDigits('×${knobToSpeed(v).toStringAsFixed(2)}'),
-                (v) => set((x) => x.copyWith(speed: knobToSpeed(v)), 'narration-speed'),
+                speedOk ? (v) => set((x) => x.copyWith(speed: knobToSpeed(v)), 'narration-speed') : null,
                 bipolar: true,
+                hint: speedOk ? null : l.narrUnsupported(service),
               ),
               const SizedBox(width: Sp.x1),
               knob(
@@ -394,7 +397,7 @@ class _VoiceSection extends ConsumerWidget {
                 (NarrationSettings.defaultSteps - NarrationSettings.minSteps) / steps,
                 (v) => s.uiDigits('${knobToSteps(v)}'),
                 stepsOk ? (v) => set((x) => x.copyWith(steps: knobToSteps(v)), 'narration-steps') : null,
-                hint: stepsOk ? l.narrQualityHint : l.narrUnsupported,
+                hint: stepsOk ? l.narrQualityHint : l.narrUnsupported(service),
               ),
               const SizedBox(width: Sp.x3),
               Expanded(
@@ -474,7 +477,9 @@ class _SeedFieldState extends ConsumerState<_SeedField> {
       children: [
         Mm6Segmented<bool>(
           dense: true,
-          hint: widget.supported ? l.narrSeedHint : l.narrUnsupported,
+          hint: widget.supported
+              ? l.narrSeedHint
+              : l.narrUnsupported(ref.watch(narrationPrefsProvider.select((p) => p.serviceName))),
           options: [(false, l.narrSeedRandom), (true, l.narrSeedFixed)],
           value: fixed,
           onChanged: (v) {
@@ -696,6 +701,7 @@ class _LineTileState extends ConsumerState<_LineTile> {
     final line = widget.line;
     final job = ref.watch(narrationJobsProvider.select((j) => j[line.id]));
     final maxChars = ref.watch(narrationServiceProvider.select((v) => v.catalog?.maxChars ?? 0));
+    final service = ref.watch(narrationPrefsProvider.select((p) => p.serviceName));
     final number = s.uiDigits((widget.index + 1).toString().padLeft(2, '0'));
     final tooLong = maxChars > 0 && line.text.length > maxChars;
     final name = l.narrLineN(s.uiDigits('${widget.index + 1}'));
@@ -743,7 +749,10 @@ class _LineTileState extends ConsumerState<_LineTile> {
                   if (tooLong)
                     Padding(
                       padding: const EdgeInsets.only(top: Sp.x1),
-                      child: Text(l.narrTooLong(s.uiDigits('$maxChars')), style: t.xs.copyWith(color: c.recordText)),
+                      child: Text(
+                        l.narrTooLong(service, s.uiDigits('$maxChars')),
+                        style: t.xs.copyWith(color: c.recordText),
+                      ),
                     ),
                   const SizedBox(height: Sp.x1),
                   _Takes(line: line, job: job?.state, actions: _actions),
@@ -915,6 +924,7 @@ class _JobRow extends ConsumerWidget {
     final l = L10n.of(context);
     final s = ref.watch(settingsProvider);
     final jobs = ref.read(narrationJobsProvider.notifier);
+    final service = ref.watch(narrationPrefsProvider.select((p) => p.serviceName));
     Widget text(String v) => Text(
       v,
       maxLines: 2,
@@ -931,7 +941,11 @@ class _JobRow extends ConsumerWidget {
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (e != null) Text(narrationErrorText(l, e), style: t.xs.copyWith(color: c.recordText)),
+            if (e != null)
+              Text(
+                narrationErrorText(l, e, service: service),
+                style: t.xs.copyWith(color: c.recordText),
+              ),
             const SizedBox(height: Sp.x1),
             Row(
               children: [
@@ -952,7 +966,7 @@ class _JobRow extends ConsumerWidget {
       case NarrationJobState.running:
         body = EverySecond(
           builder: (context, now) {
-            final (label, value) = _progress(l, s, now);
+            final (label, value) = _progress(l, s, service, now);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -979,7 +993,7 @@ class _JobRow extends ConsumerWidget {
   /// What is going on, and how far it is (null = not known). VoiceStudio
   /// reports no progress of its own, so while it speaks the bar follows
   /// the time earlier takes needed, and stops short of the end.
-  (String, double?) _progress(L10n l, AppSettings s, DateTime now) {
+  (String, double?) _progress(L10n l, AppSettings s, String service, DateTime now) {
     final p = job.progress;
     String secs(int v) => s.uiDigits('${math.max(0, v)}');
     final since = job.phaseStarted ?? job.started ?? now;
@@ -989,7 +1003,7 @@ class _JobRow extends ConsumerWidget {
         return (l.narrConnecting, null);
       case NarrationPhase.waiting:
         final left = ((p!.retryAt ?? now).difference(now).inMilliseconds / 1000).ceil();
-        return (l.narrBusyRetry(s.uiDigits('${p.attempt}'), secs(left)), null);
+        return (l.narrBusyRetry(service, s.uiDigits('${p.attempt}'), secs(left)), null);
       case NarrationPhase.generating:
         final expected = p!.expected;
         final label = '${l.narrGenerating} ${l.narrSecs(secs(elapsed.inSeconds))}';

@@ -75,6 +75,10 @@ class NarrationActions {
     if (view().status?.answers ?? false) return true;
     final l = _l;
     final prefs = ref.read(narrationPrefsProvider);
+    if (prefs.cloud != null) {
+      _notice.warn(l.narrCloudOffline(prefs.serviceName));
+      return false;
+    }
     if (!prefs.isLocal || !ref.read(voiceStudioHostProvider).canRunLocally) {
       _notice.warn(l.narrNoAnswer(ltrPart(narrationAddress(prefs))));
       return false;

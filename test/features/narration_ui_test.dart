@@ -285,7 +285,7 @@ void main() {
       // A voice this VoiceStudio does not have stays chosen, and says so.
       pn().setNarrationSettings((s) => s.copyWith(voiceId: 'gone', voiceName: 'Old voice'));
       await tester.pump();
-      expect(inPanel(find.text(l.narrVoiceMissing('Old voice'))), findsOneWidget);
+      expect(inPanel(find.text(l.narrVoiceMissing('VoiceStudio', 'Old voice'))), findsOneWidget);
     });
 
     testWidgets('a language the engine does not list is pointed out', (tester) async {
@@ -293,7 +293,7 @@ void main() {
       await pumpShell(tester);
       await tap(tester, inPanel(find.text(l.langPersian)));
       expect(p().narration.settings.language, NarrationLanguage.persian);
-      expect(inPanel(find.text(l.narrLangUnknown(l.langPersian))), findsOneWidget);
+      expect(inPanel(find.text(l.narrLangUnknown('VoiceStudio', l.langPersian))), findsOneWidget);
     });
 
     testWidgets('a fixed seed starts from the newest take\'s', (tester) async {
@@ -429,13 +429,13 @@ void main() {
         NarrationProgress(NarrationPhase.waiting, attempt: 2, retryAt: DateTime.now().add(const Duration(seconds: 30))),
       );
       await tester.pump();
-      expect(inPanel(find.text(l.narrBusyRetry('2', '30'))), findsOneWidget);
+      expect(inPanel(find.text(l.narrBusyRetry('VoiceStudio', '2', '30'))), findsOneWidget);
       expect(tester.widget<Mm6LedProgress>(find.byType(Mm6LedProgress)).value, isNull);
 
       speech.fail(const NarrationException(NarrationErrorKind.rejected, 'num_step: too many', 422));
       await tester.pump();
       await tester.pump();
-      expect(inPanel(find.text(l.narrErrRejected('\u2066num_step: too many\u2069'))), findsOneWidget);
+      expect(inPanel(find.text(l.narrErrRejected('VoiceStudio', '\u2066num_step: too many\u2069'))), findsOneWidget);
       expect(jobs()[ids[1]]!.state, NarrationJobState.running);
       await tap(tester, inPanel(button(l.dialogCancel)));
       await tester.pump();

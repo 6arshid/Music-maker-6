@@ -4931,7 +4931,7 @@ abstract class L10n {
   /// No description provided for @narrEnableHint.
   ///
   /// In en, this message translates to:
-  /// **'Speaks your text with VoiceStudio and places it on a Narrator track. Off: nothing about it shows in the app.'**
+  /// **'Speaks your text and places it on a Narrator track. Off: nothing about it shows in the app.'**
   String get narrEnableHint;
 
   /// No description provided for @narrOff.
@@ -5375,8 +5375,8 @@ abstract class L10n {
   /// No description provided for @narrVoiceMissing.
   ///
   /// In en, this message translates to:
-  /// **'{name} (not in this VoiceStudio)'**
-  String narrVoiceMissing(String name);
+  /// **'{name} (not in {service})'**
+  String narrVoiceMissing(String service, String name);
 
   /// No description provided for @narrLanguage.
   ///
@@ -5393,8 +5393,8 @@ abstract class L10n {
   /// No description provided for @narrLangUnknown.
   ///
   /// In en, this message translates to:
-  /// **'The active engine of VoiceStudio does not list {language}.'**
-  String narrLangUnknown(String language);
+  /// **'{service} does not list {language} among its languages.'**
+  String narrLangUnknown(String service, String language);
 
   /// No description provided for @narrEffect.
   ///
@@ -5489,8 +5489,8 @@ abstract class L10n {
   /// No description provided for @narrUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'This VoiceStudio does not take this setting.'**
-  String get narrUnsupported;
+  /// **'{service} does not take this setting.'**
+  String narrUnsupported(String service);
 
   /// No description provided for @narrScript.
   ///
@@ -5645,8 +5645,8 @@ abstract class L10n {
   /// No description provided for @narrTooLong.
   ///
   /// In en, this message translates to:
-  /// **'Longer than {n} characters: this VoiceStudio refuses it. Split it.'**
-  String narrTooLong(String n);
+  /// **'Longer than {n} characters: {service} refuses it. Split it.'**
+  String narrTooLong(String service, String n);
 
   /// No description provided for @narrLineMenu.
   ///
@@ -5711,8 +5711,8 @@ abstract class L10n {
   /// No description provided for @narrBusyRetry.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio is busy; attempt {n} in {secs} s'**
-  String narrBusyRetry(String n, String secs);
+  /// **'{service} is busy; attempt {n} in {secs} s'**
+  String narrBusyRetry(String service, String n, String secs);
 
   /// No description provided for @narrRemaining.
   ///
@@ -5735,44 +5735,44 @@ abstract class L10n {
   /// No description provided for @narrErrOffline.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio does not answer.'**
-  String get narrErrOffline;
+  /// **'{service} does not answer.'**
+  String narrErrOffline(String service);
 
   /// No description provided for @narrErrUnauthorized.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio refuses the API key. Check it in the settings.'**
-  String get narrErrUnauthorized;
+  /// **'{service} refuses the API key. Check it in the settings.'**
+  String narrErrUnauthorized(String service);
 
   /// No description provided for @narrErrRejected.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio refused this line: {error}'**
-  String narrErrRejected(String error);
+  /// **'{service} refused this line: {error}'**
+  String narrErrRejected(String service, String error);
 
   /// No description provided for @narrErrBusy.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio stayed busy for too long.'**
-  String get narrErrBusy;
+  /// **'{service} stayed busy for too long.'**
+  String narrErrBusy(String service);
 
   /// No description provided for @narrErrTimeout.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio did not finish in time.'**
-  String get narrErrTimeout;
+  /// **'{service} did not finish in time.'**
+  String narrErrTimeout(String service);
 
   /// No description provided for @narrErrBadAudio.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio sent something that is not a WAV file ({error}).'**
-  String narrErrBadAudio(String error);
+  /// **'{service} sent something that is not a WAV file ({error}).'**
+  String narrErrBadAudio(String service, String error);
 
   /// No description provided for @narrErrServer.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio reported an error: {error}'**
-  String narrErrServer(String error);
+  /// **'{service} reported an error: {error}'**
+  String narrErrServer(String service, String error);
 
   /// No description provided for @narrErrSave.
   ///
@@ -8209,6 +8209,576 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{count} clips of the Session view are not part of the arrangement and were left out.'**
   String importSessionLeftText(String count);
+
+  /// No description provided for @narrService.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech service'**
+  String get narrService;
+
+  /// No description provided for @narrServiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'VoiceStudio runs on your computer. The others speak over the internet, with the API key from “AI · MCP”.'**
+  String get narrServiceHint;
+
+  /// No description provided for @narrCloudReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready · {service}'**
+  String narrCloudReady(String service);
+
+  /// No description provided for @narrCloudNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} has no API key yet'**
+  String narrCloudNoKey(String service);
+
+  /// No description provided for @narrCloudOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} cannot be reached'**
+  String narrCloudOffline(String service);
+
+  /// No description provided for @narrCloudVoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The voices of {service}.'**
+  String narrCloudVoiceHint(String service);
+
+  /// No description provided for @narrCloudNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The text you have spoken goes to {service}, and its price applies. The voice is made by AI: say so where you publish it.'**
+  String narrCloudNote(String service);
+
+  /// No description provided for @panelAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Assistant'**
+  String get panelAssistant;
+
+  /// No description provided for @histAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'AI: {what}'**
+  String histAssistant(String what);
+
+  /// No description provided for @aiToolProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the project'**
+  String get aiToolProject;
+
+  /// No description provided for @aiToolNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Read notes'**
+  String get aiToolNotes;
+
+  /// No description provided for @aiToolSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Song settings'**
+  String get aiToolSong;
+
+  /// No description provided for @aiToolAddChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Add channels'**
+  String get aiToolAddChannels;
+
+  /// No description provided for @aiToolSetChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Change channels'**
+  String get aiToolSetChannels;
+
+  /// No description provided for @aiToolPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a pattern'**
+  String get aiToolPattern;
+
+  /// No description provided for @aiToolArrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange the song'**
+  String get aiToolArrange;
+
+  /// No description provided for @aiToolDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get aiToolDelete;
+
+  /// No description provided for @aiToolClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the music'**
+  String get aiToolClear;
+
+  /// No description provided for @aiToolPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get aiToolPlay;
+
+  /// No description provided for @aiToolStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playing'**
+  String get aiToolStop;
+
+  /// No description provided for @aiToolWriteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Write narration text'**
+  String get aiToolWriteText;
+
+  /// No description provided for @aiToolEditText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit narration text'**
+  String get aiToolEditText;
+
+  /// No description provided for @aiToolVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the voices'**
+  String get aiToolVoices;
+
+  /// No description provided for @aiToolSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak the narration'**
+  String get aiToolSpeak;
+
+  /// No description provided for @aiToolDuck.
+  ///
+  /// In en, this message translates to:
+  /// **'Duck the music'**
+  String get aiToolDuck;
+
+  /// No description provided for @aiToolMakeAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a recording'**
+  String get aiToolMakeAudio;
+
+  /// No description provided for @aiIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you want to hear. The assistant writes notes, sounds and narration into your project. Undo takes its steps back, all but the tempo and the time signature.'**
+  String get aiIntro;
+
+  /// No description provided for @aiExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'For example'**
+  String get aiExamples;
+
+  /// No description provided for @aiExampleBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a calm lo-fi beat with drums, bass and electric piano, 16 bars'**
+  String get aiExampleBeat;
+
+  /// No description provided for @aiExampleNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a short intro for my podcast, speak it, and put soft music under it'**
+  String get aiExampleNarration;
+
+  /// No description provided for @aiExampleMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a melody and a break to the song I have'**
+  String get aiExampleMore;
+
+  /// No description provided for @aiNoKeyYet.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant needs a key. Enter the API key of ChatGPT, Claude, Gemini, Grok or DeepSeek in the settings; one is enough.'**
+  String get aiNoKeyYet;
+
+  /// No description provided for @aiEnterKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a key…'**
+  String get aiEnterKey;
+
+  /// No description provided for @aiOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'AI settings…'**
+  String get aiOpenSettings;
+
+  /// No description provided for @aiMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get aiMessage;
+
+  /// No description provided for @aiPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'What should it make?'**
+  String get aiPlaceholder;
+
+  /// No description provided for @aiSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get aiSend;
+
+  /// No description provided for @aiSendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter sends, Shift+Enter starts a new line.'**
+  String get aiSendHint;
+
+  /// No description provided for @aiStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get aiStop;
+
+  /// No description provided for @aiStopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the assistant. What it has done so far stays.'**
+  String get aiStopHint;
+
+  /// No description provided for @aiNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get aiNewChat;
+
+  /// No description provided for @aiNewChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgets this conversation; the project stays as it is.'**
+  String get aiNewChatHint;
+
+  /// No description provided for @aiThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking… {secs} s'**
+  String aiThinking(String secs);
+
+  /// No description provided for @aiYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get aiYou;
+
+  /// No description provided for @aiService.
+  ///
+  /// In en, this message translates to:
+  /// **'AI service'**
+  String get aiService;
+
+  /// No description provided for @aiModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get aiModel;
+
+  /// No description provided for @aiStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped.'**
+  String get aiStopped;
+
+  /// No description provided for @aiRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get aiRetry;
+
+  /// No description provided for @aiCutOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer became too long and was cut off. Write “go on” to continue.'**
+  String get aiCutOff;
+
+  /// No description provided for @aiRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} declined to answer this.'**
+  String aiRefused(String service);
+
+  /// No description provided for @aiTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'It stopped after {n} rounds. Write “go on” to continue.'**
+  String aiTooMany(String n);
+
+  /// No description provided for @aiOtherProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Another project was opened, so the work stopped.'**
+  String get aiOtherProject;
+
+  /// No description provided for @aiErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} cannot be reached. Check the internet connection.'**
+  String aiErrOffline(String service);
+
+  /// No description provided for @aiErrKey.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} refuses the API key. Check it in the settings.'**
+  String aiErrKey(String service);
+
+  /// No description provided for @aiErrCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'The {service} account has no credit left.'**
+  String aiErrCredit(String service);
+
+  /// No description provided for @aiErrBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} is busy, or the limit of your account is reached. Try again in a moment.'**
+  String aiErrBusy(String service);
+
+  /// No description provided for @aiErrRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} refused the request: {error}'**
+  String aiErrRejected(String service, String error);
+
+  /// No description provided for @aiErrTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} did not answer in time.'**
+  String aiErrTimeout(String service);
+
+  /// No description provided for @aiErrServer.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} reported an error: {error}'**
+  String aiErrServer(String service, String error);
+
+  /// No description provided for @settingsSectionAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI · MCP'**
+  String get settingsSectionAi;
+
+  /// No description provided for @aiKeysNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each service has its own key, made on its own site and paid there. A key is kept on this computer, on Windows encrypted for your account, and is sent only to its own service. What you write to the assistant and a description of the project go to the service you choose.'**
+  String get aiKeysNote;
+
+  /// No description provided for @aiKeyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{service} API key'**
+  String aiKeyOf(String service);
+
+  /// No description provided for @aiKeyDoesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Music and narration voices'**
+  String get aiKeyDoesAll;
+
+  /// No description provided for @aiKeyDoesSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration voices, songs and sound effects; it does not chat'**
+  String get aiKeyDoesSound;
+
+  /// No description provided for @aiKeyWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'Works'**
+  String get aiKeyWorks;
+
+  /// No description provided for @aiKeyDoesMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Music and narration text; it has no voices'**
+  String get aiKeyDoesMusic;
+
+  /// No description provided for @aiKeyGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a key'**
+  String get aiKeyGet;
+
+  /// No description provided for @aiKeySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get aiKeySave;
+
+  /// No description provided for @aiKeyRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get aiKeyRemove;
+
+  /// No description provided for @aiKeyRemoveOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the {service} key'**
+  String aiKeyRemoveOf(String service);
+
+  /// No description provided for @aiKeyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No key'**
+  String get aiKeyNone;
+
+  /// No description provided for @aiKeySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get aiKeySaved;
+
+  /// No description provided for @aiKeyChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get aiKeyChecking;
+
+  /// No description provided for @aiKeyGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Works · {n} models'**
+  String aiKeyGood(String n);
+
+  /// No description provided for @aiModelOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Model of {service}'**
+  String aiModelOf(String service);
+
+  /// No description provided for @mcpServer.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP server'**
+  String get mcpServer;
+
+  /// No description provided for @mcpServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets AI programs on this computer, such as Claude Code, Codex or Gemini CLI, make music and narration in the open project. Nothing outside this computer can connect.'**
+  String get mcpServerHint;
+
+  /// No description provided for @mcpRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get mcpRunning;
+
+  /// No description provided for @mcpStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get mcpStarting;
+
+  /// No description provided for @mcpClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: {name}'**
+  String mcpClient(String name);
+
+  /// No description provided for @mcpFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is in use. Choose another one.'**
+  String mcpFailed(String port);
+
+  /// No description provided for @mcpPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get mcpPort;
+
+  /// No description provided for @mcpPortBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a number from 1024 to 65535.'**
+  String get mcpPortBad;
+
+  /// No description provided for @mcpAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get mcpAddress;
+
+  /// No description provided for @mcpCopyFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the setup for'**
+  String get mcpCopyFor;
+
+  /// No description provided for @mcpCopyForHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It contains the secret that lets a program in: do not show it to others.'**
+  String get mcpCopyForHint;
+
+  /// No description provided for @mcpOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Others (JSON)'**
+  String get mcpOther;
+
+  /// No description provided for @mcpCopiedCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied. Run it in a terminal.'**
+  String get mcpCopiedCommand;
+
+  /// No description provided for @mcpCopiedConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied. Paste it into {file}.'**
+  String mcpCopiedConfig(String file);
+
+  /// No description provided for @mcpCopiedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied. Paste it into the MCP settings of the program.'**
+  String get mcpCopiedOther;
+
+  /// No description provided for @mcpNewSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'New secret'**
+  String get mcpNewSecret;
+
+  /// No description provided for @mcpNewSecretHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs that were set up before must be set up again.'**
+  String get mcpNewSecretHint;
+
+  /// No description provided for @mcpWebNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The websites of ChatGPT, Claude, Gemini, Grok and DeepSeek cannot reach a program on your computer. To use them here, enter their API key above.'**
+  String get mcpWebNote;
+
+  /// No description provided for @guideAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Let AI help'**
+  String get guideAssistant;
+
+  /// No description provided for @guideAssistantText.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the key of one service in the settings, open the assistant and write what you want. It makes channels, patterns and narration you can change yourself afterwards.'**
+  String get guideAssistantText;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

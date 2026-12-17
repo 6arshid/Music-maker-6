@@ -8,6 +8,8 @@ import '../design/hint.dart';
 import '../design/still.dart';
 import '../engine/engine_sync.dart';
 import '../engine/live_input.dart';
+import '../features/assistant/assistant_chat.dart';
+import '../features/assistant/mcp_state.dart';
 import '../features/automation/automation_state.dart';
 import '../features/browser/file_drop.dart';
 import '../features/narration/narration_state.dart';
@@ -39,6 +41,10 @@ class Shell extends ConsumerWidget {
     // Takes go on being made while the narration panel is closed. Switched
     // off, nothing of narration goes on in the background.
     ref.listen(narrationJobsProvider, (_, _) {});
+    // The assistant goes on while its panel is closed, and AI programs can
+    // connect while that is switched on.
+    ref.listen(assistantChatProvider, (_, _) {});
+    ref.listen(mcpServerProvider, (_, _) {});
     ref.listen<bool>(narrationPrefsProvider.select((p) => p.enabled), (_, on) {
       if (!on && ref.read(narrationPreviewProvider).take != null) ref.read(narrationPreviewProvider.notifier).stop();
     });

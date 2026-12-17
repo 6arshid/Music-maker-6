@@ -57,6 +57,17 @@ void main() {
     expect((await again(c)).isOpen(PanelId.narration), isFalse);
   });
 
+  test('the assistant shares a side with narration and comes back in front', () async {
+    final c = await start(const {'narration.enabled': true});
+    final wn = c.read(workspaceProvider.notifier)..show(PanelId.assistant);
+    expect(c.read(workspaceProvider).frontSide, PanelId.assistant);
+    expect(c.read(workspaceProvider).isShown(PanelId.narration), isFalse, reason: 'it is the tab behind');
+    final now = await again(c, narration: true);
+    expect((now.frontSide, now.isOpen(PanelId.narration)), (PanelId.assistant, true));
+    wn.close(PanelId.assistant);
+    expect(c.read(workspaceProvider).frontSide, PanelId.narration);
+  });
+
   test('a layout that cannot be read is the usual one', () async {
     const usual = WorkspaceState();
     for (final bad in ['', '[]', '{', '{"visible": 3}']) {

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../assistant/assistant_panel.dart';
 import '../automation/automation_editor.dart';
 import '../browser/browser_panel.dart';
 import '../channel_rack/channel_rack.dart';
@@ -33,6 +34,7 @@ String panelTitle(L10n l, PanelId p) => switch (p) {
   PanelId.mixer => l.panelMixer,
   PanelId.browser => l.panelBrowser,
   PanelId.narration => l.panelNarration,
+  PanelId.assistant => l.panelAssistant,
 };
 
 Mm6Icons panelIcon(PanelId p) => switch (p) {
@@ -42,6 +44,7 @@ Mm6Icons panelIcon(PanelId p) => switch (p) {
   PanelId.mixer => Mm6Icons.mixer,
   PanelId.browser => Mm6Icons.browser,
   PanelId.narration => Mm6Icons.narrator,
+  PanelId.assistant => Mm6Icons.assistant,
 };
 
 /// Time-based editors must stay LTR in the Persian UI.
@@ -119,6 +122,7 @@ class _DockLayout extends ConsumerWidget {
     final wn = ref.read(workspaceProvider.notifier);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final tabs = mainTabPanels.where(ws.isDocked).toList();
+    final side = sideTabPanels.where(ws.isDocked).toList();
     final rack = ws.isDocked(PanelId.channelRack);
 
     Widget upper;
@@ -167,7 +171,8 @@ class _DockLayout extends ConsumerWidget {
           ],
         );
         // Row follows the shell direction, so the browser sits on the right
-        // in the Persian UI (and narration on the other side).
+        // in the Persian UI (and narration and the assistant on the other
+        // side).
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -179,11 +184,11 @@ class _DockLayout extends ConsumerWidget {
               _Splitter(axis: Axis.horizontal, onDrag: (d) => wn.setBrowserWidth(browser + (rtl ? -d : d))),
             ],
             Expanded(child: center),
-            if (ws.isDocked(PanelId.narration)) ...[
+            if (side.isNotEmpty) ...[
               _Splitter(axis: Axis.horizontal, onDrag: (d) => wn.setNarrationWidth(narration - (rtl ? -d : d))),
               SizedBox(
                 width: narration,
-                child: const _DockedPanel(id: PanelId.narration),
+                child: _TabArea(tabs: side, active: ws.activeSide),
               ),
             ],
           ],
@@ -437,5 +442,6 @@ class PanelBody extends StatelessWidget {
     PanelId.mixer => const MixerPanel(),
     PanelId.browser => const BrowserPanel(),
     PanelId.narration => const NarrationPanel(),
+    PanelId.assistant => const AssistantPanel(),
   };
 }

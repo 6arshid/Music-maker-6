@@ -2654,7 +2654,7 @@ class L10nFa extends L10n {
 
   @override
   String get narrEnableHint =>
-      'متن شما را با VoiceStudio می‌خواند و روی ترک گوینده می‌گذارد. وقتی خاموش باشد هیچ نشانی از آن در برنامه نیست.';
+      'متن شما را می‌خواند و روی ترک گوینده می‌گذارد. وقتی خاموش باشد هیچ نشانی از آن در برنامه نیست.';
 
   @override
   String get narrOff => 'خاموش';
@@ -2905,8 +2905,8 @@ class L10nFa extends L10n {
   }
 
   @override
-  String narrVoiceMissing(String name) {
-    return '$name (در این VoiceStudio نیست)';
+  String narrVoiceMissing(String service, String name) {
+    return '$name (در $service نیست)';
   }
 
   @override
@@ -2916,8 +2916,8 @@ class L10nFa extends L10n {
   String get narrLangAuto => 'خودکار';
 
   @override
-  String narrLangUnknown(String language) {
-    return 'موتور فعال VoiceStudio، $language را در فهرست زبان‌هایش ندارد.';
+  String narrLangUnknown(String service, String language) {
+    return '$service، $language را در فهرست زبان‌هایش ندارد.';
   }
 
   @override
@@ -2967,7 +2967,9 @@ class L10nFa extends L10n {
   String get narrSeedFixed => 'ثابت';
 
   @override
-  String get narrUnsupported => 'این VoiceStudio این تنظیم را نمی‌پذیرد.';
+  String narrUnsupported(String service) {
+    return '$service این تنظیم را نمی‌پذیرد.';
+  }
 
   @override
   String get narrScript => 'متن';
@@ -3055,8 +3057,8 @@ class L10nFa extends L10n {
   String get narrOutdated => 'متن بعد از این برداشت عوض شده است.';
 
   @override
-  String narrTooLong(String n) {
-    return 'بلندتر از $n نویسه است و این VoiceStudio نمی‌پذیرد. آن را تقسیم کنید.';
+  String narrTooLong(String service, String n) {
+    return 'بلندتر از $n نویسه است و $service نمی‌پذیرد. آن را تقسیم کنید.';
   }
 
   @override
@@ -3092,8 +3094,8 @@ class L10nFa extends L10n {
   String get narrReceiving => 'در حال دریافت…';
 
   @override
-  String narrBusyRetry(String n, String secs) {
-    return 'VoiceStudio مشغول است؛ تلاش $n تا $secs ثانیهٔ دیگر';
+  String narrBusyRetry(String service, String n, String secs) {
+    return '$service مشغول است؛ تلاش $n تا $secs ثانیهٔ دیگر';
   }
 
   @override
@@ -3108,30 +3110,38 @@ class L10nFa extends L10n {
   String get narrDismiss => 'بستن پیام';
 
   @override
-  String get narrErrOffline => 'VoiceStudio پاسخ نمی‌دهد.';
-
-  @override
-  String get narrErrUnauthorized => 'VoiceStudio کلید API را نمی‌پذیرد. آن را در تنظیمات ببینید.';
-
-  @override
-  String narrErrRejected(String error) {
-    return 'VoiceStudio این خط را نپذیرفت: $error';
+  String narrErrOffline(String service) {
+    return '$service پاسخ نمی‌دهد.';
   }
 
   @override
-  String get narrErrBusy => 'VoiceStudio بیش از اندازه مشغول ماند.';
-
-  @override
-  String get narrErrTimeout => 'VoiceStudio به‌موقع تمام نکرد.';
-
-  @override
-  String narrErrBadAudio(String error) {
-    return 'آنچه VoiceStudio فرستاد فایل WAV نبود ($error).';
+  String narrErrUnauthorized(String service) {
+    return '$service کلید API را نمی‌پذیرد. آن را در تنظیمات ببینید.';
   }
 
   @override
-  String narrErrServer(String error) {
-    return 'VoiceStudio خطا داد: $error';
+  String narrErrRejected(String service, String error) {
+    return '$service این خط را نپذیرفت: $error';
+  }
+
+  @override
+  String narrErrBusy(String service) {
+    return '$service بیش از اندازه مشغول ماند.';
+  }
+
+  @override
+  String narrErrTimeout(String service) {
+    return '$service به‌موقع تمام نکرد.';
+  }
+
+  @override
+  String narrErrBadAudio(String service, String error) {
+    return 'آنچه $service فرستاد فایل WAV نبود ($error).';
+  }
+
+  @override
+  String narrErrServer(String service, String error) {
+    return '$service خطا داد: $error';
   }
 
   @override
@@ -4505,4 +4515,342 @@ class L10nFa extends L10n {
   String importSessionLeftText(String count) {
     return '$count کلیپ نمای Session جزء چیدمان آهنگ نیست و کنار گذاشته شد.';
   }
+
+  @override
+  String get narrService => 'سرویس صدا';
+
+  @override
+  String get narrServiceHint =>
+      'VoiceStudio روی رایانهٔ خودتان اجرا می‌شود. بقیه از راه اینترنت می‌خوانند، با کلید API بخش «هوش مصنوعی · MCP».';
+
+  @override
+  String narrCloudReady(String service) {
+    return 'آماده · $service';
+  }
+
+  @override
+  String narrCloudNoKey(String service) {
+    return 'هنوز کلید API برای $service وارد نشده';
+  }
+
+  @override
+  String narrCloudOffline(String service) {
+    return 'به $service وصل نمی‌شود';
+  }
+
+  @override
+  String narrCloudVoiceHint(String service) {
+    return 'صداهای $service.';
+  }
+
+  @override
+  String narrCloudNote(String service) {
+    return 'متنی که خوانده می‌شود به $service فرستاده می‌شود و هزینهٔ آن با حساب شماست. این صدا را هوش مصنوعی می‌سازد؛ جایی که منتشرش می‌کنید این را بگویید.';
+  }
+
+  @override
+  String get panelAssistant => 'دستیار هوش مصنوعی';
+
+  @override
+  String histAssistant(String what) {
+    return 'هوش مصنوعی: $what';
+  }
+
+  @override
+  String get aiToolProject => 'نگاه به پروژه';
+
+  @override
+  String get aiToolNotes => 'خواندن نت‌ها';
+
+  @override
+  String get aiToolSong => 'تنظیم آهنگ';
+
+  @override
+  String get aiToolAddChannels => 'افزودن کانال';
+
+  @override
+  String get aiToolSetChannels => 'تغییر کانال‌ها';
+
+  @override
+  String get aiToolPattern => 'نوشتن الگو';
+
+  @override
+  String get aiToolArrange => 'چیدن آهنگ';
+
+  @override
+  String get aiToolDelete => 'حذف';
+
+  @override
+  String get aiToolClear => 'پاک کردن موسیقی';
+
+  @override
+  String get aiToolPlay => 'پخش';
+
+  @override
+  String get aiToolStop => 'توقف پخش';
+
+  @override
+  String get aiToolWriteText => 'نوشتن متن گوینده';
+
+  @override
+  String get aiToolEditText => 'ویرایش متن گوینده';
+
+  @override
+  String get aiToolVoices => 'نگاه به صداها';
+
+  @override
+  String get aiToolSpeak => 'خواندن متن گوینده';
+
+  @override
+  String get aiToolDuck => 'پایین آوردن موسیقی زیر صدا';
+
+  @override
+  String get aiToolMakeAudio => 'ساختن فایل صوتی';
+
+  @override
+  String get aiIntro =>
+      'بگویید چه می‌خواهید بشنوید. دستیار نت، صدا و گویندگی را داخل پروژهٔ خودتان می‌نویسد. کارهایش را می‌شود واگرد کرد، به‌جز تمپو و میزان‌نما.';
+
+  @override
+  String get aiExamples => 'برای نمونه';
+
+  @override
+  String get aiExampleBeat => 'یک بیت لوفای آرام با درامز، بیس و پیانو الکتریک بساز، ۱۶ میزان';
+
+  @override
+  String get aiExampleNarration => 'یک متن کوتاه برای شروع پادکستم بنویس، بخوانش و موسیقی ملایم زیرش بگذار';
+
+  @override
+  String get aiExampleMore => 'به آهنگی که دارم یک ملودی و یک قسمت آرام اضافه کن';
+
+  @override
+  String get aiNoKeyYet =>
+      'دستیار یک کلید لازم دارد. کلید API یکی از ChatGPT،‏ Claude،‏ Gemini،‏ Grok یا DeepSeek را در تنظیمات وارد کنید؛ یکی کافی است.';
+
+  @override
+  String get aiEnterKey => 'وارد کردن کلید…';
+
+  @override
+  String get aiOpenSettings => 'تنظیمات هوش مصنوعی…';
+
+  @override
+  String get aiMessage => 'پیام';
+
+  @override
+  String get aiPlaceholder => 'چه بسازد؟';
+
+  @override
+  String get aiSend => 'فرستادن';
+
+  @override
+  String get aiSendHint => 'Enter می‌فرستد و Shift+Enter خط تازه می‌سازد.';
+
+  @override
+  String get aiStop => 'توقف';
+
+  @override
+  String get aiStopHint => 'دستیار را متوقف می‌کند. کارهایی که تا اینجا کرده می‌ماند.';
+
+  @override
+  String get aiNewChat => 'گفتگوی تازه';
+
+  @override
+  String get aiNewChatHint => 'این گفتگو را فراموش می‌کند؛ پروژه همان‌طور می‌ماند.';
+
+  @override
+  String aiThinking(String secs) {
+    return 'در حال فکر کردن… $secs ثانیه';
+  }
+
+  @override
+  String get aiYou => 'شما';
+
+  @override
+  String get aiService => 'سرویس هوش مصنوعی';
+
+  @override
+  String get aiModel => 'مدل';
+
+  @override
+  String get aiStopped => 'متوقف شد.';
+
+  @override
+  String get aiRetry => 'تلاش دوباره';
+
+  @override
+  String get aiCutOff => 'پاسخ بیش از اندازه بلند شد و بریده شد. برای ادامه بنویسید «ادامه بده».';
+
+  @override
+  String aiRefused(String service) {
+    return '$service به این درخواست پاسخ نداد.';
+  }
+
+  @override
+  String aiTooMany(String n) {
+    return 'بعد از $n دور متوقف شد. برای ادامه بنویسید «ادامه بده».';
+  }
+
+  @override
+  String get aiOtherProject => 'پروژهٔ دیگری باز شد و کار متوقف شد.';
+
+  @override
+  String aiErrOffline(String service) {
+    return 'به $service وصل نمی‌شود. اتصال اینترنت را ببینید.';
+  }
+
+  @override
+  String aiErrKey(String service) {
+    return '$service کلید API را نمی‌پذیرد. آن را در تنظیمات ببینید.';
+  }
+
+  @override
+  String aiErrCredit(String service) {
+    return 'اعتبار حساب $service تمام شده است.';
+  }
+
+  @override
+  String aiErrBusy(String service) {
+    return '$service شلوغ است یا به سقف حساب شما رسیده. کمی بعد دوباره تلاش کنید.';
+  }
+
+  @override
+  String aiErrRejected(String service, String error) {
+    return '$service درخواست را نپذیرفت: $error';
+  }
+
+  @override
+  String aiErrTimeout(String service) {
+    return '$service به‌موقع پاسخ نداد.';
+  }
+
+  @override
+  String aiErrServer(String service, String error) {
+    return '$service خطا داد: $error';
+  }
+
+  @override
+  String get settingsSectionAi => 'هوش مصنوعی · MCP';
+
+  @override
+  String get aiKeysNote =>
+      'هر سرویس کلید جدای خودش را دارد که در سایت همان سرویس ساخته و هزینه‌اش همان‌جا پرداخت می‌شود. کلید روی همین رایانه می‌ماند، در ویندوز برای حساب شما رمزنگاری می‌شود و فقط به سرویس خودش فرستاده می‌شود. آنچه برای دستیار می‌نویسید و شرح پروژه به سرویسی می‌رود که انتخاب کرده‌اید.';
+
+  @override
+  String aiKeyOf(String service) {
+    return 'کلید API برای $service';
+  }
+
+  @override
+  String get aiKeyDoesAll => 'موسیقی و صدای گوینده';
+
+  @override
+  String get aiKeyDoesSound => 'صدای گوینده، آهنگ و افکت صوتی؛ گفت‌وگو ندارد';
+
+  @override
+  String get aiKeyWorks => 'کار می‌کند';
+
+  @override
+  String get aiKeyDoesMusic => 'موسیقی و متن گوینده؛ صدا ندارد';
+
+  @override
+  String get aiKeyGet => 'گرفتن کلید';
+
+  @override
+  String get aiKeySave => 'ذخیره';
+
+  @override
+  String get aiKeyRemove => 'حذف';
+
+  @override
+  String aiKeyRemoveOf(String service) {
+    return 'حذف کلید $service';
+  }
+
+  @override
+  String get aiKeyNone => 'بدون کلید';
+
+  @override
+  String get aiKeySaved => 'ذخیره شده';
+
+  @override
+  String get aiKeyChecking => 'در حال بررسی…';
+
+  @override
+  String aiKeyGood(String n) {
+    return 'کار می‌کند · $n مدل';
+  }
+
+  @override
+  String aiModelOf(String service) {
+    return 'مدل $service';
+  }
+
+  @override
+  String get mcpServer => 'سرور MCP';
+
+  @override
+  String get mcpServerHint =>
+      'می‌گذارد برنامه‌های هوش مصنوعی روی همین رایانه، مثل Claude Code،‏ Codex یا Gemini CLI، در پروژهٔ باز موسیقی و گویندگی بسازند. از بیرون این رایانه چیزی نمی‌تواند وصل شود.';
+
+  @override
+  String get mcpRunning => 'در حال اجرا';
+
+  @override
+  String get mcpStarting => 'در حال شروع…';
+
+  @override
+  String mcpClient(String name) {
+    return 'وصل شده: $name';
+  }
+
+  @override
+  String mcpFailed(String port) {
+    return 'درگاه $port در حال استفاده است. یکی دیگر انتخاب کنید.';
+  }
+
+  @override
+  String get mcpPort => 'درگاه';
+
+  @override
+  String get mcpPortBad => 'عددی از 1024 تا 65535 بنویسید.';
+
+  @override
+  String get mcpAddress => 'نشانی';
+
+  @override
+  String get mcpCopyFor => 'رونوشت تنظیم برای';
+
+  @override
+  String get mcpCopyForHint => 'رمز ورود در آن است؛ به کسی نشان ندهید.';
+
+  @override
+  String get mcpOther => 'بقیه (JSON)';
+
+  @override
+  String get mcpCopiedCommand => 'رونوشت شد. آن را در ترمینال اجرا کنید.';
+
+  @override
+  String mcpCopiedConfig(String file) {
+    return 'رونوشت شد. آن را در $file بگذارید.';
+  }
+
+  @override
+  String get mcpCopiedOther => 'رونوشت شد. آن را در تنظیمات MCP آن برنامه بگذارید.';
+
+  @override
+  String get mcpNewSecret => 'رمز تازه';
+
+  @override
+  String get mcpNewSecretHint => 'برنامه‌هایی که قبلاً تنظیم شده‌اند باید دوباره تنظیم شوند.';
+
+  @override
+  String get mcpWebNote =>
+      'سایت‌های ChatGPT،‏ Claude،‏ Gemini،‏ Grok و DeepSeek به برنامه‌ای روی رایانهٔ شما دسترسی ندارند. برای کار با آن‌ها در اینجا، کلید API را در بالا وارد کنید.';
+
+  @override
+  String get guideAssistant => 'از هوش مصنوعی کمک بگیرید';
+
+  @override
+  String get guideAssistantText =>
+      'کلید یکی از سرویس‌ها را در تنظیمات وارد کنید، دستیار را باز کنید و بنویسید چه می‌خواهید. کانال و الگو و گویندگی می‌سازد که بعد خودتان می‌توانید تغییرشان دهید.';
 }

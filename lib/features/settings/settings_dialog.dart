@@ -16,16 +16,23 @@ import '../../engine/engine_sync.dart' show telemetryProvider;
 import '../../engine/live_input.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/file_dialogs.dart';
+import '../assistant/ai_settings.dart';
 import '../narration/voicestudio_settings.dart';
 import '../plugins/plugin_library.dart';
 import '../plugins/plugin_settings.dart';
 import '../shortcuts/shortcuts_dialog.dart';
 import 'storage_settings.dart';
 
-Future<void> showMm6SettingsDialog(BuildContext context) => showMm6Dialog(context, (_) => const SettingsDialog());
+/// Parts of the settings that something elsewhere in the app leads to.
+enum SettingsPlace { ai }
+
+/// Opens the settings, at [at] when given.
+Future<void> showMm6SettingsDialog(BuildContext context, {SettingsPlace? at}) =>
+    showMm6Dialog(context, (_) => SettingsDialog(at: at));
 
 class SettingsDialog extends ConsumerWidget {
-  const SettingsDialog({super.key});
+  const SettingsDialog({super.key, this.at});
+  final SettingsPlace? at;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,14 +120,43 @@ class SettingsDialog extends ConsumerWidget {
             const RecordingSettings(),
             SettingsSection(number: 5, title: l.settingsSectionNarration),
             const NarrationSettingsSection(),
-            if (plugins) ...[SettingsSection(number: 6, title: l.plugTitle), const PluginSettings()],
-            SettingsSection(number: plugins ? 7 : 6, title: l.setStorage),
+            _Arrive(
+              here: at == SettingsPlace.ai,
+              child: SettingsSection(number: 6, title: l.settingsSectionAi),
+            ),
+            const AiSettings(),
+            if (plugins) ...[SettingsSection(number: 7, title: l.plugTitle), const PluginSettings()],
+            SettingsSection(number: plugins ? 8 : 7, title: l.setStorage),
             const StorageSettings(),
           ],
         ),
       ),
     );
   }
+}
+
+/// Scrolls to its [child] when the settings were opened for it.
+class _Arrive extends StatefulWidget {
+  const _Arrive({required this.here, required this.child});
+  final bool here;
+  final Widget child;
+
+  @override
+  State<_Arrive> createState() => _ArriveState();
+}
+
+class _ArriveState extends State<_Arrive> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.here) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// MIDI input device. Notes play on the channel selected in the rack.
