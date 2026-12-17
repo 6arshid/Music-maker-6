@@ -65,11 +65,15 @@ mixin ContinuousControl<T extends StatefulWidget> on State<T> {
     setValue(value + (up ? step : -step));
   });
 
+  /// Asks for a value in some other way than by the texts of the positions.
+  VoidCallback? get onType => null;
+
   /// Whether it reads a number, so that one can be typed.
-  bool get canType => onChanged != null && readNumber(textOf(value)) != null;
+  bool get canType => onChanged != null && (onType != null || readNumber(textOf(value)) != null);
 
   /// Asks for the value and sets it.
   Future<void> typeValue() async {
+    if (onType case final ask?) return ask();
     final to = await askForPosition(context, name: name ?? '', position: value, textOf: textOf);
     if (to == null || !mounted) return;
     setValue(to);
@@ -124,6 +128,7 @@ class Mm6Knob extends StatefulWidget {
     required this.value,
     this.onChanged,
     this.onChangeEnd,
+    this.onType,
     this.defaultValue = 0.5,
     this.size = 36,
     this.bipolar = false,
@@ -138,6 +143,9 @@ class Mm6Knob extends StatefulWidget {
   final double value;
   final ValueChanged<double>? onChanged;
   final ValueChanged<double>? onChangeEnd;
+
+  /// Asks for a value itself, where [valueText] cannot tell what is typed.
+  final VoidCallback? onType;
   final double defaultValue;
   final double size;
 
@@ -179,6 +187,8 @@ class _Mm6KnobState extends State<Mm6Knob> with ContinuousControl {
   ValueChanged<double>? get onChanged => widget.onChanged;
   @override
   ValueChanged<double>? get onChangeEnd => widget.onChangeEnd;
+  @override
+  VoidCallback? get onType => widget.onType;
 
   @override
   Widget build(BuildContext context) {

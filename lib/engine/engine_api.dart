@@ -14,6 +14,7 @@ import '../src/rust/api/export.dart' as xport;
 import '../src/rust/api/instruments.dart' as inst;
 import '../src/rust/api/midi.dart' as midi;
 import '../src/rust/api/mixer.dart' as mixer;
+import '../src/rust/api/plugins.dart' as plug;
 import '../src/rust/api/project.dart' as project;
 import '../src/rust/api/samples.dart' as samples;
 import '../src/rust/api/transport.dart' as transport;
@@ -54,6 +55,17 @@ export '../src/rust/api/instruments.dart'
 export '../src/rust/api/midi.dart' show MidiEvent, MidiPort;
 export '../src/rust/api/mixer.dart'
     show FxSlotDto, InsertParamsDto, MixerInsertSync, MixerSync, PitchDto, RouteDto, SpectrumDto;
+export '../src/rust/api/plugins.dart'
+    show
+        PluginEventDto,
+        PluginEventKind,
+        PluginFileDto,
+        PluginParam,
+        PluginRefDto,
+        PluginStatus,
+        PluginValue,
+        PluginView,
+        ScannedPlugin;
 
 /// An engine call refused with a reason (shown to the user as is).
 class EngineException implements Exception {
@@ -220,6 +232,59 @@ abstract interface class EngineApi {
 
   /// ffmpeg that can write MP3, if one is installed.
   Future<String?> findFfmpeg();
+
+  // Plugins. A plugin that plays is named by the effect or the channel it
+  // is in: `fx:<effect id>`, `ch:<channel id>`. Its settings are its own:
+  // the project only stores them.
+
+  /// Whether plugins can be used here at all.
+  bool get pluginsSupported;
+
+  /// Where plugins are installed on this system.
+  List<String> pluginFolders();
+
+  /// The plugin files under [folders].
+  Future<List<plug.PluginFileDto>> findPlugins(List<String> folders);
+
+  /// What is in a plugin file. It is opened by a process of its own, so a
+  /// broken plugin does no harm; throws [EngineException] then.
+  Future<List<plug.ScannedPlugin>> scanPlugin(String path);
+
+  /// Where to note which plugin is being started, so that one that takes
+  /// the app down is known the next time: returns the plugin that did.
+  plug.PluginRefDto? configurePlugins(String folder);
+
+  /// Plugins not to start, and those that are installed (a project may
+  /// know one by another path).
+  void setKnownPlugins(List<plug.PluginRefDto> blocked, List<plug.PluginRefDto> installed);
+
+  List<plug.PluginView> pluginViews();
+  Stream<plug.PluginEventDto> pluginEvents();
+  void retryPlugin(String key);
+
+  /// The settings of every plugin that runs, for saving.
+  Future<Map<String, Uint8List>> pluginStates();
+
+  /// Settings for the plugin that [key] gets with the next sync.
+  void offerPluginState(String key, plug.PluginRefDto plugin, Uint8List state);
+
+  /// The plugin that [to] gets with the next sync starts as [from] is now.
+  void copyPluginState(String from, String to);
+
+  /// Another project: plugins start anew with the next sync.
+  void forgetPluginStates();
+
+  Future<List<plug.PluginParam>> pluginParams(String key);
+  Future<List<plug.PluginValue>> pluginValues(String key, List<int> ids);
+
+  /// [value] of a parameter as the plugin writes it.
+  Future<String?> pluginValueText(String key, int param, double value);
+  Future<double?> pluginParseText(String key, int param, String text);
+  void setPluginParam(String key, int param, double value);
+
+  /// Opens the plugin's own window; throws [EngineException] if it cannot.
+  Future<void> openPluginWindow(String key, {required String title, required bool dark, bool activate = true});
+  void closePluginWindow(String key);
 }
 
 /// Status of an export that never started.
@@ -232,6 +297,7 @@ const idleExportStatus = xport.ExportStatus(
   gainDb: 0,
   clipped: false,
   silent: false,
+  skippedPlugins: [],
 );
 
 // The `audio` parameter of [EngineApi.setCapture] hides the import prefix.
@@ -493,6 +559,81 @@ class RustEngineApi implements EngineApi {
 
   @override
   Future<String?> findFfmpeg() => _ok ? xport.exportFindFfmpeg() : Future.value(null);
+
+  @override
+  late final bool pluginsSupported = _ok && plug.pluginsSupported();
+  @override
+  List<String> pluginFolders() => _ok ? plug.pluginFolders() : const [];
+  @override
+  Future<List<plug.PluginFileDto>> findPlugins(List<String> folders) =>
+      _ok ? plug.findPlugins(folders: folders) : Future.value(const []);
+
+  static Future<T> _said<T>(Future<T> call) async {
+    try {
+      return await call;
+    } on AnyhowException catch (e) {
+      throw EngineException(e.message);
+    }
+  }
+
+  @override
+  Future<List<plug.ScannedPlugin>> scanPlugin(String path) => _said(plug.scanPlugin(path: path));
+  @override
+  plug.PluginRefDto? configurePlugins(String folder) => _ok ? plug.configurePlugins(folder: folder) : null;
+  @override
+  void setKnownPlugins(List<plug.PluginRefDto> blocked, List<plug.PluginRefDto> installed) {
+    if (_ok) plug.setKnownPlugins(blocked: blocked, installed: installed);
+  }
+
+  @override
+  List<plug.PluginView> pluginViews() => _ok ? plug.pluginViews() : const [];
+  Stream<plug.PluginEventDto>? _plugins;
+  @override
+  Stream<plug.PluginEventDto> pluginEvents() =>
+      _ok ? (_plugins ??= plug.pluginEvents().asBroadcastStream()) : const Stream.empty();
+  @override
+  void retryPlugin(String key) => plug.retryPlugin(key: key);
+  @override
+  Future<Map<String, Uint8List>> pluginStates() async =>
+      _ok ? {for (final s in await plug.pluginStates()) s.key: s.state} : const {};
+  @override
+  void offerPluginState(String key, plug.PluginRefDto plugin, Uint8List state) {
+    if (_ok) plug.offerPluginState(key: key, plugin: plugin, state: state);
+  }
+
+  @override
+  void copyPluginState(String from, String to) {
+    if (_ok) plug.copyPluginState(from: from, to: to);
+  }
+
+  @override
+  void forgetPluginStates() {
+    if (_ok) plug.forgetPluginStates();
+  }
+
+  @override
+  Future<List<plug.PluginParam>> pluginParams(String key) => _said(plug.pluginParams(key: key));
+  @override
+  Future<List<plug.PluginValue>> pluginValues(String key, List<int> ids) =>
+      _said(plug.pluginValues(key: key, ids: Uint32List.fromList(ids)));
+  @override
+  Future<String?> pluginValueText(String key, int param, double value) =>
+      plug.pluginValueText(key: key, param: param, value: value);
+  @override
+  Future<double?> pluginParseText(String key, int param, String text) =>
+      plug.pluginParseText(key: key, param: param, text: text);
+  @override
+  void setPluginParam(String key, int param, double value) {
+    if (_ok) plug.setPluginParam(key: key, param: param, value: value);
+  }
+
+  @override
+  Future<void> openPluginWindow(String key, {required String title, required bool dark, bool activate = true}) =>
+      _said(plug.openPluginWindow(key: key, title: title, dark: dark, activate: activate));
+  @override
+  void closePluginWindow(String key) {
+    if (_ok) plug.closePluginWindow(key: key);
+  }
 }
 
 /// In-memory engine for tests, the design board, and for running the UI
@@ -1049,6 +1190,7 @@ class FakeEngineApi implements EngineApi {
       gainDb: 0,
       clipped: false,
       silent: false,
+      skippedPlugins: [],
     );
   }
 
@@ -1062,6 +1204,117 @@ class FakeEngineApi implements EngineApi {
 
   @override
   Future<String?> findFfmpeg() => Future.value(ffmpeg);
+
+  /// What the fake plugins are made of: files and what is in them (a file
+  /// that is not here cannot be scanned), the parameters of those that
+  /// run, and who asked for what.
+  @override
+  bool pluginsSupported = true;
+  Map<String, List<plug.ScannedPlugin>> pluginFiles = {};
+  List<plug.PluginParam> pluginParamList = const [];
+  final Map<String, Map<int, double>> pluginValueMap = {};
+  List<plug.PluginView> pluginViewList = const [];
+  final StreamController<plug.PluginEventDto> pluginController = StreamController.broadcast();
+  Map<String, Uint8List> pluginStateMap = {};
+
+  /// The plugin that took the app down last time.
+  plug.PluginRefDto? pluginGuard;
+  List<plug.PluginRefDto> blockedPlugins = const [];
+  List<plug.PluginRefDto> installedPlugins = const [];
+
+  /// Calls about plugins, apart from [calls].
+  final List<String> pluginCalls = [];
+
+  /// Why [openPluginWindow] fails (null: it does not).
+  String? pluginWindowError;
+
+  /// Puts [views] on the board and says so.
+  void showPlugins(List<plug.PluginView> views) {
+    final keys = {for (final v in pluginViewList) v.key, for (final v in views) v.key};
+    pluginViewList = views;
+    for (final k in keys) {
+      pluginController.add(plug.PluginEventDto(key: k, kind: plug.PluginEventKind.view, param: 0, value: 0));
+    }
+  }
+
+  @override
+  List<String> pluginFolders() => const [r'C:\Plugins'];
+  @override
+  Future<List<plug.PluginFileDto>> findPlugins(List<String> folders) async {
+    pluginCalls.add('find:${folders.join('|')}');
+    return [
+      for (final f in pluginFiles.keys)
+        if (folders.any(f.startsWith)) plug.PluginFileDto(format: 'clap', path: f, size: 1000, modified: 1),
+    ];
+  }
+
+  @override
+  Future<List<plug.ScannedPlugin>> scanPlugin(String path) async {
+    pluginCalls.add('scan:$path');
+    final found = pluginFiles[path] ?? const [];
+    if (found.isEmpty) throw const EngineException('it crashed');
+    return found;
+  }
+
+  @override
+  plug.PluginRefDto? configurePlugins(String folder) {
+    final g = pluginGuard;
+    pluginGuard = null;
+    return g;
+  }
+
+  @override
+  void setKnownPlugins(List<plug.PluginRefDto> blocked, List<plug.PluginRefDto> installed) {
+    blockedPlugins = blocked;
+    installedPlugins = installed;
+  }
+
+  @override
+  List<plug.PluginView> pluginViews() => pluginViewList;
+  @override
+  Stream<plug.PluginEventDto> pluginEvents() => pluginController.stream;
+  @override
+  void retryPlugin(String key) => pluginCalls.add('retry:$key');
+  @override
+  Future<Map<String, Uint8List>> pluginStates() async => pluginStateMap;
+  @override
+  void offerPluginState(String key, plug.PluginRefDto plugin, Uint8List state) =>
+      pluginCalls.add('offer:$key:${plugin.id}:${state.join(',')}');
+  @override
+  void copyPluginState(String from, String to) => pluginCalls.add('copy:$from:$to');
+  @override
+  void forgetPluginStates() => pluginCalls.add('forget');
+
+  @override
+  Future<List<plug.PluginParam>> pluginParams(String key) async => pluginParamList;
+  @override
+  Future<List<plug.PluginValue>> pluginValues(String key, List<int> ids) async => [
+    for (final p in pluginParamList)
+      if (ids.contains(p.id))
+        if (pluginValueMap[key]?[p.id] ?? p.defaultValue case final v)
+          plug.PluginValue(id: p.id, value: v, text: pluginText(p.id, v)),
+  ];
+
+  /// How the plugins write a value of a parameter.
+  String Function(int param, double value) pluginText = (_, v) => v.toStringAsFixed(2);
+  @override
+  Future<String?> pluginValueText(String key, int param, double value) async => pluginText(param, value);
+  @override
+  Future<double?> pluginParseText(String key, int param, String text) async => double.tryParse(text);
+  @override
+  void setPluginParam(String key, int param, double value) {
+    pluginCalls.add('set:$key:$param:${value.toStringAsFixed(3)}');
+    pluginValueMap.putIfAbsent(key, () => {})[param] = value;
+  }
+
+  @override
+  Future<void> openPluginWindow(String key, {required String title, required bool dark, bool activate = true}) async {
+    pluginCalls.add('window:$key:$title');
+    if (pluginWindowError case final e?) throw EngineException(e);
+  }
+
+  @override
+  void closePluginWindow(String key) => pluginCalls.add('close:$key');
 
   /// What was previewed, in order (`stop` for every stop).
   final List<String> previews = [];

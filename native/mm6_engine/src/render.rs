@@ -171,7 +171,7 @@ mod tests {
         let mut mirror = MixerMirror::default();
         let mut c = crate::controller::Controller::new();
         let mut want: Vec<InsertWant> = (0..crate::song::NUM_INSERTS).map(|_| InsertWant::default()).collect();
-        want[0].slots[0] = Some(SlotWant { id: 1, kind: kind::NAVE, enabled: true, mix: 1.0, params: vec![10.0, 0.8, 4.0, 8000.0, 0.8, 0.3, 20.0, 16_000.0, 1.0, 0.4, 0.5] });
+        want[0].slots[0] = Some(SlotWant { id: 1, kind: kind::NAVE, enabled: true, mix: 1.0, params: vec![10.0, 0.8, 4.0, 8000.0, 0.8, 0.3, 20.0, 16_000.0, 1.0, 0.4, 0.5], plugin: None });
         for w in want.iter_mut().skip(1) {
             w.routes = vec![crate::mixer::Route { to: 0, level: 1.0, sidechain: false }];
         }

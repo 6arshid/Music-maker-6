@@ -7687,6 +7687,252 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'No errors'**
   String get setErrorLogEmpty;
+
+  /// No description provided for @instPlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-in'**
+  String get instPlugin;
+
+  /// No description provided for @plugTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-ins'**
+  String get plugTitle;
+
+  /// No description provided for @plugOpenWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open its window'**
+  String get plugOpenWindow;
+
+  /// No description provided for @plugOpenWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The plug-in\'s own window, next to the app.'**
+  String get plugOpenWindowHint;
+
+  /// No description provided for @plugWindowFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not open its window: {why}'**
+  String plugWindowFailed(String name, String why);
+
+  /// No description provided for @plugParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-in parameters'**
+  String get plugParameters;
+
+  /// No description provided for @plugTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get plugTryAgain;
+
+  /// No description provided for @plugStartAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Start it anyway'**
+  String get plugStartAnyway;
+
+  /// No description provided for @plugLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get plugLoading;
+
+  /// No description provided for @plugMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This plug-in is not installed on this computer. The project keeps its settings.'**
+  String get plugMissing;
+
+  /// No description provided for @plugBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The app went down while this plug-in was being started, so it was not started again.'**
+  String get plugBlocked;
+
+  /// No description provided for @plugFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The plug-in did not start: {why}'**
+  String plugFailed(String why);
+
+  /// No description provided for @plugLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency: {samples} samples'**
+  String plugLatency(String samples);
+
+  /// No description provided for @plugLatencyMs.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency: {samples} samples ({ms} ms)'**
+  String plugLatencyMs(String samples, String ms);
+
+  /// No description provided for @plugLatencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the plug-in needs to look ahead. The mixer delays everything else to match.'**
+  String get plugLatencyHint;
+
+  /// No description provided for @plugSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a parameter'**
+  String get plugSearch;
+
+  /// No description provided for @plugNoParams.
+  ///
+  /// In en, this message translates to:
+  /// **'This plug-in has no parameters to show.'**
+  String get plugNoParams;
+
+  /// No description provided for @plugNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No parameter has that name.'**
+  String get plugNoMatch;
+
+  /// No description provided for @plugMenuNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No plug-ins found'**
+  String get plugMenuNone;
+
+  /// No description provided for @plugMenuScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for plug-ins'**
+  String get plugMenuScan;
+
+  /// No description provided for @plugLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for plug-ins…'**
+  String get plugLooking;
+
+  /// No description provided for @plugFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-ins found: {count}'**
+  String plugFound(String count);
+
+  /// No description provided for @plugNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Not looked for yet'**
+  String get plugNever;
+
+  /// No description provided for @plugScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for plug-ins'**
+  String get plugScan;
+
+  /// No description provided for @plugScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A process of its own opens each file, so a broken plug-in cannot harm the app.'**
+  String get plugScanHint;
+
+  /// No description provided for @plugScanAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at every file again'**
+  String get plugScanAll;
+
+  /// No description provided for @plugScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}: {file}'**
+  String plugScanning(String done, String total, String file);
+
+  /// No description provided for @plugStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get plugStop;
+
+  /// No description provided for @plugFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard folders'**
+  String get plugFolders;
+
+  /// No description provided for @plugFoldersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where installers put CLAP plug-ins.'**
+  String get plugFoldersHint;
+
+  /// No description provided for @plugMyFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Other folders'**
+  String get plugMyFolders;
+
+  /// No description provided for @plugAddFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder…'**
+  String get plugAddFolder;
+
+  /// No description provided for @plugRemoveFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get plugRemoveFolder;
+
+  /// No description provided for @plugUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Files that could not be read: {count}'**
+  String plugUnreadable(String count);
+
+  /// No description provided for @plugSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get plugSwitchedOff;
+
+  /// No description provided for @plugSwitchedOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app went down while it was being started.'**
+  String get plugSwitchedOffHint;
+
+  /// No description provided for @plugAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow again'**
+  String get plugAllow;
+
+  /// No description provided for @plugBlockedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The app went down while {name} was being started, so it is switched off. Settings › Plug-ins allows it again.'**
+  String plugBlockedNotice(String name);
+
+  /// No description provided for @docSavedPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}”, but these plug-ins did not answer and keep their earlier settings: {plugins}'**
+  String docSavedPlugins(String name, String plugins);
+
+  /// No description provided for @exportSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'These plug-ins did not take part, because they did not start: {names}'**
+  String exportSkipped(String names);
+
+  /// No description provided for @plugInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed plug-ins'**
+  String get plugInstalled;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +12,7 @@ import '../../model/project_notifier.dart';
 import '../channel_rack/channel_rack.dart' show openPianoRoll;
 import '../channel_rack/channel_settings.dart';
 import '../channel_rack/rack_state.dart';
+import '../plugins/plugin_state.dart';
 import '../shortcuts/commands.dart';
 import '../shortcuts/shortcuts_state.dart';
 import '../workspace/window_frame.dart';
@@ -18,7 +21,11 @@ import 'instrument_editor.dart';
 
 /// The width the editor of an instrument is made for: a narrower window
 /// scrolls it.
-double channelEditorWidth(InstrumentKind k) => k == InstrumentKind.sampler ? 620 : 860;
+double channelEditorWidth(InstrumentKind k) => switch (k) {
+  InstrumentKind.sampler => 620,
+  InstrumentKind.plugin => pluginChannelWindow.width - windowChrome.width,
+  _ => 860,
+};
 
 /// The window of an instrument when it opens: as high as its editor (in
 /// Persian, whose lines are the taller ones).
@@ -28,14 +35,20 @@ Size channelWindowSize(InstrumentKind k) => Size(channelEditorWidth(k) + windowC
   InstrumentKind.orbit => 708,
   InstrumentKind.kit => 456,
   InstrumentKind.soundFont => 564,
+  InstrumentKind.plugin => pluginChannelWindow.height,
 });
 
-/// Opens the window of a channel's sound. The channel is selected, so the
+/// Opens the window of a channel's sound: of a plugin, its own one if it
+/// has one. The channel is selected, so the
 /// typing keyboard and a MIDI keyboard play what is being edited.
 void openChannelWindow(WidgetRef ref, int channelId) {
   final ch = ref.read(projectProvider).channelById(channelId);
   if (ch == null) return;
   _playThis(ref, channelId);
+  if (ch.instrument.plugin != null) {
+    unawaited(ref.read(pluginLinkProvider).show(channelPluginKey(channelId)));
+    return;
+  }
   ref
       .read(windowsProvider.notifier)
       .open(WindowKind.channel, channelId, size: channelWindowSize(ch.instrument.kind), min: ChannelWindow.minSize);
@@ -51,7 +64,7 @@ void _playThis(WidgetRef ref, int channelId) {
 class ChannelWindow extends ConsumerWidget {
   const ChannelWindow({super.key, required this.place});
 
-  static const minSize = Size(420, 240);
+  static const minSize = pluginChannelWindowMin;
 
   final WindowPlace place;
 
@@ -93,11 +106,13 @@ class ChannelWindow extends ConsumerWidget {
           onPressed: () => openPianoRoll(ref, id),
         ),
       ],
-      child: WindowScroll(
-        width: channelEditorWidth(ch.kind),
-        padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x4, Sp.x4),
-        child: ch.kind == InstrumentKind.sampler ? SamplerEditor(channelId: id) : InstrumentEditor(channelId: id),
-      ),
+      child: ch.kind == InstrumentKind.plugin
+          ? PluginChannelEditor(channelId: id)
+          : WindowScroll(
+              width: channelEditorWidth(ch.kind),
+              padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x4, Sp.x4),
+              child: ch.kind == InstrumentKind.sampler ? SamplerEditor(channelId: id) : InstrumentEditor(channelId: id),
+            ),
     );
   }
 }

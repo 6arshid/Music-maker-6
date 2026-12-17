@@ -13,7 +13,48 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 6 — Project files, undo/redo, browser, export | done |
 | 7 — VoiceStudio narration | done |
 | 8 — Polish, installer | **done** |
-| 9 — Optional: CLAP/VST3, mobile layouts | not started |
+| 9 — Optional: CLAP/VST3, mobile layouts | part 1 (CLAP) **done** |
+
+---
+
+## Stage 9, part 1: CLAP plug-ins — 2026-12-17
+
+### Built
+- **CLAP plug-ins** play as effects in the mixer's slots and as instruments in channels (`native/mm6_engine/src/plugins/`, `lib/features/plugins/`). They get notes and parameters on the exact frame, the song position, the tempo and the sidechain input.
+- **Finding them:** Settings › Plug-ins, or the last entry of the effect and channel menus. Nothing is looked for until the user asks. Each file is examined by a process of its own, so a broken plug-in is only listed as unreadable. Unchanged files are not opened again.
+- **Windows:** the plug-in's own window opens above the app. A window of ours shows every parameter, also for plug-ins without a window: with search, groups, typed values and choices.
+- **Automation and MIDI learn** work for every parameter the plug-in allows, from our window and from its own.
+- **Projects** keep the plug-ins' settings. A plug-in that is missing on another computer is marked red and keeps its settings. Autosave includes them, and the unsaved mark follows what is turned in a plug-in.
+- **Export** plays copies of the plug-ins with their present settings. If one did not start, the report names it.
+- **Delay compensation** for plug-ins and for our own Ember: paths that lag no longer drift apart, and an export starts on time. This was promised in stage 4.
+- **Safety:** a plug-in during whose start the app went down is switched off at the next start and can be allowed again in the settings.
+
+### Found and fixed along the way (from earlier stages)
+- **Relay** (the delay) went to sleep between two echoes when nothing else played in its insert, and the later echoes were lost. It now stays awake until its echoes have died away.
+- **Ember** shifted the sound by 23 samples against the other inserts, and smeared it when its slot mix was below 100 %.
+
+### How to try
+- Install a CLAP plug-in (many free ones exist), or use our test one: `cd native/mm6_engine && cargo test`, then copy `target/debug/examples/mm6_test_clap.dll` as `test.clap` into a folder of your own.
+- Options › Settings › Plug-ins › Look for plug-ins (and "Add folder…" for a folder of your own).
+- Mixer: click an empty slot › Plug-ins. Channel Rack: the add button › Plug-ins.
+- Right-click a parameter for an automation clip or a MIDI controller.
+
+### Deviations from the spec, and limits
+1. **Plug-ins run inside the app.** One that crashes while playing takes the app down; autosave brings the work back. A process for each plug-in would add latency and a second window system, which is a project of its own.
+2. **Windows only.** The window part exists for Windows; the rest builds elsewhere but is switched off.
+3. **Turning a parameter inside a plug-in is not an undo step.** Its settings live in the plug-in. Adding, removing, moving and cloning plug-ins can be undone.
+4. **Only the first stereo output** of a plug-in is heard. The loop range is not told to plug-ins, and neither are a note's own pan and slide.
+5. **The playhead and automation are not shifted by the delay compensation.** With very slow plug-ins (look-ahead of 50 ms and more) they run ahead of the sound by that much.
+6. **No known plug-in of others was tried yet:** none is installed on this computer, and nothing was installed without asking. The tests use small plug-ins of our own, also as a real file.
+
+### Verification (stage 9, part 1 gate)
+- `flutter analyze`: no issues. `flutter test`: 753 passed. `cargo test`: 267 passed, 2 ignored (real device; a helper process of the scan test). `cargo clippy --all-targets`: clean.
+- **Integration test** (real app, engine and audio device, master muted): 4 passed. The new one scans a folder with our test plug-in as a real file and a broken file, plays an instrument plug-in through an effect plug-in, exports it at two settings and compares the levels, opens and closes the plug-in's window, and saves and reopens the project with the same sound.
+- `flutter build windows --release`: succeeded. Smoke run with separate user folders: the program examined a plug-in file in its scan mode, the app started and closed cleanly.
+- Goldens: new ones for the plug-in windows; the settings dialog was updated after looking at it (new section 6).
+
+### Next
+VST3 on the same base, with the official "VST Compatible" logo and the trademark note in About, the README and the docs. After that the layout for tablets and phones.
 
 ---
 

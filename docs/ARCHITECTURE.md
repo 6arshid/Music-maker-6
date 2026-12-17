@@ -111,6 +111,22 @@ The last column is the finished app, measured again with the screen at 240 Hz. I
 - **One project is on its way at a time.** The bridge runs calls on several threads, so an older project could otherwise overtake a newer one. What changed meanwhile is sent as soon as the last one has arrived. Whoever needs the engine to be up to date (the export) waits for `settled`.
 - **Notes travel as lists of numbers** (`ChannelNotes`), one set for each channel, and a list that did not change is not converted again. An edit in a pattern with 8192 notes takes 1 ms to describe and arrives within 4–7 ms.
 
+Plug-ins add one rule: when another project is opened, `EngineSync` first tells the engine to forget every plug-in, then offers the settings from the file, and only then sends the project (see below).
+
+## Plug-ins (stage 9)
+
+CLAP plug-ins play as effects in mixer slots and as instruments in channels. The engine hosts them (`native/mm6_engine/src/plugins/`); everything about the format stays behind two traits, `Instance` (plug-in main thread) and `Processor` (audio thread), so that VST3 can be added next to `clap.rs`.
+
+- **Threads:** one plug-in main thread owns every instance and its window. The controller only leaves wishes there and never waits. A question that waits for an answer (parameters, settings) is asynchronous in Dart, because a plug-in window talks to the app's window thread. The running half of an instance travels to the audio thread like any other engine object and comes home through the garbage queue.
+- **Names:** `fx:<effect id>` and `ch:<channel id>`. The engine remembers settings by these names, so undoing a deletion brings the plug-in back as it was. Ids of plug-ins are therefore never used twice in a project.
+- **Settings** live in the running plug-in. The project holds them as they were in its file, and takes the present ones from the engine when it is saved (`withPluginSettings`). A plug-in that is not installed keeps its settings in the file.
+- **Automation and MIDI:** targets are `fxp:<effect>:<parameter>` and `chp:<channel>:<parameter>`. The project keeps the range of each automated parameter, so a curve means the same without the plug-in. Turning something in a plug-in's own window records automation like one of our knobs.
+- **Latency:** every insert reports how far its effects lag, and the mixer delays the other paths (routes, sends, sidechains) to match (`dsp/align.rs`). Bypassing an effect does not shift the sound. Exports cut the latency off the start. This covers our own Ember too.
+- **Export** has plug-ins of its own, with the settings of the moment it starts, so that playing on does not change the file.
+- **Scanning** (`scan.rs`) starts the app's own program again with `--mm6-scan-plugin` for every file: a plug-in that crashes or hangs while it is examined does no harm. Results are remembered by size and date. Nothing is scanned until the user asks.
+- **The guard:** before a plug-in is started its name is written to a file, which is deleted once it runs. If the app goes down in between, the plug-in is switched off at the next start, and the settings can allow it again.
+- **Parameters** can always be turned in a window of ours (`lib/features/plugins/plugin_panel.dart`), also when the plug-in has no window. Only the ones in view are asked for their values.
+
 ## Narration (stage 7)
 
 Text becomes speech in a separate program (VoiceStudio, AGPL-3.0), which this app only talks to over HTTP. Nothing of it is bundled or copied.
@@ -238,14 +254,15 @@ When in doubt, files stay. Nothing counts as unused while another window of the 
 **6: Project and output.** `.mm6` (zip: project.json + audio/), autosave + crash recovery, recent projects, templates, undo history; browser (tree, preview, drag-and-drop, favorites, search); WAV 16/24/32f at 44.1/48 kHz, FLAC, MP3 (ffmpeg), stems, MIDI export/import, normalize, reverb tail.
 **7: VoiceStudio and narration.** Read the repo docs + check `/openapi.json` at runtime; `NarrationProvider` interface + `VoiceStudioProvider`; settings status/install (only after approval and showing size/license)/launch (registry and common paths); narration panel (takes, per-line regenerate, Narrator track, HPF 80 + comp + de-esser, ducking via sidechain, handling 503/Retry-After, cancel); tests with a mock HTTP server.
 **8: Final polish.** Configurable shortcuts, F5–F9, profiling with 100+ tracks and thousands of notes, accessibility (Semantics), sample project, Inno Setup installer.
-**9: Optional.** CLAP (MIT) and VST3 (MIT since 3.8, Oct 2025): license report before starting. Mobile/tablet layout.
+**9: Optional.** CLAP (MIT): done. VST3 (MIT since 3.8, Oct 2025). Mobile/tablet layout.
 
 ## Tests
 - Rust: filter frequency response, no NaN/Inf after long processing with extreme inputs, no clicks (max sample-to-sample jump at note on/off within the limit), scheduler sample accuracy, offline render.
 - Integration: build pattern → offline render → WAV → non-silent (RMS > threshold) and no clipping (peak < 0 dBFS).
 - Golden: core widgets and the Design Board × 2 themes × 2 languages (real fonts loaded in the test).
+- Plug-ins: small ones of our own (`plugins/test_plugin.rs`), compiled into the tests and built as a real file by `cargo test` (`target/debug/examples/mm6_test_clap.dll`). Scanning is tested with files that crash and hang.
 - Narration: a mock `HttpServer` in the Dart test (health, profiles, generate, 503 + Retry-After).
-- The whole way (`integration_test/app_test.dart`): the real app with the real engine and audio device. It makes a pattern with the mouse, plays it, exports it and listens to the file; it drops a file through OLE the way Explorer does; it exports the sample song. The master is muted while it plays, and the user's files are not touched.
+- The whole way (`integration_test/app_test.dart`): the real app with the real engine and audio device. It makes a pattern with the mouse, plays it, exports it and listens to the file; it drops a file through OLE the way Explorer does; it exports the sample song; it finds, plays, saves and reopens a plug-in (after `cargo test` has built it). The master is muted while it plays, and the user's files are not touched.
 - Tests that render with the engine need its library: `MM6_ENGINE` can name it.
 
 ## Planned deviations (also recorded in PROGRESS.md)

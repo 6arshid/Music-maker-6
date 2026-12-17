@@ -201,7 +201,7 @@ class MixerInsert {
     for (var k = 0; k < fxSlotCount; k++) {
       final a = slot(k), b = o.slot(k);
       if ((a == null) != (b == null)) return false;
-      if (a != null && (a.id != b!.id || a.kind != b.kind)) return false;
+      if (a != null && !a.sameDevice(b!)) return false;
     }
     return true;
   }

@@ -1,6 +1,7 @@
 //! Instrument descriptions exchanged with Dart and the fast path for
 //! instrument knob moves.
 
+use crate::api::plugins::PluginRefDto;
 use crate::controller;
 use crate::instruments::{Env, LfoParams, OpParams, OrbitParams, OscParams, SynthChange, TrioParams};
 
@@ -166,13 +167,14 @@ pub struct Sf2Dto {
 
 #[derive(Debug, Clone)]
 pub struct InstrumentSync {
-    /// 0 sampler, 1 Trio, 2 Orbit, 3 Kit, 4 SoundFont.
+    /// 0 sampler, 1 Trio, 2 Orbit, 3 Kit, 4 SoundFont, 5 plugin.
     pub kind: u8,
     pub trio: Option<TrioDto>,
     pub orbit: Option<OrbitDto>,
     /// 16 pads (MIDI keys 36–51).
     pub kit: Option<Vec<KitPadDto>>,
     pub sf2: Option<Sf2Dto>,
+    pub plugin: Option<PluginRefDto>,
 }
 
 #[derive(Debug, Clone)]

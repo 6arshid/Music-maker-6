@@ -17,6 +17,8 @@ import '../../engine/live_input.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/file_dialogs.dart';
 import '../narration/voicestudio_settings.dart';
+import '../plugins/plugin_library.dart';
+import '../plugins/plugin_settings.dart';
 import '../shortcuts/shortcuts_dialog.dart';
 import 'storage_settings.dart';
 
@@ -30,6 +32,7 @@ class SettingsDialog extends ConsumerWidget {
     final l = L10n.of(context);
     final s = ref.watch(settingsProvider);
     final n = ref.read(settingsProvider.notifier);
+    final plugins = ref.watch(pluginLibraryProvider.select((x) => x.supported));
     return Mm6Dialog(
       title: l.settingsTitle,
       closeLabel: l.settingsClose,
@@ -110,7 +113,8 @@ class SettingsDialog extends ConsumerWidget {
             const RecordingSettings(),
             SettingsSection(number: 5, title: l.settingsSectionNarration),
             const NarrationSettingsSection(),
-            SettingsSection(number: 6, title: l.setStorage),
+            if (plugins) ...[SettingsSection(number: 6, title: l.plugTitle), const PluginSettings()],
+            SettingsSection(number: plugins ? 7 : 6, title: l.setStorage),
             const StorageSettings(),
           ],
         ),

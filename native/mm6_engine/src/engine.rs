@@ -17,13 +17,14 @@ use crate::dsp::interp::hermite;
 use crate::dsp::smooth::Smoothed;
 use crate::dsp::svf::{FilterMode, Svf};
 use crate::dsp::{pan_gains, sanitize, volume_to_gain};
-use crate::fx::{FxUnit, FX_SLOTS};
+use crate::fx::{FxContext, FxUnit, FX_SLOTS};
 use crate::input::InputPort;
 use crate::instruments::orbit::OrbitVoice;
 use crate::instruments::sf2::Sf2Event;
 use crate::instruments::trio::{Glide, TrioVoice};
 use crate::instruments::{osc, Instrument, KitParams, OrbitParams, SynthChange, TrioParams};
-use crate::mixer::{MixTransport, Mixer, MixerInit, Routing};
+use crate::mixer::{Compensation, MixTransport, Mixer, MixerInit, Routing};
+use crate::plugins::{NoteEvent, NoteKind, PluginRuntime};
 use crate::sample::Sample;
 use crate::song::{ChannelParams, InsertParams, Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
@@ -78,6 +79,10 @@ pub enum Command {
     SetInsertParams { index: usize, params: InsertParams },
     SetRouting(Box<Routing>),
     SetRouteLevel { from: usize, to: usize, level: f32 },
+    /// Delays that keep the mixer's paths in step.
+    SetCompensation(Box<Compensation>),
+    /// Gives a channel's plugin its runtime (None takes it away).
+    SetChannelPlugin { index: usize, runtime: Option<Box<PluginRuntime>> },
     /// Puts a unit into a mixer slot (None empties it); the old unit goes
     /// to the garbage queue.
     SetEffect { insert: usize, slot: usize, unit: Option<Box<FxUnit>> },
@@ -109,6 +114,8 @@ pub enum Garbage {
     Effect(Box<FxUnit>),
     Routing(Box<Routing>),
     Input(Box<InputPort>),
+    Compensation(Box<Compensation>),
+    Plugin(Box<PluginRuntime>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -151,6 +158,15 @@ enum Kind {
     /// Bookkeeping only: tracks the gate of a note sent to the channel's
     /// SoundFont synthesizer.
     Sf2,
+    Plugin,
+}
+
+impl Kind {
+    /// The sound comes from a synthesizer of the whole channel; the voice
+    /// only keeps track of when the note ends.
+    fn external(self) -> bool {
+        matches!(self, Kind::Sf2 | Kind::Plugin)
+    }
 }
 
 struct Voice {
@@ -226,7 +242,7 @@ impl Voice {
             Kind::Sample | Kind::Kit => self.env.kill(sr),
             Kind::Trio => self.trio.kill(sr),
             Kind::Orbit => self.orbit.kill(sr),
-            Kind::Sf2 => self.gate = 0,
+            Kind::Sf2 | Kind::Plugin => self.gate = 0,
         }
         self.dying = true;
     }
@@ -236,7 +252,7 @@ impl Voice {
             Kind::Sample | Kind::Kit => self.env.is_releasing(),
             Kind::Trio => self.trio.is_releasing(),
             Kind::Orbit => self.orbit.is_releasing(),
-            Kind::Sf2 => self.gate == 0,
+            Kind::Sf2 | Kind::Plugin => self.gate == 0,
         }
     }
 }
@@ -273,7 +289,8 @@ pub struct Engine {
     enter_pending: bool,
     stop_pending: bool,
 
-    clicks: [Click; 2],
+    /// More than two only while the mixer holds them back.
+    clicks: [Click; 8],
     click_hi: Option<Arc<Sample>>,
     click_lo: Option<Arc<Sample>>,
 
@@ -375,7 +392,7 @@ impl Engine {
             clip_voices: (0..MAX_CLIP_VOICES).map(|_| ClipVoice::idle(sr)).collect(),
             enter_pending: false,
             stop_pending: false,
-            clicks: [mk_click(), mk_click()],
+            clicks: std::array::from_fn(|_| mk_click()),
             click_hi,
             click_lo,
             bus_l: vec![[0.0; BLOCK]; NUM_INSERTS],
@@ -397,7 +414,7 @@ impl Engine {
             bounce: None,
             preview: Preview::new(sr),
         };
-        e.snap_sf2_gains();
+        e.snap_channel_gains();
         if transport.playing {
             e.start_playback();
         }
@@ -459,11 +476,18 @@ impl Engine {
         self.block_end.map(|(f, _)| f)
     }
 
-    fn snap_sf2_gains(&mut self) {
+    /// Synthesizers that render a whole channel start at its level.
+    fn snap_channel_gains(&mut self) {
         let any_solo = self.any_solo;
         for ch in self.song.channels.iter_mut() {
             let (tl, tr) = voice_targets(&ch.params, 1.0, 0.0, audible(&ch.params, any_solo));
             if let Instrument::Sf2(inst) = &mut ch.instrument {
+                if let Some(rt) = inst.runtime.as_mut() {
+                    rt.gain_l.snap(tl);
+                    rt.gain_r.snap(tr);
+                }
+            }
+            if let Instrument::Plugin(inst) = &mut ch.instrument {
                 if let Some(rt) = inst.runtime.as_mut() {
                     rt.gain_l.snap(tl);
                     rt.gain_r.snap(tr);
@@ -492,7 +516,7 @@ impl Engine {
             if !v.active || v.preview {
                 continue;
             }
-            if v.delay > 0 && v.kind != Kind::Sf2 {
+            if v.delay > 0 && !v.kind.external() {
                 // Not started yet: drop silently.
                 v.active = false;
                 v.delay = 0;
@@ -526,11 +550,20 @@ impl Engine {
         }
     }
 
-    /// Moves SoundFont synthesizers from the outgoing song to channels of
+    /// Moves SoundFont synthesizers and plugins from the outgoing song to channels of
     /// the incoming one with the same id and font (no audio-thread
     /// allocation; the controller only builds synthesizers for new ones).
-    fn adopt_sf2_runtimes(new: &mut Song, old: &mut Song) {
+    fn adopt_runtimes(new: &mut Song, old: &mut Song) {
         for ch in new.channels.iter_mut() {
+            if let Instrument::Plugin(inst) = &mut ch.instrument {
+                if inst.runtime.is_none() {
+                    let same = old.channels.iter_mut().find_map(|c| match &mut c.instrument {
+                        Instrument::Plugin(o) if o.serial == inst.serial => Some(o),
+                        _ => None,
+                    });
+                    inst.runtime = same.and_then(|o| o.runtime.take());
+                }
+            }
             let Instrument::Sf2(inst) = &mut ch.instrument else { continue };
             if inst.runtime.is_some() {
                 continue;
@@ -549,7 +582,7 @@ impl Engine {
         match cmd {
             Command::ReplaceSong(song) => {
                 let mut old = std::mem::replace(&mut self.song, song);
-                Self::adopt_sf2_runtimes(&mut self.song, &mut old);
+                Self::adopt_runtimes(&mut self.song, &mut old);
                 self.any_solo = self.song.any_solo();
                 // Re-point voices at their channel's new index; voices whose
                 // channel is gone or changed instrument fade out.
@@ -563,12 +596,13 @@ impl Engine {
                                 | (Instrument::Trio(_), Kind::Trio)
                                 | (Instrument::Orbit(_), Kind::Orbit)
                                 | (Instrument::Sf2(_), Kind::Sf2)
+                                | (Instrument::Plugin(_), Kind::Plugin)
                         )
                     });
                     match found {
                         Some(i) if same_kind => v.channel = i,
                         _ => {
-                            if v.kind == Kind::Sf2 {
+                            if v.kind.external() {
                                 // Its synthesizer left with the old song.
                                 v.active = false;
                             } else {
@@ -666,6 +700,11 @@ impl Engine {
                 push_garbage(&mut self.garbage, Garbage::Routing(old));
             }
             Command::SetRouteLevel { from, to, level } => self.mixer.set_route_level(from, to, level),
+            Command::SetCompensation(c) => {
+                let old = self.mixer.set_compensation(c);
+                push_garbage(&mut self.garbage, Garbage::Compensation(old));
+            }
+            Command::SetChannelPlugin { index, runtime } => self.set_channel_plugin(index, runtime),
             Command::SetEffect { insert, slot, unit } => {
                 if let Some(old) = self.mixer.set_unit(insert, slot, unit) {
                     push_garbage(&mut self.garbage, Garbage::Effect(old));
@@ -701,7 +740,7 @@ impl Engine {
             Command::AllNotesOff => {
                 let sr = self.sr;
                 for v in self.voices.iter_mut().filter(|v| v.active) {
-                    if v.kind == Kind::Sf2 {
+                    if v.kind.external() {
                         v.active = false;
                     } else {
                         v.kill(sr);
@@ -711,6 +750,11 @@ impl Engine {
                     if let Instrument::Sf2(inst) = &mut ch.instrument {
                         if let Some(rt) = inst.runtime.as_mut() {
                             rt.push(Sf2Event { frame: 0, kind: 2, key: 0, velocity: 0 });
+                        }
+                    }
+                    if let Instrument::Plugin(inst) = &mut ch.instrument {
+                        if let Some(rt) = inst.runtime.as_mut() {
+                            rt.push_note(NoteEvent { frame: 0, kind: NoteKind::AllOff, key: 0, velocity: 0.0 });
                         }
                     }
                 }
@@ -729,7 +773,7 @@ impl Engine {
         let sounding = self.voices.iter().filter(|v| v.active && !v.dying).count();
         if sounding >= SOFT_VOICE_LIMIT {
             let sr = self.sr;
-            if let Some(v) = self.voices.iter_mut().filter(|v| v.active && !v.dying && v.kind != Kind::Sf2).min_by_key(|v| v.age) {
+            if let Some(v) = self.voices.iter_mut().filter(|v| v.active && !v.dying && !v.kind.external()).min_by_key(|v| v.age) {
                 v.kill(sr);
             }
         }
@@ -751,7 +795,7 @@ impl Engine {
     fn porta_from(&self, channel: usize) -> Option<f32> {
         self.voices
             .iter()
-            .filter(|v| v.active && !v.dying && v.channel == channel && v.kind != Kind::Sf2)
+            .filter(|v| v.active && !v.dying && v.channel == channel && !v.kind.external())
             .max_by_key(|v| v.age)
             .map(|v| v.glide.current)
     }
@@ -761,7 +805,7 @@ impl Engine {
     fn slide_channel(&mut self, channel: usize, key: u8, frames: f32) -> bool {
         let mut any = false;
         for v in self.voices.iter_mut() {
-            if v.active && !v.dying && !v.preview && v.channel == channel && v.kind != Kind::Sf2 && v.kind != Kind::Kit && !v.released() {
+            if v.active && !v.dying && !v.preview && v.channel == channel && !v.kind.external() && v.kind != Kind::Kit && !v.released() {
                 v.glide.glide_to(key as f32, frames);
                 any = true;
             }
@@ -804,6 +848,11 @@ impl Engine {
                 let Some(rt) = inst.runtime.as_mut() else { return };
                 rt.push(Sf2Event { frame: delay as u32, kind: 1, key, velocity: (velocity * 127.0).round().max(1.0) as u8 });
                 Kind::Sf2
+            }
+            Instrument::Plugin(inst) => {
+                let Some(rt) = inst.runtime.as_mut() else { return };
+                rt.push_note(NoteEvent { frame: delay as u32, kind: NoteKind::On, key, velocity });
+                Kind::Plugin
             }
         };
         if matches!(kind, Kind::Sample | Kind::Kit) {
@@ -885,7 +934,7 @@ impl Engine {
             }
             Kind::Trio => v.trio.start(&trio_params.unwrap_or_default(), sr, age as u32 ^ 0x9E37_79B9),
             Kind::Orbit => v.orbit.start(&orbit_params.unwrap_or_default(), sr),
-            Kind::Sf2 => {}
+            Kind::Sf2 | Kind::Plugin => {}
         }
         let level = match kind {
             Kind::Sample => velocity,
@@ -964,7 +1013,7 @@ impl Engine {
                 let sample = if accent { self.click_hi.clone() } else { self.click_lo.clone() };
                 let gain = if counting_in { 0.7 } else { 0.55 };
                 if let Some(s) = sample {
-                    let slot = if self.clicks[0].active { 1 } else { 0 };
+                    let slot = self.clicks.iter().position(|c| !c.active).unwrap_or(0);
                     let rate = s.sample_rate as f64 / self.sr as f64;
                     let c = &mut self.clicks[slot];
                     if let Some(old) = c.sample.replace(s) {
@@ -972,7 +1021,8 @@ impl Engine {
                     }
                     c.pos = 0.0;
                     c.step = rate;
-                    c.delay = frame;
+                    // In step with what comes out of the mixer.
+                    c.delay = frame + self.mixer.latency();
                     c.gain = gain;
                     c.active = true;
                 }
@@ -1041,8 +1091,10 @@ impl Engine {
             active += v.is_active() as u32;
         }
         self.telemetry.set_voices(active);
-        let latency = if self.input.port.is_some() { self.input.latency as f32 } else { -1.0 };
-        self.telemetry.set_input_state(self.capture.recording(), self.input.live, latency, self.out_latency);
+        let latency = if self.input.port.is_some() { self.round_trip() as f32 } else { -1.0 };
+        let lag = self.mixer.latency() as f32 / self.sr;
+        let out_latency = if self.out_latency >= 0.0 { self.out_latency + lag } else { self.out_latency };
+        self.telemetry.set_input_state(self.capture.recording(), self.input.live, latency, out_latency);
     }
 
     /// Renders `n` (≤ BLOCK) frames into the bus buffers; master ends in bus 0.
@@ -1059,7 +1111,13 @@ impl Engine {
         self.input_block(n);
 
         // Transport as the effects see it: the position at block start.
-        let mix_t = MixTransport { tempo: self.t.tempo, position: self.t.position, playing: self.t.playing && self.count_in_left <= 0.0 };
+        let mix_t = MixTransport {
+            tempo: self.t.tempo,
+            position: self.t.position,
+            playing: self.t.playing && self.count_in_left <= 0.0,
+            numerator: self.t.numerator,
+            denominator: self.t.denominator,
+        };
 
         // 1. Transport + scheduling.
         if self.t.playing && self.stop_pending {
@@ -1090,9 +1148,10 @@ impl Engine {
             }
         }
 
-        // 2. Voices, then the SoundFont synthesizers they drive.
+        // 2. Voices, then the SoundFont synthesizers and plugins they drive.
         self.render_voices(n);
         self.render_sf2(n);
+        self.render_plugins(n, mix_t);
         self.render_clip_voices(n);
 
         // 3. Monitored inputs join their inserts; then the mixer: inserts,
@@ -1193,7 +1252,7 @@ impl Engine {
                 if ch < n_channels { (song.channels[ch].params, audible(&song.channels[ch].params, any_solo)) } else { (ChannelParams::default(), false) };
             let bus = (params.insert as usize).min(NUM_INSERTS - 1);
             let finished = match v.kind {
-                Kind::Sf2 => {
+                Kind::Sf2 | Kind::Plugin => {
                     let start = v.delay.min(n);
                     v.delay -= start;
                     let off = if v.gate == 0 {
@@ -1211,10 +1270,19 @@ impl Engine {
                     };
                     match off {
                         Some(f) => {
-                            if let Some(Instrument::Sf2(inst)) = song.channels.get_mut(ch).map(|c| &mut c.instrument) {
-                                if let Some(rt) = inst.runtime.as_mut() {
-                                    rt.push(Sf2Event { frame: f.min(n.saturating_sub(1)) as u32, kind: 0, key: v.key, velocity: 0 });
+                            let frame = f.min(n.saturating_sub(1)) as u32;
+                            match song.channels.get_mut(ch).map(|c| &mut c.instrument) {
+                                Some(Instrument::Sf2(inst)) => {
+                                    if let Some(rt) = inst.runtime.as_mut() {
+                                        rt.push(Sf2Event { frame, kind: 0, key: v.key, velocity: 0 });
+                                    }
                                 }
+                                Some(Instrument::Plugin(inst)) => {
+                                    if let Some(rt) = inst.runtime.as_mut() {
+                                        rt.push_note(NoteEvent { frame, kind: NoteKind::Off, key: v.key, velocity: 0.0 });
+                                    }
+                                }
+                                _ => {}
                             }
                             true
                         }
@@ -1401,6 +1469,66 @@ impl Engine {
                 bus_l[bus][i] += sanitize(rt.left[i] * rt.gain_l.next());
                 bus_r[bus][i] += sanitize(rt.right[i] * rt.gain_r.next());
             }
+        }
+    }
+
+    /// Renders every channel whose instrument is a plugin.
+    fn render_plugins(&mut self, n: usize, t: MixTransport) {
+        const NOTHING: [f32; BLOCK] = [0.0; BLOCK];
+        let any_solo = self.any_solo;
+        let ctx = FxContext {
+            sr: self.sr,
+            tempo: t.tempo,
+            position: t.position,
+            playing: t.playing,
+            numerator: t.numerator,
+            denominator: t.denominator,
+            sc_l: &NOTHING[..n],
+            sc_r: &NOTHING[..n],
+            sc_connected: false,
+        };
+        let Self { song, bus_l, bus_r, .. } = self;
+        for ch in song.channels.iter_mut() {
+            let (tl, tr) = voice_targets(&ch.params, 1.0, 0.0, audible(&ch.params, any_solo));
+            let bus = (ch.params.insert as usize).min(NUM_INSERTS - 1);
+            let Instrument::Plugin(inst) = &mut ch.instrument else { continue };
+            let Some(rt) = inst.runtime.as_mut() else { continue };
+            rt.gain_l.set_target(tl);
+            rt.gain_r.set_target(tr);
+            if !rt.awake() {
+                rt.gain_l.advance(n);
+                rt.gain_r.advance(n);
+                continue;
+            }
+            rt.render(n, &ctx);
+            for i in 0..n {
+                bus_l[bus][i] += sanitize(rt.left[i] * rt.gain_l.next());
+                bus_r[bus][i] += sanitize(rt.right[i] * rt.gain_r.next());
+            }
+        }
+    }
+
+    /// The channel's plugin arrives (or is taken back); notes the old one
+    /// was playing end with it.
+    fn set_channel_plugin(&mut self, index: usize, mut runtime: Option<Box<PluginRuntime>>) {
+        let any_solo = self.any_solo;
+        if let Some(ch) = self.song.channels.get_mut(index) {
+            let (tl, tr) = voice_targets(&ch.params, 1.0, 0.0, audible(&ch.params, any_solo));
+            if let Some(rt) = runtime.as_mut() {
+                rt.gain_l.snap(tl);
+                rt.gain_r.snap(tr);
+            }
+            if let Instrument::Plugin(inst) = &mut ch.instrument {
+                if runtime.as_ref().is_none_or(|r| r.serial == inst.serial) {
+                    runtime = std::mem::replace(&mut inst.runtime, runtime);
+                    for v in self.voices.iter_mut().filter(|v| v.active && v.kind == Kind::Plugin && v.channel == index) {
+                        v.active = false;
+                    }
+                }
+            }
+        }
+        if let Some(r) = runtime {
+            push_garbage(&mut self.garbage, Garbage::Plugin(r));
         }
     }
 }

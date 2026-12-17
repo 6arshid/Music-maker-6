@@ -12,6 +12,7 @@ import 'api/export.dart';
 import 'api/instruments.dart';
 import 'api/midi.dart';
 import 'api/mixer.dart';
+import 'api/plugins.dart';
 import 'api/project.dart';
 import 'api/samples.dart';
 import 'api/transport.dart';
@@ -36,6 +37,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<MidiEvent> dco_decode_StreamSink_midi_event_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<PluginEventDto> dco_decode_StreamSink_plugin_event_dto_Sse(dynamic raw);
 
   @protected
   RustStreamSink<TelemetryFrame> dco_decode_StreamSink_telemetry_frame_Sse(dynamic raw);
@@ -90,6 +94,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OrbitDto dco_decode_box_autoadd_orbit_dto(dynamic raw);
+
+  @protected
+  PluginRefDto dco_decode_box_autoadd_plugin_ref_dto(dynamic raw);
 
   @protected
   ProjectSync dco_decode_box_autoadd_project_sync(dynamic raw);
@@ -147,6 +154,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   int dco_decode_i_8(dynamic raw);
@@ -221,10 +231,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PatternSync> dco_decode_list_pattern_sync(dynamic raw);
 
   @protected
+  List<PluginFileDto> dco_decode_list_plugin_file_dto(dynamic raw);
+
+  @protected
+  List<PluginParam> dco_decode_list_plugin_param(dynamic raw);
+
+  @protected
+  List<PluginRefDto> dco_decode_list_plugin_ref_dto(dynamic raw);
+
+  @protected
+  List<PluginStateDto> dco_decode_list_plugin_state_dto(dynamic raw);
+
+  @protected
+  List<PluginValue> dco_decode_list_plugin_value(dynamic raw);
+
+  @protected
+  List<PluginView> dco_decode_list_plugin_view(dynamic raw);
+
+  @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw);
+
+  @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -243,6 +277,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SampleInfo> dco_decode_list_sample_info(dynamic raw);
+
+  @protected
+  List<ScannedPlugin> dco_decode_list_scanned_plugin(dynamic raw);
 
   @protected
   List<Sf2PresetDto> dco_decode_list_sf_2_preset_dto(dynamic raw);
@@ -275,6 +312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OrbitDto? dco_decode_opt_box_autoadd_orbit_dto(dynamic raw);
 
   @protected
+  PluginRefDto? dco_decode_opt_box_autoadd_plugin_ref_dto(dynamic raw);
+
+  @protected
   SampleInfo? dco_decode_opt_box_autoadd_sample_info(dynamic raw);
 
   @protected
@@ -305,6 +345,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PitchDto dco_decode_pitch_dto(dynamic raw);
 
   @protected
+  PluginEventDto dco_decode_plugin_event_dto(dynamic raw);
+
+  @protected
+  PluginEventKind dco_decode_plugin_event_kind(dynamic raw);
+
+  @protected
+  PluginFileDto dco_decode_plugin_file_dto(dynamic raw);
+
+  @protected
+  PluginParam dco_decode_plugin_param(dynamic raw);
+
+  @protected
+  PluginRefDto dco_decode_plugin_ref_dto(dynamic raw);
+
+  @protected
+  PluginStateDto dco_decode_plugin_state_dto(dynamic raw);
+
+  @protected
+  PluginStatus dco_decode_plugin_status(dynamic raw);
+
+  @protected
+  PluginValue dco_decode_plugin_value(dynamic raw);
+
+  @protected
+  PluginView dco_decode_plugin_view(dynamic raw);
+
+  @protected
   ProjectSync dco_decode_project_sync(dynamic raw);
 
   @protected
@@ -321,6 +388,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SampleInfo dco_decode_sample_info(dynamic raw);
+
+  @protected
+  ScannedPlugin dco_decode_scanned_plugin(dynamic raw);
 
   @protected
   Sf2Dto dco_decode_sf_2_dto(dynamic raw);
@@ -366,6 +436,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<MidiEvent> sse_decode_StreamSink_midi_event_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<PluginEventDto> sse_decode_StreamSink_plugin_event_dto_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<TelemetryFrame> sse_decode_StreamSink_telemetry_frame_Sse(SseDeserializer deserializer);
@@ -420,6 +493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OrbitDto sse_decode_box_autoadd_orbit_dto(SseDeserializer deserializer);
+
+  @protected
+  PluginRefDto sse_decode_box_autoadd_plugin_ref_dto(SseDeserializer deserializer);
 
   @protected
   ProjectSync sse_decode_box_autoadd_project_sync(SseDeserializer deserializer);
@@ -477,6 +553,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_8(SseDeserializer deserializer);
@@ -551,10 +630,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PatternSync> sse_decode_list_pattern_sync(SseDeserializer deserializer);
 
   @protected
+  List<PluginFileDto> sse_decode_list_plugin_file_dto(SseDeserializer deserializer);
+
+  @protected
+  List<PluginParam> sse_decode_list_plugin_param(SseDeserializer deserializer);
+
+  @protected
+  List<PluginRefDto> sse_decode_list_plugin_ref_dto(SseDeserializer deserializer);
+
+  @protected
+  List<PluginStateDto> sse_decode_list_plugin_state_dto(SseDeserializer deserializer);
+
+  @protected
+  List<PluginValue> sse_decode_list_plugin_value(SseDeserializer deserializer);
+
+  @protected
+  List<PluginView> sse_decode_list_plugin_view(SseDeserializer deserializer);
+
+  @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer);
+
+  @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -573,6 +676,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SampleInfo> sse_decode_list_sample_info(SseDeserializer deserializer);
+
+  @protected
+  List<ScannedPlugin> sse_decode_list_scanned_plugin(SseDeserializer deserializer);
 
   @protected
   List<Sf2PresetDto> sse_decode_list_sf_2_preset_dto(SseDeserializer deserializer);
@@ -605,6 +711,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OrbitDto? sse_decode_opt_box_autoadd_orbit_dto(SseDeserializer deserializer);
 
   @protected
+  PluginRefDto? sse_decode_opt_box_autoadd_plugin_ref_dto(SseDeserializer deserializer);
+
+  @protected
   SampleInfo? sse_decode_opt_box_autoadd_sample_info(SseDeserializer deserializer);
 
   @protected
@@ -635,6 +744,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PitchDto sse_decode_pitch_dto(SseDeserializer deserializer);
 
   @protected
+  PluginEventDto sse_decode_plugin_event_dto(SseDeserializer deserializer);
+
+  @protected
+  PluginEventKind sse_decode_plugin_event_kind(SseDeserializer deserializer);
+
+  @protected
+  PluginFileDto sse_decode_plugin_file_dto(SseDeserializer deserializer);
+
+  @protected
+  PluginParam sse_decode_plugin_param(SseDeserializer deserializer);
+
+  @protected
+  PluginRefDto sse_decode_plugin_ref_dto(SseDeserializer deserializer);
+
+  @protected
+  PluginStateDto sse_decode_plugin_state_dto(SseDeserializer deserializer);
+
+  @protected
+  PluginStatus sse_decode_plugin_status(SseDeserializer deserializer);
+
+  @protected
+  PluginValue sse_decode_plugin_value(SseDeserializer deserializer);
+
+  @protected
+  PluginView sse_decode_plugin_view(SseDeserializer deserializer);
+
+  @protected
   ProjectSync sse_decode_project_sync(SseDeserializer deserializer);
 
   @protected
@@ -651,6 +787,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SampleInfo sse_decode_sample_info(SseDeserializer deserializer);
+
+  @protected
+  ScannedPlugin sse_decode_scanned_plugin(SseDeserializer deserializer);
 
   @protected
   Sf2Dto sse_decode_sf_2_dto(SseDeserializer deserializer);
@@ -696,6 +835,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_StreamSink_midi_event_Sse(RustStreamSink<MidiEvent> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_plugin_event_dto_Sse(RustStreamSink<PluginEventDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_telemetry_frame_Sse(RustStreamSink<TelemetryFrame> self, SseSerializer serializer);
@@ -750,6 +892,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_orbit_dto(OrbitDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_plugin_ref_dto(PluginRefDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_project_sync(ProjectSync self, SseSerializer serializer);
@@ -807,6 +952,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_8(int self, SseSerializer serializer);
@@ -881,10 +1029,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_pattern_sync(List<PatternSync> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_plugin_file_dto(List<PluginFileDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_plugin_param(List<PluginParam> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_plugin_ref_dto(List<PluginRefDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_plugin_state_dto(List<PluginStateDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_plugin_value(List<PluginValue> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_plugin_view(List<PluginView> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_u_32_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_32_strict(Uint32List self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
@@ -903,6 +1075,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_sample_info(List<SampleInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_scanned_plugin(List<ScannedPlugin> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_sf_2_preset_dto(List<Sf2PresetDto> self, SseSerializer serializer);
@@ -935,6 +1110,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_orbit_dto(OrbitDto? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_plugin_ref_dto(PluginRefDto? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_sample_info(SampleInfo? self, SseSerializer serializer);
 
   @protected
@@ -965,6 +1143,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_pitch_dto(PitchDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_plugin_event_dto(PluginEventDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_event_kind(PluginEventKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_file_dto(PluginFileDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_param(PluginParam self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_ref_dto(PluginRefDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_state_dto(PluginStateDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_status(PluginStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_value(PluginValue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_view(PluginView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_project_sync(ProjectSync self, SseSerializer serializer);
 
   @protected
@@ -981,6 +1186,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sample_info(SampleInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scanned_plugin(ScannedPlugin self, SseSerializer serializer);
 
   @protected
   void sse_encode_sf_2_dto(Sf2Dto self, SseSerializer serializer);

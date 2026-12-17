@@ -27,6 +27,8 @@ import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../plugins/plugin_menu.dart';
+import '../plugins/plugin_state.dart';
 import '../automation/auto_control.dart';
 import '../automation/automation_state.dart' show automationLanesProvider, automationProvider;
 import '../channel_rack/channel_rack.dart' show panText;
@@ -963,8 +965,13 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Effect picker grouped by category.
-List<Mm6MenuEntry> effectPickerEntries(BuildContext context, void Function(int kind) pick) {
+/// Effect picker grouped by category, with the plugins at the end.
+List<Mm6MenuEntry> effectPickerEntries(
+  BuildContext context,
+  WidgetRef ref, {
+  required void Function(int kind) pick,
+  required void Function(PluginUse) pickPlugin,
+}) {
   final l = L10n.of(context);
   final persian = context.type.isPersian;
   return [
@@ -980,6 +987,7 @@ List<Mm6MenuEntry> effectPickerEntries(BuildContext context, void Function(int k
               ),
         ],
       ),
+    ...pluginPickerEntries(context, ref, pick: (x) => pickPlugin(x.toUse())),
   ];
 }
 
@@ -1011,6 +1019,13 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
     openEffectEditor(ref, id);
   }
 
+  void _addPlugin(PluginUse plugin) {
+    final id = ref.read(projectProvider.notifier).addPluginEffect(widget.insert, widget.slot, plugin);
+    openEffectEditor(ref, id);
+  }
+
+  List<Mm6MenuEntry> _pickerEntries() => effectPickerEntries(context, ref, pick: _add, pickPlugin: _addPlugin);
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -1021,18 +1036,22 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
     final persian = context.type.isPersian;
     final number = s.uiDigits('${widget.slot + 1}');
     final hint = l.mixSlotHint(number);
+    // A plugin that is missing or did not start.
+    final key = fx?.plugin == null ? null : effectPluginKey(fx!.id);
+    final broken = ref.watch(pluginViewsProvider.select((m) => m[key]?.broken ?? false));
 
     Widget name;
     if (fx == null) {
       name = MenuAnchor(
         controller: _picker,
-        menuChildren: buildMenuEntries(context, effectPickerEntries(context, _add), keyboard: _keyboard),
+        menuChildren: buildMenuEntries(context, _pickerEntries(), keyboard: _keyboard),
         child: _SlotName(text: l.mixSlotEmpty, empty: true, hover: _hover, hint: hint, onTap: _togglePicker),
       );
     } else {
       final label = _SlotName(
-        text: fx.spec.name,
+        text: fx.name,
         sub: persian ? fx.spec.fa : fx.spec.en,
+        broken: broken,
         bypassed: !fx.enabled,
         hover: _hover,
         hint: hint,
@@ -1040,7 +1059,7 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
       );
       name = Draggable<int>(
         data: fx.id,
-        feedback: _DragChip(text: fx.spec.name),
+        feedback: _DragChip(text: fx.name),
         childWhenDragging: Opacity(opacity: 0.4, child: label),
         child: label,
       );
@@ -1073,7 +1092,7 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
               ? null
               : AutoControl(
                   target: fxMixTarget(fx.id),
-                  name: '${fx.spec.name} · ${l.mixSlotMix}',
+                  name: '${fx.name} · ${l.mixSlotMix}',
                   value: fx.mix,
                   onChanged: (v) => pn.setEffectMix(fx.id, v),
                   onChangeEnd: (_) => pn.seal(),
@@ -1135,19 +1154,32 @@ class _EffectSlotRowState extends ConsumerState<EffectSlotRow> {
     final l = L10n.of(context);
     final pn = ref.read(projectProvider.notifier);
     final i = widget.insert, k = widget.slot;
-    if (fx == null) return [Mm6MenuEntry(label: l.mixAddEffect, children: effectPickerEntries(context, _add))];
+    if (fx == null) return [Mm6MenuEntry(label: l.mixAddEffect, children: _pickerEntries())];
     return [
       Mm6MenuEntry(label: l.mixOpenEditor, onSelected: () => openEffectEditor(ref, fx.id)),
+      if (fx.plugin != null)
+        Mm6MenuEntry(
+          label: l.plugParameters,
+          onSelected: () => ref.read(pluginLinkProvider).showPanel(effectPluginKey(fx.id)),
+        ),
       Mm6MenuEntry(
         label: l.mixReplaceEffect,
-        children: effectPickerEntries(context, (kind) {
-          ref.read(windowsProvider.notifier).close(fx.id);
-          _add(kind);
-        }),
+        children: effectPickerEntries(
+          context,
+          ref,
+          pick: (kind) {
+            ref.read(windowsProvider.notifier).close(fx.id);
+            _add(kind);
+          },
+          pickPlugin: (x) {
+            ref.read(windowsProvider.notifier).close(fx.id);
+            _addPlugin(x);
+          },
+        ),
       ),
       if (k > 0) Mm6MenuEntry(label: l.mixMoveUp, onSelected: () => pn.moveEffect(i, k, k - 1)),
       if (k < fxSlotCount - 1) Mm6MenuEntry(label: l.mixMoveDown, onSelected: () => pn.moveEffect(i, k, k + 1)),
-      Mm6MenuEntry(label: l.mixResetEffect, onSelected: () => pn.resetEffect(fx.id)),
+      if (fx.plugin == null) Mm6MenuEntry(label: l.mixResetEffect, onSelected: () => pn.resetEffect(fx.id)),
       Mm6MenuEntry(label: l.mixRemoveEffect, onSelected: () => pn.removeEffect(i, k)),
     ];
   }
@@ -1159,6 +1191,7 @@ class _SlotName extends StatelessWidget {
     this.sub,
     this.empty = false,
     this.bypassed = false,
+    this.broken = false,
     required this.hover,
     required this.hint,
     required this.onTap,
@@ -1168,6 +1201,9 @@ class _SlotName extends StatelessWidget {
   final String? sub;
   final bool empty;
   final bool bypassed;
+
+  /// It does not run.
+  final bool broken;
   final bool hover;
   final String hint;
   final VoidCallback onTap;
@@ -1196,13 +1232,19 @@ class _SlotName extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text(
-              text,
-              style: (empty ? t.xs : t.sm).copyWith(
-                color: empty ? c.text3 : (bypassed ? c.text3 : c.text1),
-                fontWeight: empty ? FontWeight.w400 : FontWeight.w600,
-                decoration: bypassed ? TextDecoration.lineThrough : null,
-                decorationColor: c.text3,
+            // A plugin can be called anything, at any length.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 104),
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: (empty ? t.xs : t.sm).copyWith(
+                  color: empty || bypassed ? c.text3 : (broken ? c.recordText : c.text1),
+                  fontWeight: empty ? FontWeight.w400 : FontWeight.w600,
+                  decoration: bypassed ? TextDecoration.lineThrough : null,
+                  decorationColor: c.text3,
+                ),
               ),
             ),
             if (sub != null) ...[

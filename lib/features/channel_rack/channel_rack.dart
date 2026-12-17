@@ -36,6 +36,8 @@ import '../transport/transport_state.dart';
 import '../instruments/channel_window.dart';
 import '../instruments/instrument_editor.dart';
 import '../mixer/mixer_state.dart' show insertName;
+import '../plugins/plugin_menu.dart';
+import '../plugins/plugin_state.dart';
 import '../shortcuts/commands.dart';
 import '../shortcuts/editor_commands.dart' show CopiedNotes, clipboardProvider;
 import '../shortcuts/shortcuts_state.dart';
@@ -514,6 +516,15 @@ List<Mm6MenuEntry> _addChannelEntries(BuildContext context, WidgetRef ref, {int?
         final inst = await pickSoundFont(context, ref);
         if (inst == null) return;
         addInstrument(inst, inst.presetName.isEmpty ? l.instSoundFont : inst.presetName);
+      },
+    ),
+    ...pluginPickerEntries(
+      context,
+      ref,
+      instruments: true,
+      pick: (x) {
+        final id = pn.addInstrumentChannel(Instrument.plugin(x.toUse()), x.name, after: after);
+        openChannelWindow(ref, id);
       },
     ),
     Mm6MenuEntry(
@@ -1001,6 +1012,11 @@ List<Mm6MenuEntry> channelMenuEntries(BuildContext context, WidgetRef ref, Chann
   final hasNotes = targets.any((t) => p.pattern.notesOf(t).isNotEmpty);
   return [
     entry(AppCommand.channelSettings, l.chSettings),
+    if (ch.instrument.plugin != null)
+      Mm6MenuEntry(
+        label: l.plugParameters,
+        onSelected: () => ref.read(pluginLinkProvider).showPanel(channelPluginKey(id)),
+      ),
     Mm6MenuEntry(
       label: l.chPianoRoll,
       shortcut: keys.label(AppCommand.panelPianoRoll),

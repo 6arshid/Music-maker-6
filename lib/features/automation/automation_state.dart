@@ -9,6 +9,7 @@ import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../plugins/plugin_state.dart';
 import '../transport/transport_state.dart';
 
 /// Lanes of the automated parameters, from the playlist.
@@ -261,6 +262,16 @@ class AutomationController {
     moved(target, name, norm);
     if (target == tempoTarget) {
       ref.read(transportProvider.notifier).setTempo(tempoMap.value(norm));
+      return;
+    }
+    if (pluginOfTarget(target) case (:final key, :final param)?) {
+      // The plugin keeps its value itself.
+      final range =
+          ref.read(projectProvider).pluginUse(key)?.params[param] ??
+          ref.read(pluginParamsProvider)[key]?.where((x) => x.id == param).firstOrNull?.range;
+      if (range == null) return;
+      _engine.setPluginParam(key, param, range.map.value(norm));
+      ref.read(pluginEditsProvider.notifier).add();
       return;
     }
     ref.read(projectProvider.notifier).setAutomatedValue(target, norm);

@@ -21,9 +21,19 @@ import 'quiet_telemetry.dart';
 /// play a stand-in until the engine has rendered it: the sync reports the
 /// copy (`fx:…`), this class asks the engine to render it, then resyncs.
 class EngineSync {
-  EngineSync(this.engine, {this.onMissing, this.onRendering});
+  EngineSync(this.engine, {this.onMissing, this.onRendering, this.generation});
 
   final EngineApi engine;
+
+  /// Changes when another project is opened (see [ProjectNotifier.generation]).
+  final int Function()? generation;
+  int? _generation;
+
+  /// The mixer the engine has, while another project waits to be opened.
+  Mixer? _opening;
+
+  /// Cloned channels whose plugin has been copied.
+  final Set<String> _copied = {};
 
   /// Whole-mixer syncs sent (routing or effect slots changed).
   int mixerSyncs = 0;
@@ -83,6 +93,21 @@ class EngineSync {
 
   void update(Project? prev, Project next) {
     _latest = next;
+    final g = generation?.call();
+    final another = prev != null && g != _generation;
+    _generation = g;
+    if (_opening != null) return;
+    if (another) {
+      _copied.clear();
+      if (prev.plugins.isNotEmpty || next.plugins.isNotEmpty) {
+        _opening = prev.mixer;
+        // A project still on its way would start plugins of the old one.
+        if (!_sending) _open();
+        return;
+      }
+      engine.forgetPluginStates();
+    }
+    _copyPlugins(next);
     if (prev == null || !identical(prev.mixer, next.mixer)) _mixer(prev?.mixer, next.mixer);
     if (prev == null || !_sameStructure(prev, next)) {
       _full(next);
@@ -113,6 +138,31 @@ class EngineSync {
     if (moved && _sending) _changed = true;
   }
 
+  /// Opens the latest project: its plugins start anew, with the settings
+  /// from its file, even where the last one had the same ids.
+  void _open() {
+    final p = _latest!;
+    final before = _opening;
+    _opening = null;
+    engine.forgetPluginStates();
+    for (final e in p.plugins.entries) {
+      if (e.value.state case final state?) engine.offerPluginState(e.key, e.value.ref.toDto(), state);
+    }
+    mixerSyncs++;
+    engine.syncMixer(p.mixer.toSync());
+    _inputs(before, p.mixer);
+    _full(p);
+  }
+
+  /// The plugin of a cloned channel starts as a copy of the first one's.
+  /// Once: a clone that is undone and redone has settings of its own.
+  void _copyPlugins(Project p) {
+    for (final c in p.channels) {
+      final from = c.instrument.plugin?.copyOf;
+      if (from != null && _copied.add(channelPluginKey(c.id))) engine.copyPluginState(from, channelPluginKey(c.id));
+    }
+  }
+
   /// Mirrors the mixer: knob moves take the fast paths; new routes or
   /// effects (or a fast path the engine refuses) send the whole mixer,
   /// which the engine diffs itself.
@@ -121,7 +171,11 @@ class EngineSync {
       mixerSyncs++;
       engine.syncMixer(next.toSync());
     }
-    // Inputs, record arm and monitoring.
+    _inputs(prev, next);
+  }
+
+  /// Inputs, record arm and monitoring.
+  void _inputs(Mixer? prev, Mixer next) {
     for (var i = masterInsert + 1; i < next.inserts.length; i++) {
       final b = next[i];
       if (prev != null ? prev[i].sameInput(b) : b.sameInput(const MixerInsert())) continue;
@@ -170,7 +224,7 @@ class EngineSync {
         return true;
       case InstrumentKind.soundFont:
         return (a.bank == b.bank && a.preset == b.preset) || engine.setSf2Program(ch.id, b.bank, b.preset);
-      case InstrumentKind.sampler:
+      case InstrumentKind.sampler || InstrumentKind.plugin:
         return true;
     }
   }
@@ -212,6 +266,7 @@ class EngineSync {
     }
     _sending = false;
     if (_disposed) return;
+    if (_opening != null) return _open();
     if (_changed) return _full(_latest!);
     if (missing != null) await _handleMissing(missing);
   }
@@ -321,6 +376,7 @@ final engineSyncProvider = Provider<EngineSync>((ref) {
     ref.watch(engineApiProvider),
     onMissing: (m) => ref.read(missingSamplesProvider.notifier).set(m),
     onRendering: (ids) => ref.read(renderingAudioProvider.notifier).set(ids),
+    generation: () => ref.read(projectProvider.notifier).generation,
   );
   ref.onDispose(sync.dispose);
   ref.listen<Project>(projectProvider, sync.update, fireImmediately: true);

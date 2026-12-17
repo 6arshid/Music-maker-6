@@ -7,6 +7,7 @@
 //! is built on the control thread; effect units arrive ready-made through
 //! the command queue and leave through the garbage queue.
 
+use crate::dsp::align::Line;
 use crate::dsp::smooth::Smoothed;
 use crate::dsp::{pan_gains, sanitize, volume_to_gain};
 use crate::engine::BLOCK;
@@ -137,6 +138,101 @@ fn reaches(edge: &[[bool; NUM_INSERTS]; NUM_INSERTS], from: usize, to: usize) ->
     false
 }
 
+/// Delays that keep every path through the mixer in step when effects lag
+/// (plugins with look-ahead, oversampling). An insert hears all its inputs
+/// as late as the latest of them; the master ends up `total` frames late.
+#[derive(Default)]
+pub struct Compensation {
+    /// What an insert's own sources (channels, clips, inputs) wait for.
+    sources: Vec<Option<Line>>,
+    /// Delay of each route: (from, to, line).
+    routes: Vec<(u8, u8, Line)>,
+    /// How late each insert's output is.
+    output: Vec<usize>,
+}
+
+impl Compensation {
+    /// `latency`: frames every insert's effects lag, the master's included.
+    pub fn build(routing: &Routing, latency: &[usize; NUM_INSERTS]) -> Self {
+        if latency.iter().all(|l| *l == 0) {
+            return Self::default();
+        }
+        let mut arrive = [0usize; NUM_INSERTS];
+        let mut output = vec![0usize; NUM_INSERTS];
+        for &b in routing.order.iter().chain(&[0]) {
+            let b = b as usize;
+            output[b] = arrive[b] + latency[b];
+            for to in 0..NUM_INSERTS {
+                if routing.connected[b][to] {
+                    arrive[to] = arrive[to].max(output[b]);
+                }
+            }
+        }
+        let mut routes = Vec::new();
+        for from in 1..NUM_INSERTS {
+            for to in 0..NUM_INSERTS {
+                if routing.connected[from][to] && arrive[to] > output[from] {
+                    routes.push((from as u8, to as u8, Line::new(arrive[to] - output[from])));
+                }
+            }
+        }
+        Self { sources: arrive.iter().map(|a| (*a > 0).then(|| Line::new(*a))).collect(), routes, output }
+    }
+
+    fn route(&mut self, from: usize, to: usize) -> Option<&mut Line> {
+        self.routes.iter_mut().find(|(f, t, _)| *f as usize == from && *t as usize == to).map(|(_, _, l)| l)
+    }
+
+    /// Takes over the lines of `old` that stay as they are, so a change in
+    /// one place is not heard in another. (Audio thread: only swaps.)
+    fn adopt(&mut self, old: &mut Self) {
+        for (new, old) in self.sources.iter_mut().zip(old.sources.iter_mut()) {
+            if let (Some(n), Some(o)) = (new, old) {
+                if n.len() == o.len() {
+                    std::mem::swap(n, o);
+                }
+            }
+        }
+        for (from, to, line) in self.routes.iter_mut() {
+            if let Some((_, _, o)) = old.routes.iter_mut().find(|(f, t, o)| f == from && t == to && o.len() == line.len()) {
+                std::mem::swap(line, o);
+            }
+        }
+    }
+}
+
+/// Adds `l` / `r` × the send level to the target bus, late if it has to be.
+#[allow(clippy::too_many_arguments)]
+fn send(l: &[f32], r: &[f32], level: &mut Smoothed, line: Option<&mut Line>, tmp: &mut [[f32; BLOCK]; 2], to_l: &mut [f32], to_r: &mut [f32]) {
+    let n = l.len();
+    if level.current() == level.target() {
+        let g = level.current();
+        if line.is_none() {
+            if g == 0.0 {
+                return;
+            }
+            for i in 0..n {
+                to_l[i] += l[i] * g;
+                to_r[i] += r[i] * g;
+            }
+            return;
+        }
+    }
+    let [tl, tr] = tmp;
+    for i in 0..n {
+        let g = level.next();
+        tl[i] = l[i] * g;
+        tr[i] = r[i] * g;
+    }
+    if let Some(line) = line {
+        line.run(&mut tl[..n], &mut tr[..n]);
+    }
+    for i in 0..n {
+        to_l[i] += tl[i];
+        to_r[i] += tr[i];
+    }
+}
+
 /// Everything a new engine's mixer starts with (built on the control
 /// thread for the device's sample rate).
 pub struct MixerInit {
@@ -144,11 +240,12 @@ pub struct MixerInit {
     pub routing: Box<Routing>,
     /// (insert, slot, unit).
     pub units: Vec<(usize, usize, Box<FxUnit>)>,
+    pub compensation: Box<Compensation>,
 }
 
 impl Default for MixerInit {
     fn default() -> Self {
-        Self { params: [InsertParams::default(); NUM_INSERTS], routing: Box::default(), units: Vec::new() }
+        Self { params: [InsertParams::default(); NUM_INSERTS], routing: Box::default(), units: Vec::new(), compensation: Box::default() }
     }
 }
 
@@ -159,6 +256,8 @@ pub struct MixTransport {
     /// Song position at the start of the block.
     pub position: f64,
     pub playing: bool,
+    pub numerator: u32,
+    pub denominator: u32,
 }
 
 type Slots = [Option<Box<FxUnit>>; FX_SLOTS];
@@ -195,6 +294,7 @@ pub struct Mixer {
     meter_sq: [[f64; 2]; NUM_INSERTS],
     meter_frames: usize,
     taps: Option<Box<StemTaps>>,
+    compensation: Box<Compensation>,
 }
 
 impl Mixer {
@@ -222,6 +322,7 @@ impl Mixer {
             meter_sq: [[0.0; 2]; NUM_INSERTS],
             meter_frames: 0,
             taps: None,
+            compensation: init.compensation,
         };
         for (b, s, unit) in init.units {
             if b < NUM_INSERTS && s < FX_SLOTS {
@@ -338,6 +439,28 @@ impl Mixer {
         old
     }
 
+    /// Frames the master's output lags behind what the channels play.
+    pub fn latency(&self) -> usize {
+        self.output_latency(0)
+    }
+
+    /// Frames the output of insert `b` lags.
+    pub fn output_latency(&self, b: usize) -> usize {
+        self.compensation.output.get(b).copied().unwrap_or(0)
+    }
+
+    /// Swaps the delays in; returns the old ones for the garbage queue.
+    pub fn set_compensation(&mut self, mut c: Box<Compensation>) -> Box<Compensation> {
+        c.adopt(&mut self.compensation);
+        std::mem::replace(&mut self.compensation, c)
+    }
+
+    pub fn set_plugin_param(&mut self, b: usize, s: usize, id: u32, value: f64) {
+        if let Some(Some(u)) = self.slots.get_mut(b).and_then(|x| x.get_mut(s)) {
+            u.set_plugin_param(id, value);
+        }
+    }
+
     pub fn set_route_level(&mut self, from: usize, to: usize, level: f32) {
         if from < NUM_INSERTS && to < NUM_INSERTS && self.routing.connected[from][to] {
             let v = if level.is_finite() { level.clamp(0.0, 2.0) } else { 0.0 };
@@ -443,6 +566,15 @@ impl Mixer {
                 self.sc_r[b][..n].fill(0.0);
             }
         }
+        // The buses hold what the inserts' own sources play, nothing else yet.
+        for (b, line) in self.compensation.sources.iter_mut().enumerate() {
+            if let Some(line) = line {
+                let (l, r) = (&mut bus_l[b][..n], &mut bus_r[b][..n]);
+                if !line.silent() || l.iter().chain(r.iter()).any(|x| *x != 0.0) {
+                    line.run(l, r);
+                }
+            }
+        }
         let mut order = [0u8; NUM_INSERTS];
         let count = self.routing.order.len().min(NUM_INSERTS);
         order[..count].copy_from_slice(&self.routing.order[..count]);
@@ -454,12 +586,12 @@ impl Mixer {
     }
 
     fn process_insert(&mut self, b: usize, bus_l: &mut [[f32; BLOCK]], bus_r: &mut [[f32; BLOCK]], n: usize, t: MixTransport) {
-        let Self { sr, routing, slots, gain_l, gain_r, gate, width, polarity, levels, sc_l, sc_r, work_l, work_r, dry, idle, meter_peak, meter_sq, taps, .. } = self;
+        let Self { sr, routing, slots, gain_l, gain_r, gate, width, polarity, levels, sc_l, sc_r, work_l, work_r, dry, idle, meter_peak, meter_sq, taps, compensation, .. } = self;
         let (wl, wr) = (&mut work_l[..n], &mut work_r[..n]);
         wl.copy_from_slice(&bus_l[b][..n]);
         wr.copy_from_slice(&bus_r[b][..n]);
         let silent_in = wl.iter().all(|x| *x == 0.0) && wr.iter().all(|x| *x == 0.0);
-        if silent_in && idle[b] >= IDLE_BLOCKS {
+        if silent_in && idle[b] >= IDLE_BLOCKS && !slots[b].iter().flatten().any(|u| u.awake()) {
             // Asleep: keep the ramps moving so waking up is clean.
             for s in [&mut gain_l[b], &mut gain_r[b], &mut gate[b], &mut width[b], &mut polarity[b]] {
                 s.advance(n);
@@ -474,6 +606,18 @@ impl Mixer {
             if let Some(t) = taps.as_mut().filter(|t| t.on[b]) {
                 t.l[b][..n].fill(0.0);
                 t.r[b][..n].fill(0.0);
+            }
+            // What is still on its way to other inserts arrives.
+            for (from, to, line) in compensation.routes.iter_mut().filter(|(f, _, line)| *f as usize == b && !line.silent()) {
+                let to = *to as usize;
+                let (l, r) = if routing.sidechain[*from as usize][to] { (&mut sc_l[to], &mut sc_r[to]) } else { (&mut bus_l[to], &mut bus_r[to]) };
+                wl.fill(0.0);
+                wr.fill(0.0);
+                line.run(wl, wr);
+                for i in 0..n {
+                    l[i] += wl[i];
+                    r[i] += wr[i];
+                }
             }
             return;
         }
@@ -494,6 +638,8 @@ impl Mixer {
             tempo: t.tempo,
             position: t.position,
             playing: t.playing,
+            numerator: t.numerator,
+            denominator: t.denominator,
             sc_l: &sc_l[b][..n],
             sc_r: &sc_r[b][..n],
             sc_connected: routing.has_sidechain[b],
@@ -526,14 +672,8 @@ impl Mixer {
 
         // Sidechain sends take the signal before mute / solo.
         for to in 0..NUM_INSERTS {
-            if !routing.sidechain[b][to] {
-                continue;
-            }
-            let lv = &mut levels[b][to];
-            for i in 0..n {
-                let g = lv.next();
-                sc_l[to][i] += wl[i] * g;
-                sc_r[to][i] += wr[i] * g;
+            if routing.sidechain[b][to] {
+                send(wl, wr, &mut levels[b][to], compensation.route(b, to), dry, &mut sc_l[to][..n], &mut sc_r[to][..n]);
             }
         }
 
@@ -567,25 +707,8 @@ impl Mixer {
         }
         // Audio routes (to the master and other inserts).
         for to in 0..NUM_INSERTS {
-            if routing.sidechain[b][to] {
-                continue;
-            }
-            let lv = &mut levels[b][to];
-            if lv.current() == 0.0 && lv.target() == 0.0 {
-                continue;
-            }
-            if lv.current() == lv.target() {
-                let g = lv.current();
-                for i in 0..n {
-                    bus_l[to][i] += wl[i] * g;
-                    bus_r[to][i] += wr[i] * g;
-                }
-            } else {
-                for i in 0..n {
-                    let g = lv.next();
-                    bus_l[to][i] += wl[i] * g;
-                    bus_r[to][i] += wr[i] * g;
-                }
+            if !routing.sidechain[b][to] {
+                send(wl, wr, &mut levels[b][to], compensation.route(b, to), dry, &mut bus_l[to][..n], &mut bus_r[to][..n]);
             }
         }
     }
@@ -633,11 +756,11 @@ impl Mixer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fx::{sanitize_params, specs, FxTap};
+    use crate::fx::{kind, sanitize_params, specs, FxTap};
     use std::sync::Arc;
 
     const SR: f32 = 48_000.0;
-    const T: MixTransport = MixTransport { tempo: 120.0, position: 0.0, playing: true };
+    const T: MixTransport = MixTransport { tempo: 120.0, position: 0.0, playing: true, numerator: 4, denominator: 4 };
 
     fn buses() -> (Vec<[f32; BLOCK]>, Vec<[f32; BLOCK]>) {
         (vec![[0.0; BLOCK]; NUM_INSERTS], vec![[0.0; BLOCK]; NUM_INSERTS])
@@ -672,6 +795,58 @@ mod tests {
         let (l, r) = run(&mut m, 4, &|b| if b == 3 || b == 7 { (0.25, 0.1) } else { (0.0, 0.0) });
         assert!((l[100] - 0.5).abs() < 1e-5);
         assert!((r[100] - 0.2).abs() < 1e-5);
+    }
+
+    /// An echo that comes long after the sound, with nothing in between.
+    #[test]
+    fn a_late_echo_is_not_slept_through() {
+        use specs::relay as p;
+        let params = sanitize_params(kind::RELAY, &[]);
+        let mut params: Vec<f32> = params.to_vec();
+        for (i, v) in [(p::SYNC, 0.0), (p::TIME_L, 1000.0), (p::TIME_R, 1000.0), (p::WOW, 0.0), (p::FEEDBACK, 0.5)] {
+            params[i] = v;
+        }
+        let params = sanitize_params(kind::RELAY, &params);
+        let unit = FxUnit::new(1, kind::RELAY, &params, true, 1.0, SR, Arc::new(FxTap::new(false))).unwrap();
+        let mut m = Mixer::new(SR, MixerInit { units: vec![(1, 0, Box::new(unit))], ..Default::default() });
+        let mut heard = Vec::new();
+        for block in 0..600 {
+            let level = if block < 4 { 0.5 } else { 0.0 };
+            // The echoes may go from side to side.
+            let (l, r) = run(&mut m, 1, &|b| if b == 1 { (level, level) } else { (0.0, 0.0) });
+            if l.iter().chain(&r).any(|x| x.abs() > 1e-3) {
+                heard.push(block);
+            }
+        }
+        // 1 s = 187.5 blocks: the sound, then an echo around 188 and 375.
+        for at in [1, 189, 376] {
+            assert!(heard.contains(&at), "{at} in {heard:?}");
+        }
+        assert!(!heard.contains(&100));
+    }
+
+    /// The same sound over a plain path, a lagging one and both at once.
+    #[test]
+    fn sends_and_chains_are_kept_in_step() {
+        // 1 → 2 → master (2 lags 50, 1 lags 30); 3 → master and → 2.
+        let raw = routes(&[(1, 2, 1.0, false), (2, 0, 1.0, false), (3, 0, 1.0, false), (3, 2, 1.0, false)]);
+        let mut lag = [0usize; NUM_INSERTS];
+        (lag[1], lag[2], lag[0]) = (30, 50, 7);
+        let routing = Routing::build(&raw);
+        let c = Compensation::build(&routing, &lag);
+        assert_eq!((c.output[1], c.output[2], c.output[3], c.output[0]), (30, 80, 0, 87));
+        let init = MixerInit { routing: Box::new(routing), compensation: Box::new(c), ..Default::default() };
+        let mut m = Mixer::new(SR, init);
+        // No effects here: only the delays are heard. Insert 3 reaches the
+        // master directly after 80 and through insert 2 after 30.
+        let (mut l, mut r) = buses();
+        l[3][0] = 1.0;
+        r[3][0] = 1.0;
+        m.process(&mut l, &mut r, BLOCK, T);
+        let hits: Vec<usize> = l[0].iter().enumerate().filter(|(_, x)| x.abs() > 1e-3).map(|(i, _)| i).collect();
+        assert_eq!(hits, [30, 80]);
+        assert_eq!(m.latency(), 87);
+        assert_eq!(m.output_latency(2), 80);
     }
 
     #[test]

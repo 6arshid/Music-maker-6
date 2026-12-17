@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/bidi.dart';
 import '../../core/notice.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
@@ -561,6 +562,13 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
           if (st.silent) ...[
             const SizedBox(height: Sp.x2),
             Text(l.exportSilent, style: t.sm.copyWith(color: c.recordText)),
+          ],
+          if (st.skippedPlugins.isNotEmpty) ...[
+            const SizedBox(height: Sp.x2),
+            Text(
+              l.exportSkipped(st.skippedPlugins.map(ownDirection).join(', ')),
+              style: t.sm.copyWith(color: c.recordText),
+            ),
           ],
           const SizedBox(height: Sp.x3),
           for (final f in st.files.take(8))

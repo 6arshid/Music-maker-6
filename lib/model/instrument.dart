@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../src/rust/api/instruments.dart';
+import 'plugin.dart';
 
 /// What a channel plays.
 enum InstrumentKind {
@@ -10,7 +11,8 @@ enum InstrumentKind {
   trio,
   orbit,
   kit,
-  soundFont;
+  soundFont,
+  plugin;
 
   int get code => index;
 }
@@ -251,6 +253,7 @@ class Instrument {
     this.preset = 0,
     this.presetName = '',
     this.patchName = '',
+    this.plugin,
   });
 
   const Instrument.sampler() : this();
@@ -267,6 +270,8 @@ class Instrument {
   factory Instrument.soundFont(String path, {int bank = 0, int preset = 0, String presetName = ''}) =>
       Instrument(kind: InstrumentKind.soundFont, fontPath: path, bank: bank, preset: preset, presetName: presetName);
 
+  factory Instrument.plugin(PluginUse plugin) => Instrument(kind: InstrumentKind.plugin, plugin: plugin);
+
   final InstrumentKind kind;
   final Map<String, double> values;
   final List<KitPad> pads;
@@ -277,6 +282,9 @@ class Instrument {
 
   /// Name of the factory preset the patch started from ('' = edited/init).
   final String patchName;
+
+  /// The plugin that plays, for [InstrumentKind.plugin].
+  final PluginUse? plugin;
 
   bool get isSynth => kind == InstrumentKind.trio || kind == InstrumentKind.orbit;
 
@@ -299,6 +307,7 @@ class Instrument {
     int? preset,
     String? presetName,
     String? patchName,
+    PluginUse? plugin,
   }) => Instrument(
     kind: kind,
     values: values ?? this.values,
@@ -308,6 +317,7 @@ class Instrument {
     preset: preset ?? this.preset,
     presetName: presetName ?? this.presetName,
     patchName: patchName ?? this.patchName,
+    plugin: plugin ?? this.plugin,
   );
 
   Instrument withValue(String id, double value) {
@@ -327,6 +337,7 @@ class Instrument {
   /// to knob values, which take the fast path).
   bool sameStructure(Instrument o) {
     if (kind != o.kind || fontPath != o.fontPath || pads.length != o.pads.length) return false;
+    if (plugin?.ref != o.plugin?.ref) return false;
     for (var k = 0; k < pads.length; k++) {
       if (pads[k].sampleId != o.pads[k].sampleId) return false;
     }
@@ -396,6 +407,7 @@ class Instrument {
     sf2: kind == InstrumentKind.soundFont && fontId != null
         ? Sf2Dto(fontId: fontId!, bank: bank, preset: preset)
         : null,
+    plugin: plugin?.ref.toDto(),
   );
 
   Map<String, Object?> toJson() => {
@@ -405,11 +417,16 @@ class Instrument {
     if (fontPath != null) 'font': fontPath,
     if (kind == InstrumentKind.soundFont) ...{'bank': bank, 'preset': preset, 'presetName': presetName},
     if (patchName.isNotEmpty) 'patch': patchName,
+    if (plugin case final p?) 'plugin': p.toJson(),
   };
 
   static Instrument fromJson(Map<String, Object?>? j) {
     if (j == null) return const Instrument.sampler();
     final kind = InstrumentKind.values.asNameMap()[j['kind']] ?? InstrumentKind.sampler;
+    if (kind == InstrumentKind.plugin) {
+      final plugin = PluginUse.fromJson(j['plugin']);
+      return plugin == null ? const Instrument.sampler() : Instrument.plugin(plugin);
+    }
     final raw = (j['values'] as Map?)?.cast<String, Object?>() ?? const {};
     return Instrument(
       kind: kind,
@@ -438,7 +455,8 @@ class Instrument {
       other.bank == bank &&
       other.preset == preset &&
       other.presetName == presetName &&
-      other.patchName == patchName;
+      other.patchName == patchName &&
+      other.plugin == plugin;
 
   @override
   int get hashCode => Object.hash(
@@ -450,6 +468,7 @@ class Instrument {
     preset,
     presetName,
     patchName,
+    plugin,
   );
 }
 

@@ -31,6 +31,10 @@ class ProjectNotifier extends Notifier<Project> {
   /// old project mean nothing any more.
   int generation = 0;
 
+  /// Plugins get ids that nothing had before, not even what was undone:
+  /// the engine remembers the settings of a plugin by its id.
+  int _freshId = 0;
+
   @override
   Project build() => _localizedInitial();
 
@@ -96,6 +100,7 @@ class ProjectNotifier extends Notifier<Project> {
     history.clear();
     revision++;
     generation++;
+    _freshId = 0;
     state = p;
   }
 
@@ -336,16 +341,27 @@ class ProjectNotifier extends Notifier<Project> {
   List<int> cloneChannels(Set<int> ids) {
     final made = <int, int>{};
     edit(_l.histCloneChannel, (p) {
-      var next = p.nextId;
+      final plugins = p.channels.any((c) => ids.contains(c.id) && c.instrument.plugin != null);
+      var next = plugins ? math.max(p.nextId, _freshId) : p.nextId;
       made.clear();
       final list = <Channel>[];
       for (final c in p.channels) {
         list.add(c);
         if (!ids.contains(c.id)) continue;
         made[c.id] = next;
-        list.add(c.copyWith(id: next++, name: _l.channelCopyName(c.name)));
+        final plugin = c.instrument.plugin;
+        list.add(
+          c.copyWith(
+            id: next++,
+            name: _l.channelCopyName(c.name),
+            instrument: plugin == null
+                ? null
+                : c.instrument.copyWith(plugin: plugin.copyWith(copyOf: channelPluginKey(c.id))),
+          ),
+        );
       }
       if (made.isEmpty) return p;
+      if (plugins) _freshId = next;
       return p.copyWith(
         channels: List.unmodifiable(list),
         patterns: List.unmodifiable([
@@ -384,7 +400,7 @@ class ProjectNotifier extends Notifier<Project> {
   /// Adds an instrument channel (Trio, Orbit, Kitbox, SoundFont) after
   /// [after] or at the end; returns its id.
   int addInstrumentChannel(Instrument instrument, String name, {int? after}) {
-    final id = state.nextId;
+    final id = instrument.plugin == null ? state.nextId : _pluginId();
     edit(_l.histAddChannel, (p) {
       final ch = Channel(
         id: id,
@@ -397,8 +413,14 @@ class ProjectNotifier extends Notifier<Project> {
       final list = [...p.channels];
       final at = after == null ? list.length : p.indexOfChannel(after) + 1;
       list.insert(at.clamp(0, list.length), ch);
-      return p.copyWith(channels: List.unmodifiable(list), nextId: p.nextId + 1);
+      return p.copyWith(channels: List.unmodifiable(list), nextId: id + 1);
     });
+    return id;
+  }
+
+  int _pluginId() {
+    final id = math.max(state.nextId, _freshId);
+    _freshId = id + 1;
     return id;
   }
 
@@ -1036,14 +1058,28 @@ class ProjectNotifier extends Notifier<Project> {
   /// returns its id.
   int addEffect(int insert, int slot, int kind) {
     final id = state.nextId;
-    edit(_l.histAddEffect, (p) {
-      if (insert < 0 || insert >= mixerInsertCount || slot < 0 || slot >= fxSlotCount) return p;
-      return p.copyWith(
-        mixer: p.mixer.update(insert, (x) => x.withSlot(slot, EffectSlot.create(id, kind))),
-        nextId: p.nextId + 1,
-      );
-    });
+    _addEffect(insert, slot, EffectSlot.create(id, kind));
     return id;
+  }
+
+  /// Puts a plugin into a slot; returns the id of the effect.
+  int addPluginEffect(int insert, int slot, PluginUse plugin) {
+    final id = _pluginId();
+    _addEffect(insert, slot, EffectSlot.plugin(id, plugin));
+    return id;
+  }
+
+  void _addEffect(int insert, int slot, EffectSlot fx) => edit(_l.histAddEffect, (p) {
+    if (insert < 0 || insert >= mixerInsertCount || slot < 0 || slot >= fxSlotCount) return p;
+    return p.copyWith(mixer: p.mixer.update(insert, (x) => x.withSlot(slot, fx)), nextId: fx.id + 1);
+  });
+
+  /// Keeps what automation has to know about a parameter of plugin [key],
+  /// before the parameter is automated or linked. No undo step: nothing
+  /// changes yet.
+  void knowPluginParam(String key, int param, PluginParamRange range) {
+    final next = state.mapPlugins((k, use) => k == key ? use.withParam(param, range) : use);
+    if (!identical(next, state)) state = next;
   }
 
   void removeEffect(int insert, int slot) =>
@@ -1098,7 +1134,7 @@ class ProjectNotifier extends Notifier<Project> {
   void resetEffect(int id) => _effect(
     _l.histEffectParam,
     id,
-    (fx) => EffectSlot.create(fx.id, fx.kind).copyWith(enabled: fx.enabled, mix: fx.mix),
+    (fx) => fx.plugin != null ? fx : EffectSlot.create(fx.id, fx.kind).copyWith(enabled: fx.enabled, mix: fx.mix),
   );
 
   void moveChannel(int channelId, int delta) => moveChannels({channelId}, delta);

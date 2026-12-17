@@ -19,8 +19,9 @@ import 'project.dart';
 ///
 /// Targets are keys: `ch:<channel>:<field>`, `syn:<channel>:<param>`,
 /// `pad:<channel>:<pad>:<field>`, `ins:<insert>:<field>`,
-/// `send:<from>:<to>`, `fx:<effect>:<param>`, `fxmix:<effect>`, `swing`,
-/// `tempo`.
+/// `send:<from>:<to>`, `fx:<effect>:<param>`, `fxmix:<effect>`,
+/// `fxp:<effect>:<param>` and `chp:<channel>:<param>` (a plugin's
+/// parameters), `swing`, `tempo`.
 
 const String swingTarget = 'swing';
 const String tempoTarget = 'tempo';
@@ -35,6 +36,16 @@ String insertTarget(int insert, String field) => 'ins:$insert:$field';
 String sendTarget(int from, int to) => 'send:$from:$to';
 String fxTarget(int effectId, int index) => 'fx:$effectId:$index';
 String fxMixTarget(int effectId) => 'fxmix:$effectId';
+
+/// The target of parameter [param] of the plugin [key] (`fx:…` or `ch:…`).
+String pluginTarget(String key, int param) => '${key.replaceFirst(':', 'p:')}:$param';
+
+/// The plugin and parameter that a target names; null for other targets.
+({String key, int param})? pluginOfTarget(String target) => switch (target.split(':')) {
+  ['fxp', final id, final p] when int.tryParse(p) != null => (key: 'fx:$id', param: int.parse(p)),
+  ['chp', final id, final p] when int.tryParse(p) != null => (key: 'ch:$id', param: int.parse(p)),
+  _ => null,
+};
 
 /// How a knob position becomes a value. The index is the engine's code.
 enum MapCurve {
@@ -331,6 +342,11 @@ class AutoTarget {
           (p) => p.mixer.effect(fid)?.mix,
           (p, v) => _withEffect(p, fid, (fx) => fx.mix == v ? fx : fx.copyWith(mix: v)),
         );
+      case ['fxp' || 'chp', _, _]:
+        final of = pluginOfTarget(key);
+        final range = of == null ? null : p.pluginUse(of.key)?.params[of.param];
+        // Its value is in the plugin, not in the project.
+        return range == null ? null : AutoTarget._(key, range.map, (_) => null, (p, _) => p);
     }
     return null;
   }

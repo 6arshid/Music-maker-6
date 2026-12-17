@@ -8,6 +8,8 @@ import 'instruments.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'plugins.dart';
+
 // These functions are ignored because they are not marked as `pub`: `apply_project`, `build_arrangement`, `build_lanes`, `finite_or`, `notes`, `resolve_instrument`, `value_map`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -194,7 +196,8 @@ class AutoClipSync {
 class AutoLaneSync {
   /// `ch:<id>:vol`, `syn:<id>:<param>`, `pad:<id>:<pad>:<field>`,
   /// `ins:<n>:<field>`, `send:<from>:<to>`, `fx:<id>:<param>`,
-  /// `fxmix:<id>`, `swing` or `tempo`.
+  /// `fxmix:<id>`, `fxp:<id>:<plugin param>`, `chp:<id>:<plugin param>`,
+  /// `swing` or `tempo`.
   final String target;
   final ValueMapDto map;
   final List<AutoClipSync> clips;

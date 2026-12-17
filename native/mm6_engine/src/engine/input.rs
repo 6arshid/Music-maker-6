@@ -457,7 +457,7 @@ impl Engine {
             self.close_region(base + n as f64, self.t.position);
             self.capture.stopping = true;
             let latency = if self.input.latency >= 0.0 { self.input.latency } else { FALLBACK_LATENCY };
-            self.capture.tail = ((latency + TAIL_MARGIN) * self.sr as f64) as usize;
+            self.capture.tail = ((latency + TAIL_MARGIN) * self.sr as f64) as usize + self.mixer.latency();
         }
     }
 
@@ -552,12 +552,23 @@ impl Engine {
         }
     }
 
+    /// Seconds between a tick being played and what the player answered to
+    /// it coming in, the mixer's own lag included (< 0 unknown).
+    pub(super) fn round_trip(&self) -> f64 {
+        let lag = self.mixer.latency() as f64 / self.sr as f64;
+        if self.input.latency >= 0.0 {
+            self.input.latency + lag
+        } else {
+            -1.0
+        }
+    }
+
     fn capture_end(&mut self) {
         if !self.capture.active {
             return;
         }
         self.capture.open = None;
-        let ev = CaptureEvent::End { frames: self.capture.frames, latency: self.input.latency as f32 };
+        let ev = CaptureEvent::End { frames: self.capture.frames, latency: self.round_trip() as f32 };
         let sent = self.input.port.as_mut().is_none_or(|p| p.cap_events.push(ev).is_ok());
         self.capture.end_pending = !sent;
         if sent {
@@ -751,6 +762,22 @@ mod tests {
         let lat = r.engine.input.latency;
         assert!((lat - expect).abs() < 1e-6, "latency {lat} expect {expect}");
         assert!((r.engine.out_latency - 0.01).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_mixers_own_lag_counts_as_latency() {
+        use crate::mixer::{Compensation, Routing};
+        let mut r = rig("lag", 1, SR, Song::default(), quiet(TransportSnapshot::default()));
+        let mut lag = [0usize; NUM_INSERTS];
+        lag[4] = 4800;
+        let raw: Vec<Vec<crate::mixer::Route>> =
+            (0..NUM_INSERTS).map(|b| if b > 0 { vec![crate::mixer::Route { to: 0, level: 1.0, sidechain: false }] } else { vec![] }).collect();
+        r.send(Command::SetCompensation(Box::new(Compensation::build(&Routing::build(&raw), &lag))));
+        r.feed(2000, |_| 0.0);
+        r.render(256);
+        assert_eq!(r.engine.round_trip(), -1.0, "still unknown");
+        r.engine.input.latency = 0.02;
+        assert!((r.engine.round_trip() - 0.12).abs() < 1e-9);
     }
 
     fn song_t(looping: bool) -> TransportSnapshot {

@@ -23,7 +23,9 @@ import '../../services/file_dialogs.dart';
 import '../automation/auto_control.dart';
 import '../channel_rack/channel_rack.dart';
 import '../channel_rack/channel_settings.dart';
+import '../mixer/fx_editors.dart' show AtLeast;
 import '../piano_roll/note_tools.dart';
+import '../plugins/plugin_panel.dart';
 
 String instrumentKindName(L10n l, InstrumentKind k) => switch (k) {
   InstrumentKind.sampler => l.instSampler,
@@ -31,6 +33,7 @@ String instrumentKindName(L10n l, InstrumentKind k) => switch (k) {
   InstrumentKind.orbit => l.instOrbit,
   InstrumentKind.kit => l.instKit,
   InstrumentKind.soundFont => l.instSoundFont,
+  InstrumentKind.plugin => l.instPlugin,
 };
 
 /// Picks an .sf2, parses it in the engine and returns a ready instrument
@@ -213,7 +216,7 @@ class InstrumentEditor extends ConsumerWidget {
       InstrumentKind.orbit => _OrbitBody(channelId: channelId),
       InstrumentKind.kit => _KitBody(channelId: channelId),
       InstrumentKind.soundFont => _SoundFontBody(channelId: channelId),
-      InstrumentKind.sampler => const SizedBox.shrink(),
+      InstrumentKind.sampler || InstrumentKind.plugin => const SizedBox.shrink(),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,6 +236,42 @@ class InstrumentEditor extends ConsumerWidget {
         const SizedBox(height: Sp.x3),
         if (inst.kind != InstrumentKind.kit) _PreviewKeys(channelId: channelId),
       ],
+    );
+  }
+}
+
+/// The window of a channel that plays a plugin: the plugin's parameters,
+/// with the channel's place in the mix and keys to try it below.
+class PluginChannelEditor extends ConsumerWidget {
+  const PluginChannelEditor({super.key, required this.channelId});
+  final int channelId;
+
+  static const _min = Size(408, 420);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ch = ref.watch(projectProvider.select((p) => p.channelById(channelId)));
+    if (ch == null) return const SizedBox.shrink();
+    return AtLeast(
+      min: _min,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: PluginPanel(pluginKey: channelPluginKey(channelId))),
+          Container(height: 1, color: context.colors.hairline),
+          Padding(
+            padding: const EdgeInsets.all(Sp.x3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LtrEditor(child: _MixBlock(channel: ch)),
+                const SizedBox(height: Sp.x2),
+                _PreviewKeys(channelId: channelId),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

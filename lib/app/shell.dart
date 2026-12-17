@@ -11,6 +11,8 @@ import '../engine/live_input.dart';
 import '../features/automation/automation_state.dart';
 import '../features/browser/file_drop.dart';
 import '../features/narration/narration_state.dart';
+import '../features/plugins/plugin_library.dart';
+import '../features/plugins/plugin_state.dart';
 import '../features/project/project_lifecycle.dart';
 import '../features/recording/recording_state.dart';
 import '../features/shortcuts/app_shortcuts.dart';
@@ -24,6 +26,9 @@ class Shell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Before the engine starts a plugin, it has to know which it must not.
+    ref.watch(pluginLibraryProvider.select((x) => x.supported));
+    ref.watch(pluginLinkProvider);
     // The engine follows the project for the whole lifetime of the shell.
     ref.watch(engineSyncProvider);
     // MIDI, computer keyboard and recording follow the selected channel.

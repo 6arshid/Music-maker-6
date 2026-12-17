@@ -14,6 +14,13 @@ enum WindowKind { effect, channel, audio, automation }
 /// window.
 const windowChrome = Size(6, 36);
 
+/// The windows with the parameters of a plugin: one in an effect slot, and
+/// one in a channel, with the channel's own controls below.
+const pluginFxWindow = Size(620, 420);
+const pluginFxWindowMin = Size(340, 200);
+const pluginChannelWindow = Size(680, 600);
+const pluginChannelWindowMin = Size(420, 240);
+
 /// An editor window over the panels.
 @immutable
 class OpenWindow {

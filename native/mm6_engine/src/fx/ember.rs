@@ -9,7 +9,8 @@ use super::{Effect, FxContext, FxTap};
 use crate::dsp::db_to_gain;
 use crate::dsp::delay::DelayLine;
 use crate::dsp::filter::{DcBlocker, EqSvf, EqType, SvfCoefs};
-use crate::dsp::oversample::{Oversampler2x, LATENCY};
+use crate::dsp::oversample::Oversampler2x;
+pub use crate::dsp::oversample::LATENCY;
 use crate::dsp::smooth::Smoothed;
 
 pub struct Ember {

@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'plugins.dart';
+
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`
 
 /// Parses a .sf2 file and registers it; returns its id and presets.
@@ -67,7 +69,7 @@ class EnvDto {
 }
 
 class InstrumentSync {
-  /// 0 sampler, 1 Trio, 2 Orbit, 3 Kit, 4 SoundFont.
+  /// 0 sampler, 1 Trio, 2 Orbit, 3 Kit, 4 SoundFont, 5 plugin.
   final int kind;
   final TrioDto? trio;
   final OrbitDto? orbit;
@@ -75,11 +77,12 @@ class InstrumentSync {
   /// 16 pads (MIDI keys 36–51).
   final List<KitPadDto>? kit;
   final Sf2Dto? sf2;
+  final PluginRefDto? plugin;
 
-  const InstrumentSync({required this.kind, this.trio, this.orbit, this.kit, this.sf2});
+  const InstrumentSync({required this.kind, this.trio, this.orbit, this.kit, this.sf2, this.plugin});
 
   @override
-  int get hashCode => kind.hashCode ^ trio.hashCode ^ orbit.hashCode ^ kit.hashCode ^ sf2.hashCode;
+  int get hashCode => kind.hashCode ^ trio.hashCode ^ orbit.hashCode ^ kit.hashCode ^ sf2.hashCode ^ plugin.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -90,7 +93,8 @@ class InstrumentSync {
           trio == other.trio &&
           orbit == other.orbit &&
           kit == other.kit &&
-          sf2 == other.sf2;
+          sf2 == other.sf2 &&
+          plugin == other.plugin;
 }
 
 class KitPadDto {

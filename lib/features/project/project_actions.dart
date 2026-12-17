@@ -158,7 +158,9 @@ class ProjectActions {
     try {
       final saved = await runWithProgress(context, _l.docSaving, () => _doc.saveTo(path));
       final name = p.basenameWithoutExtension(path);
-      if (saved.missing.isEmpty) {
+      if (saved.silentPlugins.isNotEmpty) {
+        _notice.warn(_l.docSavedPlugins(name, saved.silentPlugins.join(', ')));
+      } else if (saved.missing.isEmpty) {
         _notice.show(_l.docSaved(name));
       } else {
         _notice.warn(_l.docSavedMissing(name, _digits('${saved.missing.length}')));

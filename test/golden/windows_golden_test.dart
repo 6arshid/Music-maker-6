@@ -13,6 +13,7 @@ import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/automation/automation_editor.dart';
 import 'package:music_maker_6/features/help/quick_guide.dart';
 import 'package:music_maker_6/features/instruments/channel_window.dart';
+import 'package:music_maker_6/features/mixer/mixer_state.dart';
 import 'package:music_maker_6/features/playlist/audio_clip_window.dart';
 import 'package:music_maker_6/features/playlist/playlist_state.dart';
 import 'package:music_maker_6/features/project/document.dart';
@@ -27,13 +28,20 @@ import 'package:music_maker_6/l10n/app_localizations.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 
+import '../helpers/plugins.dart';
 import '../helpers/test_app.dart';
 
 void main() {
   late ProviderContainer c;
   late BuildContext context;
 
-  Future<void> pumpShell(WidgetTester tester, String lang, String theme, {Size size = const Size(1440, 900)}) async {
+  Future<void> pumpShell(
+    WidgetTester tester,
+    String lang,
+    String theme, {
+    Size size = const Size(1440, 900),
+    FakeEngineApi? engine,
+  }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
@@ -41,7 +49,7 @@ void main() {
     await tester.pumpWidget(
       testApp(
         await testPrefs(lang: lang, theme: theme),
-        engine: FakeEngineApi(),
+        engine: engine ?? FakeEngineApi(),
       ),
     );
     await settleAll(tester);
@@ -100,6 +108,60 @@ void main() {
       expect(l.localeName, lang);
       await shot('windows_${theme}_$lang');
       wn.closeAll();
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('plug-ins · $theme · $lang', (tester) async {
+      final engine = FakeEngineApi()
+        ..pluginText = ((id, v) => switch (id) {
+          2 => '${v.toStringAsFixed(1)} s',
+          3 => '${v.round()} ms',
+          4 => const ['Hall', 'Plate', 'Chamber', 'Spring'][v.round()],
+          5 => v > 0 ? 'On' : 'Off',
+          6 || 7 => '${v.round()} Hz',
+          8 || 12 => '${v.toStringAsFixed(1)} dB',
+          10 => '${v.toStringAsFixed(1)} Hz',
+          _ => v < 2 ? '${(v * 100).round()} %' : '${v.round()} %',
+        })
+        ..pluginParamList = [
+          param(1, 'Size', group: 'Room', max: 100, def: 62),
+          param(2, 'Decay', group: 'Room', max: 12, def: 2.4),
+          param(3, 'Pre-delay', group: 'Room', max: 250, def: 18),
+          param(4, 'Mode', group: 'Room', max: 3, def: 1, stepped: true),
+          param(5, 'Freeze', group: 'Room', stepped: true),
+          param(6, 'Low cut', group: 'Tone', min: 20, max: 1000, def: 180),
+          param(7, 'High cut', group: 'Tone', min: 1000, max: 20000, def: 9000),
+          param(8, 'Tilt', group: 'Tone', min: -6, max: 6),
+          param(9, 'Drift', group: 'Motion', def: 0.3),
+          param(10, 'Rate', group: 'Motion', max: 8, def: 0.7),
+          param(11, 'Width', group: 'Out', max: 2, def: 1.2),
+          param(12, 'Gain', group: 'Out', min: -24, max: 24),
+        ];
+      await pumpShell(tester, lang, theme, engine: engine);
+      final pn = c.read(projectProvider.notifier);
+      final fx = pn.addPluginEffect(1, 0, roomUse);
+      final lost = pn.addPluginEffect(1, 1, const PluginUse(ref: keys, name: 'Shimmer', vendor: 'Test House'));
+      final ch = pn.addInstrumentChannel(Instrument.plugin(keysUse), 'Keys');
+      engine.showPlugins([
+        view('fx:$fx', latency: 512, hasWindow: true),
+        view('fx:$lost', ref: keys, status: PluginStatus.missing),
+        view('ch:$ch', ref: keys),
+      ]);
+      c.read(mixerSelectionProvider.notifier).select(1);
+      for (final (id, kind, rect) in [
+        (ch, WindowKind.channel, const Rect.fromLTWH(640, 8, 780, 560)),
+        (lost, WindowKind.effect, const Rect.fromLTWH(8, 400, 620, 160)),
+        (fx, WindowKind.effect, const Rect.fromLTWH(8, 8, 620, 384)),
+      ]) {
+        c.read(windowsProvider.notifier)
+          ..open(kind, id, size: rect.size, min: const Size(200, 100))
+          ..reshape(id, (_) => rect);
+      }
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await shot('plugins_${theme}_$lang');
+      c.read(windowsProvider.notifier).closeAll();
       await tester.pump(const Duration(seconds: 1));
     });
 

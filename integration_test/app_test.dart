@@ -10,7 +10,7 @@
 //   build\windows\x64\runner\Debug\music_maker_6.exe
 //
 // Settings and files of the user are not touched, and the master is muted
-// while it plays.
+// while it plays. The test with plug-ins needs `cargo test` before it.
 
 import 'dart:convert';
 import 'dart:io';
@@ -27,6 +27,8 @@ import 'package:music_maker_6/engine/audio_device.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/engine/engine_sync.dart';
 import 'package:music_maker_6/features/channel_rack/channel_rack.dart';
+import 'package:music_maker_6/features/plugins/plugin_library.dart';
+import 'package:music_maker_6/features/plugins/plugin_state.dart';
 import 'package:music_maker_6/features/project/document.dart';
 import 'package:music_maker_6/features/project/export_dialog.dart';
 import 'package:music_maker_6/features/project/project_lifecycle.dart';
@@ -40,6 +42,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/helpers/wav.dart';
 import 'explorer_drop.dart';
+
+/// Our test plug-ins, which `cargo test` builds in native/mm6_engine;
+/// `MM6_TEST_CLAP` can name another place.
+final testPlugin = Platform.environment['MM6_TEST_CLAP'] ?? 'native/mm6_engine/target/debug/examples/mm6_test_clap.dll';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -221,6 +227,66 @@ void main() {
     await until(tester, 'the new channel', () => c.read(projectProvider).channels.length > before);
     expect(c.read(projectProvider).channels.last.name, 'Beat');
   }, skip: !Platform.isWindows);
+
+  testWidgets('a plug-in is found, played, saved and opened again', (tester) async {
+    final (c, l) = await start(tester);
+    final pn = c.read(projectProvider.notifier);
+    final folder = Directory(p.join(tmp.path, 'Plug-ins'))..createSync();
+    File(testPlugin).copySync(p.join(folder.path, 'Test.clap'));
+    // Not a plug-in: it must only be reported.
+    File(p.join(folder.path, 'Broken.clap')).writeAsStringSync('nothing');
+    final library = c.read(pluginLibraryProvider.notifier)..addFolder(folder.path);
+    final scan = library.scan();
+    await until(tester, 'the scan', () => !c.read(pluginLibraryProvider).scanning);
+    await scan;
+    final lib = c.read(pluginLibraryProvider);
+    expect(lib.failed.map((f) => p.basename(f.path)), contains('Broken.clap'));
+    InstalledPlugin named(String id) => lib.plugins.singleWhere((x) => x.ref.id == id);
+
+    // An instrument into an effect.
+    final ch = pn.addInstrumentChannel(Instrument.plugin(named('mm6.test.tone').toUse()), 'Tone');
+    final fx = pn.addPluginEffect(1, 0, named('mm6.test.gain').toUse());
+    final chKey = channelPluginKey(ch), fxKey = effectPluginKey(fx);
+    pn
+      ..setParams(ch, (x) => x.copyWith(insert: 1))
+      ..setStep(ch, 0, true);
+    bool ready() => [chKey, fxKey].every(
+      (k) => c.read(pluginViewsProvider)[k]?.status == PluginStatus.ready && c.read(pluginParamsProvider)[k] != null,
+    );
+    await until(tester, 'the plug-ins to start', ready);
+    final gain = c.read(pluginParamsProvider)[fxKey]!.singleWhere((x) => x.name == 'Gain').id;
+
+    final loud = await export(tester, l, 'Plug-in 1');
+    engine.setPluginParam(fxKey, gain, 0.25);
+    Future<double> value() async => (await tester.runAsync(() => engine.pluginValues(fxKey, [gain])))!.single.value;
+    while (await value() != 0.25) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    final quiet = await export(tester, l, 'Plug-in 2');
+    expect(engine.exportStatus().skippedPlugins, isEmpty);
+    expect(quiet.peak / loud.peak, closeTo(0.25, 0.01));
+
+    // Its own window, behind the others.
+    expect(c.read(pluginViewsProvider)[fxKey]!.hasWindow, isTrue);
+    await tester.runAsync(() => engine.openPluginWindow(fxKey, title: 'Test', dark: true, activate: false));
+    await until(tester, 'the window', () => c.read(pluginViewsProvider)[fxKey]!.windowOpen);
+    engine.closePluginWindow(fxKey);
+    await until(tester, 'the window to close', () => !c.read(pluginViewsProvider)[fxKey]!.windowOpen);
+
+    // The settings travel with the project.
+    final file = p.join(tmp.path, 'Plug-in.mm6');
+    await tester.runAsync(() => c.read(documentProvider.notifier).saveTo(file));
+    pn.newProject();
+    await until(tester, 'the plug-ins to go', () => engine.pluginViews().isEmpty);
+    await tester.runAsync(() => c.read(documentProvider.notifier).open(file));
+    await tester.pump();
+    await until(tester, 'the plug-ins to start again', ready);
+    expect(await value(), 0.25);
+    final again = await export(tester, l, 'Plug-in 3');
+    expect(again.peak, closeTo(quiet.peak, 1e-4));
+    pn.newProject();
+    await until(tester, 'the plug-ins to go', () => engine.pluginViews().isEmpty);
+  }, skip: !Platform.isWindows || !File(testPlugin).existsSync());
 
   testWidgets('the sample song opens and exports', (tester) async {
     final (c, l) = await start(tester);

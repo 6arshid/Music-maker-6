@@ -80,6 +80,8 @@ pub struct ExportStatus {
     pub clipped: bool,
     /// Done: nothing audible was rendered.
     pub silent: bool,
+    /// Done: plugins that could not take part, by name.
+    pub skipped_plugins: Vec<String>,
 }
 
 impl From<ExportFormat> for Format {
@@ -139,6 +141,7 @@ pub fn export_start(job: ExportJob) -> anyhow::Result<()> {
             tempo: c.transport.tempo,
             numerator: c.transport.numerator,
             denominator: c.transport.denominator,
+            plugins: Some(controller::plugin_host()),
         }
     };
     export::start(to_job(job), source).map_err(anyhow::Error::msg)
@@ -158,6 +161,7 @@ pub fn export_status() -> ExportStatus {
         gain_db: report.gain_db,
         clipped: report.clipped,
         silent: report.silent,
+        skipped_plugins: report.skipped,
     }
 }
 

@@ -4,7 +4,8 @@
 
 use crate::analysis;
 use crate::controller::{self, InsertWant, SlotWant};
-use crate::fx::FX_SLOTS;
+use crate::api::plugins::PluginRefDto;
+use crate::fx::{self, FX_SLOTS};
 use crate::mixer::Route;
 use crate::song::{InsertParams, NUM_INSERTS};
 
@@ -57,6 +58,8 @@ pub struct FxSlotDto {
     pub mix: f32,
     /// Parameter values in table order (real units).
     pub params: Vec<f32>,
+    /// The plugin of a slot of kind `fxPluginKind`.
+    pub plugin: Option<PluginRefDto>,
 }
 
 #[derive(Debug, Clone)]
@@ -73,7 +76,13 @@ pub struct MixerSync {
 }
 
 fn want_slot(d: &FxSlotDto) -> SlotWant {
-    SlotWant { id: d.id, kind: d.kind.min(255) as u8, enabled: d.enabled, mix: d.mix, params: d.params.clone() }
+    let plugin = d.plugin.as_ref().and_then(|p| p.to_ref());
+    let kind = match (d.kind, &plugin) {
+        (_, Some(_)) => fx::PLUGIN,
+        // Not a plugin after all: a kind nobody knows stays empty.
+        (k, None) => k.min(fx::PLUGIN as u32 - 1) as u8,
+    };
+    SlotWant { id: d.id, kind, enabled: d.enabled, mix: d.mix, params: d.params.clone(), plugin }
 }
 
 #[flutter_rust_bridge::frb(sync)]

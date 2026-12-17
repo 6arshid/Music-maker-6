@@ -84,6 +84,18 @@ impl Engine {
                         mixer.set_slot_mix(b, s, v);
                     }
                 }
+                Target::FxPlugin { id, param } => {
+                    if let Some((b, s)) = locate(mixer, &mut lane.fx_slot, id) {
+                        mixer.set_plugin_param(b, s, param, v as f64);
+                    }
+                }
+                Target::ChannelPlugin { index, param } => {
+                    if let Some(Instrument::Plugin(p)) = channels.get_mut(index).map(|c| &mut c.instrument) {
+                        if let Some(rt) = p.runtime.as_mut() {
+                            rt.set_param(param, v as f64);
+                        }
+                    }
+                }
                 Target::Swing => *swing = v.clamp(0.0, 1.0),
                 Target::Tempo => t.tempo = (v as f64).clamp(10.0, 999.0),
             }

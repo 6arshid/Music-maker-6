@@ -4187,4 +4187,148 @@ class L10nFa extends L10n {
 
   @override
   String get setErrorLogEmpty => 'خطایی نیست';
+
+  @override
+  String get instPlugin => 'افزونه';
+
+  @override
+  String get plugTitle => 'افزونه‌ها';
+
+  @override
+  String get plugOpenWindow => 'باز کردن پنجرهٔ خودش';
+
+  @override
+  String get plugOpenWindowHint => 'پنجرهٔ خود افزونه، کنار برنامه.';
+
+  @override
+  String plugWindowFailed(String name, String why) {
+    return '$name نتوانست پنجره‌اش را باز کند: $why';
+  }
+
+  @override
+  String get plugParameters => 'پارامترهای افزونه';
+
+  @override
+  String get plugTryAgain => 'تلاش دوباره';
+
+  @override
+  String get plugStartAnyway => 'با این حال اجرا شود';
+
+  @override
+  String get plugLoading => 'در حال راه‌اندازی…';
+
+  @override
+  String get plugMissing => 'این افزونه روی این کامپیوتر نصب نیست. تنظیماتش در پروژه می‌ماند.';
+
+  @override
+  String get plugBlocked => 'برنامه هنگام راه‌اندازی این افزونه بسته شد؛ برای همین دوباره اجرا نشد.';
+
+  @override
+  String plugFailed(String why) {
+    return 'افزونه اجرا نشد: $why';
+  }
+
+  @override
+  String plugLatency(String samples) {
+    return 'تأخیر: $samples نمونه';
+  }
+
+  @override
+  String plugLatencyMs(String samples, String ms) {
+    return 'تأخیر: $samples نمونه ($ms میلی‌ثانیه)';
+  }
+
+  @override
+  String get plugLatencyHint =>
+      'زمانی که افزونه برای نگاه به جلو لازم دارد. میکسر بقیهٔ صداها را هم‌اندازه عقب می‌اندازد.';
+
+  @override
+  String get plugSearch => 'جست‌وجوی پارامتر';
+
+  @override
+  String get plugNoParams => 'این افزونه پارامتری برای نمایش ندارد.';
+
+  @override
+  String get plugNoMatch => 'پارامتری با این نام نیست.';
+
+  @override
+  String get plugMenuNone => 'افزونه‌ای پیدا نشد';
+
+  @override
+  String get plugMenuScan => 'جست‌وجوی افزونه‌ها';
+
+  @override
+  String get plugLooking => 'در حال جست‌وجوی افزونه‌ها…';
+
+  @override
+  String plugFound(String count) {
+    return 'افزونه‌های پیداشده: $count';
+  }
+
+  @override
+  String get plugNever => 'هنوز جست‌وجو نشده';
+
+  @override
+  String get plugScan => 'جست‌وجوی افزونه‌ها';
+
+  @override
+  String get plugScanHint => 'هر فایل در پردازه‌ای جدا باز می‌شود تا افزونهٔ خراب به برنامه آسیب نزند.';
+
+  @override
+  String get plugScanAll => 'بررسی دوبارهٔ همهٔ فایل‌ها';
+
+  @override
+  String plugScanning(String done, String total, String file) {
+    return '$done از $total: $file';
+  }
+
+  @override
+  String get plugStop => 'توقف';
+
+  @override
+  String get plugFolders => 'پوشه‌های استاندارد';
+
+  @override
+  String get plugFoldersHint => 'جایی که نصب‌کننده‌ها افزونه‌های CLAP را می‌گذارند.';
+
+  @override
+  String get plugMyFolders => 'پوشه‌های دیگر';
+
+  @override
+  String get plugAddFolder => 'افزودن پوشه…';
+
+  @override
+  String get plugRemoveFolder => 'حذف';
+
+  @override
+  String plugUnreadable(String count) {
+    return 'فایل‌های خوانده‌نشده: $count';
+  }
+
+  @override
+  String get plugSwitchedOff => 'خاموش‌شده';
+
+  @override
+  String get plugSwitchedOffHint => 'برنامه هنگام راه‌اندازی آن بسته شد.';
+
+  @override
+  String get plugAllow => 'اجازهٔ دوباره';
+
+  @override
+  String plugBlockedNotice(String name) {
+    return 'برنامه هنگام راه‌اندازی $name بسته شد؛ برای همین خاموش است. از تنظیمات › افزونه‌ها می‌توانید دوباره اجازه دهید.';
+  }
+
+  @override
+  String docSavedPlugins(String name, String plugins) {
+    return '«$name» ذخیره شد، ولی این افزونه‌ها پاسخ ندادند و تنظیمات قبلی‌شان ماند: $plugins';
+  }
+
+  @override
+  String exportSkipped(String names) {
+    return 'این افزونه‌ها در خروجی نیستند، چون اجرا نشدند: $names';
+  }
+
+  @override
+  String get plugInstalled => 'افزونه‌های نصب‌شده';
 }

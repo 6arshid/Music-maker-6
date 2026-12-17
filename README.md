@@ -13,6 +13,7 @@ A studio for making music on Windows: write beats and melodies, arrange them int
 - **Playlist:** patterns, audio and automation on as many tracks as you need; stretch, split, fade, markers.
 - **Instruments:** Trio (subtractive), Orbit (FM), Kitbox (drum pads), a sampler, and a player for `.sf2` SoundFonts. All built-in sounds are made by the engine; there are no third-party samples.
 - **Mixer:** 32 inserts and a master, ten effects each, sends, sidechain, meters.
+- **Plug-ins:** CLAP instruments and effects, with their own windows, automation and latency compensation.
 - **Recording:** audio and MIDI, punch in and out, monitoring, latency compensation. The computer keyboard plays notes too.
 - **Automation** of knobs and faders, drawn or recorded.
 - **Files:** projects keep their sounds in one `.mm6` file; autosave and recovery after a crash; export to WAV, FLAC, MP3 (with ffmpeg installed), stems and MIDI.
@@ -26,6 +27,12 @@ The installer is `MusicMaker6-1.0.0-x64-setup.exe`. It needs 64-bit Windows 10 (
 It is not signed, so Windows SmartScreen warns about an unknown publisher. "More info" and then "Run anyway" starts it.
 
 At the first start a short guide opens. **Help › Open the sample song** loads a finished song to listen to and take apart.
+
+## Plug-ins
+
+Music Maker 6 plays 64-bit CLAP plug-ins. It looks for them only when you ask: **Settings › Plug-ins › Look for plug-ins**. Afterwards they are in the effect menu of every mixer slot and in the menu that adds a channel. Standard folders are `C:\Program Files\Common Files\CLAP` and `%LOCALAPPDATA%\Programs\Common\CLAP`; others can be added.
+
+Plug-ins run inside the app, so one that crashes takes the app down with it. Autosave brings the project back, and a plug-in that crashed while it was starting is switched off until you allow it again.
 
 ## Your files
 
@@ -53,7 +60,7 @@ Checks:
 flutter analyze
 flutter test                                  # one file after the other, see dart_test.yaml
 flutter test integration_test -d windows      # real engine and real audio device, master muted
-cd native/mm6_engine && cargo test && cargo clippy --all-targets
+cd native/mm6_engine && cargo test && cargo clippy --all-targets    # also builds the plug-in for the integration test
 ```
 
 After changes to:

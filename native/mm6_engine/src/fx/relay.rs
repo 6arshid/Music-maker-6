@@ -10,6 +10,8 @@ use crate::dsp::smooth::Smoothed;
 
 /// Longest delay (seconds).
 const MAX_SECONDS: f32 = 4.0;
+/// Echoes below this (−120 dBFS) are over.
+const AUDIBLE: f32 = 1e-6;
 
 pub struct Relay {
     sr: f32,
@@ -32,6 +34,8 @@ pub struct Relay {
     dry: Smoothed,
     wet: Smoothed,
     fresh: bool,
+    /// Frames since anything went into the lines.
+    still: usize,
 }
 
 impl Relay {
@@ -57,6 +61,7 @@ impl Relay {
             dry: Smoothed::new(1.0, 0.02, sr),
             wet: Smoothed::new(0.0, 0.02, sr),
             fresh: true,
+            still: usize::MAX,
         };
         r.set_param(p::LOW_CUT, 150.0);
         r.set_param(p::HIGH_CUT, 8000.0);
@@ -101,6 +106,7 @@ impl Effect for Relay {
         self.lo = [EqSvf::default(); 2];
         self.hi = [EqSvf::default(); 2];
         self.fresh = true;
+        self.still = usize::MAX;
         for s in [&mut self.feedback, &mut self.dry, &mut self.wet] {
             s.snap(s.target());
         }
@@ -139,18 +145,20 @@ impl Effect for Relay {
                 f[ch] = (y * drive).tanh() / drive * fb;
             }
             let (xl, xr) = (l[i], r[i]);
-            if self.ping_pong {
-                // Mono input enters the left line; the echoes bounce across.
-                self.lines[0].push(0.5 * (xl + xr) + f[1]);
-                self.lines[1].push(f[0]);
-            } else {
-                self.lines[0].push(xl + f[0]);
-                self.lines[1].push(xr + f[1]);
-            }
+            // Mono input enters the left line; the echoes bounce across.
+            let into = if self.ping_pong { [0.5 * (xl + xr) + f[1], f[0]] } else { [xl + f[0], xr + f[1]] };
+            self.lines[0].push(into[0]);
+            self.lines[1].push(into[1]);
+            self.still = if into[0].abs().max(into[1].abs()) > AUDIBLE { 0 } else { self.still.saturating_add(1) };
             let (dg, wg) = (self.dry.next(), self.wet.next());
             l[i] = xl * dg + taps[0] * wg;
             r[i] = xr * dg + taps[1] * wg;
         }
+    }
+
+    /// Between two echoes nothing is heard, but the next one is on its way.
+    fn awake(&self) -> bool {
+        self.still <= self.cur[0].max(self.cur[1]) as usize + (0.01 * self.sr) as usize
     }
 }
 

@@ -2,6 +2,7 @@
 //! after construction.
 
 pub mod adsr;
+pub mod align;
 pub mod delay;
 pub mod filter;
 pub mod interp;

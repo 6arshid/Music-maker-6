@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'plugins.dart';
+
 // These functions are ignored because they are not marked as `pub`: `want_slot`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -69,6 +71,9 @@ class FxSlotDto {
   /// Parameter values in table order (real units).
   final Float32List params;
 
+  /// The plugin of a slot of kind `fxPluginKind`.
+  final PluginRefDto? plugin;
+
   const FxSlotDto({
     required this.slot,
     required this.id,
@@ -76,10 +81,12 @@ class FxSlotDto {
     required this.enabled,
     required this.mix,
     required this.params,
+    this.plugin,
   });
 
   @override
-  int get hashCode => slot.hashCode ^ id.hashCode ^ kind.hashCode ^ enabled.hashCode ^ mix.hashCode ^ params.hashCode;
+  int get hashCode =>
+      slot.hashCode ^ id.hashCode ^ kind.hashCode ^ enabled.hashCode ^ mix.hashCode ^ params.hashCode ^ plugin.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -91,7 +98,8 @@ class FxSlotDto {
           kind == other.kind &&
           enabled == other.enabled &&
           mix == other.mix &&
-          params == other.params;
+          params == other.params &&
+          plugin == other.plugin;
 }
 
 class InsertParamsDto {

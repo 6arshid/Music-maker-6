@@ -4185,4 +4185,147 @@ class L10nEn extends L10n {
 
   @override
   String get setErrorLogEmpty => 'No errors';
+
+  @override
+  String get instPlugin => 'Plug-in';
+
+  @override
+  String get plugTitle => 'Plug-ins';
+
+  @override
+  String get plugOpenWindow => 'Open its window';
+
+  @override
+  String get plugOpenWindowHint => 'The plug-in\'s own window, next to the app.';
+
+  @override
+  String plugWindowFailed(String name, String why) {
+    return '$name could not open its window: $why';
+  }
+
+  @override
+  String get plugParameters => 'Plug-in parameters';
+
+  @override
+  String get plugTryAgain => 'Try again';
+
+  @override
+  String get plugStartAnyway => 'Start it anyway';
+
+  @override
+  String get plugLoading => 'Starting…';
+
+  @override
+  String get plugMissing => 'This plug-in is not installed on this computer. The project keeps its settings.';
+
+  @override
+  String get plugBlocked => 'The app went down while this plug-in was being started, so it was not started again.';
+
+  @override
+  String plugFailed(String why) {
+    return 'The plug-in did not start: $why';
+  }
+
+  @override
+  String plugLatency(String samples) {
+    return 'Latency: $samples samples';
+  }
+
+  @override
+  String plugLatencyMs(String samples, String ms) {
+    return 'Latency: $samples samples ($ms ms)';
+  }
+
+  @override
+  String get plugLatencyHint => 'What the plug-in needs to look ahead. The mixer delays everything else to match.';
+
+  @override
+  String get plugSearch => 'Find a parameter';
+
+  @override
+  String get plugNoParams => 'This plug-in has no parameters to show.';
+
+  @override
+  String get plugNoMatch => 'No parameter has that name.';
+
+  @override
+  String get plugMenuNone => 'No plug-ins found';
+
+  @override
+  String get plugMenuScan => 'Look for plug-ins';
+
+  @override
+  String get plugLooking => 'Looking for plug-ins…';
+
+  @override
+  String plugFound(String count) {
+    return 'Plug-ins found: $count';
+  }
+
+  @override
+  String get plugNever => 'Not looked for yet';
+
+  @override
+  String get plugScan => 'Look for plug-ins';
+
+  @override
+  String get plugScanHint => 'A process of its own opens each file, so a broken plug-in cannot harm the app.';
+
+  @override
+  String get plugScanAll => 'Look at every file again';
+
+  @override
+  String plugScanning(String done, String total, String file) {
+    return '$done of $total: $file';
+  }
+
+  @override
+  String get plugStop => 'Stop';
+
+  @override
+  String get plugFolders => 'Standard folders';
+
+  @override
+  String get plugFoldersHint => 'Where installers put CLAP plug-ins.';
+
+  @override
+  String get plugMyFolders => 'Other folders';
+
+  @override
+  String get plugAddFolder => 'Add folder…';
+
+  @override
+  String get plugRemoveFolder => 'Remove';
+
+  @override
+  String plugUnreadable(String count) {
+    return 'Files that could not be read: $count';
+  }
+
+  @override
+  String get plugSwitchedOff => 'Switched off';
+
+  @override
+  String get plugSwitchedOffHint => 'The app went down while it was being started.';
+
+  @override
+  String get plugAllow => 'Allow again';
+
+  @override
+  String plugBlockedNotice(String name) {
+    return 'The app went down while $name was being started, so it is switched off. Settings › Plug-ins allows it again.';
+  }
+
+  @override
+  String docSavedPlugins(String name, String plugins) {
+    return 'Saved “$name”, but these plug-ins did not answer and keep their earlier settings: $plugins';
+  }
+
+  @override
+  String exportSkipped(String names) {
+    return 'These plug-ins did not take part, because they did not start: $names';
+  }
+
+  @override
+  String get plugInstalled => 'Installed plug-ins';
 }

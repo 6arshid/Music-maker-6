@@ -48,13 +48,17 @@ class ProjectFileException implements Exception {
 
 @immutable
 class SavedProject {
-  const SavedProject({required this.embedded, required this.missing});
+  const SavedProject({required this.embedded, required this.missing, this.silentPlugins = const []});
 
   /// Files copied into the archive.
   final int embedded;
 
   /// Files the project uses that were not found (kept as references).
   final List<String> missing;
+
+  /// Plugins that did not say what their settings are: the file has those
+  /// from before.
+  final List<String> silentPlugins;
 }
 
 @immutable

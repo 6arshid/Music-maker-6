@@ -9,8 +9,10 @@
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::Arc;
 
+use crate::dsp::align::Line;
 use crate::dsp::smooth::Smoothed;
 use crate::engine::BLOCK;
+use crate::plugins::PluginRuntime;
 
 mod analyzers;
 mod ceiling;
@@ -20,6 +22,7 @@ mod ember;
 mod modulation;
 mod mosaic;
 mod nave;
+mod plugin;
 mod press;
 mod relay;
 mod sluice;
@@ -31,6 +34,9 @@ mod tide;
 
 pub use specs::{kind, MAX_PARAMS, NUM_KINDS};
 
+/// Effect kind of a plugin (it has no parameter table of ours).
+pub const PLUGIN: u8 = u8::MAX;
+
 /// Effect slots per mixer insert.
 pub const FX_SLOTS: usize = 10;
 
@@ -41,6 +47,9 @@ pub struct FxContext<'a> {
     /// Song position (ticks) at the start of the block.
     pub position: f64,
     pub playing: bool,
+    /// Time signature.
+    pub numerator: u32,
+    pub denominator: u32,
     /// Sum of everything routed to this insert's sidechain input.
     pub sc_l: &'a [f32],
     pub sc_r: &'a [f32],
@@ -67,6 +76,13 @@ pub trait Effect: Send {
     fn taps_itself(&self) -> bool {
         false
     }
+    /// True while sound may still come although nothing goes in and nothing
+    /// is heard (a delay between two echoes): the insert must not sleep.
+    fn awake(&self) -> bool {
+        false
+    }
+    /// Sets a plugin's parameter `id` (ours go through `set_param`).
+    fn set_plugin_param(&mut self, _id: u32, _value: f64) {}
 }
 
 /// Length of the audio tap ring (frames, power of two).
@@ -183,6 +199,17 @@ pub fn sanitize_params(kind: u8, params: &[f32]) -> [f32; MAX_PARAMS] {
     out
 }
 
+/// Longest latency that is made up for (frames).
+pub const MAX_LATENCY: usize = 1 << 19;
+
+/// Frames an effect of ours lags behind its input.
+pub fn latency(kind: u8) -> usize {
+    match kind {
+        kind::EMBER => ember::LATENCY,
+        _ => 0,
+    }
+}
+
 /// Builds the effect for `kind` at `sr` with every parameter applied.
 pub fn build(kind: u8, sr: f32, params: &[f32; MAX_PARAMS]) -> Option<Box<dyn Effect>> {
     let mut fx: Box<dyn Effect> = match kind {
@@ -228,6 +255,9 @@ pub struct FxUnit {
     /// Whether the effect is running (it is reset when it stops, so a
     /// re-enabled delay does not replay stale audio).
     running: bool,
+    /// Keeps the unprocessed signal in step with an effect that lags, so
+    /// the slot mix does not smear and bypassing does not shift the sound.
+    align: Option<Line>,
     pub tap: Arc<FxTap>,
 }
 
@@ -235,10 +265,37 @@ impl FxUnit {
     #[allow(clippy::too_many_arguments)]
     pub fn new(id: u32, kind: u8, params: &[f32; MAX_PARAMS], enabled: bool, mix: f32, sr: f32, tap: Arc<FxTap>) -> Option<Self> {
         let effect = build(kind, sr, params)?;
+        Some(Self::wrap(id, kind, *params, effect, latency(kind), enabled, mix, sr, tap))
+    }
+
+    /// A plugin as a mixer effect.
+    pub fn plugin(id: u32, runtime: Box<PluginRuntime>, enabled: bool, mix: f32, sr: f32, tap: Arc<FxTap>) -> Self {
+        let lag = (runtime.latency as usize).min(MAX_LATENCY);
+        Self::wrap(id, PLUGIN, [0.0; MAX_PARAMS], Box::new(plugin::Plugin(runtime)), lag, enabled, mix, sr, tap)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn wrap(id: u32, kind: u8, params: [f32; MAX_PARAMS], effect: Box<dyn Effect>, lag: usize, enabled: bool, mix: f32, sr: f32, tap: Arc<FxTap>) -> Self {
         tap.set_sample_rate(sr as u32);
         let mix = mix.clamp(0.0, 1.0);
         let w = if enabled { mix } else { 0.0 };
-        Some(Self { id, kind, params: *params, effect, enabled, mix, wet: Smoothed::new(w, 0.012, sr), running: enabled, tap })
+        let align = (lag > 0).then(|| Line::new(lag));
+        Self { id, kind, params, effect, enabled, mix, wet: Smoothed::new(w, 0.012, sr), running: enabled, align, tap }
+    }
+
+    /// Frames the output lags behind the input, bypassed or not.
+    pub fn latency(&self) -> usize {
+        self.align.as_ref().map_or(0, |a| a.len())
+    }
+
+    /// Whether the insert must keep running for this effect although its
+    /// input is silent.
+    pub fn awake(&self) -> bool {
+        (self.running && self.effect.awake()) || self.align.as_ref().is_some_and(|a| !a.silent())
+    }
+
+    pub fn set_plugin_param(&mut self, id: u32, value: f64) {
+        self.effect.set_plugin_param(id, value);
     }
 
     pub fn param(&self, index: usize) -> f32 {
@@ -246,7 +303,7 @@ impl FxUnit {
     }
 
     pub fn set_param(&mut self, index: usize, value: f32) {
-        let Some(r) = specs::PARAMS[self.kind as usize].get(index) else { return };
+        let Some(r) = specs::PARAMS.get(self.kind as usize).and_then(|p| p.get(index)) else { return };
         let v = r.clamp(value);
         if self.params[index] != v {
             self.params[index] = v;
@@ -271,10 +328,21 @@ impl FxUnit {
     pub fn process(&mut self, l: &mut [f32], r: &mut [f32], ctx: &FxContext, dry: &mut [[f32; BLOCK]; 2]) {
         let n = l.len();
         self.wet.set_target(if self.enabled { self.mix } else { 0.0 });
+        let (dl, dr) = dry.split_at_mut(1);
+        let (dl, dr) = (&mut dl[0][..n], &mut dr[0][..n]);
+        if let Some(a) = self.align.as_mut() {
+            dl.copy_from_slice(l);
+            dr.copy_from_slice(r);
+            a.run(dl, dr);
+        }
         if !self.enabled && self.wet.current() == 0.0 {
             if self.running {
                 self.effect.reset();
                 self.running = false;
+            }
+            if self.align.is_some() {
+                l.copy_from_slice(dl);
+                r.copy_from_slice(dr);
             }
             return;
         }
@@ -282,13 +350,15 @@ impl FxUnit {
         if self.wet.current() == 1.0 && self.wet.target() == 1.0 {
             self.effect.process(l, r, ctx, &self.tap);
         } else {
-            dry[0][..n].copy_from_slice(l);
-            dry[1][..n].copy_from_slice(r);
+            if self.align.is_none() {
+                dl.copy_from_slice(l);
+                dr.copy_from_slice(r);
+            }
             self.effect.process(l, r, ctx, &self.tap);
             for i in 0..n {
                 let w = self.wet.next();
-                l[i] = dry[0][i] + (l[i] - dry[0][i]) * w;
-                r[i] = dry[1][i] + (r[i] - dry[1][i]) * w;
+                l[i] = dl[i] + (l[i] - dl[i]) * w;
+                r[i] = dr[i] + (r[i] - dr[i]) * w;
             }
         }
         if !self.effect.taps_itself() {
@@ -320,7 +390,7 @@ pub(crate) mod test_util {
     pub const SR: f32 = 48_000.0;
 
     pub fn ctx<'a>(sc_l: &'a [f32], sc_r: &'a [f32], connected: bool) -> FxContext<'a> {
-        FxContext { sr: SR, tempo: 120.0, position: 0.0, playing: true, sc_l, sc_r, sc_connected: connected }
+        FxContext { sr: SR, tempo: 120.0, position: 0.0, playing: true, numerator: 4, denominator: 4, sc_l, sc_r, sc_connected: connected }
     }
 
     /// Builds `kind` with defaults and the given overrides.

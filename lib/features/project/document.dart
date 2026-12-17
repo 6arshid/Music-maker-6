@@ -9,6 +9,7 @@ import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../../services/project_file.dart';
 import '../about/about_dialog.dart' show packageInfoProvider;
+import '../plugins/plugin_state.dart';
 import '../transport/transport_state.dart';
 
 typedef ProjectSaver = Future<SavedProject> Function(String path, Project project, SongSettings song, {String app});
@@ -51,31 +52,39 @@ final documentProvider = NotifierProvider<DocumentNotifier, DocumentState>(Docum
 /// Opening, saving and starting projects. Unsaved changes are told apart
 /// from the saved state by the undo history (its newest step), so undoing
 /// back to the saved state makes the document clean again; tempo and time
-/// signature count too.
+/// signature count too, and so does what is turned in plugins, which is not
+/// part of the history.
 class DocumentNotifier extends Notifier<DocumentState> {
   /// History step of the saved state; null when the open project was never
   /// saved as it is (recovered work).
   int? _savedTop = 0;
   int _savedGeneration = 0;
   SongSettings _savedSong = const SongSettings();
+  int _savedPlugins = 0;
 
   @override
   DocumentState build() {
     ref.listen(projectProvider, (_, _) => _refresh());
     ref.listen(transportProvider.select((t) => (t.tempo, t.beatsPerBar, t.beatUnit)), (_, _) => _refresh());
+    ref.listen(pluginEditsProvider, (_, _) => _refresh());
     final pn = ref.read(projectProvider.notifier);
     _savedTop = pn.history.topId;
     _savedGeneration = pn.generation;
     _savedSong = ref.read(transportProvider.notifier).song;
+    _savedPlugins = _plugins;
     return const DocumentState();
   }
 
   ProjectNotifier get _pn => ref.read(projectProvider.notifier);
+  int get _plugins => ref.read(pluginEditsProvider);
   SongSettings get _song => ref.read(transportProvider.notifier).song;
   String get _app => ref.read(packageInfoProvider).value?.version ?? '';
 
   bool _isDirty() =>
-      _savedTop != _pn.history.topId || _savedGeneration != _pn.generation || !_song.sameMusic(_savedSong);
+      _savedTop != _pn.history.topId ||
+      _savedGeneration != _pn.generation ||
+      _savedPlugins != _plugins ||
+      !_song.sameMusic(_savedSong);
 
   void _refresh() {
     final dirty = _isDirty();
@@ -101,6 +110,7 @@ class DocumentNotifier extends Notifier<DocumentState> {
     _savedTop = unsaved ? null : _pn.history.topId;
     _savedGeneration = _pn.generation;
     _savedSong = song;
+    _savedPlugins = _plugins;
     state = DocumentState(path: path, dirty: _isDirty());
   }
 
@@ -137,13 +147,15 @@ class DocumentNotifier extends Notifier<DocumentState> {
     final top = _pn.history.topId;
     final generation = _pn.generation;
     final song = _song;
+    final plugins = _plugins;
     // The next edit starts a new step, so undo can come back to this state.
     _pn.seal();
     try {
-      final saved = await ref.read(projectSaverProvider)(path, project, song, app: _app);
+      final saved = await _write(path, project, song);
       _savedTop = top;
       _savedGeneration = generation;
       _savedSong = song;
+      _savedPlugins = plugins;
       state = DocumentState(path: path, dirty: _isDirty());
       ref.read(recentProjectsProvider.notifier).add(path);
       return saved;
@@ -152,11 +164,19 @@ class DocumentNotifier extends Notifier<DocumentState> {
     }
   }
 
+  /// Writes [project] with the settings its plugins have now.
+  Future<SavedProject> _write(String path, Project project, SongSettings song) async {
+    final now = await withPluginSettings(ref, project);
+    final saved = await ref.read(projectSaverProvider)(path, now.project, song, app: _app);
+    if (now.silent.isEmpty) return saved;
+    return SavedProject(embedded: saved.embedded, missing: saved.missing, silentPlugins: now.silent);
+  }
+
   /// Saves a copy (a template) without changing the document.
   Future<SavedProject> saveCopy(String path) async {
     _begin(DocumentTask.saving);
     try {
-      return await ref.read(projectSaverProvider)(path, ref.read(projectProvider), _song, app: _app);
+      return await _write(path, ref.read(projectProvider), _song);
     } finally {
       _end();
     }

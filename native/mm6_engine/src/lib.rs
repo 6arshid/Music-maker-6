@@ -18,6 +18,7 @@ pub mod input;
 pub mod instruments;
 pub mod midi;
 pub mod mixer;
+pub mod plugins;
 mod frb_generated;
 pub mod recorder;
 pub mod render;

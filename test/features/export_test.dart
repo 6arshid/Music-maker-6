@@ -29,6 +29,7 @@ ExportStatus status(
   double peakDb = 0,
   double gainDb = 0,
   bool clipped = false,
+  List<String> skippedPlugins = const [],
   String? error,
 }) => ExportStatus(
   phase: phase,
@@ -40,6 +41,7 @@ ExportStatus status(
   gainDb: gainDb,
   clipped: clipped,
   silent: false,
+  skippedPlugins: skippedPlugins,
 );
 
 void main() {
@@ -213,6 +215,20 @@ void main() {
       await tester.tap(find.text(l.exportClose).last);
       await tester.pumpAndSettle();
       expect(find.byType(ExportDialog), findsNothing);
+    });
+
+    testWidgets('says which plug-ins did not take part', (tester) async {
+      await pumpShell(tester);
+      await openDialog(tester);
+      await tester.tap(find.text(l.exportStart));
+      await tester.pumpAndSettle();
+      final file = p.join(out.path, '${l.docUntitled}.wav');
+      engine.exportStatusValue = status(ExportPhase.done, files: [file], seconds: 2, skippedPlugins: ['Room', 'Keys']);
+      await poll(tester);
+      expect(find.textContaining('Room'), findsOneWidget);
+      expect(find.textContaining('Keys'), findsOneWidget);
+      await tester.tap(find.text(l.exportClose).last);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('closing while rendering cancels the export', (tester) async {

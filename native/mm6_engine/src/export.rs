@@ -9,6 +9,7 @@
 //! format in one pass over its temporary file. Runs on its own thread;
 //! the UI polls [`status`].
 
+use std::collections::HashMap;
 use std::fmt;
 use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, Read, Write};
@@ -21,6 +22,10 @@ use std::thread;
 use crate::controller::{build_sf2_runtimes, MixerMirror};
 use crate::engine::{Command, Engine, TransportSnapshot, BLOCK};
 use crate::flac::FlacWriter;
+use crate::fx::{self, FxUnit};
+use crate::instruments::Instrument;
+use crate::mixer::MixerInit;
+use crate::plugins::{PluginHost, PluginKey, PluginRef, PluginRuntime};
 use crate::song::{Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
 use crate::PPQ;
@@ -93,6 +98,9 @@ pub struct Source {
     pub tempo: f64,
     pub numerator: u32,
     pub denominator: u32,
+    /// Makes the export's own copies of the plugins (None: they are left
+    /// out).
+    pub plugins: Option<Arc<PluginHost>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -119,6 +127,8 @@ pub struct Report {
     pub clipped: bool,
     /// Nothing audible was rendered.
     pub silent: bool,
+    /// Plugins that could not take part.
+    pub skipped: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -225,6 +235,8 @@ struct Out {
     tmp: PathBuf,
     w: BufWriter<File>,
     peak: f32,
+    /// Frames its signal comes late; they are left out.
+    skip: u64,
 }
 
 struct Rendered {
@@ -232,17 +244,60 @@ struct Rendered {
     outputs: Vec<(PathBuf, PathBuf)>,
     peak: f32,
     frames: u64,
+    skipped: Vec<String>,
+}
+
+/// The export's copy of a plugin, or its name in `skipped`.
+fn offline(host: Option<&PluginHost>, key: PluginKey, p: &PluginRef, sr: u32, skipped: &mut Vec<String>) -> Option<Box<PluginRuntime>> {
+    let made = host.and_then(|h| h.offline(key, p.clone(), sr).ok());
+    if made.is_none() {
+        let known = host.and_then(|h| h.views().into_iter().find(|v| v.key == key)).map(|v| v.name).filter(|n| !n.is_empty());
+        let name = known.unwrap_or_else(|| p.id.clone());
+        if !skipped.contains(&name) {
+            skipped.push(name);
+        }
+    }
+    made
+}
+
+/// The mixer with its plugins in their places.
+fn mixer_with_plugins(mixer: &MixerMirror, host: Option<&PluginHost>, sr: u32, skipped: &mut Vec<String>) -> MixerInit {
+    let mut init = mixer.init(sr);
+    let mut lag = HashMap::new();
+    for (b, slots) in mixer.slots.iter().enumerate() {
+        for (s, m) in slots.iter().enumerate() {
+            let Some(m) = m else { continue };
+            let Some(p) = &m.plugin else { continue };
+            if let Some(rt) = offline(host, PluginKey::effect(m.id), p, sr, skipped) {
+                lag.insert(m.id, (rt.latency as usize).min(fx::MAX_LATENCY));
+                init.units.push((b, s, Box::new(FxUnit::plugin(m.id, rt, m.enabled, m.mix, sr as f32, m.tap.clone()))));
+            }
+        }
+    }
+    init.compensation = mixer.compensation(|id| lag.get(&id).copied().unwrap_or(0));
+    init
 }
 
 fn render(job: &Job, source: Source, ctl: &Control, tmp: &Path) -> Result<Rendered, ExportError> {
     ctl.set(Phase::Rendering, 0.0);
     let sr = job.sample_rate;
-    let Source { mut song, mixer, tempo, numerator, denominator } = source;
+    let Source { mut song, mixer, tempo, numerator, denominator, plugins } = source;
     // A control the user holds must not freeze its automation here.
     for lane in song.arrangement.lanes.iter_mut() {
         lane.touched = false;
     }
     build_sf2_runtimes(&mut song, sr, &[]);
+    let mut skipped = Vec::new();
+    for ch in song.channels.iter_mut() {
+        if let Instrument::Plugin(inst) = &mut ch.instrument {
+            inst.runtime = offline(plugins.as_deref(), PluginKey::channel(ch.id), &inst.plugin, sr, &mut skipped);
+            inst.serial = inst.runtime.as_ref().map_or(0, |r| r.serial);
+        }
+    }
+    let mixer = mixer_with_plugins(&mixer, plugins.as_deref(), sr, &mut skipped);
+    if ctl.cancelled() {
+        return Err(ExportError::Cancelled);
+    }
     let pattern_len = song.patterns.get(song.current_pattern).map_or(0, |p| p.length) as f64;
     let tempo = if tempo.is_finite() { tempo.clamp(10.0, 999.0) } else { 120.0 };
     let start = if job.song_mode { job.start.max(0.0) } else { 0.0 };
@@ -260,7 +315,7 @@ fn render(job: &Job, source: Source, ctl: &Control, tmp: &Path) -> Result<Render
     };
     let (mut tx, rx) = rtrb::RingBuffer::new(4);
     let (gtx, mut grx) = rtrb::RingBuffer::new(65_536);
-    let mut engine = Engine::new(sr, Box::new(song), t, rx, gtx, Arc::new(Telemetry::default()), None, None, mixer.init(sr));
+    let mut engine = Engine::new(sr, Box::new(song), t, rx, gtx, Arc::new(Telemetry::default()), None, None, mixer);
     let expected_ticks = if job.song_mode {
         let end = if job.end > start { job.end } else { engine.song_end() };
         if end <= start {
@@ -284,8 +339,11 @@ fn render(job: &Job, source: Source, ctl: &Control, tmp: &Path) -> Result<Render
     for (i, (insert, dest)) in targets.enumerate() {
         let path = tmp.join(format!("{i}.f32"));
         let w = BufWriter::with_capacity(1 << 20, File::create(&path)?);
-        outs.push(Out { insert, dest: dest.clone(), tmp: path, w, peak: 0.0 });
+        let skip = engine.mixer().output_latency(insert.unwrap_or(0)) as u64;
+        outs.push(Out { insert, dest: dest.clone(), tmp: path, w, peak: 0.0, skip });
     }
+    // The whole export lasts until the latest output is complete.
+    let lead = outs.iter().map(|o| o.skip).max().unwrap_or(0);
 
     let ticks_per_frame = tempo * PPQ as f64 / 60.0 / sr as f64;
     let expected = (expected_ticks / ticks_per_frame).max(1.0);
@@ -314,14 +372,18 @@ fn render(job: &Job, source: Source, ctl: &Control, tmp: &Path) -> Result<Render
                 end_at = Some(rendered + (f as u64).min(BLOCK as u64));
             }
         }
-        let since_end = |e: u64| e.saturating_sub(rendered).min(BLOCK as u64) as usize;
-        // Frames that count for the peak: without a tail, none after the end.
-        let keep = match end_at {
-            Some(e) if !job.tail => since_end(e),
-            _ => BLOCK,
-        };
-        let loud_from = end_at.map_or(BLOCK, since_end);
         for out in outs.iter_mut() {
+            // Frames of this block before the output begins, and those
+            // before the range ends.
+            let first = out.skip.saturating_sub(rendered).min(BLOCK as u64) as usize;
+            let since_end = |e: u64| (e + out.skip).saturating_sub(rendered).min(BLOCK as u64) as usize;
+            // Frames that count for the peak: without a tail, none after
+            // the end.
+            let keep = match end_at {
+                Some(e) if !job.tail => since_end(e).max(first),
+                _ => BLOCK,
+            };
+            let loud_from = end_at.map_or(BLOCK, since_end).max(first);
             let samples: &[f32] = match out.insert {
                 None => &block,
                 Some(b) => {
@@ -333,12 +395,12 @@ fn render(job: &Job, source: Source, ctl: &Control, tmp: &Path) -> Result<Render
                     &inter
                 }
             };
-            out.peak = samples[..keep * 2].iter().fold(out.peak, |a, x| a.max(x.abs()));
+            out.peak = samples[first * 2..keep * 2].iter().fold(out.peak, |a, x| a.max(x.abs()));
             if let Some(i) = (loud_from..BLOCK).rev().find(|&i| samples[2 * i].abs() > SILENCE || samples[2 * i + 1].abs() > SILENCE) {
-                last_loud = last_loud.max(rendered + i as u64 + 1);
+                last_loud = last_loud.max(rendered + i as u64 + 1 - out.skip);
             }
             bytes.clear();
-            for x in samples {
+            for x in &samples[first * 2..] {
                 bytes.extend_from_slice(&x.to_le_bytes());
             }
             out.w.write_all(&bytes)?;
@@ -352,21 +414,22 @@ fn render(job: &Job, source: Source, ctl: &Control, tmp: &Path) -> Result<Render
                 }
             }
             Some(e) if !job.tail => {
-                if rendered >= e {
+                if rendered >= e + lead {
                     break;
                 }
             }
             Some(e) => {
                 let quiet = last_loud.max(e);
-                ctl.set(Phase::Tail, 0.85 + 0.05 * (rendered - e) as f64 / max_tail as f64);
-                if rendered - quiet >= silence || rendered - e >= max_tail {
+                let done = rendered.saturating_sub(lead);
+                ctl.set(Phase::Tail, 0.85 + 0.05 * done.saturating_sub(e) as f64 / max_tail as f64);
+                if done.saturating_sub(quiet) >= silence || done.saturating_sub(e) >= max_tail {
                     break;
                 }
             }
         }
     }
     let end = end_at.expect("loop ends after the range");
-    let frames = if job.tail { last_loud.max(end) } else { end };
+    let frames = if job.tail { last_loud.max(end).min(rendered - lead) } else { end };
     if frames == 0 {
         return fail("the range is empty");
     }
@@ -378,7 +441,7 @@ fn render(job: &Job, source: Source, ctl: &Control, tmp: &Path) -> Result<Render
         peak = peak.max(p);
         outputs.push((dest, tmp));
     }
-    Ok(Rendered { outputs, peak, frames })
+    Ok(Rendered { outputs, peak, frames, skipped })
 }
 
 fn encode(job: &Job, r: &Rendered, ctl: &Control, written: &mut Vec<PathBuf>) -> Result<Report, ExportError> {
@@ -435,6 +498,7 @@ fn encode(job: &Job, r: &Rendered, ctl: &Control, written: &mut Vec<PathBuf>) ->
         gain_db: to_db(g),
         clipped,
         silent,
+        skipped: r.skipped.clone(),
     })
 }
 
@@ -776,7 +840,7 @@ mod tests {
     }
 
     fn source(song: Song, mixer: MixerMirror) -> Source {
-        Source { song, mixer, tempo: 120.0, numerator: 4, denominator: 4 }
+        Source { song, mixer, tempo: 120.0, numerator: 4, denominator: 4, plugins: None }
     }
 
     fn job(dir: &Path, formats: &[Format]) -> Job {
@@ -828,7 +892,7 @@ mod tests {
     fn reverb_on_master() -> MixerMirror {
         let mut c = Controller::new();
         let mut want: Vec<InsertWant> = (0..NUM_INSERTS).map(|_| InsertWant::default()).collect();
-        want[0].slots[0] = Some(SlotWant { id: 1, kind: kind::NAVE, enabled: true, mix: 1.0, params: vec![10.0, 0.8, 4.0, 8000.0, 0.8, 0.3, 20.0, 16_000.0, 1.0, 0.4, 0.5] });
+        want[0].slots[0] = Some(SlotWant { id: 1, kind: kind::NAVE, enabled: true, mix: 1.0, params: vec![10.0, 0.8, 4.0, 8000.0, 0.8, 0.3, 20.0, 16_000.0, 1.0, 0.4, 0.5], plugin: None });
         for w in want.iter_mut().skip(1) {
             w.routes = vec![Route { to: 0, level: 1.0, sidechain: false }];
         }

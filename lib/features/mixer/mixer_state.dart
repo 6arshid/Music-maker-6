@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/mixer.dart';
-import '../workspace/windows_state.dart' show windowChrome;
+import '../workspace/windows_state.dart' show pluginFxWindow, pluginFxWindowMin, windowChrome;
 
 /// The insert whose effects and routes the mixer shows (0 = master).
 final mixerSelectionProvider = NotifierProvider<MixerSelection, int>(MixerSelection.new);
@@ -85,6 +85,7 @@ Size fxWindowSize(int kind) => switch (kind) {
   FxKind.prism => const Size(660, 380),
   FxKind.trace => const Size(540, 380),
   FxKind.fork => const Size(420, 320),
+  pluginFxKind => pluginFxWindow,
   _ => Size(math.max(360, 76.0 * math.min(7, fxKindSpecs[kind].params.length)) + 40, 280),
 };
 
@@ -103,6 +104,7 @@ Size fxEditorMinSize(int kind) => switch (kind) {
 
 /// The smallest window per effect kind.
 Size fxWindowMinSize(int kind) {
+  if (kind == pluginFxKind) return pluginFxWindowMin;
   final m = fxEditorMinSize(kind);
   return Size(m.width + windowChrome.width, m.height + windowChrome.height);
 }

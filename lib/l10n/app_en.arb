@@ -2634,5 +2634,131 @@
   },
   "setErrorLog": "Error log",
   "setErrorLogHint": "Errors of the app are noted in a file on this computer. Nothing is sent anywhere.",
-  "setErrorLogEmpty": "No errors"
+  "setErrorLogEmpty": "No errors",
+  "instPlugin": "Plug-in",
+  "plugTitle": "Plug-ins",
+  "plugOpenWindow": "Open its window",
+  "plugOpenWindowHint": "The plug-in's own window, next to the app.",
+  "plugWindowFailed": "{name} could not open its window: {why}",
+  "@plugWindowFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "plugParameters": "Plug-in parameters",
+  "plugTryAgain": "Try again",
+  "plugStartAnyway": "Start it anyway",
+  "plugLoading": "Starting…",
+  "plugMissing": "This plug-in is not installed on this computer. The project keeps its settings.",
+  "plugBlocked": "The app went down while this plug-in was being started, so it was not started again.",
+  "plugFailed": "The plug-in did not start: {why}",
+  "@plugFailed": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "plugLatency": "Latency: {samples} samples",
+  "@plugLatency": {
+    "placeholders": {
+      "samples": {
+        "type": "String"
+      }
+    }
+  },
+  "plugLatencyMs": "Latency: {samples} samples ({ms} ms)",
+  "@plugLatencyMs": {
+    "placeholders": {
+      "samples": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "plugLatencyHint": "What the plug-in needs to look ahead. The mixer delays everything else to match.",
+  "plugSearch": "Find a parameter",
+  "plugNoParams": "This plug-in has no parameters to show.",
+  "plugNoMatch": "No parameter has that name.",
+  "plugMenuNone": "No plug-ins found",
+  "plugMenuScan": "Look for plug-ins",
+  "plugLooking": "Looking for plug-ins…",
+  "plugFound": "Plug-ins found: {count}",
+  "@plugFound": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "plugNever": "Not looked for yet",
+  "plugScan": "Look for plug-ins",
+  "plugScanHint": "A process of its own opens each file, so a broken plug-in cannot harm the app.",
+  "plugScanAll": "Look at every file again",
+  "plugScanning": "{done} of {total}: {file}",
+  "@plugScanning": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "plugStop": "Stop",
+  "plugFolders": "Standard folders",
+  "plugFoldersHint": "Where installers put CLAP plug-ins.",
+  "plugMyFolders": "Other folders",
+  "plugAddFolder": "Add folder…",
+  "plugRemoveFolder": "Remove",
+  "plugUnreadable": "Files that could not be read: {count}",
+  "@plugUnreadable": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "plugSwitchedOff": "Switched off",
+  "plugSwitchedOffHint": "The app went down while it was being started.",
+  "plugAllow": "Allow again",
+  "plugBlockedNotice": "The app went down while {name} was being started, so it is switched off. Settings › Plug-ins allows it again.",
+  "@plugBlockedNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docSavedPlugins": "Saved “{name}”, but these plug-ins did not answer and keep their earlier settings: {plugins}",
+  "@docSavedPlugins": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "plugins": {
+        "type": "String"
+      }
+    }
+  },
+  "exportSkipped": "These plug-ins did not take part, because they did not start: {names}",
+  "@exportSkipped": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "plugInstalled": "Installed plug-ins"
 }

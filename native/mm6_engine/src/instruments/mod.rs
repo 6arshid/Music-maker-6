@@ -4,6 +4,7 @@
 
 pub mod orbit;
 pub mod osc;
+pub mod plugin;
 pub mod sf2;
 pub mod trio;
 
@@ -11,6 +12,7 @@ use std::sync::Arc;
 
 use crate::sample::Sample;
 
+pub use plugin::PluginInstrument;
 pub use sf2::Sf2Instrument;
 
 /// Envelope times in seconds, sustain 0..1.
@@ -222,6 +224,7 @@ pub enum Instrument {
     Orbit(OrbitParams),
     Kit(Box<KitParams>),
     Sf2(Box<Sf2Instrument>),
+    Plugin(Box<PluginInstrument>),
 }
 
 impl Instrument {

@@ -7,7 +7,7 @@ use crate::api::instruments::InstrumentSync;
 use crate::automation::{self, AutoPoint, Curve, Lane, MapCurve, ValueMap};
 use crate::controller::{self, Controller};
 use crate::dsp::db_to_gain;
-use crate::instruments::{Instrument, KitParams, KitPad, Sf2Instrument, KIT_PADS};
+use crate::instruments::{Instrument, KitParams, KitPad, PluginInstrument, Sf2Instrument, KIT_PADS};
 use crate::song::{
     Arrangement, AudioClip, Channel, ChannelParams, Note, Pattern, PatternClip, Song, StretchMode, Track,
     MAX_TIME_RATIO, MIN_TIME_RATIO,
@@ -195,7 +195,8 @@ pub struct ValueMapDto {
 pub struct AutoLaneSync {
     /// `ch:<id>:vol`, `syn:<id>:<param>`, `pad:<id>:<pad>:<field>`,
     /// `ins:<n>:<field>`, `send:<from>:<to>`, `fx:<id>:<param>`,
-    /// `fxmix:<id>`, `swing` or `tempo`.
+    /// `fxmix:<id>`, `fxp:<id>:<plugin param>`, `chp:<id>:<plugin param>`,
+    /// `swing` or `tempo`.
     pub target: String,
     pub map: ValueMapDto,
     pub clips: Vec<AutoClipSync>,
@@ -260,6 +261,10 @@ fn resolve_instrument(c: &Controller, sync: &InstrumentSync, missing: &mut Vec<S
                     Instrument::Sampler
                 }
             },
+            None => Instrument::Sampler,
+        },
+        5 => match sync.plugin.as_ref().and_then(|p| p.to_ref()) {
+            Some(p) => Instrument::Plugin(Box::new(PluginInstrument::new(p))),
             None => Instrument::Sampler,
         },
         _ => Instrument::Sampler,
@@ -530,7 +535,7 @@ mod tests {
             resonance: params.resonance,
             insert: params.insert,
         };
-        p.channels = [7, 9].map(|id| ChannelSync { id, sample_id: None, params: dto, instrument: InstrumentSync { kind: 0, trio: None, orbit: None, kit: None, sf2: None } }).into();
+        p.channels = [7, 9].map(|id| ChannelSync { id, sample_id: None, params: dto, instrument: InstrumentSync { kind: 0, trio: None, orbit: None, kit: None, sf2: None, plugin: None } }).into();
         p.patterns[0].channel_notes = vec![
             ChannelNotes {
                 channel_id: 9,

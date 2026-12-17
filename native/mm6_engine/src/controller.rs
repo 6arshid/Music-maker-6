@@ -20,7 +20,9 @@ use crate::recorder::{RecorderConfig, RecorderShared};
 use crate::fx::{self, FxTap, FxUnit, FX_SLOTS, MAX_PARAMS};
 use crate::instruments::sf2::{self, PresetInfo, Sf2Runtime};
 use crate::instruments::{Instrument, SynthChange};
-use crate::mixer::{MixerInit, Route, Routing};
+use crate::mixer::{Compensation, MixerInit, Route, Routing};
+use crate::plugins::host::{PluginHost, Station};
+use crate::plugins::{PluginKey, PluginRef, PluginRuntime, Role};
 use crate::sample::{self, Sample};
 use crate::song::{ChannelParams, InsertParams, Song, NUM_INSERTS};
 use crate::telemetry::Telemetry;
@@ -47,6 +49,8 @@ pub struct SlotMirror {
     pub mix: f32,
     pub params: [f32; MAX_PARAMS],
     pub tap: Arc<FxTap>,
+    /// The plugin of a slot of kind `fx::PLUGIN`.
+    pub plugin: Option<PluginRef>,
 }
 
 /// Desired state of one slot, as the UI sends it.
@@ -57,6 +61,7 @@ pub struct SlotWant {
     pub enabled: bool,
     pub mix: f32,
     pub params: Vec<f32>,
+    pub plugin: Option<PluginRef>,
 }
 
 /// Desired state of one insert.
@@ -85,7 +90,22 @@ impl Default for MixerMirror {
 }
 
 impl MixerMirror {
-    /// A new engine's mixer: every slot built for `sr`.
+    /// Every plugin in a slot, by its effect's id.
+    pub fn plugins(&self) -> impl Iterator<Item = (u32, &PluginRef)> {
+        self.slots.iter().flatten().flatten().filter_map(|s| s.plugin.as_ref().map(|p| (s.id, p)))
+    }
+
+    /// Delays for this mixer when its plugins lag as `latency` says.
+    pub fn compensation(&self, latency: impl Fn(u32) -> usize) -> Box<Compensation> {
+        let mut lag = [0usize; NUM_INSERTS];
+        for (b, slots) in self.slots.iter().enumerate() {
+            lag[b] = slots.iter().flatten().map(|s| if s.plugin.is_some() { latency(s.id) } else { fx::latency(s.kind) }).sum();
+        }
+        Box::new(Compensation::build(&Routing::build(&self.routes), &lag))
+    }
+
+    /// A new engine's mixer: every slot built for `sr`, except the plugins,
+    /// which arrive when they are ready.
     pub fn init(&self, sr: u32) -> MixerInit {
         let mut units = Vec::new();
         for (b, slots) in self.slots.iter().enumerate() {
@@ -95,7 +115,7 @@ impl MixerMirror {
                 }
             }
         }
-        MixerInit { params: self.params, routing: Box::new(Routing::build(&self.routes)), units }
+        MixerInit { params: self.params, routing: Box::new(Routing::build(&self.routes)), units, compensation: self.compensation(|_| 0) }
     }
 
     pub fn tap(&self, insert: usize, id: u32) -> Option<Arc<FxTap>> {
@@ -105,6 +125,14 @@ impl MixerMirror {
 
 fn build_unit(m: &SlotMirror, sr: u32) -> Option<Box<FxUnit>> {
     FxUnit::new(m.id, m.kind, &m.params, m.enabled, m.mix, sr as f32, m.tap.clone()).map(Box::new)
+}
+
+/// A plugin instance the project has.
+struct PluginMirror {
+    serial: u64,
+    plugin: PluginRef,
+    /// Frames, known once it runs.
+    latency: usize,
 }
 
 pub struct Controller {
@@ -129,6 +157,8 @@ pub struct Controller {
     tx: Option<Producer<Command>>,
     garbage: Option<Consumer<Garbage>>,
     output: Option<Output>,
+    /// Rate of the running engine.
+    rate: Option<u32>,
     last_error: Option<String>,
     /// Audio input: the open stream, the device asked for (None = closed,
     /// "" = system default), and what every insert records / monitors
@@ -146,6 +176,9 @@ pub struct Controller {
     /// starts playing after a newer request.
     preview_gen: u64,
     preview_gain: f32,
+    /// None where no plugins are hosted (tests, until they ask for it).
+    plugin_host: Option<Arc<PluginHost>>,
+    plugins: HashMap<PluginKey, PluginMirror>,
 }
 
 pub struct TelemetrySnapshot {
@@ -196,6 +229,7 @@ impl Controller {
             tx: None,
             garbage: None,
             output: None,
+            rate: None,
             last_error: None,
             input: None,
             input_want: None,
@@ -206,7 +240,14 @@ impl Controller {
             previews: VecDeque::new(),
             preview_gen: 0,
             preview_gain: 1.0,
+            plugin_host: None,
+            plugins: HashMap::new(),
         }
+    }
+
+    /// Hosts plugins with `host` from now on.
+    pub fn host_plugins(&mut self, host: Arc<PluginHost>) {
+        self.plugin_host = Some(host);
     }
 
     fn send(&mut self, cmd: Command) {
@@ -257,9 +298,14 @@ impl Controller {
                 self.sf2_live = std::mem::take(&mut *live.lock().unwrap_or_else(|p| p.into_inner()));
                 let info = out.info.clone();
                 self.output = Some(out);
+                self.rate = Some(info.sample_rate);
                 self.tx = Some(tx);
                 self.garbage = Some(grx);
                 self.last_error = None;
+                // Plugins start over at this rate and arrive one by one.
+                if let Some(h) = &self.plugin_host {
+                    h.set_rate(Some(info.sample_rate));
+                }
                 // The new engine starts without inputs: hand them over again.
                 for index in 1..NUM_INSERTS {
                     let route = self.input_routes[index];
@@ -281,14 +327,34 @@ impl Controller {
         }
     }
 
+    /// Runs the engine without a device: the caller processes it.
+    #[cfg(test)]
+    pub(crate) fn attach(&mut self, sr: u32) -> Engine {
+        let (tx, rx) = RingBuffer::new(COMMAND_CAPACITY);
+        let (gtx, grx) = RingBuffer::new(GARBAGE_CAPACITY);
+        let engine = Engine::new(sr, Box::new(self.song.clone()), self.transport, rx, gtx, self.telemetry.clone(), None, None, self.mixer.init(sr));
+        self.tx = Some(tx);
+        self.garbage = Some(grx);
+        self.rate = Some(sr);
+        if let Some(h) = &self.plugin_host {
+            h.set_rate(Some(sr));
+        }
+        engine
+    }
+
     pub fn stop_device(&mut self) {
         self.sync_transport_from_telemetry();
         // The input goes with the engine that reads it (reopened on start).
         self.input = None;
+        // What comes home from now on has no engine to go to.
+        if let Some(h) = &self.plugin_host {
+            h.set_rate(None);
+        }
         // Dropping the stream joins the audio thread, then the engine (and
         // everything it owns) is freed here, off the audio thread.
         self.output = None;
         self.tx = None;
+        self.rate = None;
         self.sf2_live.clear();
         self.drain_garbage();
         self.garbage = None;
@@ -458,6 +524,11 @@ impl Controller {
 
     pub fn replace_song(&mut self, mut song: Song) {
         song.normalize();
+        for ch in song.channels.iter_mut() {
+            if let Instrument::Plugin(inst) = &mut ch.instrument {
+                inst.serial = self.want_plugin(PluginKey::channel(ch.id), &inst.plugin);
+            }
+        }
         for lane in song.arrangement.lanes.iter_mut() {
             lane.touched = self.touched.contains(&lane.key);
         }
@@ -466,6 +537,125 @@ impl Controller {
             self.sf2_live = build_sf2_runtimes(&mut song, sr, &self.sf2_live);
         }
         self.send(Command::ReplaceSong(Box::new(song)));
+        let wanted: HashSet<PluginKey> =
+            self.song.channels.iter().filter(|c| matches!(c.instrument, Instrument::Plugin(_))).map(|c| PluginKey::channel(c.id)).collect();
+        self.drop_plugins(Role::Channel, &wanted);
+    }
+
+    // ---- plugins ------------------------------------------------------
+
+    /// The serial of the instance for `key`, a new one if there is none or
+    /// it is of another plugin.
+    fn want_plugin(&mut self, key: PluginKey, plugin: &PluginRef) -> u64 {
+        if let Some(m) = self.plugins.get(&key).filter(|m| m.plugin == *plugin) {
+            return m.serial;
+        }
+        let Some(h) = self.plugin_host.clone() else { return 0 };
+        let serial = h.next_serial();
+        if let Some(old) = self.plugins.insert(key, PluginMirror { serial, plugin: plugin.clone(), latency: 0 }) {
+            h.release(key, old.serial);
+        }
+        h.ensure(key, serial, plugin.clone());
+        serial
+    }
+
+    /// Lets go of every plugin of `role` that is not in `wanted`.
+    fn drop_plugins(&mut self, role: Role, wanted: &HashSet<PluginKey>) {
+        let Some(h) = self.plugin_host.clone() else { return };
+        self.plugins.retain(|key, m| {
+            let keep = key.role != role || wanted.contains(key);
+            if !keep {
+                h.release(*key, m.serial);
+            }
+            keep
+        });
+    }
+
+    /// Another project is opened. Its ids can be the same as those of the
+    /// one before, so a plugin must not be taken for one of them: all start
+    /// anew with the next sync, and no settings are remembered.
+    pub fn renew_plugins(&mut self) {
+        let Some(h) = self.plugin_host.clone() else { return };
+        for (key, m) in std::mem::take(&mut self.plugins) {
+            h.release(key, m.serial);
+        }
+        for insert in 0..self.mixer.slots.len() {
+            for slot in 0..FX_SLOTS {
+                if self.mixer.slots[insert][slot].as_ref().is_some_and(|m| m.plugin.is_some()) {
+                    self.mixer.slots[insert][slot] = None;
+                    self.send(Command::SetEffect { insert, slot, unit: None });
+                }
+            }
+        }
+        h.forget();
+    }
+
+    /// A plugin is ready: puts it where the project wants it. False when
+    /// it does not want it any more, or no engine runs.
+    pub fn place_plugin(&mut self, key: PluginKey, runtime: Box<PluginRuntime>) -> bool {
+        let Some(sr) = self.rate.filter(|sr| *sr == runtime.sample_rate && self.tx.is_some()) else { return false };
+        // An older instance, replaced while it was on the way.
+        if self.plugins.get(&key).is_none_or(|m| m.serial != runtime.serial) {
+            return false;
+        }
+        let latency = runtime.latency as usize;
+        let cmd = match key.role {
+            Role::Effect => {
+                let found = self.mixer.slots.iter().enumerate().find_map(|(b, s)| {
+                    let i = s.iter().position(|m| m.as_ref().is_some_and(|m| m.id == key.id && m.plugin.is_some()))?;
+                    Some((b, i))
+                });
+                let Some((insert, slot)) = found else { return false };
+                let Some(m) = self.mixer.slots[insert][slot].as_ref() else { return false };
+                let unit = FxUnit::plugin(m.id, runtime, m.enabled, m.mix, sr as f32, m.tap.clone());
+                Command::SetEffect { insert, slot, unit: Some(Box::new(unit)) }
+            }
+            Role::Channel => {
+                let Some(index) = self.song.channel_index(key.id) else { return false };
+                match &self.song.channels[index].instrument {
+                    Instrument::Plugin(i) if i.serial == runtime.serial => {}
+                    _ => return false,
+                }
+                Command::SetChannelPlugin { index, runtime: Some(runtime) }
+            }
+            Role::Offline => return false,
+        };
+        let Some(m) = self.plugins.get_mut(&key) else { return false };
+        let changed = std::mem::replace(&mut m.latency, latency) != latency;
+        self.send(cmd);
+        if changed && key.role == Role::Effect {
+            self.compensate();
+        }
+        true
+    }
+
+    /// Takes a running plugin out of the engine; it comes back by itself
+    /// when the host has started it again.
+    pub fn recall_plugin(&mut self, key: PluginKey, serial: u64) {
+        if self.plugins.get(&key).is_none_or(|m| m.serial != serial) {
+            return;
+        }
+        match key.role {
+            Role::Effect => {
+                for (insert, slots) in self.mixer.slots.clone().iter().enumerate() {
+                    if let Some(slot) = slots.iter().position(|m| m.as_ref().is_some_and(|m| m.id == key.id)) {
+                        self.send(Command::SetEffect { insert, slot, unit: None });
+                    }
+                }
+            }
+            Role::Channel => {
+                if let Some(index) = self.song.channel_index(key.id) {
+                    self.send(Command::SetChannelPlugin { index, runtime: None });
+                }
+            }
+            Role::Offline => {}
+        }
+    }
+
+    /// Sends the delays the mixer needs for what its effects lag now.
+    fn compensate(&mut self) {
+        let c = self.mixer.compensation(|id| self.plugins.get(&PluginKey::effect(id)).map_or(0, |m| m.latency.min(fx::MAX_LATENCY)));
+        self.send(Command::SetCompensation(c));
     }
 
     /// Instrument knob moves. Returns false when the channel is unknown or
@@ -520,7 +710,7 @@ impl Controller {
     // ---- mixer --------------------------------------------------------
 
     fn sample_rate(&self) -> Option<u32> {
-        self.output.as_ref().map(|o| o.info.sample_rate)
+        self.rate
     }
 
     pub fn set_insert_params(&mut self, index: usize, params: InsertParams) {
@@ -547,6 +737,9 @@ impl Controller {
         for (b, w) in want.iter().enumerate().take(NUM_INSERTS) {
             self.sync_slots(b, &w.slots);
         }
+        let wanted: HashSet<PluginKey> = self.mixer.plugins().map(|(id, _)| PluginKey::effect(id)).collect();
+        self.drop_plugins(Role::Effect, &wanted);
+        self.compensate();
     }
 
     fn sync_slots(&mut self, b: usize, want: &[Option<SlotWant>; FX_SLOTS]) {
@@ -556,7 +749,7 @@ impl Controller {
         let mut used = [false; FX_SLOTS];
         for (i, w) in want.iter().enumerate() {
             let Some(w) = w else { continue };
-            if let Some(j) = (0..FX_SLOTS).find(|&j| !used[j] && cur[j].as_ref().is_some_and(|c| c.id == w.id && c.kind == w.kind)) {
+            if let Some(j) = (0..FX_SLOTS).find(|&j| !used[j] && cur[j].as_ref().is_some_and(|c| c.id == w.id && c.kind == w.kind && c.plugin == w.plugin)) {
                 perm[i] = j as u8;
                 used[j] = true;
             }
@@ -582,7 +775,7 @@ impl Controller {
                     self.mixer.slots[b][i] = None;
                     self.send(Command::SetEffect { insert: b, slot: i, unit: None });
                 }
-                (Some(w), Some(c)) if c.id == w.id && c.kind == w.kind => {
+                (Some(w), Some(c)) if c.id == w.id && c.kind == w.kind && c.plugin == w.plugin => {
                     self.update_slot(b, i, w);
                 }
                 (Some(w), _) => {
@@ -593,13 +786,18 @@ impl Controller {
                         mix: w.mix.clamp(0.0, 1.0),
                         params: fx::sanitize_params(w.kind, &w.params),
                         tap: Arc::new(FxTap::new(fx::specs::VISUAL.get(w.kind as usize).copied().unwrap_or(false))),
+                        plugin: w.plugin.clone(),
                     };
+                    if let Some(p) = &m.plugin {
+                        self.want_plugin(PluginKey::effect(m.id), p);
+                    }
                     let unit = self.sample_rate().and_then(|sr| build_unit(&m, sr));
                     self.mixer.slots[b][i] = Some(m);
                     if unit.is_some() {
                         self.send(Command::SetEffect { insert: b, slot: i, unit });
                     } else if self.is_running() {
-                        // Unknown kind: make sure the slot is empty.
+                        // A plugin still to arrive, or an unknown kind: make
+                        // sure the slot is empty.
                         self.send(Command::SetEffect { insert: b, slot: i, unit: None });
                     }
                 }
@@ -956,10 +1154,30 @@ static CONTROLLER: OnceLock<Mutex<Controller>> = OnceLock::new();
 pub fn lock() -> MutexGuard<'static, Controller> {
     let m = CONTROLLER.get_or_init(|| {
         start_housekeeping();
-        Mutex::new(Controller::new())
+        let mut c = Controller::new();
+        c.host_plugins(plugin_host());
+        Mutex::new(c)
     });
     // A panic while holding the lock must not take the engine down.
     m.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// The app's plugin host, around the app's controller.
+pub fn plugin_host() -> Arc<PluginHost> {
+    static HOST: OnceLock<Arc<PluginHost>> = OnceLock::new();
+    HOST.get_or_init(|| Arc::new(PluginHost::start(Box::new(AppStation)))).clone()
+}
+
+struct AppStation;
+
+impl Station for AppStation {
+    fn place(&self, key: PluginKey, runtime: Box<PluginRuntime>) -> bool {
+        lock().place_plugin(key, runtime)
+    }
+
+    fn recall(&self, key: PluginKey, serial: u64) {
+        lock().recall_plugin(key, serial);
+    }
 }
 
 type FrameSink = Box<dyn FnMut(&TelemetrySnapshot) -> bool + Send>;
@@ -1117,7 +1335,7 @@ mod tests {
     }
 
     fn slot(id: u32, kind: u8) -> Option<SlotWant> {
-        Some(SlotWant { id, kind, enabled: true, mix: 1.0, params: vec![] })
+        Some(SlotWant { id, kind, enabled: true, mix: 1.0, params: vec![], plugin: None })
     }
 
     #[test]
@@ -1138,7 +1356,7 @@ mod tests {
         assert!(Arc::ptr_eq(&tap10, &c.mixer.tap(1, 10).unwrap()));
 
         // Knob fast path: only for the effect that is really there.
-        let w = SlotWant { id: 10, kind: kind::PRESS, enabled: false, mix: 0.5, params: vec![-30.0] };
+        let w = SlotWant { id: 10, kind: kind::PRESS, enabled: false, mix: 0.5, params: vec![-30.0], plugin: None };
         assert!(c.set_fx_slot(1, 1, &w));
         let m = c.mixer.slots[1][1].as_ref().unwrap();
         assert_eq!((m.params[0], m.enabled, m.mix), (-30.0, false, 0.5));

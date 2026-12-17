@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,17 +10,24 @@ import '../../design/icon.dart';
 import '../../design/knob.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/automation.dart' show fxMixTarget;
+import '../../model/plugin.dart' show effectPluginKey;
 import '../../model/project_notifier.dart';
 import '../automation/auto_control.dart';
+import '../plugins/plugin_panel.dart';
+import '../plugins/plugin_state.dart';
 import '../workspace/window_frame.dart';
 import '../workspace/windows_state.dart';
 import 'fx_editors.dart';
 import 'mixer_state.dart';
 
-/// Opens the window of an effect.
+/// Opens the window of an effect; of a plugin, its own one if it has one.
 void openEffectEditor(WidgetRef ref, int effectId) {
   final fx = ref.read(projectProvider).mixer.effect(effectId);
   if (fx == null) return;
+  if (fx.plugin != null) {
+    unawaited(ref.read(pluginLinkProvider).show(effectPluginKey(effectId)));
+    return;
+  }
   ref
       .read(windowsProvider.notifier)
       .open(WindowKind.effect, effectId, size: fxWindowSize(fx.kind), min: fxWindowMinSize(fx.kind));
@@ -40,7 +49,7 @@ class EffectWindow extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final pn = ref.read(projectProvider.notifier);
     final insertLabel = ref.watch(projectProvider.select((p) => insertName(l, s, p.mixer[at.$1], at.$1)));
-    final title = fxTitle(fx.spec, persian: context.type.isPersian);
+    final title = fx.plugin?.name ?? fxTitle(fx.spec, persian: context.type.isPersian);
 
     return WindowFrame(
       place: place,
@@ -62,7 +71,7 @@ class EffectWindow extends ConsumerWidget {
         const SizedBox(width: Sp.x2),
         AutoControl(
           target: fxMixTarget(id),
-          name: '${fx.spec.name} · ${l.mixSlotMix}',
+          name: '${fx.name} · ${l.mixSlotMix}',
           value: fx.mix,
           onChanged: (v) => pn.setEffectMix(id, v),
           onChangeEnd: (_) => pn.seal(),
@@ -79,7 +88,7 @@ class EffectWindow extends ConsumerWidget {
           ),
         ),
       ],
-      child: FxEditor(effectId: id),
+      child: fx.plugin == null ? FxEditor(effectId: id) : PluginPanel(pluginKey: effectPluginKey(id)),
     );
   }
 }

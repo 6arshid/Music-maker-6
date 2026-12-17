@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import '../core/units.dart';
 import '../engine/engine_api.dart';
 import 'fx_specs.g.dart';
+import 'plugin.dart';
 
 export 'fx_specs.g.dart';
+export 'plugin.dart';
 
 /// Effect slots per mixer insert.
 const int fxSlotCount = 10;
@@ -104,17 +106,27 @@ String hzText(double v) {
 /// One effect in a mixer slot. [params] are in table order and real units.
 @immutable
 class EffectSlot {
-  const EffectSlot({required this.id, required this.kind, this.enabled = true, this.mix = 1, required this.params});
+  const EffectSlot({
+    required this.id,
+    required this.kind,
+    this.enabled = true,
+    this.mix = 1,
+    required this.params,
+    this.plugin,
+  });
 
   /// A new effect of [kind] with default settings.
   factory EffectSlot.create(int id, int kind) =>
       EffectSlot(id: id, kind: kind, params: List.unmodifiable([for (final p in fxKindSpecs[kind].params) p.def]));
 
+  const EffectSlot.plugin(int id, PluginUse plugin)
+    : this(id: id, kind: pluginFxKind, params: const [], plugin: plugin);
+
   /// Project-unique id: the engine keeps an effect running (its tails,
   /// filter memory) when it moves to another slot.
   final int id;
 
-  /// Engine kind code (index into [fxKindSpecs]).
+  /// Engine kind code (index into [fxKindSpecs], or [pluginFxKind]).
   final int kind;
 
   /// false = bypassed.
@@ -124,7 +136,29 @@ class EffectSlot {
   final double mix;
   final List<double> params;
 
-  FxKindSpec get spec => fxKindSpecs[kind];
+  /// The plugin of a slot of kind [pluginFxKind].
+  final PluginUse? plugin;
+
+  /// A plugin describes itself while it runs: none of its parameters are
+  /// in [FxKindSpec.params].
+  static const _pluginSpec = FxKindSpec(
+    code: pluginFxKind,
+    name: 'plugin',
+    en: 'Plug-in',
+    fa: 'افزونه',
+    category: FxCategory.color,
+    sidechain: true,
+    visual: false,
+    params: [],
+  );
+
+  FxKindSpec get spec => plugin == null ? fxKindSpecs[kind] : _pluginSpec;
+
+  /// The product name, or that of the plugin.
+  String get name => plugin?.name ?? spec.name;
+
+  /// Same effect with the same settings apart from what a knob changes.
+  bool sameDevice(EffectSlot o) => id == o.id && kind == o.kind && plugin?.ref == o.plugin?.ref;
 
   double v(int index) => index < params.length ? params[index] : spec.params[index].def;
 
@@ -151,12 +185,13 @@ class EffectSlot {
     return out;
   }
 
-  EffectSlot copyWith({int? id, bool? enabled, double? mix, List<double>? params}) => EffectSlot(
+  EffectSlot copyWith({int? id, bool? enabled, double? mix, List<double>? params, PluginUse? plugin}) => EffectSlot(
     id: id ?? this.id,
     kind: kind,
     enabled: enabled ?? this.enabled,
     mix: mix ?? this.mix,
     params: params ?? this.params,
+    plugin: plugin ?? this.plugin,
   );
 
   FxSlotDto toDto(int slot) => FxSlotDto(
@@ -166,6 +201,7 @@ class EffectSlot {
     enabled: enabled,
     mix: mix,
     params: Float32List.fromList([for (var k = 0; k < spec.params.length; k++) v(k)]),
+    plugin: plugin?.ref.toDto(),
   );
 
   /// Parameters are saved by key, so a later table that adds or reorders
@@ -175,20 +211,28 @@ class EffectSlot {
     'kind': spec.name,
     if (!enabled) 'on': false,
     if (mix != 1) 'mix': mix,
-    'params': {for (var k = 0; k < spec.params.length; k++) spec.params[k].key: v(k)},
+    if (plugin case final p?)
+      'plugin': p.toJson()
+    else
+      'params': {for (var k = 0; k < spec.params.length; k++) spec.params[k].key: v(k)},
   };
 
   /// null for an effect this version does not know.
   static EffectSlot? fromJson(Map<String, Object?> j) {
-    final spec = fxKindByName(j['kind'] as String?);
     final id = (j['id'] as num?)?.toInt();
+    final enabled = j['on'] as bool? ?? true;
+    final mix = ((j['mix'] as num?)?.toDouble() ?? 1).clamp(0.0, 1.0);
+    if (PluginUse.fromJson(j['plugin']) case final plugin? when id != null) {
+      return EffectSlot.plugin(id, plugin).copyWith(enabled: enabled, mix: mix);
+    }
+    final spec = fxKindByName(j['kind'] as String?);
     if (spec == null || id == null) return null;
     final raw = (j['params'] as Map?)?.cast<String, Object?>() ?? const {};
     return EffectSlot(
       id: id,
       kind: spec.code,
-      enabled: j['on'] as bool? ?? true,
-      mix: ((j['mix'] as num?)?.toDouble() ?? 1).clamp(0.0, 1.0),
+      enabled: enabled,
+      mix: mix,
       params: List.unmodifiable([for (final p in spec.params) p.clamp((raw[p.key] as num?)?.toDouble() ?? p.def)]),
     );
   }
@@ -200,8 +244,9 @@ class EffectSlot {
       kind == other.kind &&
       enabled == other.enabled &&
       mix == other.mix &&
+      plugin == other.plugin &&
       listEquals(params, other.params);
 
   @override
-  int get hashCode => Object.hash(id, kind, enabled, mix, Object.hashAll(params));
+  int get hashCode => Object.hash(id, kind, enabled, mix, plugin, Object.hashAll(params));
 }

@@ -53,6 +53,7 @@ class AutoControl extends ConsumerStatefulWidget {
     required this.onChanged,
     this.onChangeEnd,
     this.onType,
+    this.prepare,
     required this.builder,
   });
 
@@ -68,6 +69,9 @@ class AutoControl extends ConsumerStatefulWidget {
 
   /// Asks for a value to type. Knobs and faders do that themselves.
   final VoidCallback? onType;
+
+  /// Called before the parameter is automated or linked for the first time.
+  final VoidCallback? prepare;
   final Widget Function(BuildContext context, AutoBinding binding) builder;
 
   @override
@@ -81,6 +85,7 @@ class _AutoControlState extends ConsumerState<AutoControl> {
   bool _down = false;
 
   void _changed(double v) {
+    if (_auto.recordingAutomation) widget.prepare?.call();
     _auto.moved(widget.target, widget.name, v, held: _down);
     widget.onChanged(v);
   }
@@ -107,6 +112,7 @@ class _AutoControlState extends ConsumerState<AutoControl> {
 
   /// A new clip at the loop range, else four bars at the song position.
   void _createClip() {
+    widget.prepare?.call();
     final p = ref.read(projectProvider);
     final a = p.arrangement;
     final t = ref.read(transportProvider);
@@ -138,7 +144,10 @@ class _AutoControlState extends ConsumerState<AutoControl> {
       Mm6MenuEntry(label: l.autoCreateClip, onSelected: _createClip),
       Mm6MenuEntry(
         label: l.autoMidiLearn,
-        onSelected: () => ref.read(midiLearnProvider.notifier).start(widget.target, widget.name),
+        onSelected: () {
+          widget.prepare?.call();
+          ref.read(midiLearnProvider.notifier).start(widget.target, widget.name);
+        },
       ),
       for (final m in links)
         Mm6MenuEntry(

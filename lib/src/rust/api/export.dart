@@ -143,6 +143,9 @@ class ExportStatus {
   /// Done: nothing audible was rendered.
   final bool silent;
 
+  /// Done: plugins that could not take part, by name.
+  final List<String> skippedPlugins;
+
   const ExportStatus({
     required this.phase,
     required this.progress,
@@ -153,6 +156,7 @@ class ExportStatus {
     required this.gainDb,
     required this.clipped,
     required this.silent,
+    required this.skippedPlugins,
   });
 
   @override
@@ -165,7 +169,8 @@ class ExportStatus {
       peakDb.hashCode ^
       gainDb.hashCode ^
       clipped.hashCode ^
-      silent.hashCode;
+      silent.hashCode ^
+      skippedPlugins.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -180,7 +185,8 @@ class ExportStatus {
           peakDb == other.peakDb &&
           gainDb == other.gainDb &&
           clipped == other.clipped &&
-          silent == other.silent;
+          silent == other.silent &&
+          skippedPlugins == other.skippedPlugins;
 }
 
 class ExportStem {

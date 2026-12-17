@@ -192,6 +192,9 @@ pub enum Target {
     Send { from: usize, to: usize },
     FxParam { id: u32, param: usize },
     FxMix { id: u32 },
+    /// A parameter of a plugin, by the plugin's own id for it.
+    FxPlugin { id: u32, param: u32 },
+    ChannelPlugin { index: usize, param: u32 },
     Swing,
     Tempo,
 }
@@ -288,7 +291,8 @@ fn orbit_field(id: &str) -> Option<OrbitField> {
 
 /// Resolves a target key of the project (`ch:<id>:vol`, `syn:<id>:cutoff`,
 /// `pad:<id>:<pad>:tune`, `ins:<n>:pan`, `send:<from>:<to>`,
-/// `fx:<id>:<param>`, `fxmix:<id>`, `swing`, `tempo`). None when the key
+/// `fx:<id>:<param>`, `fxmix:<id>`, `swing`, `tempo`;
+/// plugins: `fxp:<effect>:<param>`, `chp:<channel>:<param>`). None when the key
 /// is malformed or names something the song does not have.
 pub fn parse_target(key: &str, channels: &[Channel]) -> Option<Target> {
     let parts: Vec<&str> = key.split(':').collect();
@@ -350,6 +354,14 @@ pub fn parse_target(key: &str, channels: &[Channel]) -> Option<Target> {
         },
         ["send", from, to] => Target::Send { from: index_in(from, NUM_INSERTS)?, to: index_in(to, NUM_INSERTS)? },
         ["fx", id, p] => Target::FxParam { id: id.parse().ok()?, param: index_in(p, crate::fx::MAX_PARAMS)? },
+        ["fxp", id, p] => Target::FxPlugin { id: id.parse().ok()?, param: p.parse().ok()? },
+        ["chp", id, p] => {
+            let index = channel(id)?;
+            if !matches!(channels[index].instrument, Instrument::Plugin(_)) {
+                return None;
+            }
+            Target::ChannelPlugin { index, param: p.parse().ok()? }
+        }
         ["fxmix", id] => Target::FxMix { id: id.parse().ok()? },
         _ => return None,
     })

@@ -6,6 +6,7 @@ pub mod export;
 pub mod instruments;
 pub mod midi;
 pub mod mixer;
+pub mod plugins;
 pub mod project;
 pub mod samples;
 pub mod transport;

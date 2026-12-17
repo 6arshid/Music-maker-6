@@ -548,6 +548,55 @@ class Project {
     return null;
   }
 
+  /// The plugin with the engine's [key] for it (`fx:…`, `ch:…`).
+  PluginUse? pluginUse(String key) => switch (key.split(':')) {
+    ['fx', final id] when int.tryParse(id) != null => mixer.effect(int.parse(id))?.plugin,
+    ['ch', final id] when int.tryParse(id) != null => channelById(int.parse(id))?.instrument.plugin,
+    _ => null,
+  };
+
+  /// Every plugin, by the engine's key for it.
+  Map<String, PluginUse> get plugins => {
+    for (final c in channels) channelPluginKey(c.id): ?c.instrument.plugin,
+    for (final x in mixer.inserts)
+      for (final fx in x.slots)
+        if (fx != null) effectPluginKey(fx.id): ?fx.plugin,
+  };
+
+  /// This project with each plugin passed through [f]; itself when none
+  /// changes.
+  Project mapPlugins(PluginUse Function(String key, PluginUse use) f) {
+    var moved = false;
+    final nextChannels = <Channel>[];
+    for (final c in channels) {
+      final use = c.instrument.plugin;
+      final next = use == null ? null : f(channelPluginKey(c.id), use);
+      if (next == use) {
+        nextChannels.add(c);
+      } else {
+        moved = true;
+        nextChannels.add(c.copyWith(instrument: c.instrument.copyWith(plugin: next)));
+      }
+    }
+    var m = mixer;
+    for (var i = 0; i < mixer.inserts.length; i++) {
+      for (var k = 0; k < fxSlotCount; k++) {
+        final fx = mixer[i].slot(k);
+        final use = fx?.plugin;
+        if (fx == null || use == null) continue;
+        final next = f(effectPluginKey(fx.id), use);
+        if (next != use) m = m.update(i, (x) => x.withSlot(k, fx.copyWith(plugin: next)));
+      }
+    }
+    if (!moved && identical(m, mixer)) return this;
+    return copyWith(channels: moved ? List.unmodifiable(nextChannels) : null, mixer: m);
+  }
+
+  /// With the settings the plugins have now ([states], by key), for saving.
+  /// One that does not run keeps those it was opened with.
+  Project withPluginStates(Map<String, Uint8List> states) =>
+      mapPlugins((key, use) => states[key] == null ? use : use.copyWith(state: states[key]));
+
   int indexOfChannel(int id) => channels.indexWhere((c) => c.id == id);
 
   Pattern? patternById(int id) {

@@ -12,6 +12,7 @@ import '../../core/settings/app_settings.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../../model/song_settings.dart';
+import '../plugins/plugin_state.dart';
 import '../transport/transport_state.dart';
 import 'document.dart';
 
@@ -54,7 +55,7 @@ class AutosaveController {
   bool _writing = false;
 
   /// What the autosave file holds (null = no file).
-  ({int top, int generation, SongSettings song})? _written;
+  ({int top, int generation, int plugins, SongSettings song})? _written;
 
   String get _dir => ref.read(appDirsProvider).autosave;
 
@@ -115,7 +116,7 @@ class AutosaveController {
     if (doc.busy) return;
     final pn = ref.read(projectProvider.notifier);
     final song = ref.read(transportProvider.notifier).song;
-    final key = (top: pn.history.topId, generation: pn.generation, song: song);
+    final key = (top: pn.history.topId, generation: pn.generation, plugins: ref.read(pluginEditsProvider), song: song);
     if (key == _written) return;
     final header = <String, Object?>{
       'format': autosaveFormat,
@@ -126,7 +127,8 @@ class AutosaveController {
     };
     _writing = true;
     try {
-      await _write(target, header, ref.read(projectProvider));
+      final now = await withPluginSettings(ref, ref.read(projectProvider));
+      await _write(target, header, now.project);
       _written = key;
     } on Object {
       // A full disk or a locked file: the next tick tries again.

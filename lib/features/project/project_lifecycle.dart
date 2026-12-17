@@ -11,6 +11,7 @@ import '../../design/dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/native_window.dart';
 import '../help/quick_guide.dart';
+import '../plugins/plugin_library.dart';
 import '../workspace/saved_layout.dart';
 import '../workspace/workspace_state.dart';
 import 'autosave.dart';
@@ -78,6 +79,9 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
   }
 
   Future<void> _startup() async {
+    if (ref.read(pluginLibraryProvider.notifier).newlyBlocked case final culprit?) {
+      ref.read(appNoticeProvider.notifier).warn(L10n.of(context).plugBlockedNotice(culprit.name));
+    }
     final left = await ref.read(autosaveProvider).start();
     for (final w in left) {
       if (!mounted) return;

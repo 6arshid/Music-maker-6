@@ -1,12 +1,53 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <shellapi.h>
 #include <windows.h>
 
 #include "flutter_window.h"
 #include "utils.h"
 
+namespace {
+
+// The app examines every plugin file in a process of its own, because a
+// broken plugin may crash or hang: it starts itself again with this flag, a
+// plugin file and a file for the answer (see
+// native/mm6_engine/src/plugins/scan.rs). Returns whether this is such a
+// process, and its exit code.
+bool ScanPlugin(int* exit_code) {
+  int argc = 0;
+  wchar_t** argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc);
+  if (argv == nullptr) {
+    return false;
+  }
+  const bool scan =
+      argc == 4 && ::wcscmp(argv[1], L"--mm6-scan-plugin") == 0;
+  if (scan) {
+    *exit_code = EXIT_FAILURE;
+    ::OleInitialize(nullptr);
+    using ScanFn = int (*)(const wchar_t*, const wchar_t*);
+    HMODULE engine = ::LoadLibraryW(L"mm6_engine.dll");
+    ScanFn fn = engine == nullptr ? nullptr
+                                  : reinterpret_cast<ScanFn>(::GetProcAddress(
+                                        engine, "mm6_scan_plugin"));
+    if (fn != nullptr) {
+      *exit_code = fn(argv[2], argv[3]);
+    }
+    // Without the plugin's goodbyes: they are one more chance to hang.
+    ::TerminateProcess(::GetCurrentProcess(), *exit_code);
+  }
+  ::LocalFree(argv);
+  return scan;
+}
+
+}  // namespace
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  int scan_result = 0;
+  if (ScanPlugin(&scan_result)) {
+    return scan_result;
+  }
+
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
