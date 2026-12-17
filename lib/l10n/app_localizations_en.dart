@@ -4850,4 +4850,318 @@ class L10nEn extends L10n {
   @override
   String get guideAssistantText =>
       'Enter the key of one service in the settings, open the assistant and write what you want. It makes channels, patterns and narration you can change yourself afterwards.';
+
+  @override
+  String get histAddPreset => 'Add preset';
+
+  @override
+  String get histImportScore => 'Import score';
+
+  @override
+  String get presetTitle => 'FL Studio preset';
+
+  @override
+  String presetChannel(String name) {
+    return '“$name” was added to the Channel Rack.';
+  }
+
+  @override
+  String presetChannels(String count) {
+    return '$count channels were added to the Channel Rack.';
+  }
+
+  @override
+  String presetEffects(String insert, String count) {
+    return 'Effects added to $insert: $count.';
+  }
+
+  @override
+  String presetNoRoom(String insert, String count) {
+    return 'Effects without a free slot on $insert: $count.';
+  }
+
+  @override
+  String presetNothing(String name) {
+    return '“$name” holds nothing this app can use.';
+  }
+
+  @override
+  String get presetNear => 'The original belongs to FL Studio, so this is the nearest one here.';
+
+  @override
+  String presetErrUnreadable(String name) {
+    return '“$name” could not be read. It is damaged, or it is not an FL Studio preset.';
+  }
+
+  @override
+  String get scoreImportTitle => 'Import score';
+
+  @override
+  String scoreErrUnreadable(String name) {
+    return '“$name” could not be read. It is damaged, or it is not an FL Studio score.';
+  }
+
+  @override
+  String importErrEmptyZip(String name) {
+    return '“$name” holds no project of another program and no plug-in. If there is a Music Maker 6 project in it, unpack the ZIP file first.';
+  }
+
+  @override
+  String get browserAddPreset => 'Add to the project';
+
+  @override
+  String get browserImportScore => 'Import score';
+
+  @override
+  String get browserOpenArchive => 'Open';
+
+  @override
+  String get browserBringOver => 'How to bring it over';
+
+  @override
+  String get browserKindPreset => 'FL Studio preset: double-click to add it to the project';
+
+  @override
+  String get browserKindScore => 'FL Studio score: double-click to import';
+
+  @override
+  String get browserKindArchive => 'ZIP file: double-click to open the project or the plug-in in it';
+
+  @override
+  String browserKindClosed(String program) {
+    return '$program project: double-click to see how to bring it over';
+  }
+
+  @override
+  String fileDropScore(String name) {
+    return 'Drop to import the score “$name”';
+  }
+
+  @override
+  String fileDropPreset(String name) {
+    return 'Drop to add the preset “$name”';
+  }
+
+  @override
+  String fileDropClosed(String program, String name) {
+    return 'Only $program can read “$name”. Drop it to see how to bring the song over';
+  }
+
+  @override
+  String closedTitle(String program) {
+    return 'From $program';
+  }
+
+  @override
+  String closedIntro(String program) {
+    return '$program keeps its project files to itself: no other program can read them. The song still gets here, by way of a file $program writes for others:';
+  }
+
+  @override
+  String get closedCubase =>
+      'In Cubase, open the song and choose File › Export › DAWproject. Every Cubase 15 has it, and Cubase Pro and Artist have it from 14.0.20.';
+
+  @override
+  String get closedStudioOne =>
+      'In Studio One, choose Song › Copy External Files, and then File › Convert To › DAWproject File. The Professional edition has it from 6.5.';
+
+  @override
+  String get closedDaw =>
+      'Open the .dawproject file here. Tracks, notes, sounds, levels and the settings of most plug-ins come with it.';
+
+  @override
+  String get closedOlder =>
+      'With an older version, export the notes as a MIDI file and every track as a WAV file. Drop the MIDI file on this window and the WAV files on the Playlist.';
+
+  @override
+  String get closedGarageAudio =>
+      'GarageBand itself only writes sound: choose Share › Export Song to Disk. To get the tracks one by one, solo each of them first.';
+
+  @override
+  String get closedGarageNotes =>
+      'For the notes, open the project in Logic Pro, which reads GarageBand projects, and export them there as a MIDI file.';
+
+  @override
+  String get closedLogicNotes =>
+      'In Logic Pro, select everything and choose File › Export › Selection as MIDI File: those are the notes.';
+
+  @override
+  String get closedLogicAudio => 'Choose File › Export › All Tracks as Audio Files: that is the sound.';
+
+  @override
+  String get closedProTools =>
+      'In Pro Tools, export the notes as a MIDI file and every track as an audio file of its own, all from the start of the session.';
+
+  @override
+  String get closedDrop =>
+      'Drop the MIDI file on this window, and the audio files on the Playlist, all at the start of the song.';
+
+  @override
+  String get closedChoose => 'Open the exported file…';
+
+  @override
+  String get formatsTitle => 'Files from other programs';
+
+  @override
+  String get formatsMenu => 'Supported file formats';
+
+  @override
+  String get formatsOpen => 'Open as a project';
+
+  @override
+  String get formatsAdd => 'Are added to the open project';
+
+  @override
+  String get formatsExport => 'Need an export from their own program';
+
+  @override
+  String get formatsDaw => 'Cubase, Studio One, Bitwig Studio';
+
+  @override
+  String get formatsPreset => 'FL Studio presets';
+
+  @override
+  String get formatsScore => 'FL Studio scores';
+
+  @override
+  String get formatsMidi => 'MIDI files';
+
+  @override
+  String get formatsZip => 'All of these may also lie in a ZIP file, together with their sounds.';
+
+  @override
+  String get formatsNote =>
+      'Use File › Open, or drop the file on this window. Plug-ins play if they are installed here. Instruments and effects that exist only in the other program are replaced by the nearest ones, and a list tells you what changed. The original file stays as it is.';
+
+  @override
+  String formatsHow(String program) {
+    return 'Shows how to bring a song over from $program.';
+  }
+
+  @override
+  String get guideProjects => 'Bring your own projects';
+
+  @override
+  String get guideProjectsText =>
+      'Songs of FL Studio, FL Studio Mobile, Ableton Live, REAPER and LMMS open right here, and those of Cubase, Studio One and Bitwig through DAWproject.';
+
+  @override
+  String get tourMenu => 'Take the tour';
+
+  @override
+  String get tourTitle => 'Tour';
+
+  @override
+  String get tourSkip => 'Skip tour';
+
+  @override
+  String get tourSkipHint => 'Ends the tour. It is always there in the Help menu.';
+
+  @override
+  String get tourBack => 'Back';
+
+  @override
+  String get tourNext => 'Next';
+
+  @override
+  String get tourBegin => 'Start the tour';
+
+  @override
+  String get tourFinish => 'Start making music';
+
+  @override
+  String get tourHide => 'Don\'t show again';
+
+  @override
+  String get tourHideHint => 'The tour stays away when the app starts. It is always there in the Help menu.';
+
+  @override
+  String tourStep(String step, String count) {
+    return 'Step $step of $count';
+  }
+
+  @override
+  String get tourWelcome => 'Welcome to Music Maker 6';
+
+  @override
+  String get tourWelcomeText =>
+      'A full studio: instruments, a step sequencer, a piano roll, a playlist and a mixer. This short tour shows where everything is, and how to bring in songs you began in another program.';
+
+  @override
+  String get tourWelcomeKeys => 'The arrow keys go back and forth, Esc ends the tour.';
+
+  @override
+  String get tourTransport => 'Play, stop, record';
+
+  @override
+  String get tourTransportText =>
+      'The bar on top is always there. PAT plays the pattern you are working on, SONG the whole song. Next to them are the tempo and the position: drag a number to change it.';
+
+  @override
+  String get tourRack => 'The beat starts here';
+
+  @override
+  String get tourRackText =>
+      'Every row is one sound, every square one step. Click squares to turn them on and play: that is a beat. The “Channel” button adds synths, a drum machine, plug-ins and samples.';
+
+  @override
+  String get tourBrowser => 'Your sounds and files';
+
+  @override
+  String get tourBrowserText =>
+      'Built-in sounds, your own folders, recordings and projects. Click a sound to hear it, then drag it into the Channel Rack or the Playlist.';
+
+  @override
+  String get tourPiano => 'Melodies and chords';
+
+  @override
+  String get tourPianoText =>
+      'The notes of the channel selected in the rack. A click adds a note, its right edge sets the length, a right-click deletes it.';
+
+  @override
+  String get tourPlaylist => 'From patterns to a song';
+
+  @override
+  String get tourPlaylistText =>
+      'Time runs to the right. Place patterns, audio files and automation on the tracks, move them around and repeat them until the song stands.';
+
+  @override
+  String get tourMixer => 'Level, space, effects';
+
+  @override
+  String get tourMixerText =>
+      'Every channel goes to an insert of the mixer: its small number in the Channel Rack says which. There it gets its level, its pan and up to ten effects.';
+
+  @override
+  String get tourNarration => 'A voice that speaks';
+
+  @override
+  String get tourNarrationText =>
+      'Write a text, choose a voice and generate. The takes go to a track of their own, and the music steps back while the voice speaks.';
+
+  @override
+  String get tourAssistant => 'Ask for help';
+
+  @override
+  String get tourAssistantText =>
+      'Enter the key of an AI service in the settings and write what you want: a beat, a bass line, a mix. Everything it makes can be changed and undone.';
+
+  @override
+  String get tourProjects => 'Bring your own projects';
+
+  @override
+  String get tourEnd => 'You are ready';
+
+  @override
+  String get tourEndText =>
+      'This bar explains whatever the pointer is on. The quick guide and this tour are in the Help menu.';
+
+  @override
+  String get tourOpenProject => 'Open a project…';
+
+  @override
+  String get tourOpenProjectHint => 'Yours, from this app or from another one';
+
+  @override
+  String get tourKeyPanel => 'Show or hide this panel';
 }

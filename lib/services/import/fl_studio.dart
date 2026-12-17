@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
 import '../../model/project.dart';
+import '../midi_file.dart';
 import 'draft.dart';
 import 'equivalents.dart';
 import 'plugin_state.dart';
@@ -19,6 +21,54 @@ class LockedProject implements Exception {
 /// pattern, a mixer insert.
 DraftSong readFlStudio(Uint8List bytes, {required String folder, List<String> libraries = const []}) =>
     _Flp(_Events.parse(bytes), folder, libraries).read();
+
+/// Reads a preset (`.fst`): the same list of events, about one plugin, one
+/// channel or one insert of the mixer. An instrument becomes the channels
+/// of the song, effects those of its master insert. [name] is for what the
+/// file gives no name.
+DraftSong readFlPreset(
+  Uint8List bytes, {
+  required String folder,
+  List<String> libraries = const [],
+  String name = '',
+}) => _Flp(_Events.parse(bytes), folder, libraries).readPreset(name);
+
+/// Reads a score (`.fsc`): the notes of a piano roll, one part for each
+/// channel.
+MidiSong readFlScore(Uint8List bytes, {String name = ''}) {
+  final events = _Events.parse(bytes);
+  final parts = <int, List<MidiNote>>{};
+  for (final (:id, value: _, :data) in events.list) {
+    if (id != 0xE0) continue;
+    for (var at = 0; at + 24 <= data.length; at += 24) {
+      final key = data.u16(at + 12), length = data.u32(at + 8);
+      if (key > 127) continue;
+      (parts[data.u16(at + 6)] ??= []).add(
+        MidiNote(
+          start: data.u32(at),
+          length: length == 0 ? math.max(1, events.resolution ~/ 4) : length,
+          key: key,
+          velocity: data.u8(at + 21).clamp(1, 127),
+          pan: ((data.u8(at + 20) - 64) / 64).clamp(-1.0, 1.0).toDouble(),
+          slide: data.u16(at + 4) & 8 != 0,
+        ),
+      );
+    }
+  }
+  return MidiSong(
+    ppq: events.resolution,
+    name: name,
+    parts: [
+      for (final (i, notes) in parts.values.indexed)
+        MidiPart(
+          name: parts.length == 1 ? name : '',
+          // The tenth is the drums of General MIDI.
+          channel: i % 15 < 9 ? i % 15 : i % 15 + 1,
+          notes: notes..sort((a, b) => a.start.compareTo(b.start)),
+        ),
+    ],
+  );
+}
 
 typedef _Event = ({int id, int value, Uint8List data});
 
@@ -104,6 +154,11 @@ extension on Uint8List {
   /// The [i]th number of a native plugin's settings.
   int n(int i) => i32(4 * i);
 
+  String get ansi {
+    final end = indexOf(0);
+    return latin1.decode(end < 0 ? this : Uint8List.sublistView(this, 0, end));
+  }
+
   String get utf16 {
     final units = [for (var i = 0; i + 1 < length; i += 2) u16(i)];
     final end = units.indexOf(0);
@@ -161,6 +216,9 @@ class _Slot {
   String plugin = '';
   String name = '';
   Uint8List state = _none;
+
+  /// How its window stands; in a preset it also says what the plugin is.
+  Uint8List window = _none;
   DraftEffect? made;
 }
 
@@ -193,14 +251,60 @@ class _Flp {
   var version = (0, 0);
   int shown = -1;
 
+  /// What was said of a plugin after the last slot.
+  var loose = _Slot();
+
   /// Where the numbers of the mixer begin.
   late final int base;
 
   int _ticks(num t) => (t * ppq / events.resolution).round();
 
+  /// Text is in two bytes a letter since version 11.5; before, it was in the
+  /// letters of the computer it was written on.
+  String _text(Uint8List d) =>
+      version != (0, 0) && (version.$1 < 11 || version.$1 == 11 && version.$2 < 5) ? d.ansi : d.utf16;
+
+  /// What a preset is called, which says more than the instrument.
+  String hint = '';
+
+  DraftSong readPreset(String name) {
+    hint = name;
+    _collect();
+    _setBase();
+    // What is left of it belongs to no slot: it is the preset of a plugin.
+    final plugin = loose;
+    if (plugin.plugin.isNotEmpty && channels.isEmpty && inserts.isEmpty) {
+      if (plugin.window.u32(16) & 0x10 != 0) {
+        channels[0] = _Channel(0)
+          ..plugin = plugin.plugin
+          ..name = plugin.name
+          ..state = plugin.state;
+      } else {
+        inserts.add(_Insert()..slots[0] = plugin);
+      }
+    }
+    for (final c in channels.values) {
+      c
+        ..insert = 0
+        ..on = true;
+      if (c.name.isEmpty) c.name = name;
+    }
+    _makeInserts();
+    _makeChannels();
+    song.master.name = inserts.first.name;
+    // The empty shell of a plugin, without one in it.
+    song.master.effects.removeWhere((fx) => _hollow(fx.plugin));
+    song.channels.removeWhere((c) => _hollow(c.plugin));
+    return song;
+  }
+
+  static bool _hollow(DraftPlugin? x) => x != null && x.format.isEmpty && x.path.isEmpty && x.state == null;
+
+  void _setBase() => base = version.$1 > 24 || (version.$1 == 24 && version.$2 >= 2) ? 0x7000 : 0x2000;
+
   DraftSong read() {
     _collect();
-    base = version.$1 > 24 || (version.$1 == 24 && version.$2 >= 2) ? 0x7000 : 0x2000;
+    _setBase();
     _makeInserts();
     _makeChannels();
     _makePatterns();
@@ -250,15 +354,15 @@ class _Flp {
           shown = value;
 
         case 0xC9:
-          scope == _Scope.channel ? channel!.plugin = data.utf16 : slot.plugin = data.utf16;
+          scope == _Scope.channel ? channel!.plugin = _text(data) : slot.plugin = _text(data);
         case 0xCB:
-          scope == _Scope.channel ? channel!.name = data.utf16 : slot.name = data.utf16;
+          scope == _Scope.channel ? channel!.name = _text(data) : slot.name = _text(data);
         case 0xD5:
           scope == _Scope.channel ? channel!.state = data : slot.state = data;
 
         // Patterns.
         case 0xC1:
-          pattern?.name = data.utf16;
+          pattern?.name = _text(data);
         case 0xA4:
           pattern?.length = value;
         case 0x1A:
@@ -277,9 +381,9 @@ class _Flp {
           (arrangement ??= arrangements[0] = _Arrangement()).tracks.add((name: '', on: data.u8(12) != 0));
         case 0xEF:
           final tracks = arrangement?.tracks;
-          if (tracks != null && tracks.isNotEmpty) tracks.last = (name: data.utf16, on: tracks.last.on);
+          if (tracks != null && tracks.isNotEmpty) tracks.last = (name: _text(data), on: tracks.last.on);
         case 0xF1:
-          arrangement?.name = data.utf16;
+          arrangement?.name = _text(data);
         case 0x94:
           scope = _Scope.arrangement;
           final at = value & 0x07FFFFFF;
@@ -293,7 +397,7 @@ class _Flp {
             at: m.at,
             beats: id == 0x21 && m.beats > 0 ? value : m.beats,
             unit: id == 0x22 ? value : m.unit,
-            name: id == 0xCD ? data.utf16 : m.name,
+            name: id == 0xCD ? _text(data) : m.name,
           );
 
         // The mixer. What is inside a slot or an insert comes before the
@@ -303,13 +407,15 @@ class _Flp {
           insert.flags = data;
         case 0xCC:
           scope = _Scope.mixer;
-          insert.name = data.utf16;
+          insert.name = _text(data);
         case 0xEB:
           insert.routes = data;
         case 0x62:
           scope = _Scope.mixer;
           if (slot.plugin.isNotEmpty || slot.state.isNotEmpty) insert.slots[value] = slot;
           slot = _Slot();
+        case 0xD4 when scope != _Scope.channel:
+          slot.window = data;
         case 0x93:
           scope = _Scope.mixer;
           inserts.add(insert);
@@ -324,6 +430,9 @@ class _Flp {
           _channelEvent(channel!, id, value, data);
       }
     }
+    loose = slot;
+    // The preset of an insert does not say where it ends.
+    if (insert.slots.isNotEmpty || insert.flags.isNotEmpty) inserts.add(insert);
     if (tempo > 0) song.tempo = tempo;
     // A trial writes numbers that make no sense.
     final odd =
@@ -345,7 +454,7 @@ class _Flp {
           ..wideInsert = true
           ..insert = value == 0xFFFF ? 0 : value;
       case 0xC4:
-        c.sample = data.utf16;
+        c.sample = _text(data);
       case 0xDB:
         c.levels = data;
       case 0xD7:
@@ -738,7 +847,7 @@ class _Flp {
       song.note(RemarkKind.replaced, c.plugin, 'Sampler');
       return;
     }
-    song.instrumentLike(made, c.plugin);
+    song.instrumentLike(made, c.plugin, hint: hint);
     made.params = made.params.copyWith(filter: FilterType.off);
   }
 

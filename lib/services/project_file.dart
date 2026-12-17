@@ -195,7 +195,7 @@ OpenedProject openProjectFileSync(String path, {required String mediaDir}) {
       final file = archive.findFile(name);
       if (file == null || !file.isFile) continue;
       // Each file gets its own folder, so the original name can come back.
-      final target = _extract(file, mediaDir, original is String ? _baseName(original) : null);
+      final target = extractMedia(file, mediaDir, original is String ? _baseName(original) : null);
       if (target != null) extracted[name] = target;
     }
 
@@ -227,7 +227,7 @@ OpenedProject openProjectFileSync(String path, {required String mediaDir}) {
 
 /// Writes [file] to `<mediaDir>/<crc32>-<size>/<name>` unless a complete
 /// copy is already there; returns its path, or null if it cannot be written.
-String? _extract(ArchiveFile file, String mediaDir, String? name) {
+String? extractMedia(ArchiveFile file, String mediaDir, String? name) {
   final crc = (file.crc32 ?? 0).toRadixString(16).padLeft(8, '0');
   final folder = p.join(mediaDir, '$crc-${file.size}');
   final target = p.join(folder, _safeFileName(name ?? p.posix.basename(file.name)));

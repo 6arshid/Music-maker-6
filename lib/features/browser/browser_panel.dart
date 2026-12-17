@@ -34,6 +34,7 @@ import '../playlist/playlist_state.dart';
 import '../playlist/waveform_cache.dart';
 import '../workspace/panel_focus.dart';
 import '../workspace/workspace_state.dart';
+import '../../services/import/foreign_project.dart' show ClosedProgram;
 import 'browser_actions.dart';
 import 'browser_model.dart';
 import 'browser_state.dart';
@@ -353,6 +354,14 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> with KeyMenu {
         Mm6MenuEntry(label: l.browserOpenProject, onSelected: () => activateEntry(context, ref, e)),
       if (e.kind == EntryKind.midi)
         Mm6MenuEntry(label: l.browserImportMidi, onSelected: () => activateEntry(context, ref, e)),
+      if (e.kind == EntryKind.preset)
+        Mm6MenuEntry(label: l.browserAddPreset, onSelected: () => activateEntry(context, ref, e)),
+      if (e.kind == EntryKind.score)
+        Mm6MenuEntry(label: l.browserImportScore, onSelected: () => activateEntry(context, ref, e)),
+      if (e.kind == EntryKind.archive)
+        Mm6MenuEntry(label: l.browserOpenArchive, onSelected: () => activateEntry(context, ref, e)),
+      if (e.kind == EntryKind.closed)
+        Mm6MenuEntry(label: l.browserBringOver, onSelected: () => activateEntry(context, ref, e)),
       if (e.isFolder && _inTree(row)) Mm6MenuEntry(label: l.browserRefresh, onSelected: () => _vn.load(e.path)),
       Mm6MenuEntry(
         label: favorite ? l.browserRemoveFavorite : l.browserAddFavorite,
@@ -584,7 +593,10 @@ Mm6Icons _entryIcon(BrowserEntry e, {required bool expanded}) => switch (e.kind)
   EntryKind.builtin => Mm6Icons.waveform,
   EntryKind.project => Mm6Icons.song,
   EntryKind.midi => Mm6Icons.pianoRoll,
-  EntryKind.soundFont => Mm6Icons.plugin,
+  EntryKind.soundFont || EntryKind.preset => Mm6Icons.plugin,
+  EntryKind.score => Mm6Icons.pianoRoll,
+  EntryKind.archive => Mm6Icons.folder,
+  EntryKind.closed => Mm6Icons.song,
 };
 
 Mm6Icons? _rowIcon(BrowserRow row) {
@@ -911,6 +923,10 @@ class _PreviewStrip extends ConsumerWidget {
           EntryKind.project => l.browserKindProject,
           EntryKind.midi => l.browserKindMidi,
           EntryKind.soundFont => l.browserKindSoundFont,
+          EntryKind.preset => l.browserKindPreset,
+          EntryKind.score => l.browserKindScore,
+          EntryKind.archive => l.browserKindArchive,
+          EntryKind.closed => l.browserKindClosed(ClosedProgram.of(e.path)!.title),
           _ => l.browserPreviewHint,
         };
       }

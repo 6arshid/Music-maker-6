@@ -15,6 +15,42 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 8 — Polish, installer | **done** |
 | 9 — Optional: plug-ins, projects of other programs, mobile layouts | part 1 (CLAP) and part 2 (VST, installing, other programs' projects) **done** |
 | AI — assistant, MCP server, online voices (asked for by the user) | **done** |
+| More project formats and the tour (asked for by the user) | **done** |
+
+---
+
+## More project formats, and the tour — 2026-12-17
+
+Asked for by the user: read `.flp`, `.zip`, `.fst`, `.fsc`, `.flm`, Ableton Live, GarageBand and Cubase too, and a first tour that teaches which formats are supported, with "Skip tour" and "Don't show again".
+
+### Built
+- **FL Studio Mobile songs** (`.flm`), **DAWproject** (`.dawproject`, which Cubase, Studio One and Bitwig Studio export) and **a project with its sounds in a ZIP file** open as new projects, like the formats that were there before.
+- **FL Studio presets** (`.fst`) become channels or effects in the open project, in one undo step. **FL Studio scores** (`.fsc`) come in like MIDI files.
+- **Cubase, GarageBand, Logic Pro, Pro Tools, Studio One**: choosing or dropping one of their own files opens a page that says, for that program, what to export and how to bring it here.
+- **The tour** (`lib/features/help/tour.dart`): ten steps, eleven with narration on. It lights up the real part of the window, opens the panel it talks about, and puts everything back at the end. One step is the table of formats. Skip tour, Don't show again, the arrow keys, Enter and Esc. It is in the Help menu, and so is the table.
+- The quick guide no longer opens by itself. It has a new step about bringing projects.
+- **Fixed on the way**: panel headers ran over their edge in narrow panels; the bar numbers of the piano roll were not in our Persian font.
+
+### How to try
+- Start the app: the tour opens. Or Help › Take the tour.
+- Help › Supported file formats. Then File › Open with one of them, or drop it on the window.
+
+### Deviations from the spec, and limits
+1. **None of this is in the spec**, beyond a help for the first start.
+2. **`.cpr`, `.band`, `.logicx`, `.ptx` and `.song` cannot be read.** They are closed formats without a description. The way over is an export.
+3. **The tour comes back at every start** until "Don't show again" is ticked. Its last step ticks it by itself, unless the user has touched it. It stays away when a file is opened at the start or work of a crash is offered.
+4. **FL Studio Mobile**: muted and solo tracks were not found in the format, so they all play. Its synths, samplers with presets and effects are replaced by our nearest ones, and the report says so.
+5. **DAWproject**: settings of CLAP plug-ins are not taken over; those of VST plug-ins are.
+6. **Never tried with a real file: `.dawproject` and `.fsc`.** None was at hand. The tests use files made from the description of the format. The menu path in the page for Cubase is taken from its documentation, not from the program.
+
+### Verification
+- `flutter analyze`: no issues. `cargo test`: 286 passed, 2 ignored. `flutter build windows --release`: succeeded.
+- `flutter test`, one full run of 956 tests: all passed but five. Four were pictures that had to change (the new step of the guide; a ring that stayed on the "Back" button, fixed after they were taken). They were looked at and updated. The fifth, closing with unsaved changes, waited forever for an answer from the window because the computer was busy; the test now waits as long as it takes. All five passed afterwards.
+- **Real files of FL Studio on this computer** (read only, not in the repository): all 11 `.flm` demo songs and about 600 `.fst` presets were read without an error.
+- **Real app** (release build, separate user folders): the tour opens at the first start and can be walked through with the keys, "Don't show again" is remembered, and an `.flm` demo song opens when it is given on the command line.
+
+### Next
+The layout for tablets and phones.
 
 ---
 

@@ -9,6 +9,9 @@ import 'package:music_maker_6/core/settings/app_settings.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/automation/target_name.dart';
 import 'package:music_maker_6/features/browser/browser_model.dart';
+import 'package:music_maker_6/features/channel_rack/rack_state.dart';
+import 'package:music_maker_6/features/mixer/mixer_state.dart';
+import 'package:music_maker_6/features/project/bring_over.dart';
 import 'package:music_maker_6/features/project/document.dart';
 import 'package:music_maker_6/features/project/project_actions.dart';
 import 'package:music_maker_6/features/project/project_import.dart';
@@ -36,7 +39,7 @@ void main() {
   group('reading', () {
     ForeignProjectError? why(String path) {
       try {
-        readForeignProjectSync(path, libraries: const []);
+        readForeignProjectSync(path, mediaDir: p.join(dir.path, 'media'), libraries: const []);
         return null;
       } on ForeignProjectException catch (e) {
         return e.error;
@@ -54,7 +57,7 @@ void main() {
           ...i32([0, 0, 1]),
         ])
         ..playlist([(0, 384, 0, 0)]);
-      final read = await readForeignProject(write('a.flp', flp.take()));
+      final read = await readForeignProject(write('a.flp', flp.take()), mediaDir: p.join(dir.path, 'media'));
       expect(read.program, ForeignProgram.flStudio);
       expect(read.seconds.values.single, 2);
       expect(read.song.unmeasured, read.seconds.keys.toSet());
@@ -153,7 +156,11 @@ void main() {
           await testPrefs(lang: lang),
           engine: engine,
           extraOverrides: [
-            foreignReaderProvider.overrideWithValue((path) async => readForeignProjectSync(path, libraries: const [])),
+            foreignReaderProvider.overrideWithValue(
+              (path, {required mediaDir}) async =>
+                  readForeignProjectSync(path, mediaDir: p.join(dir.path, 'media'), libraries: const []),
+            ),
+            presetReaderProvider.overrideWithValue((path) async => readForeignPresetSync(path, libraries: const [])),
             openFileDialogProvider.overrideWithValue((kind, {initialDirectory}) async {
               asked = kind;
               return picked;
@@ -237,6 +244,179 @@ void main() {
       final clip = c.read(projectProvider).arrangement.clips.single;
       expect((clip.mode, clip.timeRatio), (StretchMode.stretch, 0.5));
       expect(find.text(l.importTitle('FL Studio').toUpperCase()), findsNothing, reason: 'nothing to tell');
+    });
+
+    testWidgets('a project in a ZIP file, and a song of FL Studio Mobile', (tester) async {
+      final actions = await start(tester);
+      final flp = FlpFile()
+        ..channel(0, name: 'Hit', sample: 'hit.wav')
+        ..pattern(1, 'Beat', [(0, 0, 60, 0)])
+        ..playlist([(0, 384, 20481, 0)]);
+      final zip = write('Night Drive.zip', zipOf({'p/x.flp': flp.take(), 'p/hit.wav': wavOf(1)}));
+      var done = actions.open(zip);
+      await tester.pumpAndSettle();
+      await done;
+      expect(c.read(documentProvider).name, 'Night Drive');
+      final hit = c.read(projectProvider).channels.single;
+      expect(hit.name, 'Hit');
+      expect(File(hit.filePath!).existsSync(), isTrue, reason: 'unpacked with the project');
+      expect(p.isWithin(p.join(dir.path, 'media'), hit.filePath!), isTrue);
+      expect(c.read(appNoticeProvider)?.text, l.importDone('Night Drive', 'FL Studio'));
+
+      write('voice.wav', wavOf(3));
+      done = actions.open(write('Pocket.flm', mobileFile()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.docDontSave));
+      await tester.pumpAndSettle();
+      expect(find.text(l.importTitle('FL Studio Mobile').toUpperCase()), findsOneWidget);
+      await tester.tap(find.text(l.dialogOk));
+      await tester.pumpAndSettle();
+      await done;
+      expect(c.read(transportProvider).tempo, 90);
+    });
+
+    testWidgets('a ZIP file with nothing to open says so', (tester) async {
+      final actions = await start(tester);
+      for (final (path, text) in [
+        (
+          write(
+            'pics.zip',
+            zipOf({
+              'a.png': const [1],
+            }),
+          ),
+          l.importErrEmptyZip('pics.zip'),
+        ),
+        (p.join(dir.path, 'gone.zip'), l.docErrNotFound(p.join(dir.path, 'gone.zip'))),
+      ]) {
+        final done = actions.open(path);
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+        await tester.tap(find.text(l.dialogOk));
+        await tester.pumpAndSettle();
+        await done;
+      }
+    });
+
+    testWidgets('presets are added to the open project', (tester) async {
+      final actions = await start(tester);
+      final pn = c.read(projectProvider.notifier);
+      final before = c.read(projectProvider);
+      final first = before.channels.first.id;
+      c.read(rackViewProvider.notifier).select(first);
+      final synth = FlpFile()..preset('3x Osc', 'Warm Pad', instrument: true);
+      Future<void> open(String path) async {
+        final done = actions.open(path);
+        await tester.pumpAndSettle();
+        await done;
+        await tester.pumpAndSettle();
+      }
+
+      await open(write('Warm Pad.fst', synth.take()));
+      var now = c.read(projectProvider);
+      expect(now.channels, hasLength(before.channels.length + 1));
+      expect(now.channels[1].name, 'Warm Pad');
+      expect(c.read(rackViewProvider).selected, {now.channels[1].id});
+      expect(c.read(appNoticeProvider)?.text, '${l.presetChannel('Warm Pad')} ${l.presetNear}');
+      expect(c.read(documentProvider).dirty, isTrue);
+      pn.undo();
+      expect(c.read(projectProvider).channels, hasLength(before.channels.length), reason: 'one undo step');
+
+      // An insert nobody touched takes the levels of the preset too.
+      c.read(mixerSelectionProvider.notifier).select(2);
+      final rack = FlpFile()
+        ..mixer(
+          [
+            (
+              name: 'Vocals',
+              to: const {},
+              slots: [
+                ('Fruity Soft Clipper', i32([100, 160])),
+                ('Fruity Reeverb 2', const <int>[]),
+              ],
+            ),
+          ],
+          [(192, 0x2000, 6400)],
+        );
+      final file = write('Vocals.fst', rack.take());
+      await open(file);
+      now = c.read(projectProvider);
+      expect(now.mixer[2].name, 'Vocals');
+      expect([for (final x in now.mixer[2].slots.nonNulls) x.spec.name], ['Ceiling', 'Nave']);
+      expect(now.mixer[2].volume, lessThan(unityVolume));
+      expect(c.read(appNoticeProvider)?.text, startsWith(l.presetEffects('2', 'Vocals')));
+
+      // The second time there is something: levels stay, slots fill up.
+      for (var i = 0; i < 4; i++) {
+        pn.setInsertVolume(2, 0.5);
+        await open(file);
+      }
+      expect(c.read(projectProvider).mixer[2].volume, 0.5);
+      expect(c.read(projectProvider).mixer[2].effectCount, fxSlotCount);
+      unawaited(actions.open(file));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(l.presetNoRoom('2', 'Vocals')), findsOneWidget);
+      await tester.tap(find.text(l.dialogOk));
+      await tester.pumpAndSettle();
+      final ids = [for (final x in c.read(projectProvider).mixer[2].slots.nonNulls) x.id];
+      expect(ids.toSet(), hasLength(ids.length));
+      expect(c.read(projectProvider).nextId, greaterThan(ids.reduce((a, b) => a > b ? a : b)));
+    });
+
+    testWidgets('a preset that cannot be read or used', (tester) async {
+      final actions = await start(tester);
+      final before = c.read(projectProvider);
+      for (final (path, text) in [
+        (write('bad.fst', const [1, 2, 3]), l.presetErrUnreadable('bad.fst')),
+        (write('empty.fst', FlpFile().take()), l.presetNothing('empty.fst')),
+        (p.join(dir.path, 'gone.fst'), l.docErrNotFound(p.join(dir.path, 'gone.fst'))),
+      ]) {
+        final done = actions.open(path);
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+        await tester.tap(find.text(l.dialogOk));
+        await tester.pumpAndSettle();
+        await done;
+      }
+      expect(c.read(projectProvider), same(before));
+    });
+
+    testWidgets('a score comes in like a MIDI file', (tester) async {
+      final actions = await start(tester);
+      final before = c.read(projectProvider);
+      final score = FlpFile()..pattern(1, 'x', [(0, 96, 60, 0), (96, 96, 64, 0)]);
+      final done = actions.open(write('Chords.fsc', score.take()));
+      await settleAll(tester);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      await tester.pumpAndSettle();
+      expect(find.text(l.scoreImportTitle.toUpperCase()), findsOneWidget);
+      await tester.tap(find.text(l.midiImport));
+      await tester.pumpAndSettle();
+      await done;
+      final now = c.read(projectProvider);
+      expect(now.channels, hasLength(before.channels.length + 1));
+      expect(now.patterns.last.name, 'Chords');
+      expect(now.patterns.last.notes.values.single, hasLength(2));
+      expect(c.read(projectProvider.notifier).history.undoLabel, l.histImportScore);
+    });
+
+    testWidgets('what only its own program can read: the way over is shown', (tester) async {
+      final actions = await start(tester, picked: null);
+      for (final program in ClosedProgram.values) {
+        final ext = closedExtensions.firstWhere((x) => ClosedProgram.of('a.$x') == program);
+        final done = actions.open(p.join(dir.path, 'Song.$ext'));
+        await tester.pumpAndSettle();
+        expect(find.text(l.closedTitle(program.title).toUpperCase()), findsOneWidget);
+        expect(find.text('Song.$ext'), findsOneWidget);
+        for (final step in bringOverSteps(l, program)) {
+          expect(find.text(step), findsOneWidget);
+        }
+        asked = null;
+        await tester.tap(find.text(l.closedChoose));
+        await tester.pumpAndSettle();
+        await done;
+        expect(asked!.extensions, containsAll(['dawproject', 'mid']), reason: 'asks for what it exported');
+      }
     });
 
     testWidgets('every remark has its text, in Persian too', (tester) async {

@@ -418,6 +418,65 @@ class ProjectNotifier extends Notifier<Project> {
     return id;
   }
 
+  /// Adds what a preset holds, as one undo step: [channels] after channel
+  /// [after] (or at the end; colour −1 = the next one), and as many
+  /// [effects] as [insert] has free slots. An insert that was not touched
+  /// yet takes its levels and its name from [levels] too. Returns the ids
+  /// of the channels and how many effects there was room for.
+  ({List<int> channels, int effects}) addPreset(
+    String label, {
+    required List<Channel> channels,
+    required List<EffectSlot> effects,
+    required int insert,
+    MixerInsert? levels,
+    int? after,
+  }) {
+    final plugins = channels.any((c) => c.instrument.plugin != null) || effects.any((x) => x.plugin != null);
+    var next = plugins ? math.max(state.nextId, _freshId) : state.nextId;
+    final ids = [for (final _ in channels) next++];
+    final target = state.mixer[insert];
+    final free = [
+      for (var k = 0; k < fxSlotCount; k++)
+        if (target.slot(k) == null) k,
+    ];
+    final fitting = [for (final fx in effects.take(free.length)) fx.copyWith(id: next++)];
+    if (ids.isEmpty && fitting.isEmpty) return (channels: const [], effects: 0);
+    edit(label, (p) {
+      final list = [...p.channels];
+      final at = after == null ? list.length : p.indexOfChannel(after) + 1;
+      list.insertAll(at.clamp(0, list.length), [
+        for (final (i, ch) in channels.indexed)
+          ch.copyWith(id: ids[i], color: ch.color < 0 ? (p.channels.length + i) % 8 : ch.color),
+      ]);
+      return p.copyWith(
+        channels: List.unmodifiable(list),
+        mixer: fitting.isEmpty
+            ? p.mixer
+            : p.mixer.update(insert, (x) {
+                final untouched =
+                    x.effectCount == 0 && x.sameParams(const MixerInsert().copyWith(mute: x.mute, solo: x.solo));
+                var out = x;
+                if (untouched && levels != null) {
+                  out = out.copyWith(
+                    volume: levels.volume,
+                    pan: levels.pan,
+                    width: levels.width,
+                    invert: levels.invert,
+                    name: insert != masterInsert && x.name.isEmpty ? levels.name : null,
+                  );
+                }
+                for (final (i, fx) in fitting.indexed) {
+                  out = out.withSlot(free[i], fx);
+                }
+                return out;
+              }),
+        nextId: next,
+      );
+    });
+    if (plugins) _freshId = next;
+    return (channels: ids, effects: fitting.length);
+  }
+
   int _pluginId() {
     final id = math.max(state.nextId, _freshId);
     _freshId = id + 1;

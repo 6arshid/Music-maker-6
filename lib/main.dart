@@ -16,6 +16,7 @@ import 'engine/live_input.dart';
 import 'engine/engine_api.dart';
 import 'features/project/project_lifecycle.dart';
 import 'features/workspace/saved_layout.dart';
+import 'services/file_dialogs.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,7 @@ Future<void> main(List<String> args) async {
       sharedPreferencesProvider.overrideWithValue(prefs),
       engineApiProvider.overrideWithValue(results[1] as EngineApi),
       // A project file given on the command line (opened with the app).
-      startupFileProvider.overrideWithValue(args.where((a) => a.toLowerCase().endsWith('.mm6')).firstOrNull),
+      startupFileProvider.overrideWithValue(args.where((a) => hasExtension(a, openableExtensions)).firstOrNull),
     ],
   );
   // Open the saved audio device in the background; the UI shows the status.

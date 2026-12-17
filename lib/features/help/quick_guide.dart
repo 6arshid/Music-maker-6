@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/bidi.dart';
 import '../../core/digits.dart';
-import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
@@ -17,20 +14,12 @@ import '../shortcuts/commands.dart';
 import '../shortcuts/shortcuts_dialog.dart';
 import '../shortcuts/shortcuts_state.dart';
 import '../workspace/workspace_state.dart';
+import 'formats.dart';
 
 Future<void> showQuickGuide(BuildContext context) => showMm6Dialog<void>(context, (_) => const QuickGuide());
 
-/// Shows the guide when the app starts for the first time.
-Future<void> showQuickGuideOnce(BuildContext context, WidgetRef ref) async {
-  const key = 'guide.seen';
-  final prefs = ref.read(sharedPreferencesProvider);
-  if (prefs.getBool(key) ?? false) return;
-  unawaited(prefs.setBool(key, true));
-  await showQuickGuide(context);
-}
-
 /// The way from an empty project to a finished track, a step at a time;
-/// each step can open the panel it is about.
+/// each step can open what it is about.
 class QuickGuide extends ConsumerWidget {
   const QuickGuide({super.key});
 
@@ -42,6 +31,11 @@ class QuickGuide extends ConsumerWidget {
     final keys = ref.watch(shortcutsProvider);
     final narration = ref.watch(narrationPrefsProvider.select((p) => p.enabled));
     String key(AppCommand x) => ownDirection(keys.label(x) ?? commandTitle(l, x));
+    void show(PanelId panel) {
+      Navigator.of(context).pop();
+      ref.read(workspaceProvider.notifier).show(panel);
+    }
+
     final steps = <(String, String, PanelId?)>[
       (l.guideBeat, l.guideBeatText(key(AppCommand.playStop)), PanelId.channelRack),
       (l.guideSounds, l.guideSoundsText, PanelId.browser),
@@ -51,6 +45,7 @@ class QuickGuide extends ConsumerWidget {
       (l.guideMove, l.guideMoveText, null),
       if (narration) (l.guideNarration, l.guideNarrationText, PanelId.narration),
       (l.guideAssistant, l.guideAssistantText, PanelId.assistant),
+      (l.guideProjects, l.guideProjectsText, null),
       (l.guideSave, l.guideSaveText(key(AppCommand.saveProject)), null),
     ];
     final lang = Localizations.localeOf(context).languageCode;
@@ -123,10 +118,15 @@ class QuickGuide extends ConsumerWidget {
                         dense: true,
                         semanticLabel: '${l.guideShow}: $title',
                         hint: keys.hint(l, l.guideShow, [panelCommand(panel)]),
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          ref.read(workspaceProvider.notifier).show(panel);
-                        },
+                        onPressed: () => show(panel),
+                      )
+                    else if (title == l.guideProjects)
+                      Mm6Button(
+                        label: l.guideShow,
+                        dense: true,
+                        semanticLabel: '${l.guideShow}: $title',
+                        hint: l.formatsTitle,
+                        onPressed: () => showFormats(context, ref),
                       ),
                   ],
                 ),

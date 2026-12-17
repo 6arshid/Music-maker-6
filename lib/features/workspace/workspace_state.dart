@@ -181,6 +181,21 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
 
   void reset() => state = _initial();
 
+  WorkspaceState? _held;
+
+  /// What is shown from now on is only for a look around: [release] brings
+  /// the layout of this moment back.
+  void hold() => _held ??= state;
+
+  void release() {
+    final held = _held;
+    _held = null;
+    if (held != null) state = held;
+  }
+
+  /// The layout to save.
+  WorkspaceState get lasting => _held ?? state;
+
   /// The panel keys (F5–F9): a panel that can be seen closes; one that is
   /// closed or hidden (behind a tab or a maximized panel) comes up.
   void toggle(PanelId p) {

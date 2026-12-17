@@ -12,6 +12,9 @@ import 'package:music_maker_6/core/key_combo.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/automation/automation_editor.dart';
 import 'package:music_maker_6/features/help/quick_guide.dart';
+import 'package:music_maker_6/features/help/tour.dart';
+import 'package:music_maker_6/features/project/bring_over.dart';
+import 'package:music_maker_6/services/import/foreign_project.dart';
 import 'package:music_maker_6/features/instruments/channel_window.dart';
 import 'package:music_maker_6/features/mixer/mixer_state.dart';
 import 'package:music_maker_6/features/playlist/audio_clip_window.dart';
@@ -185,6 +188,27 @@ void main() {
       await tester.pumpAndSettle();
       await settleAll(tester);
       await shot('guide_${theme}_$lang');
+    });
+
+    testWidgets('tour · $theme · $lang', (tester) async {
+      await pumpShell(tester, lang, theme);
+      unawaited(showTour(context, context as WidgetRef));
+      await tester.pumpAndSettle();
+      final next = lang == 'fa' ? LogicalKeyboardKey.arrowLeft : LogicalKeyboardKey.arrowRight;
+      for (var step = 1; step <= 10; step++) {
+        await settleAll(tester);
+        if (const {1, 3, 5, 9, 10}.contains(step)) await shot('tour_${step}_${theme}_$lang');
+        await tester.sendKeyEvent(next);
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('a project only its own program can read · $theme · $lang', (tester) async {
+      await pumpShell(tester, lang, theme, size: const Size(900, 700));
+      unawaited(showBringOver(context, ClosedProgram.cubase, name: 'Night Drive.cpr'));
+      await tester.pumpAndSettle();
+      await settleAll(tester);
+      await shot('bring_over_${theme}_$lang');
     });
 
     testWidgets('sample song · $theme · $lang', (tester) async {

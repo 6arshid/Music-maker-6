@@ -12,13 +12,8 @@ import '../../services/open_link.dart';
 import '../../services/plugin_installer.dart';
 import 'plugin_library.dart';
 
-bool _hasExtension(String path, List<String> extensions) {
-  final ext = p.extension(path).toLowerCase();
-  return ext.length > 1 && extensions.contains(ext.substring(1));
-}
-
 /// [path] looks like a plugin, or a ZIP file that may hold some.
-bool isPluginPackage(String path) => _hasExtension(path, pluginExtensions);
+bool isPluginPackage(String path) => hasExtension(path, pluginExtensions);
 
 /// Why a plugin file cannot be used, in the language of the app.
 String pluginFileError(L10n l, String error) => error.contains('32-bit') ? l.plugOld : ownDirection(error);
@@ -38,7 +33,7 @@ Future<void> installPlugins(BuildContext context, WidgetRef ref, [List<String>? 
     if (picked == null || !context.mounted) return;
     files = [picked];
   }
-  if (files.length == 1 && _hasExtension(files.single, installerExtensions)) {
+  if (files.length == 1 && hasExtension(files.single, installerExtensions)) {
     return _startInstaller(context, ref, files.single);
   }
   final installer = PluginInstaller(ref.read(engineApiProvider), ref.read(pluginTargetsProvider));

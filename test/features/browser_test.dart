@@ -29,6 +29,7 @@ import 'package:music_maker_6/l10n/app_localizations.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 import 'package:music_maker_6/services/file_dialogs.dart';
+import 'package:music_maker_6/services/import/foreign_project.dart' show ClosedProgram;
 import 'package:music_maker_6/services/midi_file.dart';
 import 'package:music_maker_6/services/project_file.dart';
 import 'package:music_maker_6/services/reveal.dart';
@@ -72,6 +73,14 @@ void main() {
       expect(kindOfFile('song.mm6'), EntryKind.project);
       expect(kindOfFile('groove.MID'), EntryKind.midi);
       expect(kindOfFile('piano.sf2'), EntryKind.soundFont);
+      expect(kindOfFile('lead.fst'), EntryKind.preset);
+      expect(kindOfFile('chords.fsc'), EntryKind.score);
+      expect(kindOfFile('tune.zip'), EntryKind.archive);
+      for (final ext in closedExtensions) {
+        expect(kindOfFile('song.$ext'), EntryKind.closed);
+        expect(ClosedProgram.of('song.$ext'), isNotNull);
+      }
+      expect(BrowserEntry.at('/m/Tune.band', folder: true)!.kind, EntryKind.closed, reason: 'a folder on a Mac');
       expect(kindOfFile('notes.txt'), isNull);
       expect(kindOfFile('README'), isNull);
       expect(isHiddenName('.DS_Store'), isTrue);

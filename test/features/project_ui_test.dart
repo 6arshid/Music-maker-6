@@ -98,11 +98,21 @@ void main() {
     expect(c.read(documentProvider).dirty, isTrue);
   });
 
+  /// Where the window is comes from outside the fake clock, sooner or later:
+  /// on a busy computer not within one [settleAll].
+  Future<AppExitResponse?> answered(WidgetTester tester, Future<AppExitResponse> answer) async {
+    AppExitResponse? got;
+    unawaited(answer.then((v) => got = v));
+    for (var i = 0; i < 200 && got == null; i++) {
+      await settleAll(tester);
+    }
+    return got;
+  }
+
   testWidgets('closing the app with unsaved changes can be cancelled or saved', (tester) async {
     await pumpShell(tester, savePath: '${testDirs.documents}/Closing');
     var answer = tester.binding.handleRequestAppExit();
-    await settleAll(tester);
-    expect(await answer, AppExitResponse.exit, reason: 'nothing unsaved');
+    expect(await answered(tester, answer), AppExitResponse.exit, reason: 'nothing unsaved');
     final prefs = c.read(sharedPreferencesProvider);
     expect(prefs.getString('workspace.layout'), isNotNull, reason: 'the panels are remembered');
 
@@ -117,8 +127,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.docSave));
     await tester.pumpAndSettle();
-    await settleAll(tester);
-    expect(await answer, AppExitResponse.exit);
+    expect(await answered(tester, answer), AppExitResponse.exit);
     expect(savedTo, ['${testDirs.documents}/Closing.mm6']);
     c.read(appNoticeProvider.notifier).clear();
   });

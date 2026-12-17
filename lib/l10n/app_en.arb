@@ -3192,5 +3192,216 @@
   "mcpNewSecretHint": "Programs that were set up before must be set up again.",
   "mcpWebNote": "The websites of ChatGPT, Claude, Gemini, Grok and DeepSeek cannot reach a program on your computer. To use them here, enter their API key above.",
   "guideAssistant": "Let AI help",
-  "guideAssistantText": "Enter the key of one service in the settings, open the assistant and write what you want. It makes channels, patterns and narration you can change yourself afterwards."
+  "guideAssistantText": "Enter the key of one service in the settings, open the assistant and write what you want. It makes channels, patterns and narration you can change yourself afterwards.",
+  "histAddPreset": "Add preset",
+  "histImportScore": "Import score",
+  "presetTitle": "FL Studio preset",
+  "presetChannel": "“{name}” was added to the Channel Rack.",
+  "@presetChannel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presetChannels": "{count} channels were added to the Channel Rack.",
+  "@presetChannels": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "presetEffects": "Effects added to {insert}: {count}.",
+  "@presetEffects": {
+    "placeholders": {
+      "insert": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "presetNoRoom": "Effects without a free slot on {insert}: {count}.",
+  "@presetNoRoom": {
+    "placeholders": {
+      "insert": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "presetNothing": "“{name}” holds nothing this app can use.",
+  "@presetNothing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presetNear": "The original belongs to FL Studio, so this is the nearest one here.",
+  "presetErrUnreadable": "“{name}” could not be read. It is damaged, or it is not an FL Studio preset.",
+  "@presetErrUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreImportTitle": "Import score",
+  "scoreErrUnreadable": "“{name}” could not be read. It is damaged, or it is not an FL Studio score.",
+  "@scoreErrUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importErrEmptyZip": "“{name}” holds no project of another program and no plug-in. If there is a Music Maker 6 project in it, unpack the ZIP file first.",
+  "@importErrEmptyZip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserAddPreset": "Add to the project",
+  "browserImportScore": "Import score",
+  "browserOpenArchive": "Open",
+  "browserBringOver": "How to bring it over",
+  "browserKindPreset": "FL Studio preset: double-click to add it to the project",
+  "browserKindScore": "FL Studio score: double-click to import",
+  "browserKindArchive": "ZIP file: double-click to open the project or the plug-in in it",
+  "browserKindClosed": "{program} project: double-click to see how to bring it over",
+  "@browserKindClosed": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "fileDropScore": "Drop to import the score “{name}”",
+  "@fileDropScore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileDropPreset": "Drop to add the preset “{name}”",
+  "@fileDropPreset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileDropClosed": "Only {program} can read “{name}”. Drop it to see how to bring the song over",
+  "@fileDropClosed": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "closedTitle": "From {program}",
+  "@closedTitle": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "closedIntro": "{program} keeps its project files to itself: no other program can read them. The song still gets here, by way of a file {program} writes for others:",
+  "@closedIntro": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "closedCubase": "In Cubase, open the song and choose File › Export › DAWproject. Every Cubase 15 has it, and Cubase Pro and Artist have it from 14.0.20.",
+  "closedStudioOne": "In Studio One, choose Song › Copy External Files, and then File › Convert To › DAWproject File. The Professional edition has it from 6.5.",
+  "closedDaw": "Open the .dawproject file here. Tracks, notes, sounds, levels and the settings of most plug-ins come with it.",
+  "closedOlder": "With an older version, export the notes as a MIDI file and every track as a WAV file. Drop the MIDI file on this window and the WAV files on the Playlist.",
+  "closedGarageAudio": "GarageBand itself only writes sound: choose Share › Export Song to Disk. To get the tracks one by one, solo each of them first.",
+  "closedGarageNotes": "For the notes, open the project in Logic Pro, which reads GarageBand projects, and export them there as a MIDI file.",
+  "closedLogicNotes": "In Logic Pro, select everything and choose File › Export › Selection as MIDI File: those are the notes.",
+  "closedLogicAudio": "Choose File › Export › All Tracks as Audio Files: that is the sound.",
+  "closedProTools": "In Pro Tools, export the notes as a MIDI file and every track as an audio file of its own, all from the start of the session.",
+  "closedDrop": "Drop the MIDI file on this window, and the audio files on the Playlist, all at the start of the song.",
+  "closedChoose": "Open the exported file…",
+  "formatsTitle": "Files from other programs",
+  "formatsMenu": "Supported file formats",
+  "formatsOpen": "Open as a project",
+  "formatsAdd": "Are added to the open project",
+  "formatsExport": "Need an export from their own program",
+  "formatsDaw": "Cubase, Studio One, Bitwig Studio",
+  "formatsPreset": "FL Studio presets",
+  "formatsScore": "FL Studio scores",
+  "formatsMidi": "MIDI files",
+  "formatsZip": "All of these may also lie in a ZIP file, together with their sounds.",
+  "formatsNote": "Use File › Open, or drop the file on this window. Plug-ins play if they are installed here. Instruments and effects that exist only in the other program are replaced by the nearest ones, and a list tells you what changed. The original file stays as it is.",
+  "formatsHow": "Shows how to bring a song over from {program}.",
+  "@formatsHow": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "guideProjects": "Bring your own projects",
+  "guideProjectsText": "Songs of FL Studio, FL Studio Mobile, Ableton Live, REAPER and LMMS open right here, and those of Cubase, Studio One and Bitwig through DAWproject.",
+  "tourMenu": "Take the tour",
+  "tourTitle": "Tour",
+  "tourSkip": "Skip tour",
+  "tourSkipHint": "Ends the tour. It is always there in the Help menu.",
+  "tourBack": "Back",
+  "tourNext": "Next",
+  "tourBegin": "Start the tour",
+  "tourFinish": "Start making music",
+  "tourHide": "Don't show again",
+  "tourHideHint": "The tour stays away when the app starts. It is always there in the Help menu.",
+  "tourStep": "Step {step} of {count}",
+  "@tourStep": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tourWelcome": "Welcome to Music Maker 6",
+  "tourWelcomeText": "A full studio: instruments, a step sequencer, a piano roll, a playlist and a mixer. This short tour shows where everything is, and how to bring in songs you began in another program.",
+  "tourWelcomeKeys": "The arrow keys go back and forth, Esc ends the tour.",
+  "tourTransport": "Play, stop, record",
+  "tourTransportText": "The bar on top is always there. PAT plays the pattern you are working on, SONG the whole song. Next to them are the tempo and the position: drag a number to change it.",
+  "tourRack": "The beat starts here",
+  "tourRackText": "Every row is one sound, every square one step. Click squares to turn them on and play: that is a beat. The “Channel” button adds synths, a drum machine, plug-ins and samples.",
+  "tourBrowser": "Your sounds and files",
+  "tourBrowserText": "Built-in sounds, your own folders, recordings and projects. Click a sound to hear it, then drag it into the Channel Rack or the Playlist.",
+  "tourPiano": "Melodies and chords",
+  "tourPianoText": "The notes of the channel selected in the rack. A click adds a note, its right edge sets the length, a right-click deletes it.",
+  "tourPlaylist": "From patterns to a song",
+  "tourPlaylistText": "Time runs to the right. Place patterns, audio files and automation on the tracks, move them around and repeat them until the song stands.",
+  "tourMixer": "Level, space, effects",
+  "tourMixerText": "Every channel goes to an insert of the mixer: its small number in the Channel Rack says which. There it gets its level, its pan and up to ten effects.",
+  "tourNarration": "A voice that speaks",
+  "tourNarrationText": "Write a text, choose a voice and generate. The takes go to a track of their own, and the music steps back while the voice speaks.",
+  "tourAssistant": "Ask for help",
+  "tourAssistantText": "Enter the key of an AI service in the settings and write what you want: a beat, a bass line, a mix. Everything it makes can be changed and undone.",
+  "tourProjects": "Bring your own projects",
+  "tourEnd": "You are ready",
+  "tourEndText": "This bar explains whatever the pointer is on. The quick guide and this tour are in the Help menu.",
+  "tourOpenProject": "Open a project…",
+  "tourOpenProjectHint": "Yours, from this app or from another one",
+  "tourKeyPanel": "Show or hide this panel"
 }

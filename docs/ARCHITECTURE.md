@@ -132,7 +132,7 @@ CLAP, VST3 and VST2 plug-ins play as effects in mixer slots and as instruments i
 
 ## Projects of other programs (stage 9)
 
-`lib/services/import/` reads `.flp`, `.rpp`, `.als`, `.mmp` and `.mmpz`. Every reader is our own, written from the formats and from files, without code of other projects.
+`lib/services/import/` reads `.flp`, `.flm`, `.rpp`, `.als`, `.mmp`, `.mmpz`, `.dawproject`, and a `.zip` with one of them. Every reader is our own, written from the formats and from files, without code of other projects.
 
 1. `foreign_project.dart` chooses the reader and runs it in a worker isolate. All that can go wrong there becomes one of three errors: not found, unreadable, locked by a trial version. A lock is not worked around.
 2. A reader makes a `DraftSong` (`draft.dart`): any number of inserts and effects, patterns of any length, plain gains. What has no match is written down as a `Remark`.
@@ -140,6 +140,13 @@ CLAP, VST3 and VST2 plug-ins play as effects in mixer slots and as instruments i
 4. `DraftSong.fit` turns "this file lasts four bars" into a time ratio. WAV files are measured in the isolate, others by the engine.
 5. `DraftSong.finish` makes a `Project` on the main isolate: it joins inserts beyond 32 with where they lead, cuts long patterns, drops routes that lead back, and looks for plug-ins by id and then by name (`project_import.dart`).
 6. The result is loaded as a project without a file and with unsaved changes. A dialog lists the remarks, then the missing sounds.
+
+Other ways in:
+
+- **ZIP files** (`bundle.dart`): the project that lies highest is unpacked with its sounds into the app's media cache, like the sounds of an opened `.mm6` file; backups and entries that point outside are left out. A ZIP file with plug-ins goes to the plug-in installer instead.
+- **Presets and scores** (`readForeignPreset`, `readForeignScore`) do not make a project. A preset becomes channels or effects in the open one (`ProjectNotifier.addPreset`, one undo step), a score goes the way of a MIDI file.
+- **Closed formats** (`ClosedProgram`): `.cpr`, `.band`, `.logicx`, `.ptx`, `.song`. They are recognized by name only, and `bring_over.dart` explains what to export instead.
+- `openableExtensions` (`file_dialogs.dart`) is the one list for the dialog, dropping, and files given at the start.
 
 ## Narration (stage 7)
 
@@ -207,6 +214,9 @@ A frame at 60 Hz has 16.7 ms, so with Impeller there was almost nothing left. Me
 - `UiScale` never lays the app out in less than 880×480. In a smaller window, or at a large interface scale, everything is drawn smaller instead of being cut off.
 - `dockSizes` (workspace) gives the side panels and the mixer the sizes the user dragged, as long as the middle stays usable. In a narrow window narration gives way first, then the browser.
 - The transport bar has tiers (`_BarPart`): parts leave the bar from the least to the most important, and all of them stay reachable in the menus.
+
+### The tour
+`lib/features/help/tour.dart` is a route over the shell. A part of the window that the tour points at is wrapped in a `TourSpot` (`tour_spot.dart`) with a `TourPlace` or its `PanelId`; the tour asks for its rectangle after every frame, so it follows resizing and panels that have just been opened. Each step puts the workspace in its default layout. `WorkspaceNotifier.hold()` keeps the user's own layout meanwhile, and `lasting` is what gets saved if the app is closed in the middle.
 
 ### The runner channel
 `mm6/window` connects the C++ runner with `lib/services/native_window.dart`. On other platforms, and in tests, its calls do nothing.

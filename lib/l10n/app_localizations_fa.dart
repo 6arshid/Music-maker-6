@@ -4853,4 +4853,317 @@ class L10nFa extends L10n {
   @override
   String get guideAssistantText =>
       'کلید یکی از سرویس‌ها را در تنظیمات وارد کنید، دستیار را باز کنید و بنویسید چه می‌خواهید. کانال و الگو و گویندگی می‌سازد که بعد خودتان می‌توانید تغییرشان دهید.';
+
+  @override
+  String get histAddPreset => 'افزودن پریست';
+
+  @override
+  String get histImportScore => 'وارد کردن نت';
+
+  @override
+  String get presetTitle => 'پریست FL Studio';
+
+  @override
+  String presetChannel(String name) {
+    return '«$name» به ردیف کانال‌ها اضافه شد.';
+  }
+
+  @override
+  String presetChannels(String count) {
+    return '$count کانال به ردیف کانال‌ها اضافه شد.';
+  }
+
+  @override
+  String presetEffects(String insert, String count) {
+    return 'افکت‌های اضافه‌شده به $insert: $count.';
+  }
+
+  @override
+  String presetNoRoom(String insert, String count) {
+    return 'افکت‌هایی که در $insert جای خالی نداشتند: $count.';
+  }
+
+  @override
+  String presetNothing(String name) {
+    return 'در «$name» چیزی نیست که این برنامه بتواند به کار ببرد.';
+  }
+
+  @override
+  String get presetNear => 'نسخهٔ اصلی جزئی از FL Studio است؛ این نزدیک‌ترین معادل اینجاست.';
+
+  @override
+  String presetErrUnreadable(String name) {
+    return '«$name» خوانده نشد؛ یا خراب است یا پریست FL Studio نیست.';
+  }
+
+  @override
+  String get scoreImportTitle => 'وارد کردن نت';
+
+  @override
+  String scoreErrUnreadable(String name) {
+    return '«$name» خوانده نشد؛ یا خراب است یا فایل نت FL Studio نیست.';
+  }
+
+  @override
+  String importErrEmptyZip(String name) {
+    return 'در «$name» نه پروژه‌ای از برنامه‌های دیگر هست و نه افزونه‌ای. اگر پروژهٔ Music Maker 6 در آن است، اول فایل ZIP را باز کنید.';
+  }
+
+  @override
+  String get browserAddPreset => 'افزودن به پروژه';
+
+  @override
+  String get browserImportScore => 'وارد کردن نت';
+
+  @override
+  String get browserOpenArchive => 'باز کردن';
+
+  @override
+  String get browserBringOver => 'چطور بیاورمش؟';
+
+  @override
+  String get browserKindPreset => 'پریست FL Studio: برای افزودن به پروژه دوبار کلیک کنید';
+
+  @override
+  String get browserKindScore => 'فایل نت FL Studio: برای وارد کردن دوبار کلیک کنید';
+
+  @override
+  String get browserKindArchive => 'فایل ZIP: برای باز کردن پروژه یا افزونهٔ داخلش دوبار کلیک کنید';
+
+  @override
+  String browserKindClosed(String program) {
+    return 'پروژهٔ $program: دوبار کلیک کنید تا روش آوردنش را ببینید';
+  }
+
+  @override
+  String fileDropScore(String name) {
+    return 'رها کنید تا نت «$name» وارد شود';
+  }
+
+  @override
+  String fileDropPreset(String name) {
+    return 'رها کنید تا پریست «$name» اضافه شود';
+  }
+
+  @override
+  String fileDropClosed(String program, String name) {
+    return '«$name» را فقط $program می‌خواند. رها کنید تا روش آوردن آهنگ را ببینید';
+  }
+
+  @override
+  String closedTitle(String program) {
+    return 'آهنگ‌های $program';
+  }
+
+  @override
+  String closedIntro(String program) {
+    return '$program پروژه‌هایش را در قالبی بسته ذخیره می‌کند و هیچ برنامهٔ دیگری نمی‌تواند آن‌ها را بخواند. با این حال آهنگ به اینجا می‌رسد؛ از راه فایلی که خود $program برای برنامه‌های دیگر می‌سازد:';
+  }
+
+  @override
+  String get closedCubase =>
+      'آهنگ را در Cubase باز کنید و File › Export › DAWproject را بزنید. همهٔ نسخه‌های Cubase 15 این گزینه را دارند؛ Cubase Pro و Artist هم از نسخهٔ 14.0.20.';
+
+  @override
+  String get closedStudioOne =>
+      'در Studio One اول Song › Copy External Files و بعد File › Convert To › DAWproject File را بزنید. نسخهٔ Professional از 6.5 این گزینه را دارد.';
+
+  @override
+  String get closedDaw =>
+      'فایل ‎.dawproject را اینجا باز کنید. ترک‌ها، نت‌ها، صداها، سطح‌ها و تنظیمات بیشتر افزونه‌ها همراهش می‌آیند.';
+
+  @override
+  String get closedOlder =>
+      'در نسخه‌های قدیمی‌تر، از نت‌ها خروجی MIDI و از هر ترک خروجی WAV بگیرید. فایل MIDI را روی همین پنجره و فایل‌های WAV را روی پلی‌لیست رها کنید.';
+
+  @override
+  String get closedGarageAudio =>
+      'خود GarageBand فقط صدا می‌نویسد: Share › Export Song to Disk را بزنید. برای گرفتن ترک‌ها به‌صورت جدا، هر بار یکی را Solo کنید.';
+
+  @override
+  String get closedGarageNotes =>
+      'برای نت‌ها، پروژه را در Logic Pro باز کنید که پروژه‌های GarageBand را می‌خواند، و از آنجا خروجی MIDI بگیرید.';
+
+  @override
+  String get closedLogicNotes =>
+      'در Logic Pro همه چیز را انتخاب کنید و File › Export › Selection as MIDI File را بزنید: این‌ها نت‌ها هستند.';
+
+  @override
+  String get closedLogicAudio => 'File › Export › All Tracks as Audio Files را بزنید: این هم صدا.';
+
+  @override
+  String get closedProTools =>
+      'در Pro Tools از نت‌ها خروجی MIDI و از هر ترک یک فایل صوتی جدا بگیرید؛ همه از ابتدای جلسه.';
+
+  @override
+  String get closedDrop => 'فایل MIDI را روی همین پنجره و فایل‌های صوتی را روی پلی‌لیست رها کنید؛ همه در ابتدای آهنگ.';
+
+  @override
+  String get closedChoose => 'باز کردن فایل خروجی…';
+
+  @override
+  String get formatsTitle => 'فایل‌های برنامه‌های دیگر';
+
+  @override
+  String get formatsMenu => 'فرمت‌های پشتیبانی‌شده';
+
+  @override
+  String get formatsOpen => 'به‌صورت پروژه باز می‌شوند';
+
+  @override
+  String get formatsAdd => 'به پروژهٔ باز اضافه می‌شوند';
+
+  @override
+  String get formatsExport => 'خروجی گرفتن از برنامهٔ خودشان لازم است';
+
+  @override
+  String get formatsDaw => 'Cubase، Studio One، Bitwig Studio';
+
+  @override
+  String get formatsPreset => 'پریست‌های FL Studio';
+
+  @override
+  String get formatsScore => 'فایل‌های نت FL Studio';
+
+  @override
+  String get formatsMidi => 'فایل‌های MIDI';
+
+  @override
+  String get formatsZip => 'همهٔ این‌ها می‌توانند همراه صداهایشان داخل یک فایل ZIP هم باشند.';
+
+  @override
+  String get formatsNote =>
+      'از فایل › باز کردن استفاده کنید یا فایل را روی همین پنجره رها کنید. افزونه‌ها اگر اینجا نصب باشند کار می‌کنند. سازها و افکت‌هایی که فقط در آن برنامه‌اند با نزدیک‌ترین معادل جایگزین می‌شوند و فهرستی می‌گوید چه چیزی عوض شده است. فایل اصلی دست نمی‌خورد.';
+
+  @override
+  String formatsHow(String program) {
+    return 'روش آوردن آهنگ از $program را نشان می‌دهد.';
+  }
+
+  @override
+  String get guideProjects => 'پروژه‌های خودتان را بیاورید';
+
+  @override
+  String get guideProjectsText =>
+      'آهنگ‌های FL Studio، FL Studio Mobile، Ableton Live، REAPER و LMMS همین‌جا باز می‌شوند و آهنگ‌های Cubase، Studio One و Bitwig از راه DAWproject.';
+
+  @override
+  String get tourMenu => 'تور آشنایی';
+
+  @override
+  String get tourTitle => 'تور آشنایی';
+
+  @override
+  String get tourSkip => 'رد کردن تور';
+
+  @override
+  String get tourSkipHint => 'تور را تمام می‌کند. همیشه از منوی راهنما در دسترس است.';
+
+  @override
+  String get tourBack => 'قبلی';
+
+  @override
+  String get tourNext => 'بعدی';
+
+  @override
+  String get tourBegin => 'شروع تور';
+
+  @override
+  String get tourFinish => 'شروع آهنگ‌سازی';
+
+  @override
+  String get tourHide => 'دیگر نشان نده';
+
+  @override
+  String get tourHideHint => 'تور هنگام شروع برنامه باز نمی‌شود. همیشه از منوی راهنما در دسترس است.';
+
+  @override
+  String tourStep(String step, String count) {
+    return 'گام $step از $count';
+  }
+
+  @override
+  String get tourWelcome => 'به Music Maker 6 خوش آمدید';
+
+  @override
+  String get tourWelcomeText =>
+      'یک استودیوی کامل: ساز، گام‌نواز، پیانو رول، پلی‌لیست و میکسر. این تور کوتاه نشان می‌دهد هر چیز کجاست و آهنگ‌هایی را که در برنامهٔ دیگری شروع کرده‌اید چطور بیاورید.';
+
+  @override
+  String get tourWelcomeKeys => 'با کلیدهای جهت‌دار جلو و عقب بروید؛ Esc تور را تمام می‌کند.';
+
+  @override
+  String get tourTransport => 'پخش، توقف، ضبط';
+
+  @override
+  String get tourTransportText =>
+      'نوار بالا همیشه جلوی چشم است. «الگو» همان الگویی را پخش می‌کند که رویش کار می‌کنید و «آهنگ» کل آهنگ را. کنارشان تمپو و جای پخش است: برای تغییر هر عدد آن را بکشید.';
+
+  @override
+  String get tourRack => 'ضرب از اینجا شروع می‌شود';
+
+  @override
+  String get tourRackText =>
+      'هر سطر یک صدا و هر خانه یک گام است. خانه‌ها را با کلیک روشن و پخش کنید: ضرب آماده است. دکمهٔ «کانال» سینث، درام‌ماشین، افزونه و سمپل اضافه می‌کند.';
+
+  @override
+  String get tourBrowser => 'صداها و فایل‌های شما';
+
+  @override
+  String get tourBrowserText =>
+      'صداهای آماده، پوشه‌های خودتان، ضبط‌ها و پروژه‌ها. با کلیک بشنوید و بعد به ردیف کانال‌ها یا پلی‌لیست بکشید.';
+
+  @override
+  String get tourPiano => 'ملودی و آکورد';
+
+  @override
+  String get tourPianoText =>
+      'نت‌های کانالی که در ردیف کانال‌ها انتخاب شده است. کلیک نت اضافه می‌کند، لبهٔ راست طولش را تعیین می‌کند و کلیک راست حذفش می‌کند.';
+
+  @override
+  String get tourPlaylist => 'از الگو تا آهنگ';
+
+  @override
+  String get tourPlaylistText =>
+      'زمان به سمت راست می‌رود. الگوها، فایل‌های صوتی و اتوماسیون را روی ترک‌ها بگذارید، جابه‌جا و تکرارشان کنید تا آهنگ کامل شود.';
+
+  @override
+  String get tourMixer => 'سطح، فضا، افکت';
+
+  @override
+  String get tourMixerText =>
+      'هر کانال به یک اینسرت میکسر می‌رود؛ شمارهٔ کوچک کنارش در ردیف کانال‌ها می‌گوید کدام. آنجا سطح صدا، پن و تا ده افکت می‌گیرد.';
+
+  @override
+  String get tourNarration => 'صدایی که حرف می‌زند';
+
+  @override
+  String get tourNarrationText =>
+      'متن بنویسید، صدا را انتخاب و تولید کنید. برداشت‌ها به ترک خودشان می‌روند و هنگام حرف زدن، صدای موسیقی خودش کم می‌شود.';
+
+  @override
+  String get tourAssistant => 'کمک بخواهید';
+
+  @override
+  String get tourAssistantText =>
+      'کلید یک سرویس هوش مصنوعی را در تنظیمات وارد کنید و بنویسید چه می‌خواهید: ضرب، خط باس یا میکس. هر چه بسازد قابل تغییر و برگشت است.';
+
+  @override
+  String get tourProjects => 'پروژه‌های خودتان را بیاورید';
+
+  @override
+  String get tourEnd => 'آماده‌اید';
+
+  @override
+  String get tourEndText =>
+      'این نوار هر چیزی را که نشانگر ماوس رویش باشد توضیح می‌دهد. راهنمای سریع و همین تور در منوی راهنما هستند.';
+
+  @override
+  String get tourOpenProject => 'باز کردن پروژه…';
+
+  @override
+  String get tourOpenProjectHint => 'پروژهٔ خودتان، از همین برنامه یا برنامه‌ای دیگر';
+
+  @override
+  String get tourKeyPanel => 'نمایش یا پنهان کردن این پنل';
 }

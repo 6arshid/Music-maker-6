@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../design/hint.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/import/foreign_project.dart';
 import '../../services/native_window.dart';
 import '../plugins/plugin_install.dart';
 import '../plugins/plugin_library.dart';
@@ -16,8 +17,8 @@ import 'browser_drop.dart';
 import 'browser_model.dart';
 
 /// Files dragged into the window from Explorer. Sounds go where browser
-/// rows go (every [BrowserDropTarget] under [child]); a project, a MIDI
-/// file or a plugin can be dropped anywhere. Nothing is taken while a dialog is open.
+/// rows go (every [BrowserDropTarget] under [child]); a project, a preset,
+/// a MIDI file or a plugin can be dropped anywhere. Nothing is taken while a dialog is open.
 class FileDropArea extends ConsumerStatefulWidget {
   const FileDropArea({super.key, required this.child});
 
@@ -35,6 +36,12 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
   BrowserDropTargetState? _target;
   String? _hint;
 
+  /// Which of the ZIP files on the pointer hold a project: they are looked
+  /// into once, not with every move.
+  final _projects = <String, bool>{};
+
+  bool _holdsProject(String path) => _projects[path] ??= ForeignProgram.inside(path) != null;
+
   @override
   void initState() {
     super.initState();
@@ -51,8 +58,17 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
   _Plan? _plan(List<String> paths, Offset global) {
     if (ModalRoute.of(context)?.isCurrent == false || ref.read(documentProvider).busy) return null;
     final entries = [for (final path in paths) ?BrowserEntry.at(path, folder: false)];
-    for (final kind in const [EntryKind.project, EntryKind.midi]) {
-      final file = entries.where((e) => e.kind == kind).firstOrNull;
+    for (final kind in const [
+      EntryKind.project,
+      EntryKind.archive,
+      EntryKind.midi,
+      EntryKind.score,
+      EntryKind.preset,
+      EntryKind.closed,
+    ]) {
+      final file = entries
+          .where((e) => e.kind == kind && (kind != EntryKind.archive || _holdsProject(e.path)))
+          .firstOrNull;
       if (file != null) return (target: null, entries: [file], plugins: const []);
     }
     final plugins = paths.where(isPluginPackage).toList();
@@ -81,14 +97,22 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
         ? null
         : plan.plugins.isNotEmpty
         ? l.fileDropPlugin(plan.plugins.map(p.basenameWithoutExtension).join(l.listSeparator))
-        : switch (plan.entries.single) {
-            BrowserEntry(kind: EntryKind.project, :final path) => l.fileDropOpen(p.basenameWithoutExtension(path)),
-            BrowserEntry(:final path) => l.fileDropMidi(p.basenameWithoutExtension(path)),
-          };
+        : _hintFor(l, plan.entries.single);
     if (hint == _hint) return;
     if (_hint case final old?) _hints.clear(old);
     if (hint != null) _hints.show(hint);
     _hint = hint;
+  }
+
+  String _hintFor(L10n l, BrowserEntry e) {
+    final name = p.basenameWithoutExtension(e.path);
+    return switch (e.kind) {
+      EntryKind.midi => l.fileDropMidi(name),
+      EntryKind.score => l.fileDropScore(name),
+      EntryKind.preset => l.fileDropPreset(name),
+      EntryKind.closed => l.fileDropClosed(name, ClosedProgram.of(e.path)!.title),
+      _ => l.fileDropOpen(name),
+    };
   }
 
   @override
@@ -102,6 +126,7 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
 
   @override
   void onFileDragLeave() {
+    _projects.clear();
     if (mounted) _show(null, Offset.zero);
   }
 
@@ -110,6 +135,7 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
     if (!mounted) return;
     final global = _logical(at);
     final plan = _plan(paths, global);
+    _projects.clear();
     _show(null, global);
     if (plan == null) return;
     if (plan.target case final target?) {

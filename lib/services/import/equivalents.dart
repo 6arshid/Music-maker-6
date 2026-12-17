@@ -54,11 +54,14 @@ const _effects = <(List<String>, String)>[
 ];
 
 /// Instruments of ours: a synthesizer with a factory patch, or a drum
-/// sound.
-({Instrument? instrument, String? sound, String product}) nearestInstrument(String name) {
-  final n = _words(name);
-  for (final (words, patch) in _instruments) {
-    if (words.any(n.contains)) return _patch(patch);
+/// sound. [hint] says what it plays (the name of a preset) and counts
+/// before [name].
+({Instrument? instrument, String? sound, String product}) nearestInstrument(String name, {String hint = ''}) {
+  for (final text in [hint, name]) {
+    final n = _words(text);
+    for (final (words, patch) in _instruments) {
+      if (words.any(n.contains)) return _patch(patch);
+    }
   }
   return _patch('Saw Lead');
 }
@@ -99,9 +102,9 @@ String? nearestSound(String file) {
 }
 
 const _sounds = <(List<String>, String)>[
-  (['openhat', 'open hat', ' ohat', 'hat open', ' hho', ' oh ', ' hat o ', 'open hh'], 'hat_open'),
-  ([' hat', 'hihat', ' hh'], 'hat_closed'),
-  ([' rim', ' stick'], 'rim'),
+  (['openhat', 'open hat', ' ohat', ' o hat', 'hat open', ' hho', ' oh ', ' hat o ', 'open hh'], 'hat_open'),
+  ([' hat', 'hihat', ' hh', ' ch ', ' chat '], 'hat_closed'),
+  ([' rim', ' stick', ' clav'], 'rim'),
   (['snare', ' snr', ' sd '], 'snare'),
   (['clap', ' snap'], 'clap'),
   (['kick', 'bassdrum', 'bass drum', ' bd ', ' kik'], 'kick'),
@@ -161,9 +164,10 @@ extension Substitutes on DraftSong {
     note(RemarkKind.silent, channel.name);
   }
 
-  /// Gives [channel] the instrument of ours most like [name].
-  void instrumentLike(DraftChannel channel, String name) {
-    final near = nearestInstrument(name);
+  /// Gives [channel] the instrument of ours most like [name]; see
+  /// [nearestInstrument] for [hint].
+  void instrumentLike(DraftChannel channel, String name, {String hint = ''}) {
+    final near = nearestInstrument(name, hint: hint);
     channel
       ..instrument = near.instrument ?? channel.instrument
       ..sampleId = near.sound ?? channel.sampleId

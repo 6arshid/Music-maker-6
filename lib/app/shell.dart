@@ -12,6 +12,7 @@ import '../features/assistant/assistant_chat.dart';
 import '../features/assistant/mcp_state.dart';
 import '../features/automation/automation_state.dart';
 import '../features/browser/file_drop.dart';
+import '../features/help/tour_spot.dart';
 import '../features/narration/narration_state.dart';
 import '../features/plugins/plugin_library.dart';
 import '../features/plugins/plugin_state.dart';
@@ -63,11 +64,14 @@ class Shell extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TransportBar(),
+                      TourSpot(spot: TourPlace.transport, child: TransportBar()),
                       Expanded(
                         child: Padding(padding: EdgeInsets.all(Sp.x1), child: WorkspaceView()),
                       ),
-                      Still(child: HintBar()),
+                      TourSpot(
+                        spot: TourPlace.hints,
+                        child: Still(child: HintBar()),
+                      ),
                     ],
                   ),
                 ),

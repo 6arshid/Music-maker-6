@@ -7,6 +7,7 @@ import '../assistant/assistant_panel.dart';
 import '../automation/automation_editor.dart';
 import '../browser/browser_panel.dart';
 import '../channel_rack/channel_rack.dart';
+import '../help/tour_spot.dart';
 import '../instruments/channel_window.dart';
 import '../mixer/fx_window.dart';
 import '../mixer/mixer_panel.dart';
@@ -310,7 +311,10 @@ class _DockedPanel extends ConsumerWidget {
     return PanelFocus(
       key: ValueKey(id),
       id: id,
-      child: SpokenGroup(label: panelTitle(l, id), child: panel),
+      child: TourSpot(
+        spot: id,
+        child: SpokenGroup(label: panelTitle(l, id), child: panel),
+      ),
     );
   }
 }
@@ -376,50 +380,53 @@ class _FloatingPanel extends ConsumerWidget {
           label: panelTitle(l, id),
           child: Listener(
             onPointerDown: (_) => wn.front(id),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: Radii.panelBr,
-                // A second hairline ring separates the window from what it
-                // overlaps — no drop shadow.
-                border: Border.all(color: c.bg, width: 2),
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Mm6Panel(
-                      highlighted: true,
-                      header: MouseRegion(
-                        cursor: SystemMouseCursors.move,
-                        child: GestureDetector(
-                          excludeFromSemantics: true,
-                          onPanUpdate: (d) => wn.moveFloating(id, (r) => _clamp(r.shift(d.delta))),
-                          child: PanelHeader(
-                            number: id.number,
-                            title: panelTitle(l, id),
-                            dragHandle: true,
-                            active: active,
-                            actions: [
-                              HeaderAction(icon: Mm6Icons.dock, label: l.panelDock, onPressed: () => wn.dock(id)),
-                              HeaderAction(
-                                icon: Mm6Icons.close,
-                                label: l.panelClose,
-                                hint: keys.hint(l, l.panelClose, [panelCommand(id)]),
-                                onPressed: () => wn.close(id),
-                              ),
-                            ],
+            child: TourSpot(
+              spot: id,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: Radii.panelBr,
+                  // A second hairline ring separates the window from what it
+                  // overlaps — no drop shadow.
+                  border: Border.all(color: c.bg, width: 2),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Mm6Panel(
+                        highlighted: true,
+                        header: MouseRegion(
+                          cursor: SystemMouseCursors.move,
+                          child: GestureDetector(
+                            excludeFromSemantics: true,
+                            onPanUpdate: (d) => wn.moveFloating(id, (r) => _clamp(r.shift(d.delta))),
+                            child: PanelHeader(
+                              number: id.number,
+                              title: panelTitle(l, id),
+                              dragHandle: true,
+                              active: active,
+                              actions: [
+                                HeaderAction(icon: Mm6Icons.dock, label: l.panelDock, onPressed: () => wn.dock(id)),
+                                HeaderAction(
+                                  icon: Mm6Icons.close,
+                                  label: l.panelClose,
+                                  hint: keys.hint(l, l.panelClose, [panelCommand(id)]),
+                                  onPressed: () => wn.close(id),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
+                        child: PanelBody(id: id),
                       ),
-                      child: PanelBody(id: id),
                     ),
-                  ),
-                  ResizeGrip(
-                    onDrag: (d) => wn.moveFloating(
-                      id,
-                      (r) => _clamp(Rect.fromLTWH(r.left, r.top, r.width + d.dx, r.height + d.dy)),
+                    ResizeGrip(
+                      onDrag: (d) => wn.moveFloating(
+                        id,
+                        (r) => _clamp(Rect.fromLTWH(r.left, r.top, r.width + d.dx, r.height + d.dy)),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

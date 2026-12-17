@@ -1087,7 +1087,12 @@ class _RulerPainter extends CustomPainter {
       }
     }
     batch.flush();
-    final style = TextStyle(fontFamily: 'PlexMono', fontSize: 10, color: text);
+    final style = TextStyle(
+      fontFamily: Mm6Fonts.mono,
+      fontFamilyFallback: const [Mm6Fonts.persian],
+      fontSize: 10,
+      color: text,
+    );
     for (var b = first + (-first) % every; b <= last; b += every) {
       labelPainter(digits('${b + 1}'), style).paint(canvas, Offset(g.x(b * barTicks) + 3, 2));
     }

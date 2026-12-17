@@ -23,6 +23,7 @@ import '../../model/automation.dart' show tempoMap, tempoTarget;
 import '../../model/mixer.dart' show masterInsert;
 import '../automation/auto_control.dart';
 import '../settings/settings_dialog.dart';
+import '../help/tour_spot.dart';
 import '../shortcuts/commands.dart';
 import '../shortcuts/shortcuts_state.dart';
 import 'app_menu.dart';
@@ -88,7 +89,10 @@ class TransportBar extends ConsumerWidget {
       children: [
         const Logo6(size: 28),
         const SizedBox(width: Sp.x2),
-        AppMenu(compact: !has(_BarPart.wholeMenu)),
+        TourSpot(
+          spot: TourPlace.menu,
+          child: AppMenu(compact: !has(_BarPart.wholeMenu)),
+        ),
         const _Divider(),
         Mm6Segmented<bool>(
           options: [(false, l.transportPattern), (true, l.transportSong)],

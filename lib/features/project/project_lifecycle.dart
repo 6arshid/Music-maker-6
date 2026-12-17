@@ -10,7 +10,7 @@ import '../../core/settings/app_settings.dart';
 import '../../design/dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/native_window.dart';
-import '../help/quick_guide.dart';
+import '../help/tour.dart';
 import '../plugins/plugin_library.dart';
 import '../workspace/saved_layout.dart';
 import '../workspace/workspace_state.dart';
@@ -19,11 +19,12 @@ import 'document.dart';
 import 'project_actions.dart';
 
 /// Whether the shell runs its startup tasks: crash recovery, autosave, the
-/// project named on the command line and the quick guide of the first start.
+/// project named on the command line and the tour.
 /// Off in widget tests.
 final startupTasksProvider = Provider<bool>((ref) => true);
 
-/// A project to open at startup (double-clicked `.mm6`); set by main().
+/// A file to open at startup (a double-clicked `.mm6`, or one opened with
+/// the app); set by main().
 final startupFileProvider = Provider<String?>((ref) => null);
 
 enum _Recover { recover, discard, later }
@@ -67,7 +68,10 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
       if (!await ProjectActions(context, ref).confirmDiscard()) return AppExitResponse.cancel;
       ref.read(autosaveProvider).shutdown();
       try {
-        final saved = SavedLayout.save(ref.read(sharedPreferencesProvider), ref.read(workspaceProvider));
+        final saved = SavedLayout.save(
+          ref.read(sharedPreferencesProvider),
+          ref.read(workspaceProvider.notifier).lasting,
+        );
         await saved.timeout(const Duration(seconds: 2));
       } on Exception {
         // A layout that cannot be saved must not keep the app open.
@@ -92,7 +96,7 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
     if (file != null) {
       await ProjectActions(context, ref).open(file);
     } else if (left.isEmpty) {
-      await showQuickGuideOnce(context, ref);
+      await showTourAtStart(context, ref);
     }
   }
 

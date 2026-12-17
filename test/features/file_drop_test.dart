@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -15,6 +16,7 @@ import 'package:music_maker_6/features/workspace/hint_bar.dart';
 import 'package:music_maker_6/l10n/app_localizations.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 
+import '../helpers/foreign_files.dart';
 import '../helpers/test_app.dart';
 
 const _a = r'C:\Sounds\one.wav';
@@ -126,6 +128,25 @@ void main() {
     expect(c.read(hintProvider), isNull);
   });
 
+  testWidgets('a ZIP file is a project when there is one in it, else a plugin', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('mm6_drop');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    String zip(String name, String inside) =>
+        (File('${dir.path}/$name')..writeAsBytesSync(
+              zipOf({
+                inside: const [1],
+              }),
+            ))
+            .path;
+    await start(tester);
+    expect(await send(tester, 'fileDrag', [zip('Tune.zip', 'a/tune.flp')], const Offset(5, 5)), isTrue);
+    expect(c.read(hintProvider), l.fileDropOpen('Tune'));
+    await send(tester, 'fileDragLeave');
+    expect(await send(tester, 'fileDrag', [zip('Room.zip', 'Room.vst3')], const Offset(5, 5)), isTrue);
+    expect(c.read(hintProvider), l.fileDropPlugin('Room'));
+    await send(tester, 'fileDragLeave');
+  });
+
   testWidgets('a project or a MIDI file can be dropped anywhere, but not behind a dialog', (tester) async {
     await start(tester);
     expect(await send(tester, 'fileDrag', [r'C:\Songs\Demo.mid'], const Offset(5, 5)), isTrue);
@@ -134,6 +155,18 @@ void main() {
     expect(await send(tester, 'fileDrag', [r'C:\Downloads\Room.vst3'], const Offset(5, 5)), isTrue);
     expect(c.read(hintProvider), l.fileDropPlugin('Room'));
     await send(tester, 'fileDragLeave');
+    for (final (name, hint) in [
+      ('Tune.flm', l.fileDropOpen('Tune')),
+      ('Tune.dawproject', l.fileDropOpen('Tune')),
+      ('Lead.fst', l.fileDropPreset('Lead')),
+      ('Chords.fsc', l.fileDropScore('Chords')),
+      ('Tune.cpr', l.fileDropClosed('Tune', 'Cubase')),
+      ('Tune.band', l.fileDropClosed('Tune', 'GarageBand')),
+    ]) {
+      expect(await send(tester, 'fileDrag', ['C:\\Songs\\$name'], const Offset(5, 5)), isTrue, reason: name);
+      expect(c.read(hintProvider), hint);
+      await send(tester, 'fileDragLeave');
+    }
 
     unawaited(showMm6SettingsDialog(tester.element(find.byType(HintBar))));
     await tester.pumpAndSettle();

@@ -119,12 +119,13 @@ Future<void> placeAudioClip(
 }
 
 /// Double click or Enter on a file: sounds and SoundFonts get a channel,
-/// projects open (asking about unsaved changes), MIDI files import.
+/// projects open (asking about unsaved changes), MIDI files, scores and
+/// presets are added to the project.
 Future<void> activateEntry(BuildContext context, WidgetRef ref, BrowserEntry e) async {
   switch (e.kind) {
     case EntryKind.audio || EntryKind.builtin || EntryKind.soundFont:
       await addChannelFromBrowser(context, ref, e);
-    case EntryKind.project:
+    case EntryKind.project || EntryKind.preset || EntryKind.score || EntryKind.archive || EntryKind.closed:
       await ProjectActions(context, ref).open(e.path);
     case EntryKind.midi:
       await ProjectActions(context, ref).importMidi(e.path);

@@ -248,7 +248,7 @@ Project withMidiSong(
       final start = at(n.start);
       final length = math.max(1, at(n.end) - start);
       final key = drums ? kitBaseKey + kitPadForGm(n.key) : n.key;
-      list.add(Note(start: start, length: length, key: key, velocity: n.velocity / 127));
+      list.add(Note(start: start, length: length, key: key, velocity: n.velocity / 127, pan: n.pan, slide: n.slide));
       end = math.max(end, start + length);
     }
     notes[id] = List.unmodifiable(list..sort((a, b) => a.start.compareTo(b.start)));

@@ -29,7 +29,7 @@ The installer is `MusicMaker6-1.0.0-x64-setup.exe`. It needs 64-bit Windows 10 (
 
 It is not signed, so Windows SmartScreen warns about an unknown publisher. "More info" and then "Run anyway" starts it.
 
-At the first start a short guide opens. **Help › Open the sample song** loads a finished song to listen to and take apart.
+A tour shows what is where at every start, until **Don't show again** is ticked or it was watched to the end. **Skip tour** ends it, and **Help › Take the tour** brings it back. **Help › Open the sample song** loads a finished song to listen to and take apart.
 
 ## Plug-ins
 
@@ -44,7 +44,25 @@ Plug-ins run inside the app, so one that crashes takes the app down with it. Aut
 
 ## Projects of other programs
 
-**File › Open** takes `.flp` (FL Studio), `.rpp` (REAPER), `.als` (Ableton Live), `.mmp` and `.mmpz` (LMMS); they can be dropped on the window as well. The song becomes a new project, and the original file is not changed. Notes, clips, sounds, tempo, mixer, sends, plug-ins with their settings and most automation come along. A report lists what could not.
+**File › Open** takes all of these, and they can be dropped on the window as well. The same table is in the app under **Help › Supported file formats**.
+
+| File | From | What happens |
+|---|---|---|
+| `.flp` | FL Studio | opens as a new project |
+| `.flm` | FL Studio Mobile | opens as a new project |
+| `.als` | Ableton Live | opens as a new project |
+| `.rpp` | REAPER | opens as a new project |
+| `.mmp`, `.mmpz` | LMMS | opens as a new project |
+| `.dawproject` | exported by Cubase 15 (Pro and Artist from 14.0.20), Studio One Pro, Bitwig Studio | opens as a new project |
+| `.zip` | a project of any of these programs with its sounds | opens as a new project |
+| `.fst` | FL Studio presets | added to the open project |
+| `.fsc` | FL Studio scores | notes added to the open project |
+| `.mid`, `.midi` | any program | notes added to the open project |
+
+Notes, clips, sounds, tempo, mixer, sends, plug-ins with their settings and most automation come along. A report lists what could not. The original file is not changed.
+
+**Cubase (`.cpr`), GarageBand (`.band`), Logic Pro (`.logicx`), Pro Tools (`.ptx`) and Studio One (`.song`)** keep their projects in closed formats, so these cannot be opened directly. The app says so and shows, for each program, what to export there and how to bring it here.
+
 
 - Instruments and effects that are part of the other program only run there. The nearest ones here take their place, so the song will sound different. To keep a sound, export it as audio there.
 - Plug-ins have to be installed on this computer too. Until then they stay in the song, silent, with their settings.

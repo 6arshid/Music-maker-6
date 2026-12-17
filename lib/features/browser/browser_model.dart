@@ -5,9 +5,27 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../../services/file_dialogs.dart';
+import '../../services/import/foreign_project.dart' show ClosedProgram;
 
 /// What a browser row stands for.
-enum EntryKind { folder, audio, project, midi, soundFont, builtin }
+enum EntryKind {
+  folder,
+  audio,
+  project,
+  midi,
+  soundFont,
+  builtin,
+
+  /// An FL Studio preset or score.
+  preset,
+  score,
+
+  /// A ZIP file: it may hold a project, or plugins.
+  archive,
+
+  /// A project that only its own program can read.
+  closed,
+}
 
 /// A file, a folder or a built-in sound.
 @immutable
@@ -18,7 +36,11 @@ class BrowserEntry {
   /// app cannot use are null.
   static BrowserEntry? at(String path, {required bool folder}) {
     final name = p.basename(path);
-    if (folder) return BrowserEntry(EntryKind.folder, path, name.isEmpty ? path : name);
+    if (folder) {
+      // Mac programs save some projects as folders.
+      final project = ClosedProgram.of(name) != null;
+      return BrowserEntry(project ? EntryKind.closed : EntryKind.folder, path, name.isEmpty ? path : name);
+    }
     final kind = kindOfFile(name);
     return kind == null ? null : BrowserEntry(kind, path, name);
   }
@@ -65,6 +87,10 @@ EntryKind? kindOfFile(String name) {
   if (projectExtensions.contains(e) || foreignExtensions.contains(e)) return EntryKind.project;
   if (midiExtensions.contains(e)) return EntryKind.midi;
   if (soundFontExtensions.contains(e)) return EntryKind.soundFont;
+  if (presetExtensions.contains(e)) return EntryKind.preset;
+  if (scoreExtensions.contains(e)) return EntryKind.score;
+  if (closedExtensions.contains(e)) return EntryKind.closed;
+  if (e == 'zip') return EntryKind.archive;
   return null;
 }
 

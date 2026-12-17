@@ -17,8 +17,11 @@ import 'package:music_maker_6/design/pick_list.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/about/about_dialog.dart';
 import 'package:music_maker_6/features/channel_rack/rack_state.dart';
+import 'package:music_maker_6/features/help/formats.dart';
 import 'package:music_maker_6/features/help/quick_guide.dart';
+import 'package:music_maker_6/features/help/tour.dart';
 import 'package:music_maker_6/features/narration/voicestudio_install_dialog.dart';
+import 'package:music_maker_6/features/project/bring_over.dart';
 import 'package:music_maker_6/features/project/export_dialog.dart';
 import 'package:music_maker_6/features/project/history_dialog.dart';
 import 'package:music_maker_6/features/project/project_actions.dart';
@@ -33,6 +36,7 @@ import 'package:music_maker_6/features/workspace/workspace_view.dart';
 import 'package:music_maker_6/l10n/app_localizations.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:music_maker_6/services/import/foreign_project.dart';
 
 import '../helpers/fake_narration.dart';
 import '../helpers/semantics.dart';
@@ -143,6 +147,26 @@ void main() {
         handle.dispose();
       });
 
+      testWidgets('the tour', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpShell(tester, lang: lang, more: {'narration.enabled': true});
+        unawaited(showTour(context, context as WidgetRef));
+        await few(tester);
+        final next = lang == 'fa' ? LogicalKeyboardKey.arrowLeft : LogicalKeyboardKey.arrowRight;
+        for (var i = 0; i < 11; i++) {
+          found('step ${i + 1}', tester);
+          tester.takeAnnouncements();
+          await tester.sendKeyEvent(next);
+          await few(tester);
+          if (i < 10) expect(tester.takeAnnouncements(), hasLength(1));
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await few(tester);
+        expect(find.byType(Tour), findsNothing);
+        expect(problems, isEmpty);
+        handle.dispose();
+      });
+
       testWidgets('dialogs', (tester) async {
         final handle = tester.ensureSemantics();
         await pumpShell(tester, lang: lang, more: {'narration.enabled': true});
@@ -151,6 +175,8 @@ void main() {
           ('settings', showMm6SettingsDialog),
           ('shortcuts', showShortcutsDialog),
           ('quick guide', showQuickGuide),
+          ('formats', (x) => showFormats(x, x as WidgetRef)),
+          for (final x in ClosedProgram.values) (x.title, (y) => showBringOver(y, x, name: 'Song')),
           ('history', showHistoryDialog),
           ('export', showExportDialog),
           ('about', showMm6AboutDialog),

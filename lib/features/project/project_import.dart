@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/app_dirs.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -19,11 +20,14 @@ import '../automation/target_name.dart';
 import '../plugins/plugin_library.dart';
 import 'document.dart';
 
-typedef ForeignReader = Future<ForeignProject> Function(String path);
+typedef ForeignReader = Future<ForeignProject> Function(String path, {required String mediaDir});
 
 /// Reads projects of other programs; a provider so tests can do without
 /// the worker isolate.
 final foreignReaderProvider = Provider<ForeignReader>((ref) => readForeignProject);
+
+/// The same for FL Studio presets.
+final presetReaderProvider = Provider<Future<DraftSong> Function(String path)>((ref) => readForeignPreset);
 
 /// What came of a project of another program. [missing]: sound files it
 /// uses that are not here.
@@ -37,7 +41,10 @@ Future<ImportReport> importForeignProject(WidgetRef ref, L10n l, String path) as
   final find = pluginMatcher(ref.read(pluginLibraryProvider).plugins);
   late ImportReport report;
   await ref.read(documentProvider.notifier).import(p.basenameWithoutExtension(path), () async {
-    final (:program, song: draft, :seconds) = await ref.read(foreignReaderProvider)(path);
+    final (:program, song: draft, :seconds) = await ref.read(foreignReaderProvider)(
+      path,
+      mediaDir: ref.read(appDirsProvider).media,
+    );
     for (final id in draft.unmeasured.difference(seconds.keys.toSet())) {
       final file = id.startsWith('file:') ? id.substring(5) : null;
       if (file == null || !File(file).existsSync()) continue;
@@ -48,25 +55,69 @@ Future<ImportReport> importForeignProject(WidgetRef ref, L10n l, String path) as
       }
     }
     draft.fit(seconds);
-    final made = draft.finish(
-      names: DraftNames(
-        pattern: (n) => settings.uiDigits(l.patternName(n)),
-        track: (n) => settings.uiDigits(l.trackName(n)),
-        parameter: (project, target) => targetName(l, settings, project, target),
-      ),
-      find: find,
-    );
-    report = (
-      program: program,
-      remarks: draft.remarks.toList(),
-      missing: [
-        for (final file in made.project.mediaFiles.keys)
-          if (!File(file).existsSync()) file,
-      ],
-    );
+    final made = draft.finish(names: _draftNames(l, settings), find: find);
+    report = (program: program, remarks: draft.remarks.toList(), missing: _missingIn(made.project));
     return made;
   });
   return report;
+}
+
+DraftNames _draftNames(L10n l, AppSettings settings) => DraftNames(
+  pattern: (n) => settings.uiDigits(l.patternName(n)),
+  track: (n) => settings.uiDigits(l.trackName(n)),
+  parameter: (project, target) => targetName(l, settings, project, target),
+);
+
+List<String> _missingIn(Project project) => [
+  for (final file in project.mediaFiles.keys)
+    if (!File(file).existsSync()) file,
+];
+
+/// What a preset added to the project.
+typedef PresetReport = ({
+  /// The new channels.
+  List<({int id, String name})> channels,
+
+  /// How many effects there are now on [insert], and how many found no
+  /// free slot.
+  int effects,
+  int insert,
+  int noRoom,
+  List<Remark> remarks,
+  List<String> missing,
+});
+
+/// Adds the FL Studio preset [path] to the open project, as one undo step:
+/// an instrument becomes a channel after channel [after], effects go into
+/// the free slots of [insert]. Throws [ForeignProjectException].
+Future<PresetReport> importForeignPreset(WidgetRef ref, L10n l, String path, {required int insert, int? after}) async {
+  final settings = ref.read(settingsProvider);
+  final find = pluginMatcher(ref.read(pluginLibraryProvider).plugins);
+  final draft = await ref.read(presetReaderProvider)(path);
+  final made = draft.finish(names: _draftNames(l, settings), find: find).project;
+  final from = made.mixer[masterInsert];
+  final effects = [for (final fx in from.slots) ?fx];
+  final added = ref
+      .read(projectProvider.notifier)
+      .addPreset(
+        l.histAddPreset,
+        channels: [
+          // Those without a colour of their own go on with the colours here.
+          for (final (i, ch) in made.channels.indexed) ch.copyWith(color: draft.channels[i].color < 0 ? -1 : ch.color),
+        ],
+        effects: effects,
+        insert: insert,
+        levels: from.copyWith(name: draft.master.name),
+        after: after,
+      );
+  return (
+    channels: [for (final (i, id) in added.channels.indexed) (id: id, name: made.channels[i].name)],
+    effects: added.effects,
+    insert: insert,
+    noRoom: effects.length - added.effects,
+    remarks: draft.remarks.toList(),
+    missing: _missingIn(made),
+  );
 }
 
 /// Finds a plugin of a song among those that are [installed]: by its id, or
@@ -102,14 +153,30 @@ String _plain(String name) => name
     .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 
 /// Tells what is different in a song that came from another program.
-Future<void> showImportReport(BuildContext context, String name, ImportReport report) =>
-    showMm6Dialog<void>(context, (_) => _ImportReportDialog(name: name, report: report));
+Future<void> showImportReport(BuildContext context, String name, ImportReport report) {
+  final l = L10n.of(context);
+  return showMm6Dialog<void>(
+    context,
+    (_) => _ImportReportDialog(
+      title: l.importTitle(report.program.title),
+      intro: l.importIntro(name),
+      remarks: report.remarks,
+    ),
+  );
+}
+
+/// The same for a preset: [intro] says what came of it.
+Future<void> showPresetReport(BuildContext context, String intro, List<Remark> remarks) => showMm6Dialog<void>(
+  context,
+  (_) => _ImportReportDialog(title: L10n.of(context).presetTitle, intro: intro, remarks: remarks),
+);
 
 class _ImportReportDialog extends ConsumerWidget {
-  const _ImportReportDialog({required this.name, required this.report});
+  const _ImportReportDialog({required this.title, required this.intro, required this.remarks});
 
-  final String name;
-  final ImportReport report;
+  final String title;
+  final String intro;
+  final List<Remark> remarks;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -118,7 +185,7 @@ class _ImportReportDialog extends ConsumerWidget {
     final t = context.type;
     final s = ref.watch(settingsProvider);
     List<Remark> of(RemarkKind kind) => [
-      for (final r in report.remarks)
+      for (final r in remarks)
         if (r.kind == kind) r,
     ];
     (String, String) text(RemarkKind kind) => switch (kind) {
@@ -153,7 +220,7 @@ class _ImportReportDialog extends ConsumerWidget {
     // These are one sentence each.
     const single = {RemarkKind.session, RemarkKind.sessionLeft, RemarkKind.merged};
     return Mm6Dialog(
-      title: l.importTitle(report.program.title),
+      title: title,
       closeLabel: l.dialogOk,
       width: 600,
       bottom: Padding(
@@ -173,7 +240,7 @@ class _ImportReportDialog extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.importIntro(name), style: t.body.copyWith(color: c.text1)),
+            Text(intro, style: t.body.copyWith(color: c.text1)),
             for (final kind in order)
               if (of(kind) case final list when list.isNotEmpty) ...[
                 const SizedBox(height: Sp.x5),

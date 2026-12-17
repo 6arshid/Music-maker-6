@@ -15,6 +15,8 @@ import '../../model/project_notifier.dart';
 import '../about/about_dialog.dart';
 import '../channel_rack/rack_state.dart';
 import '../design_board/design_board.dart';
+import '../help/formats.dart';
+import '../help/tour.dart';
 import '../narration/narration_prefs.dart';
 import '../piano_roll/piano_roll_state.dart';
 import '../playlist/playlist_state.dart';
@@ -160,6 +162,8 @@ class AppMenu extends ConsumerWidget {
       SubmenuButton(
         menuChildren: [
           _Item(AppCommand.quickGuide, l.menuGuide, run),
+          MenuItemButton(onPressed: () => showTour(context, ref), child: Text(l.tourMenu)),
+          MenuItemButton(onPressed: () => showFormats(context, ref), child: Text(l.formatsMenu)),
           MenuItemButton(onPressed: () => actions().openSampleSong(), child: Text(l.menuSampleSong)),
           _Item(AppCommand.shortcutList, l.menuKeys, run),
           const _MenuDivider(),

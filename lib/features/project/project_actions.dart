@@ -16,14 +16,21 @@ import '../../design/dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
+import '../../services/import/bundle.dart';
+import '../../services/import/draft.dart' show RemarkKind;
 import '../../services/import/foreign_project.dart';
 import '../../services/midi_file.dart';
 import '../../services/project_file.dart';
+import '../channel_rack/rack_state.dart';
+import '../mixer/mixer_state.dart';
 import '../playlist/playlist_state.dart';
+import '../plugins/plugin_install.dart';
+import '../plugins/plugin_library.dart';
 import '../shortcuts/commands.dart';
 import '../shortcuts/shortcuts_state.dart';
 import '../transport/transport_state.dart';
 import '../workspace/workspace_state.dart';
+import 'bring_over.dart';
 import 'document.dart';
 import 'export_dialog.dart';
 import 'midi_exchange.dart';
@@ -120,18 +127,26 @@ class ProjectActions {
     }
   }
 
-  /// Opens [path], or asks for a project file. Projects of other programs
-  /// become new ones.
+  /// Opens [path], or asks for a file. Projects of other programs, also
+  /// those in a ZIP file, become new ones; presets, scores and MIDI files
+  /// are added to the open project.
   Future<void> open([String? path]) async {
-    if (_busy || !await confirmDiscard() || !context.mounted) return;
+    if (_busy) return;
     final target =
         path ??
         await ref.read(openFileDialogProvider)(
-          FileKind(_l.fileKindProjects, const [...projectExtensions, ...foreignExtensions]),
+          FileKind(_l.fileKindProjects, openableExtensions),
           initialDirectory: projectFolder,
         );
     if (target == null || !context.mounted) return;
-    if (ForeignProgram.of(target) != null) return _import(target);
+    if (ClosedProgram.of(target) case final program?) return _bringOver(program, target);
+    if (hasExtension(target, presetExtensions)) return importPreset(target);
+    if (hasExtension(target, const [...scoreExtensions, ...midiExtensions])) return importMidi(target);
+    final zip = hasExtension(target, const ['zip']);
+    final program = ForeignProgram.inside(target);
+    if (zip && program == null) return _openArchive(target);
+    if (!await confirmDiscard() || !context.mounted) return;
+    if (program != null) return _import(target, program);
     try {
       final opened = await runWithProgress(context, _l.docOpening, () => _doc.open(target));
       _notice.show(_l.docOpened(p.basenameWithoutExtension(target)));
@@ -142,7 +157,26 @@ class ProjectActions {
     }
   }
 
-  Future<void> _import(String path) async {
+  /// A ZIP file without a project: it may still hold plugins.
+  Future<void> _openArchive(String path) async {
+    final plugins = projectInZip(path, (name) => hasExtension(name, const ['clap', 'vst3', 'dll'])) != null;
+    if (plugins && ref.read(pluginLibraryProvider).supported) return installPlugins(context, ref, [path]);
+    await showMessageDialog(
+      context,
+      title: _l.docOpenFailed,
+      message: File(path).existsSync() ? _l.importErrEmptyZip(p.basename(path)) : _l.docErrNotFound(path),
+      okLabel: _l.dialogOk,
+    );
+  }
+
+  /// A project nobody else can read: tells how its song gets here all the
+  /// same, and opens what comes of that.
+  Future<void> _bringOver(ClosedProgram program, String path) async {
+    final go = await showBringOver(context, program, name: p.basename(path));
+    if (go && context.mounted) await open();
+  }
+
+  Future<void> _import(String path, ForeignProgram from) async {
     final l = _l;
     final name = p.basenameWithoutExtension(path);
     final ImportReport report;
@@ -151,7 +185,7 @@ class ProjectActions {
     } on ForeignProjectException catch (e) {
       if (e.error == ForeignProjectError.unreadable) ref.read(errorLogProvider).write(e, null, doing: 'import');
       if (!context.mounted) return;
-      final program = ForeignProgram.of(path)!.title;
+      final program = from.title;
       return showMessageDialog(
         context,
         title: l.docOpenFailed,
@@ -238,30 +272,94 @@ class ProjectActions {
     }
   }
 
+  /// Adds an FL Studio preset to the project: an instrument as a new
+  /// channel, effects on the selected insert of the mixer.
+  Future<void> importPreset(String path) async {
+    if (_busy) return;
+    final l = _l;
+    final file = p.basename(path);
+    final s = ref.read(settingsProvider);
+    final selected = ref.read(rackViewProvider).selected;
+    final PresetReport report;
+    try {
+      report = await runWithProgress(
+        context,
+        l.docOpening,
+        () => importForeignPreset(
+          ref,
+          l,
+          path,
+          insert: ref.read(mixerSelectionProvider),
+          after: ref.read(projectProvider).channels.where((x) => selected.contains(x.id)).lastOrNull?.id,
+        ),
+      );
+    } on ForeignProjectException catch (e) {
+      if (e.error == ForeignProjectError.unreadable) ref.read(errorLogProvider).write(e, null, doing: 'preset');
+      if (!context.mounted) return;
+      return showMessageDialog(
+        context,
+        title: l.presetTitle,
+        message: e.error == ForeignProjectError.notFound ? l.docErrNotFound(path) : l.presetErrUnreadable(file),
+        okLabel: l.dialogOk,
+      );
+    }
+    if (!context.mounted) return;
+    final (:channels, :effects, :insert, :noRoom, :remarks, :missing) = report;
+    final where = insertName(l, s, ref.read(projectProvider).mixer[insert], insert);
+    final done = [
+      if (channels.length == 1) l.presetChannel(channels.single.name),
+      if (channels.length > 1) l.presetChannels(s.uiDigits('${channels.length}')),
+      if (effects > 0) l.presetEffects(s.uiDigits('$effects'), where),
+      if (noRoom > 0) l.presetNoRoom(s.uiDigits('$noRoom'), where),
+    ];
+    if (channels.isNotEmpty) {
+      ref.read(rackViewProvider.notifier).select(channels.last.id);
+      ref.read(workspaceProvider.notifier).show(PanelId.channelRack);
+    }
+    if (effects > 0) ref.read(workspaceProvider.notifier).show(PanelId.mixer);
+    if (channels.isEmpty && effects == 0) {
+      if (noRoom == 0) done.add(l.presetNothing(file));
+      return showPresetReport(context, done.join('\n'), remarks);
+    }
+    // That the sound is the nearest one here is the rule, and fits in a
+    // line; what is missing or left out gets a list.
+    const usual = {RemarkKind.replaced, RemarkKind.sound};
+    final near = remarks.isNotEmpty && remarks.every((r) => usual.contains(r.kind));
+    _notice.show([...done, if (near) l.presetNear].join(' '));
+    if (remarks.isNotEmpty && !near) await showPresetReport(context, done.join('\n'), remarks);
+    if (missing.isNotEmpty && context.mounted) await showMissingFiles(context, missing);
+  }
+
   // ---- MIDI ---------------------------------------------------------------
 
-  /// Reads a MIDI file ([file], or one the user picks) and adds its parts
-  /// (one undo step), optionally with its tempo and time signature.
+  /// Reads a MIDI file or an FL Studio score ([file], or one the user
+  /// picks) and adds its parts (one undo step), optionally with its tempo
+  /// and time signature.
   Future<void> importMidi([String? file]) async {
     final path =
         file ??
         await ref.read(openFileDialogProvider)(
-          FileKind(_l.fileKindMidi, midiExtensions),
+          FileKind(_l.fileKindMidi, const [...midiExtensions, ...scoreExtensions]),
           initialDirectory: projectFolder,
         );
     if (path == null || !context.mounted) return;
     final name = p.basenameWithoutExtension(path);
+    final score = hasExtension(path, scoreExtensions);
+    final title = score ? _l.scoreImportTitle : _l.midiImportTitle;
     final MidiSong song;
     try {
-      final bytes = await File(path).readAsBytes();
-      song = await decodeMidiInBackground(bytes);
+      song = score ? await readForeignScore(path) : await decodeMidiInBackground(await File(path).readAsBytes());
     } on Object catch (e) {
       final why = e is MidiFormatException ? e.message : '$e';
       if (context.mounted) {
         await showMessageDialog(
           context,
-          title: _l.midiImportTitle,
-          message: _l.midiReadFailed(p.basename(path), why),
+          title: title,
+          message: switch (e) {
+            ForeignProjectException(error: ForeignProjectError.notFound) => _l.docErrNotFound(path),
+            ForeignProjectException() => _l.scoreErrUnreadable(p.basename(path)),
+            _ => _l.midiReadFailed(p.basename(path), why),
+          },
           okLabel: _l.dialogOk,
         );
       }
@@ -269,19 +367,19 @@ class ProjectActions {
     }
     if (!context.mounted) return;
     if (song.noteCount == 0) {
-      await showMessageDialog(
-        context,
-        title: _l.midiImportTitle,
-        message: _l.midiNoNotes(p.basename(path)),
-        okLabel: _l.dialogOk,
-      );
+      await showMessageDialog(context, title: title, message: _l.midiNoNotes(p.basename(path)), okLabel: _l.dialogOk);
       return;
     }
     final project = ref.read(projectProvider);
     final empty = project.patterns.every((pat) => pat.notes.isEmpty);
     final useTempo = await showMm6Dialog<bool>(
       context,
-      (_) => _MidiImportDialog(fileName: p.basename(path), song: song, useTempo: empty && song.tempo != null),
+      (_) => _MidiImportDialog(
+        title: title,
+        fileName: p.basename(path),
+        song: song,
+        useTempo: empty && song.tempo != null,
+      ),
     );
     if (useTempo == null || !context.mounted) return;
     final s = ref.read(settingsProvider);
@@ -289,7 +387,7 @@ class ProjectActions {
     ref
         .read(projectProvider.notifier)
         .edit(
-          _l.histImportMidi,
+          score ? _l.histImportScore : _l.histImportMidi,
           (p0) => withMidiSong(
             p0,
             song,
@@ -552,8 +650,9 @@ class _MissingFilesDialogState extends ConsumerState<_MissingFilesDialog> {
 /// What a MIDI file holds, and whether to take on its tempo. Resolves to
 /// that choice, or null when cancelled.
 class _MidiImportDialog extends ConsumerStatefulWidget {
-  const _MidiImportDialog({required this.fileName, required this.song, required this.useTempo});
+  const _MidiImportDialog({required this.title, required this.fileName, required this.song, required this.useTempo});
 
+  final String title;
   final String fileName;
   final MidiSong song;
   final bool useTempo;
@@ -576,7 +675,7 @@ class _MidiImportDialogState extends ConsumerState<_MidiImportDialog> {
     final parts = song.parts.where((x) => x.notes.isNotEmpty).length;
     final tempo = song.tempo;
     return Mm6Dialog(
-      title: l.midiImportTitle,
+      title: widget.title,
       closeLabel: l.dialogCancel,
       width: 480,
       child: Padding(

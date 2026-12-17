@@ -16,7 +16,14 @@ class MidiFormatException implements Exception {
 
 @immutable
 class MidiNote {
-  const MidiNote({required this.start, required this.length, required this.key, required this.velocity});
+  const MidiNote({
+    required this.start,
+    required this.length,
+    required this.key,
+    required this.velocity,
+    this.pan = 0,
+    this.slide = false,
+  });
 
   /// Ticks of the file's resolution.
   final int start;
@@ -26,6 +33,11 @@ class MidiNote {
   /// 1..127.
   final int velocity;
 
+  /// -1..1, and whether it bends the note before it. MIDI files have
+  /// neither; the scores of other programs do.
+  final double pan;
+  final bool slide;
+
   int get end => start + length;
 
   @override
@@ -34,10 +46,12 @@ class MidiNote {
       other.start == start &&
       other.length == length &&
       other.key == key &&
-      other.velocity == velocity;
+      other.velocity == velocity &&
+      other.pan == pan &&
+      other.slide == slide;
 
   @override
-  int get hashCode => Object.hash(start, length, key, velocity);
+  int get hashCode => Object.hash(start, length, key, velocity, pan, slide);
 
   @override
   String toString() => 'MidiNote($start+$length k$key v$velocity)';

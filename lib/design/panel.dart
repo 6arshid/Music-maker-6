@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
@@ -71,20 +73,30 @@ class PanelHeader extends StatelessWidget {
             ),
             // Takes all the room there is, so the actions sit at the edge.
             Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: ExcludeSemantics(
-                      child: Text(
-                        label,
-                        style: t.label.copyWith(color: c.text2),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    Flexible(
+                      child: ExcludeSemantics(
+                        child: Text(
+                          label,
+                          style: t.label.copyWith(color: c.text2),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
                       ),
                     ),
-                  ),
-                  if (leading != null) ...[const SizedBox(width: Sp.x3), leading!],
-                ],
+                    if (leading != null) ...[
+                      const SizedBox(width: Sp.x3),
+                      // In a narrow panel the title goes first; what does not
+                      // fit even then can be scrolled to.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: math.max(0, box.maxWidth - Sp.x3)),
+                        child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: leading),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
             ...actions,

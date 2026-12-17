@@ -1,10 +1,15 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../midi_file.dart';
 import 'ableton.dart';
+import 'bundle.dart';
+import 'dawproject.dart';
 import 'draft.dart';
+import 'fl_mobile.dart';
 import 'fl_studio.dart';
 import 'lmms.dart';
 import 'reaper.dart';
@@ -13,9 +18,14 @@ import 'samples.dart';
 /// The programs whose projects can be opened.
 enum ForeignProgram {
   flStudio('FL Studio'),
+  flStudioMobile('FL Studio Mobile'),
   reaper('REAPER'),
   ableton('Ableton Live'),
-  lmms('LMMS');
+  lmms('LMMS'),
+
+  /// Not one program but what several write for each other: Cubase 14,
+  /// Studio One, Bitwig Studio and more.
+  dawProject('DAWproject');
 
   const ForeignProgram(this.title);
 
@@ -24,9 +34,42 @@ enum ForeignProgram {
   /// Which program [path] is from, by its extension; null = none of them.
   static ForeignProgram? of(String path) => switch (p.extension(path).toLowerCase()) {
     '.flp' => flStudio,
+    '.flm' => flStudioMobile,
     '.rpp' => reaper,
     '.als' => ableton,
     '.mmp' || '.mmpz' => lmms,
+    '.dawproject' => dawProject,
+    _ => null,
+  };
+
+  /// The same for a ZIP file: which program the project in it is from. Its
+  /// list of files has to be read for that.
+  static ForeignProgram? inside(String path) {
+    if (p.extension(path).toLowerCase() != '.zip') return of(path);
+    final project = projectInZip(path, (name) => of(name) != null);
+    return project == null ? null : of(project);
+  }
+}
+
+/// Programs that keep their projects to themselves: nobody outside knows
+/// how they are written, but they have ways to pass a song on.
+enum ClosedProgram {
+  cubase('Cubase'),
+  garageBand('GarageBand'),
+  logic('Logic Pro'),
+  proTools('Pro Tools'),
+  studioOne('Studio One');
+
+  const ClosedProgram(this.title);
+
+  final String title;
+
+  static ClosedProgram? of(String path) => switch (p.extension(path).toLowerCase()) {
+    '.cpr' => cubase,
+    '.band' => garageBand,
+    '.logicx' || '.logic' => logic,
+    '.ptx' || '.ptf' => proTools,
+    '.song' => studioOne,
     _ => null,
   };
 }
@@ -59,24 +102,58 @@ typedef ForeignProject = ({ForeignProgram program, DraftSong song, Map<String, d
 
 /// Reads a project of another program in a worker isolate. The file is only
 /// read. Throws [ForeignProjectException].
-Future<ForeignProject> readForeignProject(String path) => Isolate.run(() => readForeignProjectSync(path));
+///
+/// Sounds that come inside the file are unpacked into [mediaDir].
+Future<ForeignProject> readForeignProject(String path, {required String mediaDir}) =>
+    Isolate.run(() => readForeignProjectSync(path, mediaDir: mediaDir));
 
-ForeignProject readForeignProjectSync(String path, {List<String>? libraries}) {
-  final program = ForeignProgram.of(path);
-  if (program == null) throw const ForeignProjectException(ForeignProjectError.unreadable, 'unknown extension');
-  final read = switch (program) {
-    ForeignProgram.flStudio => readFlStudio,
-    ForeignProgram.reaper => readReaper,
-    ForeignProgram.ableton => readAbleton,
-    ForeignProgram.lmms => readLmms,
-  };
-  try {
-    final song = read(
-      File(path).readAsBytesSync(),
-      folder: p.dirname(p.absolute(path)),
-      libraries: libraries ?? soundFolders(program),
-    );
+ForeignProject readForeignProjectSync(String path, {required String mediaDir, List<String>? libraries}) {
+  return _guarded(() {
+    var file = path;
+    if (p.extension(path).toLowerCase() == '.zip') {
+      final unpacked = unpackProject(path, mediaDir, (name) => ForeignProgram.of(name) != null);
+      if (unpacked == null) throw const FormatException('there is no project in it');
+      file = unpacked;
+    }
+    final program = ForeignProgram.of(file);
+    if (program == null) throw const FormatException('unknown extension');
+    final from = libraries ?? soundFolders(program);
+    DraftSong read(DraftSong Function(Uint8List bytes, {required String folder, List<String> libraries}) reader) =>
+        reader(File(file).readAsBytesSync(), folder: p.dirname(p.absolute(file)), libraries: from);
+    final song = switch (program) {
+      ForeignProgram.flStudio => read(readFlStudio),
+      ForeignProgram.flStudioMobile => read(readFlMobile),
+      ForeignProgram.reaper => read(readReaper),
+      ForeignProgram.ableton => read(readAbleton),
+      ForeignProgram.lmms => read(readLmms),
+      ForeignProgram.dawProject => readDawProject(file, mediaDir: mediaDir, libraries: from),
+    };
     return (program: program, song: song, seconds: {for (final id in song.unmeasured) id: ?secondsOf(id)});
+  });
+}
+
+/// Reads an FL Studio preset (`.fst`): its instruments are channels of the
+/// song, its effects are on the master. Throws [ForeignProjectException].
+Future<DraftSong> readForeignPreset(String path) => Isolate.run(() => readForeignPresetSync(path));
+
+DraftSong readForeignPresetSync(String path, {List<String>? libraries}) => _guarded(
+  () => readFlPreset(
+    File(path).readAsBytesSync(),
+    folder: p.dirname(p.absolute(path)),
+    libraries: libraries ?? soundFolders(ForeignProgram.flStudio),
+    name: p.basenameWithoutExtension(path),
+  ),
+);
+
+/// Reads an FL Studio score (`.fsc`). Throws [ForeignProjectException].
+Future<MidiSong> readForeignScore(String path) => Isolate.run(() => readForeignScoreSync(path));
+
+MidiSong readForeignScoreSync(String path) =>
+    _guarded(() => readFlScore(File(path).readAsBytesSync(), name: p.basenameWithoutExtension(path)));
+
+T _guarded<T>(T Function() read) {
+  try {
+    return read();
   } on LockedProject {
     throw const ForeignProjectException(ForeignProjectError.locked);
   } on PathNotFoundException catch (e) {
@@ -116,6 +193,13 @@ List<String> soundFolders(ForeignProgram program, [Map<String, String>? environm
         p.join(documents, 'Image-Line', 'Downloads'),
       ],
     ],
+    ForeignProgram.flStudioMobile => [
+      if (documents != null) ...[
+        p.join(documents, 'Image-Line', 'Downloads', 'FL Studio Mobile Factory Data'),
+        p.join(documents, 'Image-Line', 'FL Studio Mobile'),
+        p.join(documents, 'Image-Line', 'FL Studio Mobile 3'),
+      ],
+    ],
     ForeignProgram.ableton => [
       if (documents != null) p.join(documents, 'Ableton', 'User Library'),
       if (at('ProgramData') case final data?)
@@ -128,7 +212,7 @@ List<String> soundFolders(ForeignProgram program, [Map<String, String>? environm
       ],
       for (final x in programs) p.join(x, 'LMMS', 'data', 'samples'),
     ],
-    ForeignProgram.reaper => const <String>[],
+    ForeignProgram.reaper || ForeignProgram.dawProject => const <String>[],
   };
   return [
     for (final x in folders)

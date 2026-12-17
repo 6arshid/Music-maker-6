@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/song_settings.dart';
 import 'package:music_maker_6/services/import/ableton.dart';
+import 'package:music_maker_6/services/import/bundle.dart';
+import 'package:music_maker_6/services/import/dawproject.dart';
 import 'package:music_maker_6/services/import/draft.dart';
+import 'package:music_maker_6/services/import/fl_mobile.dart';
 import 'package:music_maker_6/services/import/fl_studio.dart';
 import 'package:music_maker_6/services/import/lmms.dart';
 import 'package:music_maker_6/services/import/reaper.dart';
@@ -256,6 +259,219 @@ void main() {
       for (final cut in [10, 30, bytes.length ~/ 2, bytes.length - 3]) {
         expect(() => readFlStudio(Uint8List.sublistView(bytes, 0, cut), folder: ''), throwsFormatException);
       }
+    });
+
+    test('text of old versions is in one byte a letter', () {
+      final old = FlpFile(version: '9.0.0')
+        ..channel(0, type: 2, name: 'Caf\u00e9', plugin: '3x Osc')
+        ..pattern(1, 'Intro', [(0, 96, 60, 0)])
+        ..playlist([(0, 384, 20481, 0)], size: 32);
+      final draft = readFlStudio(old.take(), folder: dir.path);
+      expect([for (final c in draft.channels) c.name], ['Caf\u00e9']);
+      expect(draft.patterns.single.name, 'Intro');
+    });
+
+    test('a preset of an instrument is a channel', () {
+      final synth = FlpFile()..preset('3x Osc', '', instrument: true);
+      final draft = readFlPreset(synth.take(), folder: dir.path, name: 'Warm Pad');
+      final channel = finish(draft).project.channels.single;
+      expect((channel.name, channel.instrument.isSynth), ('Warm Pad', true));
+      expect(draft.master.effects, isEmpty);
+
+      final sampler = FlpFile()..channel(3, name: 'Snare 4', sample: 'sn.wav', insert: 9);
+      final made = finish(readFlPreset(sampler.take(), folder: dir.path)).project.channels.single;
+      expect((made.name, made.sampleId, made.params.insert), ('Snare 4', 'file:${p.join(dir.path, 'sn.wav')}', 0));
+    });
+
+    test('a preset of effects goes to the master', () {
+      final one = FlpFile()..preset('Fruity Reeverb 2', 'Hall', instrument: false);
+      expect(readFlPreset(one.take(), folder: '').master.effects.single.kind, 'Nave');
+
+      final rack = FlpFile()
+        ..mixer([
+          (
+            name: 'Vocals',
+            to: const {},
+            slots: [
+              ('Fruity Soft Clipper', i32([100, 160])),
+              ('Fruity Reeverb 2', const <int>[]),
+            ],
+          ),
+        ], const []);
+      final draft = readFlPreset(rack.take(), folder: '');
+      expect(draft.channels, isEmpty);
+      expect(draft.master.name, 'Vocals');
+      expect([for (final x in draft.master.effects) x.kind], ['Ceiling', 'Nave']);
+    });
+
+    test('a score has a part for each channel', () {
+      final score = FlpFile()..pattern(1, 'x', [(0, 48, 60, 2), (96, 0, 64, 2), (0, 96, 40, 5)]);
+      final song = readFlScore(score.take(), name: 'Chords');
+      expect((song.ppq, song.name, song.parts.length), (96, 'Chords', 2));
+      final [first, second] = song.parts;
+      expect(
+        [for (final n in first.notes) (n.start, n.length, n.key, n.velocity)],
+        [(0, 48, 60, 100), (96, 24, 64, 100)],
+      );
+      expect(second.notes.single.key, 40);
+      expect(() => readFlScore(Uint8List.fromList([1, 2, 3])), throwsFormatException);
+    });
+  });
+
+  group('FL Studio Mobile', () {
+    test('a song', () {
+      final voice = file('voice.wav', 3);
+      final draft = readFlMobile(mobileFile(), folder: dir.path);
+      final (:project, :song) = finish(draft);
+      expect((song.tempo, song.beatsPerBar, song.beatUnit), (90, 3, 4));
+
+      final bass = project.channels.firstWhere((c) => c.name == 'Bass');
+      final kick = project.channels.firstWhere((c) => c.name == 'Boom');
+      expect(project.channels, hasLength(2));
+      expect(kick.sampleId, 'builtin:kick');
+      expect(bass.instrument.isSynth, isTrue);
+
+      // Its insert leads to the bus, the bus to the master.
+      final own = project.mixer[bass.params.insert];
+      expect(own.name, 'Bass');
+      expect(own.volume, closeTo(unityVolume, 1e-6));
+      expect(own.slots.nonNulls.single.spec.name, 'Nave');
+      final bus = own.routes.single.to;
+      expect(project.mixer[bus].name, 'Bus');
+      expect(project.mixer[bus].volume, lessThan(unityVolume));
+      expect(project.mixer[bus].routes.single.to, masterInsert);
+
+      final parts = of(project, ClipKind.pattern)..sort((a, b) => a.start - b.start);
+      expect([for (final c in parts) (c.start, c.length)], [(0, 3 * ppq), (3 * ppq, 3 * ppq)]);
+      final beat = project.patternById(parts.first.patternId)!.notes[kick.id]!;
+      expect([for (final n in beat) (n.start, n.key)], [(0, 60), (ppq, 60)], reason: 'and none for the empty pad');
+      expect(beat.first.velocity, 1);
+      expect(project.patternById(parts.last.patternId)!.notes[bass.id]!.single.key, 36);
+
+      final sound = of(project, ClipKind.audio).single;
+      expect((sound.sampleId, sound.start, sound.length), ('file:$voice', ppq, 2 * ppq));
+      final curve = of(project, ClipKind.automation).single;
+      expect(curve.target, insertTarget(bass.params.insert, 'vol'));
+      expect(remarks(draft, RemarkKind.automation), {'Bass · LFO'});
+    });
+
+    test('damaged', () {
+      final bytes = mobileFile();
+      for (final cut in [2, 8, bytes.length ~/ 2, bytes.length - 3]) {
+        expect(() => readFlMobile(Uint8List.sublistView(bytes, 0, cut), folder: ''), throwsFormatException);
+      }
+    });
+  });
+
+  group('DAWproject', () {
+    String write(Uint8List bytes) => (File(p.join(dir.path, 'song.dawproject'))..writeAsBytesSync(bytes)).path;
+
+    test('an arrangement', () {
+      final media = p.join(dir.path, 'media');
+      final draft = readDawProject(write(dawProjectFile()), mediaDir: media);
+      final (:project, :song) = finish(draft);
+      expect((song.tempo, song.beatsPerBar, song.beatUnit), (100, 3, 4));
+
+      final lead = project.channels.single;
+      expect(lead.name, 'Lead');
+      expect(lead.instrument.plugin!.ref.id, 'ABCDEF019182FAEB4D65416253796E74');
+      expect(lead.instrument.plugin!.state, isNotNull, reason: 'its settings wait for it');
+      expect(remarks(draft, RemarkKind.missingPlugin), {'Big Synth'});
+
+      final insert = project.mixer[lead.params.insert];
+      expect(insert.pan, -0.5);
+      final eq = insert.slots.nonNulls.single;
+      expect(eq.spec.name, 'Contour');
+      double value(String key) => eq.params[eq.spec.params.indexWhere((x) => x.key == key)];
+      expect([value('b1On'), value('b1Type'), value('b1Freq')], [1, 3, 90]);
+      expect([value('b2On'), value('b2Gain'), value('b2Q'), value('b3On')], [1, -4, 2, 0]);
+      final room = [for (var i = 0; i < mixerInsertCount; i++) i].firstWhere((i) => project.mixer[i].name == 'Room');
+      expect(insert.route(masterInsert), isNotNull);
+      expect(insert.route(room)!.level, 0.5);
+
+      final riff = of(project, ClipKind.pattern).single;
+      expect((riff.start, riff.length), (3 * ppq, 8 * ppq));
+      final pattern = project.patternById(riff.patternId)!;
+      expect(pattern.lengthTicks, 4 * ppq, reason: 'it loops by itself');
+      expect([for (final n in pattern.notes[lead.id]!) (n.start, n.key)], [(0, 60), (2 * ppq, 64)]);
+
+      final loop = of(project, ClipKind.audio).single;
+      expect((loop.start, loop.length, loop.mode), (0, 3 * ppq, StretchMode.stretch));
+      expect(loop.timeRatio, closeTo(1.8, 1e-6), reason: 'three beats at 100 BPM out of one second');
+      expect(loop.fadeIn, ppq ~/ 2);
+      final sound = loop.sampleId!.substring(5);
+      expect(p.isWithin(media, sound), isTrue);
+      expect(File(sound).existsSync(), isTrue);
+
+      final targets = {for (final c in of(project, ClipKind.automation)) c.target};
+      expect(targets, {tempoTarget, insertTarget(lead.params.insert, 'vol')});
+      expect(project.arrangement.markers.single.name, 'Verse');
+      expect(remarks(draft, RemarkKind.sessionLeft), {'2'});
+    });
+
+    test('only scenes: they follow each other', () {
+      final draft = readDawProject(write(dawProjectFile(arranged: false)), mediaDir: dir.path);
+      final (:project, song: _) = finish(draft);
+      final parts = of(project, ClipKind.pattern)..sort((a, b) => a.start - b.start);
+      expect([for (final c in parts) (c.start, c.length)], [(0, 3 * ppq), (3 * ppq, 3 * ppq)]);
+      expect([for (final m in project.arrangement.markers) m.name], ['One', 'Two']);
+      expect(draft.remarks.any((r) => r.kind == RemarkKind.session), isTrue);
+    });
+
+    test('something else', () {
+      expect(
+        () => readDawProject(
+          write(
+            zipOf({
+              'a.txt': [1],
+            }),
+          ),
+          mediaDir: dir.path,
+        ),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('a ZIP file', () {
+    bool isProject(String name) => name.endsWith('.flp');
+
+    test('is looked into, and its project unpacked with its sounds', () {
+      final zip = p.join(dir.path, 'My Tune.zip');
+      File(zip).writeAsBytesSync(
+        zipOf({
+          'Tune/tune.flp': [1, 2],
+          'Tune/sounds/kick.wav': wavOf(1),
+          'Tune/readme.txt': [1],
+          'Tune/Backup/tune (autosaved).flp': [1, 2, 3],
+          '__MACOSX/._tune.flp': [1],
+          '../outside.wav': wavOf(1),
+        }),
+      );
+      expect(projectInZip(zip, isProject), 'Tune/tune.flp');
+      final media = p.join(dir.path, 'media');
+      final out = unpackProject(zip, media, isProject)!;
+      expect(p.basename(out), 'tune.flp');
+      expect(p.isWithin(media, out), isTrue);
+      final here = [
+        for (final f in Directory(dir.path).listSync(recursive: true))
+          if (f is File) p.basename(f.path),
+      ]..sort();
+      expect(here, ['My Tune.zip', 'kick.wav', 'tune.flp']);
+      expect(unpackProject(zip, media, isProject), out, reason: 'a second time finds them there');
+    });
+
+    test('without one, or none at all', () {
+      final zip = p.join(dir.path, 'a.zip');
+      File(zip).writeAsBytesSync(
+        zipOf({
+          'a.txt': [1],
+        }),
+      );
+      expect(projectInZip(zip, isProject), isNull);
+      File(zip).writeAsBytesSync([1, 2, 3]);
+      expect(projectInZip(zip, isProject), isNull);
+      expect(projectInZip(p.join(dir.path, 'gone.zip'), isProject), isNull);
     });
   });
 }

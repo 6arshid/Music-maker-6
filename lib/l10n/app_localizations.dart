@@ -8779,6 +8779,528 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Enter the key of one service in the settings, open the assistant and write what you want. It makes channels, patterns and narration you can change yourself afterwards.'**
   String get guideAssistantText;
+
+  /// No description provided for @histAddPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add preset'**
+  String get histAddPreset;
+
+  /// No description provided for @histImportScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Import score'**
+  String get histImportScore;
+
+  /// No description provided for @presetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'FL Studio preset'**
+  String get presetTitle;
+
+  /// No description provided for @presetChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was added to the Channel Rack.'**
+  String presetChannel(String name);
+
+  /// No description provided for @presetChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels were added to the Channel Rack.'**
+  String presetChannels(String count);
+
+  /// No description provided for @presetEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects added to {insert}: {count}.'**
+  String presetEffects(String insert, String count);
+
+  /// No description provided for @presetNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects without a free slot on {insert}: {count}.'**
+  String presetNoRoom(String insert, String count);
+
+  /// No description provided for @presetNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” holds nothing this app can use.'**
+  String presetNothing(String name);
+
+  /// No description provided for @presetNear.
+  ///
+  /// In en, this message translates to:
+  /// **'The original belongs to FL Studio, so this is the nearest one here.'**
+  String get presetNear;
+
+  /// No description provided for @presetErrUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” could not be read. It is damaged, or it is not an FL Studio preset.'**
+  String presetErrUnreadable(String name);
+
+  /// No description provided for @scoreImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import score'**
+  String get scoreImportTitle;
+
+  /// No description provided for @scoreErrUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” could not be read. It is damaged, or it is not an FL Studio score.'**
+  String scoreErrUnreadable(String name);
+
+  /// No description provided for @importErrEmptyZip.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” holds no project of another program and no plug-in. If there is a Music Maker 6 project in it, unpack the ZIP file first.'**
+  String importErrEmptyZip(String name);
+
+  /// No description provided for @browserAddPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the project'**
+  String get browserAddPreset;
+
+  /// No description provided for @browserImportScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Import score'**
+  String get browserImportScore;
+
+  /// No description provided for @browserOpenArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get browserOpenArchive;
+
+  /// No description provided for @browserBringOver.
+  ///
+  /// In en, this message translates to:
+  /// **'How to bring it over'**
+  String get browserBringOver;
+
+  /// No description provided for @browserKindPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'FL Studio preset: double-click to add it to the project'**
+  String get browserKindPreset;
+
+  /// No description provided for @browserKindScore.
+  ///
+  /// In en, this message translates to:
+  /// **'FL Studio score: double-click to import'**
+  String get browserKindScore;
+
+  /// No description provided for @browserKindArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'ZIP file: double-click to open the project or the plug-in in it'**
+  String get browserKindArchive;
+
+  /// No description provided for @browserKindClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'{program} project: double-click to see how to bring it over'**
+  String browserKindClosed(String program);
+
+  /// No description provided for @fileDropScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to import the score “{name}”'**
+  String fileDropScore(String name);
+
+  /// No description provided for @fileDropPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to add the preset “{name}”'**
+  String fileDropPreset(String name);
+
+  /// No description provided for @fileDropClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {program} can read “{name}”. Drop it to see how to bring the song over'**
+  String fileDropClosed(String program, String name);
+
+  /// No description provided for @closedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From {program}'**
+  String closedTitle(String program);
+
+  /// No description provided for @closedIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{program} keeps its project files to itself: no other program can read them. The song still gets here, by way of a file {program} writes for others:'**
+  String closedIntro(String program);
+
+  /// No description provided for @closedCubase.
+  ///
+  /// In en, this message translates to:
+  /// **'In Cubase, open the song and choose File › Export › DAWproject. Every Cubase 15 has it, and Cubase Pro and Artist have it from 14.0.20.'**
+  String get closedCubase;
+
+  /// No description provided for @closedStudioOne.
+  ///
+  /// In en, this message translates to:
+  /// **'In Studio One, choose Song › Copy External Files, and then File › Convert To › DAWproject File. The Professional edition has it from 6.5.'**
+  String get closedStudioOne;
+
+  /// No description provided for @closedDaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the .dawproject file here. Tracks, notes, sounds, levels and the settings of most plug-ins come with it.'**
+  String get closedDaw;
+
+  /// No description provided for @closedOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'With an older version, export the notes as a MIDI file and every track as a WAV file. Drop the MIDI file on this window and the WAV files on the Playlist.'**
+  String get closedOlder;
+
+  /// No description provided for @closedGarageAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'GarageBand itself only writes sound: choose Share › Export Song to Disk. To get the tracks one by one, solo each of them first.'**
+  String get closedGarageAudio;
+
+  /// No description provided for @closedGarageNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'For the notes, open the project in Logic Pro, which reads GarageBand projects, and export them there as a MIDI file.'**
+  String get closedGarageNotes;
+
+  /// No description provided for @closedLogicNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'In Logic Pro, select everything and choose File › Export › Selection as MIDI File: those are the notes.'**
+  String get closedLogicNotes;
+
+  /// No description provided for @closedLogicAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose File › Export › All Tracks as Audio Files: that is the sound.'**
+  String get closedLogicAudio;
+
+  /// No description provided for @closedProTools.
+  ///
+  /// In en, this message translates to:
+  /// **'In Pro Tools, export the notes as a MIDI file and every track as an audio file of its own, all from the start of the session.'**
+  String get closedProTools;
+
+  /// No description provided for @closedDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop the MIDI file on this window, and the audio files on the Playlist, all at the start of the song.'**
+  String get closedDrop;
+
+  /// No description provided for @closedChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the exported file…'**
+  String get closedChoose;
+
+  /// No description provided for @formatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Files from other programs'**
+  String get formatsTitle;
+
+  /// No description provided for @formatsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported file formats'**
+  String get formatsMenu;
+
+  /// No description provided for @formatsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open as a project'**
+  String get formatsOpen;
+
+  /// No description provided for @formatsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Are added to the open project'**
+  String get formatsAdd;
+
+  /// No description provided for @formatsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Need an export from their own program'**
+  String get formatsExport;
+
+  /// No description provided for @formatsDaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Cubase, Studio One, Bitwig Studio'**
+  String get formatsDaw;
+
+  /// No description provided for @formatsPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'FL Studio presets'**
+  String get formatsPreset;
+
+  /// No description provided for @formatsScore.
+  ///
+  /// In en, this message translates to:
+  /// **'FL Studio scores'**
+  String get formatsScore;
+
+  /// No description provided for @formatsMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'MIDI files'**
+  String get formatsMidi;
+
+  /// No description provided for @formatsZip.
+  ///
+  /// In en, this message translates to:
+  /// **'All of these may also lie in a ZIP file, together with their sounds.'**
+  String get formatsZip;
+
+  /// No description provided for @formatsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Use File › Open, or drop the file on this window. Plug-ins play if they are installed here. Instruments and effects that exist only in the other program are replaced by the nearest ones, and a list tells you what changed. The original file stays as it is.'**
+  String get formatsNote;
+
+  /// No description provided for @formatsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows how to bring a song over from {program}.'**
+  String formatsHow(String program);
+
+  /// No description provided for @guideProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your own projects'**
+  String get guideProjects;
+
+  /// No description provided for @guideProjectsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs of FL Studio, FL Studio Mobile, Ableton Live, REAPER and LMMS open right here, and those of Cubase, Studio One and Bitwig through DAWproject.'**
+  String get guideProjectsText;
+
+  /// No description provided for @tourMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the tour'**
+  String get tourMenu;
+
+  /// No description provided for @tourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tour'**
+  String get tourTitle;
+
+  /// No description provided for @tourSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tour'**
+  String get tourSkip;
+
+  /// No description provided for @tourSkipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends the tour. It is always there in the Help menu.'**
+  String get tourSkipHint;
+
+  /// No description provided for @tourBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get tourBack;
+
+  /// No description provided for @tourNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tourNext;
+
+  /// No description provided for @tourBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the tour'**
+  String get tourBegin;
+
+  /// No description provided for @tourFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Start making music'**
+  String get tourFinish;
+
+  /// No description provided for @tourHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t show again'**
+  String get tourHide;
+
+  /// No description provided for @tourHideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The tour stays away when the app starts. It is always there in the Help menu.'**
+  String get tourHideHint;
+
+  /// No description provided for @tourStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {count}'**
+  String tourStep(String step, String count);
+
+  /// No description provided for @tourWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Music Maker 6'**
+  String get tourWelcome;
+
+  /// No description provided for @tourWelcomeText.
+  ///
+  /// In en, this message translates to:
+  /// **'A full studio: instruments, a step sequencer, a piano roll, a playlist and a mixer. This short tour shows where everything is, and how to bring in songs you began in another program.'**
+  String get tourWelcomeText;
+
+  /// No description provided for @tourWelcomeKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'The arrow keys go back and forth, Esc ends the tour.'**
+  String get tourWelcomeKeys;
+
+  /// No description provided for @tourTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Play, stop, record'**
+  String get tourTransport;
+
+  /// No description provided for @tourTransportText.
+  ///
+  /// In en, this message translates to:
+  /// **'The bar on top is always there. PAT plays the pattern you are working on, SONG the whole song. Next to them are the tempo and the position: drag a number to change it.'**
+  String get tourTransportText;
+
+  /// No description provided for @tourRack.
+  ///
+  /// In en, this message translates to:
+  /// **'The beat starts here'**
+  String get tourRack;
+
+  /// No description provided for @tourRackText.
+  ///
+  /// In en, this message translates to:
+  /// **'Every row is one sound, every square one step. Click squares to turn them on and play: that is a beat. The “Channel” button adds synths, a drum machine, plug-ins and samples.'**
+  String get tourRackText;
+
+  /// No description provided for @tourBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sounds and files'**
+  String get tourBrowser;
+
+  /// No description provided for @tourBrowserText.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in sounds, your own folders, recordings and projects. Click a sound to hear it, then drag it into the Channel Rack or the Playlist.'**
+  String get tourBrowserText;
+
+  /// No description provided for @tourPiano.
+  ///
+  /// In en, this message translates to:
+  /// **'Melodies and chords'**
+  String get tourPiano;
+
+  /// No description provided for @tourPianoText.
+  ///
+  /// In en, this message translates to:
+  /// **'The notes of the channel selected in the rack. A click adds a note, its right edge sets the length, a right-click deletes it.'**
+  String get tourPianoText;
+
+  /// No description provided for @tourPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'From patterns to a song'**
+  String get tourPlaylist;
+
+  /// No description provided for @tourPlaylistText.
+  ///
+  /// In en, this message translates to:
+  /// **'Time runs to the right. Place patterns, audio files and automation on the tracks, move them around and repeat them until the song stands.'**
+  String get tourPlaylistText;
+
+  /// No description provided for @tourMixer.
+  ///
+  /// In en, this message translates to:
+  /// **'Level, space, effects'**
+  String get tourMixer;
+
+  /// No description provided for @tourMixerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Every channel goes to an insert of the mixer: its small number in the Channel Rack says which. There it gets its level, its pan and up to ten effects.'**
+  String get tourMixerText;
+
+  /// No description provided for @tourNarration.
+  ///
+  /// In en, this message translates to:
+  /// **'A voice that speaks'**
+  String get tourNarration;
+
+  /// No description provided for @tourNarrationText.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a text, choose a voice and generate. The takes go to a track of their own, and the music steps back while the voice speaks.'**
+  String get tourNarrationText;
+
+  /// No description provided for @tourAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for help'**
+  String get tourAssistant;
+
+  /// No description provided for @tourAssistantText.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the key of an AI service in the settings and write what you want: a beat, a bass line, a mix. Everything it makes can be changed and undone.'**
+  String get tourAssistantText;
+
+  /// No description provided for @tourProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your own projects'**
+  String get tourProjects;
+
+  /// No description provided for @tourEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'You are ready'**
+  String get tourEnd;
+
+  /// No description provided for @tourEndText.
+  ///
+  /// In en, this message translates to:
+  /// **'This bar explains whatever the pointer is on. The quick guide and this tour are in the Help menu.'**
+  String get tourEndText;
+
+  /// No description provided for @tourOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a project…'**
+  String get tourOpenProject;
+
+  /// No description provided for @tourOpenProjectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours, from this app or from another one'**
+  String get tourOpenProjectHint;
+
+  /// No description provided for @tourKeyPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide this panel'**
+  String get tourKeyPanel;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

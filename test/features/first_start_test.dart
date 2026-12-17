@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/core/notice.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/features/help/quick_guide.dart';
+import 'package:music_maker_6/features/help/tour.dart';
 import 'package:music_maker_6/features/project/autosave.dart';
 import 'package:music_maker_6/features/project/document.dart';
 import 'package:music_maker_6/features/project/export_dialog.dart';
@@ -49,19 +50,19 @@ void main() {
 
   int songChannels() => builtinTemplate(BuiltinTemplate.song, l).project.channels.length;
 
-  testWidgets('the guide opens at the first start only', (tester) async {
+  testWidgets('the tour opens at the start until it is switched off', (tester) async {
     await start(tester, startup: true);
-    expect(find.byType(QuickGuide), findsOneWidget);
-    expect(prefs.getBool('guide.seen'), isTrue);
-    await tester.tap(find.text(l.guideStart));
+    expect(find.byType(Tour), findsOneWidget);
+    await tester.tap(find.text(l.tourSkip));
     await tester.pumpAndSettle();
-    expect(find.byType(QuickGuide), findsNothing);
+    expect(find.byType(Tour), findsNothing);
+    expect(prefs.getBool(tourHiddenKey), isNull, reason: 'skipped is not switched off');
     await quit(tester);
   });
 
-  testWidgets('and not again', (tester) async {
-    await start(tester, startup: true, more: {'guide.seen': true});
-    expect(find.byType(QuickGuide), findsNothing);
+  testWidgets('and not when it is', (tester) async {
+    await start(tester, startup: true, more: {tourHiddenKey: true});
+    expect(find.byType(Tour), findsNothing);
     await quit(tester);
   });
 
