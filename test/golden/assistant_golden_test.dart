@@ -1,6 +1,7 @@
 // Pictures of the AI assistant and of Settings › AI · MCP. Update with:
 //   flutter test --update-goldens test/golden/assistant_golden_test.dart
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,6 +112,9 @@ void main() {
 
   for (final (theme, lang) in const [('dark', 'en'), ('light', 'fa')]) {
     testWidgets('AI settings · $theme · $lang', (tester) async {
+      // The settings offer the error log when an earlier test left one.
+      final logs = Directory(testDirs.logs);
+      if (logs.existsSync()) logs.deleteSync(recursive: true);
       await pumpShell(tester, lang, theme, {
         'ai.claude.apiKey': 'c',
         'ai.gemini.apiKey': 'g',
