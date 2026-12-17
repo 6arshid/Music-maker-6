@@ -560,6 +560,18 @@ abstract class L10n {
   /// **'Open-source licenses'**
   String get aboutLicenses;
 
+  /// No description provided for @aboutThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Special thanks to Edner Magby for supporting this software.'**
+  String get aboutThanks;
+
+  /// No description provided for @aboutContribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Music Maker 6 is open source. If you would like to help develop it, you are welcome to work with us in this repository:'**
+  String get aboutContribute;
+
   /// No description provided for @aboutVoiceStudioCredit.
   ///
   /// In en, this message translates to:

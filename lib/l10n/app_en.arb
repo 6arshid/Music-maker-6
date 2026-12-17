@@ -105,6 +105,8 @@
   },
   "aboutEngineUnavailable": "Not loaded",
   "aboutLicenses": "Open-source licenses",
+  "aboutThanks": "Special thanks to Edner Magby for supporting this software.",
+  "aboutContribute": "Music Maker 6 is open source. If you would like to help develop it, you are welcome to work with us in this repository:",
   "aboutVoiceStudioCredit": "Narration can use VoiceStudio, a separate open-source project by its own authors. Music Maker 6 is not affiliated with or endorsed by it.",
   "aboutVoiceStudioLink": "VoiceStudio on GitHub",
   "aboutCopyright": "© 2026 6arshid. All rights reserved.",

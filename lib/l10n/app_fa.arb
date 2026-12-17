@@ -78,6 +78,8 @@
   "aboutEngineValue": "{name} {version} · {ppq} PPQ",
   "aboutEngineUnavailable": "بارگذاری نشده",
   "aboutLicenses": "مجوزهای متن‌باز",
+  "aboutThanks": "سپاس ویژه از Edner Magby برای حمایت از این نرم‌افزار.",
+  "aboutContribute": "Music Maker 6 متن‌باز است. اگر دوست دارید در توسعهٔ آن سهیم باشید، می‌توانید در این مخزن با ما همکاری کنید:",
   "aboutVoiceStudioCredit": "بخش صدای گوینده می‌تواند از VoiceStudio استفاده کند؛ پروژه‌ای متن‌باز و مستقل از سازندگان خودش. Music Maker 6 هیچ وابستگی یا تأییدیه‌ای از آن ندارد.",
   "aboutVoiceStudioLink": "VoiceStudio در GitHub",
   "aboutCopyright": "© ۲۰۲۶ 6arshid. همهٔ حقوق محفوظ است.",

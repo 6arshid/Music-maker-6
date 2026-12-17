@@ -251,6 +251,13 @@ class L10nEn extends L10n {
   String get aboutLicenses => 'Open-source licenses';
 
   @override
+  String get aboutThanks => 'Special thanks to Edner Magby for supporting this software.';
+
+  @override
+  String get aboutContribute =>
+      'Music Maker 6 is open source. If you would like to help develop it, you are welcome to work with us in this repository:';
+
+  @override
   String get aboutVoiceStudioCredit =>
       'Narration can use VoiceStudio, a separate open-source project by its own authors. Music Maker 6 is not affiliated with or endorsed by it.';
 

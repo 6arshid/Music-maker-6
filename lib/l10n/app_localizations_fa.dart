@@ -251,6 +251,13 @@ class L10nFa extends L10n {
   String get aboutLicenses => 'مجوزهای متن‌باز';
 
   @override
+  String get aboutThanks => 'سپاس ویژه از Edner Magby برای حمایت از این نرم‌افزار.';
+
+  @override
+  String get aboutContribute =>
+      'Music Maker 6 متن‌باز است. اگر دوست دارید در توسعهٔ آن سهیم باشید، می‌توانید در این مخزن با ما همکاری کنید:';
+
+  @override
   String get aboutVoiceStudioCredit =>
       'بخش صدای گوینده می‌تواند از VoiceStudio استفاده کند؛ پروژه‌ای متن‌باز و مستقل از سازندگان خودش. Music Maker 6 هیچ وابستگی یا تأییدیه‌ای از آن ندارد.';
 

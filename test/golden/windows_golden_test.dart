@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_maker_6/core/key_combo.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
+import 'package:music_maker_6/features/about/about_dialog.dart';
 import 'package:music_maker_6/features/automation/automation_editor.dart';
 import 'package:music_maker_6/features/help/quick_guide.dart';
 import 'package:music_maker_6/features/help/tour.dart';
@@ -188,6 +189,16 @@ void main() {
       await tester.pumpAndSettle();
       await settleAll(tester);
       await shot('guide_${theme}_$lang');
+    });
+
+    testWidgets('about · $theme · $lang', (tester) async {
+      await pumpShell(tester, lang, theme, size: const Size(900, 1000));
+      unawaited(showMm6AboutDialog(context));
+      await tester.pumpAndSettle();
+      await settleAll(tester);
+      expect(find.textContaining('Edner Magby'), findsOneWidget);
+      expect(find.text(AboutInfo.repository), findsOneWidget);
+      await shot('about_${theme}_$lang');
     });
 
     testWidgets('tour · $theme · $lang', (tester) async {

@@ -18,6 +18,8 @@ abstract final class AboutInfo {
   static const website = 'www.6arshid.com';
   static final emailUri = Uri.parse('mailto:info@6arshid.com');
   static final websiteUri = Uri.parse('https://www.6arshid.com');
+  static const repository = 'github.com/6arshid/Music-maker-6';
+  static final repositoryUri = Uri.parse('https://github.com/6arshid/Music-maker-6/');
   static final voiceStudioUri = Uri.parse('https://github.com/debpalash/voicestudio');
 }
 
@@ -120,6 +122,22 @@ class AboutDialogView extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: Sp.x5),
+            Container(height: 1, color: c.hairline),
+            const SizedBox(height: Sp.x3),
+            Text(l.aboutThanks, style: t.body.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: Sp.x2),
+            Text(l.aboutContribute, style: t.body),
+            const SizedBox(height: Sp.x1),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ltr(
+                Mm6Link(
+                  text: AboutInfo.repository,
+                  onTap: () => launchUrl(AboutInfo.repositoryUri, mode: LaunchMode.externalApplication),
+                ),
+              ),
+            ),
+            const SizedBox(height: Sp.x4),
             Container(height: 1, color: c.hairline),
             const SizedBox(height: Sp.x3),
             Text(l.aboutVoiceStudioCredit, style: t.sm.copyWith(color: c.text2)),
