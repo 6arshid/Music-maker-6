@@ -2580,7 +2580,7 @@ class L10nFa extends L10n {
   String get browserStereo => 'استریو';
 
   @override
-  String get browserKindProject => 'پروژهٔ Music Maker 6: برای باز کردن دوبار کلیک کنید';
+  String get browserKindProject => 'پروژه: برای باز کردن دوبار کلیک کنید';
 
   @override
   String get browserKindMidi => 'فایل MIDI: برای وارد کردن دوبار کلیک کنید';
@@ -4192,6 +4192,76 @@ class L10nFa extends L10n {
   String get instPlugin => 'افزونه';
 
   @override
+  String get plugInstall => 'نصب افزونه';
+
+  @override
+  String get plugInstallHint =>
+      'فایل‌های VST3، CLAP و VST2 (‎.vst3، ‎.clap، ‎.dll) یا فایل ZIP آن‌ها. می‌توانید آن‌ها را روی پنجره هم رها کنید.';
+
+  @override
+  String get plugInstallPick => 'انتخاب فایل…';
+
+  @override
+  String get fileKindPlugin => 'افزونه‌ها و نصب‌کننده‌ها';
+
+  @override
+  String get plugInstalling => 'در حال نصب…';
+
+  @override
+  String plugInstallDone(String names) {
+    return 'نصب شد: $names';
+  }
+
+  @override
+  String get plugInstallFailed => 'همه‌چیز نصب نشد';
+
+  @override
+  String plugInstallNothing(String file) {
+    return '$file: افزونه‌ای برای ویندوز در آن نیست.';
+  }
+
+  @override
+  String plugInstallArchive(String file) {
+    return '$file باز نشد. یا خراب است یا رمز دارد.';
+  }
+
+  @override
+  String plugInstallWrite(String file, String why) {
+    return '$file کپی نشد: $why اگر افزونه در حال استفاده است، برنامه را دوباره باز کنید و باز امتحان کنید.';
+  }
+
+  @override
+  String get plugOld =>
+      'افزونهٔ ۳۲ بیتی است. فقط افزونهٔ ۶۴ بیتی اجرا می‌شود؛ شاید سازنده‌اش نسخهٔ تازه‌تری داشته باشد.';
+
+  @override
+  String get plugInstallerTitle => 'این فایل یک نصب‌کننده است';
+
+  @override
+  String plugInstallerMessage(String file) {
+    return '$file برنامه‌ای است که خودش افزونه را نصب می‌کند. فقط اگر به منبع آن اعتماد دارید اجرایش کنید. وقتی کارش تمام شد، «جست‌وجوی افزونه‌ها» را بزنید.';
+  }
+
+  @override
+  String get plugInstallerStart => 'اجرای نصب‌کننده';
+
+  @override
+  String get plugInstallerRunning => 'وقتی نصب تمام شد: تنظیمات › افزونه‌ها › جست‌وجوی افزونه‌ها.';
+
+  @override
+  String plugInstallerFailed(String file) {
+    return '$file اجرا نشد.';
+  }
+
+  @override
+  String fileDropPlugin(String name) {
+    return 'رها کنید تا افزونهٔ «$name» نصب شود';
+  }
+
+  @override
+  String get listSeparator => '، ';
+
+  @override
   String get plugTitle => 'افزونه‌ها';
 
   @override
@@ -4289,7 +4359,7 @@ class L10nFa extends L10n {
   String get plugFolders => 'پوشه‌های استاندارد';
 
   @override
-  String get plugFoldersHint => 'جایی که نصب‌کننده‌ها افزونه‌های CLAP را می‌گذارند.';
+  String get plugFoldersHint => 'جایی که نصب‌کننده‌ها افزونه‌ها را می‌گذارند.';
 
   @override
   String get plugMyFolders => 'پوشه‌های دیگر';
@@ -4331,4 +4401,108 @@ class L10nFa extends L10n {
 
   @override
   String get plugInstalled => 'افزونه‌های نصب‌شده';
+
+  @override
+  String get fileKindProjects => 'پروژه‌ها';
+
+  @override
+  String importTitle(String program) {
+    return 'بازشده از $program';
+  }
+
+  @override
+  String importDone(String name, String program) {
+    return '«$name» از $program باز شد.';
+  }
+
+  @override
+  String importIntro(String name) {
+    return '«$name» حالا یک پروژهٔ تازهٔ Music Maker 6 است؛ برای نگه داشتنش آن را ذخیره کنید. فایل اصلی دست نخورده است. تفاوت‌ها با نسخهٔ اصلی:';
+  }
+
+  @override
+  String get importMissingPlugin => 'افزونه‌هایی که نصب نیستند';
+
+  @override
+  String get importMissingPluginText =>
+      'با تنظیماتشان در آهنگ می‌مانند ولی صدایی ندارند. نصبشان کنید، از تنظیمات › افزونه‌ها پیدایشان کنید و فایل را دوباره باز کنید.';
+
+  @override
+  String get importFreshPlugin => 'افزونه‌هایی با قالب دیگر';
+
+  @override
+  String get importFreshPluginText =>
+      'تنظیمات داخل آهنگ برای قالبی غیر از قالب نصب‌شده است؛ برای همین با تنظیمات پیش‌فرض شروع می‌کنند.';
+
+  @override
+  String get importReplaced => 'جایگزین‌شده با ابزارهای خودمان';
+
+  @override
+  String get importReplacedText =>
+      'این‌ها جزئی از آن برنامه‌اند و فقط همان‌جا اجرا می‌شوند. نزدیک‌ترین ابزار اینجا به جایشان نشسته، پس صدایشان فرق دارد.';
+
+  @override
+  String get importSound => 'صداهای داخلی به جای صداهای آن برنامه';
+
+  @override
+  String get importSoundText => 'این صداها همراه آن برنامه می‌آیند و در این رایانه پیدا نشدند.';
+
+  @override
+  String get importDropped => 'کنار گذاشته‌شده';
+
+  @override
+  String get importDroppedText => 'اینجا چیزی که همان کار را بکند نیست.';
+
+  @override
+  String get importAutomation => 'اتوماسیون‌های کنار گذاشته‌شده';
+
+  @override
+  String get importAutomationText => 'پارامترهایی که این‌ها حرکت می‌دادند اینجا وجود ندارند.';
+
+  @override
+  String get importSignature => 'کسر میزان';
+
+  @override
+  String get importSignatureText =>
+      'آهنگ اینجا یک کسر میزان دارد؛ این تغییرها کنار گذاشته شدند. جای نت‌ها عوض نشده است.';
+
+  @override
+  String get importSession => 'نمای Session';
+
+  @override
+  String get importSessionText => 'در این فایل چیزی چیده نشده بود؛ صحنه‌هایش پشت سر هم در پلی‌لیست قرار گرفتند.';
+
+  @override
+  String get importMerged => 'کانال‌های میکسر';
+
+  @override
+  String importMergedText(String count, String limit) {
+    return '$count کانال با کانال مقصدشان یکی شد: میکسر اینجا $limit کانال دارد.';
+  }
+
+  @override
+  String importErrUnreadable(String name, String program) {
+    return '«$name» خوانده نشد؛ یا خراب است یا پروژهٔ $program نیست.';
+  }
+
+  @override
+  String importErrLocked(String name, String program) {
+    return '«$name» با نسخهٔ آزمایشی $program ذخیره شده و قفل است؛ برنامه‌های دیگر نمی‌توانند آن را بخوانند. آن را در نسخهٔ کامل باز کنید، دوباره ذخیره کنید و باز امتحان کنید.';
+  }
+
+  @override
+  String get aboutTrademarks =>
+      'VST نشان تجاری ثبت‌شدهٔ Steinberg Media Technologies GmbH است. FL Studio، REAPER، Ableton و LMMS نام‌های متعلق به صاحبان خودشان هستند. Music Maker 6 هیچ وابستگی یا تأییدیه‌ای از هیچ‌کدام ندارد.';
+
+  @override
+  String get importSilent => 'ترک‌های بدون ساز';
+
+  @override
+  String get importSilentText =>
+      'در نسخهٔ اصلی چیزی این نت‌ها را نمی‌نواخت، یا دستگاهی بیرون از برنامه می‌نواخت. کانال‌هایشان خاموش است؛ برای شنیدن، سازی انتخاب و روشنشان کنید.';
+
+  @override
+  String importSessionLeftText(String count) {
+    return '$count کلیپ نمای Session جزء چیدمان آهنگ نیست و کنار گذاشته شد.';
+  }
 }

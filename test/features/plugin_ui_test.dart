@@ -1,6 +1,7 @@
 // What the user sees of plugins: menus, the window with the parameters and
 // the settings.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -26,6 +27,9 @@ import 'package:music_maker_6/l10n/app_localizations.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
 import 'package:music_maker_6/services/file_dialogs.dart';
+import 'package:music_maker_6/services/open_link.dart';
+import 'package:music_maker_6/services/plugin_installer.dart';
+import 'package:path/path.dart' as p;
 
 import '../helpers/plugins.dart';
 import '../helpers/semantics.dart';
@@ -37,6 +41,9 @@ void main() {
   late BuildContext context;
   late L10n l;
   String? chosenFolder;
+  String? chosenFile;
+  late List<Uri> opened;
+  late Directory temp;
 
   setUp(() {
     engine = FakeEngineApi()
@@ -49,6 +56,10 @@ void main() {
         param(5, 'Secret', hidden: true),
       ];
     chosenFolder = null;
+    chosenFile = null;
+    opened = [];
+    temp = Directory.systemTemp.createTempSync('mm6_plugin_ui_');
+    addTearDown(() => temp.deleteSync(recursive: true));
   });
 
   Future<void> few(WidgetTester tester) async {
@@ -66,7 +77,15 @@ void main() {
       testApp(
         await testPrefs(lang: lang),
         engine: engine,
-        extraOverrides: [folderDialogProvider.overrideWithValue(({initialDirectory}) async => chosenFolder)],
+        extraOverrides: [
+          folderDialogProvider.overrideWithValue(({initialDirectory}) async => chosenFolder),
+          openFileDialogProvider.overrideWithValue((kind, {initialDirectory}) async => chosenFile),
+          openLinkProvider.overrideWithValue((link) async {
+            opened.add(link);
+            return true;
+          }),
+          pluginTargetsProvider.overrideWithValue(PluginTargets(temp.path)),
+        ],
       ),
     );
     await settleAll(tester);
@@ -290,6 +309,45 @@ void main() {
     await few(tester);
     expect(inside(l.plugFound('2')), findsOneWidget);
     expect(inside(r'D:\More'), findsNothing);
+  });
+
+  testWidgets('a plugin is installed from the settings; an installer is only started when allowed', (tester) async {
+    await pumpShell(tester, scan: false);
+    unawaited(showMm6SettingsDialog(context));
+    await few(tester);
+    await tester.ensureVisible(find.text(l.plugInstallPick));
+    await few(tester);
+    Future<void> pick(String path) async {
+      chosenFile = path;
+      await tester.tap(find.text(l.plugInstallPick));
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    final file = File(p.join(temp.path, 'Third.clap'))..writeAsStringSync('x');
+    engine.pluginsOnDisk = {
+      'Third.clap': [scanned(const PluginRef(format: 'clap', path: '', id: 'third'), 'Third')],
+    };
+    await pick(file.path);
+    expect(File(p.join(temp.path, 'CLAP', 'Third.clap')).existsSync(), isTrue);
+    expect(c.read(appNoticeProvider)?.text, contains('Third'));
+    expect(find.text(l.plugFound('2')), findsOneWidget, reason: 'looked for right away');
+
+    engine.pluginsOnDisk = {};
+    await pick(file.path);
+    expect(find.textContaining('Third.clap'), findsOneWidget, reason: 'says what is wrong');
+    await tester.tap(find.text(l.dialogOk));
+    await few(tester);
+
+    await pick(r'C:\Downloads\Setup.exe');
+    expect(opened, isEmpty);
+    await tester.tap(find.text(l.plugInstallerStart));
+    await few(tester);
+    expect(opened.single.toFilePath(windows: true), r'C:\Downloads\Setup.exe');
+    expect(c.read(appNoticeProvider)?.text, l.plugInstallerRunning);
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('the menu looks for plugins when none are known', (tester) async {

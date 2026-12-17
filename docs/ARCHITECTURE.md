@@ -115,7 +115,10 @@ Plug-ins add one rule: when another project is opened, `EngineSync` first tells 
 
 ## Plug-ins (stage 9)
 
-CLAP plug-ins play as effects in mixer slots and as instruments in channels. The engine hosts them (`native/mm6_engine/src/plugins/`); everything about the format stays behind two traits, `Instance` (plug-in main thread) and `Processor` (audio thread), so that VST3 can be added next to `clap.rs`.
+CLAP, VST3 and VST2 plug-ins play as effects in mixer slots and as instruments in channels. The engine hosts them (`native/mm6_engine/src/plugins/`); everything about a format stays behind two traits, `Instance` (plug-in main thread) and `Processor` (audio thread): `clap.rs`, `vst3/` and `vst2.rs`.
+
+- **Formats:** VST3 goes through the `vst3` crate (MIT or Apache-2.0). VST2 uses interface definitions of our own (`vst2_abi.rs`); nothing of Steinberg's old SDK, which is no longer licensed, is in here. A plug-in is named by its format, file and id: 32 hex digits for VST3, 8 for VST2, the CLAP id otherwise. Settings are kept in the standard file forms (`.vstpreset`, `.fxb`), so importers can make them; settings that do not fit are ignored.
+- **Installing** (`lib/services/plugin_installer.dart`) copies a plug-in, also out of a ZIP file, to the user's own plug-in folders and scans it there. No administrator rights are needed. `pe.rs` reads what a `.dll` offers without loading it, so other libraries and 32-bit files are told apart.
 
 - **Threads:** one plug-in main thread owns every instance and its window. The controller only leaves wishes there and never waits. A question that waits for an answer (parameters, settings) is asynchronous in Dart, because a plug-in window talks to the app's window thread. The running half of an instance travels to the audio thread like any other engine object and comes home through the garbage queue.
 - **Names:** `fx:<effect id>` and `ch:<channel id>`. The engine remembers settings by these names, so undoing a deletion brings the plug-in back as it was. Ids of plug-ins are therefore never used twice in a project.
@@ -126,6 +129,17 @@ CLAP plug-ins play as effects in mixer slots and as instruments in channels. The
 - **Scanning** (`scan.rs`) starts the app's own program again with `--mm6-scan-plugin` for every file: a plug-in that crashes or hangs while it is examined does no harm. Results are remembered by size and date. Nothing is scanned until the user asks.
 - **The guard:** before a plug-in is started its name is written to a file, which is deleted once it runs. If the app goes down in between, the plug-in is switched off at the next start, and the settings can allow it again.
 - **Parameters** can always be turned in a window of ours (`lib/features/plugins/plugin_panel.dart`), also when the plug-in has no window. Only the ones in view are asked for their values.
+
+## Projects of other programs (stage 9)
+
+`lib/services/import/` reads `.flp`, `.rpp`, `.als`, `.mmp` and `.mmpz`. Every reader is our own, written from the formats and from files, without code of other projects.
+
+1. `foreign_project.dart` chooses the reader and runs it in a worker isolate. All that can go wrong there becomes one of three errors: not found, unreadable, locked by a trial version. A lock is not worked around.
+2. A reader makes a `DraftSong` (`draft.dart`): any number of inserts and effects, patterns of any length, plain gains. What has no match is written down as a `Remark`.
+3. `equivalents.dart` finds the nearest of our instruments, effects and sounds for what only exists in the other program. `samples.dart` looks for sound files where the project says, next to it, and in the other program's folders.
+4. `DraftSong.fit` turns "this file lasts four bars" into a time ratio. WAV files are measured in the isolate, others by the engine.
+5. `DraftSong.finish` makes a `Project` on the main isolate: it joins inserts beyond 32 with where they lead, cuts long patterns, drops routes that lead back, and looks for plug-ins by id and then by name (`project_import.dart`).
+6. The result is loaded as a project without a file and with unsaved changes. A dialog lists the remarks, then the missing sounds.
 
 ## Narration (stage 7)
 
@@ -254,13 +268,14 @@ When in doubt, files stay. Nothing counts as unused while another window of the 
 **6: Project and output.** `.mm6` (zip: project.json + audio/), autosave + crash recovery, recent projects, templates, undo history; browser (tree, preview, drag-and-drop, favorites, search); WAV 16/24/32f at 44.1/48 kHz, FLAC, MP3 (ffmpeg), stems, MIDI export/import, normalize, reverb tail.
 **7: VoiceStudio and narration.** Read the repo docs + check `/openapi.json` at runtime; `NarrationProvider` interface + `VoiceStudioProvider`; settings status/install (only after approval and showing size/license)/launch (registry and common paths); narration panel (takes, per-line regenerate, Narrator track, HPF 80 + comp + de-esser, ducking via sidechain, handling 503/Retry-After, cancel); tests with a mock HTTP server.
 **8: Final polish.** Configurable shortcuts, F5–F9, profiling with 100+ tracks and thousands of notes, accessibility (Semantics), sample project, Inno Setup installer.
-**9: Optional.** CLAP (MIT): done. VST3 (MIT since 3.8, Oct 2025). Mobile/tablet layout.
+**9: Optional.** CLAP, VST3, VST2, installing plug-ins, projects of other programs: done. Mobile/tablet layout: open.
 
 ## Tests
 - Rust: filter frequency response, no NaN/Inf after long processing with extreme inputs, no clicks (max sample-to-sample jump at note on/off within the limit), scheduler sample accuracy, offline render.
 - Integration: build pattern → offline render → WAV → non-silent (RMS > threshold) and no clipping (peak < 0 dBFS).
 - Golden: core widgets and the Design Board × 2 themes × 2 languages (real fonts loaded in the test).
-- Plug-ins: small ones of our own (`plugins/test_plugin.rs`), compiled into the tests and built as a real file by `cargo test` (`target/debug/examples/mm6_test_clap.dll`). Scanning is tested with files that crash and hang.
+- Plug-ins: small ones of our own (`plugins/test_plugin.rs`, `test_vst3.rs`, `test_vst2.rs`), compiled into the tests and built as real files by `cargo test` (`target/debug/examples/mm6_test_clap.dll` and two more). Scanning is tested with files that crash and hang.
+- Projects of other programs: `test/helpers/foreign_files.dart` writes small files of each kind; two are also played by the real engine (`test/engine/imported_song_test.dart`).
 - Narration: a mock `HttpServer` in the Dart test (health, profiles, generate, 503 + Retry-After).
 - The whole way (`integration_test/app_test.dart`): the real app with the real engine and audio device. It makes a pattern with the mouse, plays it, exports it and listens to the file; it drops a file through OLE the way Explorer does; it exports the sample song; it finds, plays, saves and reopens a plug-in (after `cargo test` has built it). The master is muted while it plays, and the user's files are not touched.
 - Tests that render with the engine need its library: `MM6_ENGINE` can name it.

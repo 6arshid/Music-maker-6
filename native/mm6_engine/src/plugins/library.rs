@@ -4,6 +4,9 @@
 
 use std::ffi::{c_void, CStr};
 
+/// Said of a file that is for 32-bit programs (the app knows this text).
+pub const OLD: &str = "a 32-bit plugin";
+
 /// A loaded dynamic library.
 pub struct Library {
     #[cfg(windows)]
@@ -16,6 +19,9 @@ impl Library {
         use windows_sys::Win32::System::LibraryLoader::{LoadLibraryExW, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR};
         // Absolute: anything else would be searched for.
         let full = std::path::absolute(path)?;
+        if super::pe::Pe::open(&full.to_string_lossy()).is_some_and(|p| p.is_32_bit()) {
+            anyhow::bail!("{}", OLD);
+        }
         let wide = wide(&full.to_string_lossy());
         // SAFETY: `wide` ends with a zero. The plugin's own folder is
         // searched for the libraries it needs, the working folder is not.

@@ -8,14 +8,16 @@ import 'package:path/path.dart' as p;
 import '../../design/hint.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/native_window.dart';
+import '../plugins/plugin_install.dart';
+import '../plugins/plugin_library.dart';
 import '../project/document.dart';
 import 'browser_actions.dart';
 import 'browser_drop.dart';
 import 'browser_model.dart';
 
 /// Files dragged into the window from Explorer. Sounds go where browser
-/// rows go (every [BrowserDropTarget] under [child]); a project or a MIDI
-/// file can be dropped anywhere. Nothing is taken while a dialog is open.
+/// rows go (every [BrowserDropTarget] under [child]); a project, a MIDI
+/// file or a plugin can be dropped anywhere. Nothing is taken while a dialog is open.
 class FileDropArea extends ConsumerStatefulWidget {
   const FileDropArea({super.key, required this.child});
 
@@ -26,7 +28,7 @@ class FileDropArea extends ConsumerStatefulWidget {
 }
 
 /// What dropping the files at a place would do.
-typedef _Plan = ({BrowserDropTargetState? target, List<BrowserEntry> entries});
+typedef _Plan = ({BrowserDropTargetState? target, List<BrowserEntry> entries, List<String> plugins});
 
 class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDragListener {
   late final HintNotifier _hints = ref.read(hintProvider.notifier);
@@ -51,14 +53,18 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
     final entries = [for (final path in paths) ?BrowserEntry.at(path, folder: false)];
     for (final kind in const [EntryKind.project, EntryKind.midi]) {
       final file = entries.where((e) => e.kind == kind).firstOrNull;
-      if (file != null) return (target: null, entries: [file]);
+      if (file != null) return (target: null, entries: [file], plugins: const []);
+    }
+    final plugins = paths.where(isPluginPackage).toList();
+    if (plugins.isNotEmpty && ref.read(pluginLibraryProvider).supported) {
+      return (target: null, entries: const [], plugins: plugins);
     }
     final hits = HitTestResult();
     WidgetsBinding.instance.hitTestInView(hits, global, View.of(context).viewId);
     for (final hit in hits.path) {
       if (hit.target case RenderMetaData(metaData: final BrowserDropTargetState target)) {
         final wanted = target.wanted(entries);
-        if (wanted.isNotEmpty) return (target: target, entries: wanted);
+        if (wanted.isNotEmpty) return (target: target, entries: wanted, plugins: const []);
       }
     }
     return null;
@@ -73,6 +79,8 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
     final l = L10n.of(context);
     final hint = plan == null || plan.target != null
         ? null
+        : plan.plugins.isNotEmpty
+        ? l.fileDropPlugin(plan.plugins.map(p.basenameWithoutExtension).join(l.listSeparator))
         : switch (plan.entries.single) {
             BrowserEntry(kind: EntryKind.project, :final path) => l.fileDropOpen(p.basenameWithoutExtension(path)),
             BrowserEntry(:final path) => l.fileDropMidi(p.basenameWithoutExtension(path)),
@@ -106,6 +114,8 @@ class _FileDropAreaState extends ConsumerState<FileDropArea> implements FileDrag
     if (plan == null) return;
     if (plan.target case final target?) {
       target.take(plan.entries, global);
+    } else if (plan.plugins.isNotEmpty) {
+      unawaited(installPlugins(context, ref, plan.plugins));
     } else {
       unawaited(activateEntry(context, ref, plan.entries.single));
     }

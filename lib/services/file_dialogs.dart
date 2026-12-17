@@ -11,6 +11,15 @@ const soundFontExtensions = ['sf2'];
 const projectExtensions = ['mm6'];
 const midiExtensions = ['mid', 'midi'];
 
+/// Projects of other programs: FL Studio, REAPER, Ableton Live, LMMS.
+const foreignExtensions = ['flp', 'rpp', 'als', 'mmp', 'mmpz'];
+
+/// Plugin files, and what they come in.
+const pluginExtensions = ['clap', 'vst3', 'dll', 'zip'];
+
+/// Programs that install plugins.
+const installerExtensions = ['exe', 'msi'];
+
 /// What a file dialog lists: a name for its file-type menu and the
 /// extensions, without dots (the first one is the default for saving).
 @immutable

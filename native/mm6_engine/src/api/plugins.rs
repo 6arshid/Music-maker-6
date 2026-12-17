@@ -17,7 +17,7 @@ use crate::plugins::{app_window, Format, ParamInfo, PluginKey, PluginRef};
 /// Which plugin: its file and its name inside the file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PluginRefDto {
-    /// `clap`.
+    /// `clap`, `vst3` or `vst2`.
     pub format: String,
     pub path: String,
     pub id: String,

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
+import 'package:path/path.dart' as p;
 
 import '../src/rust/api/audio.dart' as audio;
 import '../src/rust/api/engine.dart' as rust;
@@ -1211,6 +1212,10 @@ class FakeEngineApi implements EngineApi {
   @override
   bool pluginsSupported = true;
   Map<String, List<plug.ScannedPlugin>> pluginFiles = {};
+
+  /// Plugins by the name of their file, wherever on the disk it is (an
+  /// empty list: it cannot be read).
+  Map<String, List<plug.ScannedPlugin>> pluginsOnDisk = {};
   List<plug.PluginParam> pluginParamList = const [];
   final Map<String, Map<int, double>> pluginValueMap = {};
   List<plug.PluginView> pluginViewList = const [];
@@ -1245,13 +1250,31 @@ class FakeEngineApi implements EngineApi {
     return [
       for (final f in pluginFiles.keys)
         if (folders.any(f.startsWith)) plug.PluginFileDto(format: 'clap', path: f, size: 1000, modified: 1),
+      if (pluginsOnDisk.isNotEmpty)
+        for (final folder in folders)
+          for (final f in [
+            folder,
+            if (Directory(folder).existsSync())
+              for (final e in Directory(folder).listSync(recursive: true)) e.path,
+          ])
+            if (pluginsOnDisk.containsKey(p.basename(f)) &&
+                FileSystemEntity.typeSync(f) != FileSystemEntityType.notFound)
+              plug.PluginFileDto(
+                format: switch (p.extension(f).toLowerCase()) {
+                  '.dll' => 'vst2',
+                  final x => x.substring(1),
+                },
+                path: f,
+                size: 1000,
+                modified: 1,
+              ),
     ];
   }
 
   @override
   Future<List<plug.ScannedPlugin>> scanPlugin(String path) async {
     pluginCalls.add('scan:$path');
-    final found = pluginFiles[path] ?? const [];
+    final found = pluginFiles[path] ?? pluginsOnDisk[p.basename(path)] ?? const [];
     if (found.isEmpty) throw const EngineException('it crashed');
     return found;
   }

@@ -13,7 +13,42 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | 6 — Project files, undo/redo, browser, export | done |
 | 7 — VoiceStudio narration | done |
 | 8 — Polish, installer | **done** |
-| 9 — Optional: CLAP/VST3, mobile layouts | part 1 (CLAP) **done** |
+| 9 — Optional: plug-ins, projects of other programs, mobile layouts | part 1 (CLAP) and part 2 (VST, installing, other programs' projects) **done** |
+
+---
+
+## Stage 9, part 2: VST plug-ins, installing them, projects of other programs — 2026-12-17
+
+Asked for by the user: install plug-ins from inside the app, use the plug-ins of FL Studio, open projects of FL Studio, REAPER, Ableton Live and LMMS.
+
+### Built
+- **VST3 and VST2 plug-ins** next to CLAP (`native/mm6_engine/src/plugins/vst3/`, `vst2.rs`), with all that CLAP has: own window, automation, sidechain, delay compensation, settings in the project, export.
+- **Installing**: Settings › Plug-ins › Install a plug-in, or drop the file on the window. Takes `.vst3` (file or folder), `.dll`, `.clap` and `.zip`. Each is examined by a process of its own before it is copied to the user's own plug-in folders. An `.exe` or `.msi` is started after a question. 32-bit plug-ins and files without a plug-in are explained.
+- **Projects of other programs** (`lib/services/import/`): `.flp`, `.rpp`, `.als`, `.mmp`, `.mmpz`, through File › Open, by drop, or from the browser. They become new, unsaved projects; the original is only read. What comes along: tempo and its changes, notes, patterns, clips with fades, stretch and warp markers, sounds, mixer with folders, groups, sends and sidechains, plug-ins with their settings, automation, markers.
+- **A report** after opening: plug-ins that are missing, what was replaced by what, what was left out. Then the sounds that were not found, with a search.
+
+### How to try
+- File › Open, and choose a project of one of the four programs. Or drop it on the window.
+- Options › Settings › Plug-ins › Install a plug-in.
+
+### Deviations from the spec, and limits
+1. **VST2 is not in the spec.** FL Studio projects are full of VST2 plug-ins, so it was added. Steinberg no longer licenses its SDK, so the interface definitions are our own and nothing of the SDK is in the code.
+2. **The instruments and effects that belong to another program cannot run outside it.** The nearest of ours take their place, with settings taken over where the file format is known (equalizer, reverb, delay, limiter, compressor and others of FL Studio; most of Live's). Such a song sounds different, and the report says so.
+3. **Projects of the trial version of FL Studio are locked**, and are refused with an explanation. The lock is not worked around.
+4. **Automation of VST3 and CLAP parameters** in FL Studio and REAPER projects is left out (those files number the parameters differently); that of VST2 is taken over. The report lists it.
+5. **Tracks whose notes nobody played** (no instrument, or a device outside) are imported switched off.
+6. **No "VST Compatible" logo** is shown, only the trademark note in About and the README. The logo would have to be downloaded under Steinberg's own terms.
+7. **No plug-in of others was tried**: none is installed on this computer. The tests use plug-ins of our own in all three formats, as real files.
+
+### Verification (stage 9, part 2 gate)
+- `flutter analyze`: no issues. `flutter test`: 796 tests; in the full run all passed but two goldens of the settings dialog, which has a new row. They were looked at and updated, and passed afterwards. `cargo test`: 286 passed, 2 ignored. `cargo clippy --all-targets`: clean.
+- **Integration test** (real app, engine and audio device, master muted): 5 passed. The new one installs a VST3 and a VST2 plug-in from a ZIP file, opens a REAPER project that uses both, exports it and checks that it sounds where its notes are.
+- **Real projects of others**, about 50 files of the four programs from public test collections (not in the repository): all open except one that is empty. Those with clips were rendered with the engine. This showed two things that were then fixed: tracks nobody played made noise, and our substitutes were 6 dB too loud.
+- The user's own FL Studio files (read only): the trial's autosaves are refused as locked, the others open.
+- `flutter build windows --release`: succeeded. One build in between failed without a message that explains it; the same build passed three times afterwards. Smoke run with separate user folders: starts and closes cleanly.
+
+### Next
+The layout for tablets and phones.
 
 ---
 

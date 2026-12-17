@@ -62,7 +62,7 @@ EntryKind? kindOfFile(String name) {
   if (ext.length < 2) return null;
   final e = ext.substring(1);
   if (audioExtensions.contains(e)) return EntryKind.audio;
-  if (projectExtensions.contains(e)) return EntryKind.project;
+  if (projectExtensions.contains(e) || foreignExtensions.contains(e)) return EntryKind.project;
   if (midiExtensions.contains(e)) return EntryKind.midi;
   if (soundFontExtensions.contains(e)) return EntryKind.soundFont;
   return null;

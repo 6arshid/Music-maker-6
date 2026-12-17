@@ -12,9 +12,11 @@
 // Settings and files of the user are not touched, and the master is muted
 // while it plays. The test with plug-ins needs `cargo test` before it.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,16 +29,19 @@ import 'package:music_maker_6/engine/audio_device.dart';
 import 'package:music_maker_6/engine/engine_api.dart';
 import 'package:music_maker_6/engine/engine_sync.dart';
 import 'package:music_maker_6/features/channel_rack/channel_rack.dart';
+import 'package:music_maker_6/features/plugins/plugin_install.dart';
 import 'package:music_maker_6/features/plugins/plugin_library.dart';
 import 'package:music_maker_6/features/plugins/plugin_state.dart';
 import 'package:music_maker_6/features/project/document.dart';
 import 'package:music_maker_6/features/project/export_dialog.dart';
+import 'package:music_maker_6/features/project/project_actions.dart';
 import 'package:music_maker_6/features/project/project_lifecycle.dart';
 import 'package:music_maker_6/features/transport/transport_state.dart';
 import 'package:music_maker_6/features/workspace/hint_bar.dart';
 import 'package:music_maker_6/l10n/app_localizations.dart';
 import 'package:music_maker_6/model/project.dart';
 import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:music_maker_6/services/plugin_installer.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -88,6 +93,7 @@ void main() {
         engineApiProvider.overrideWithValue(engine),
         startupTasksProvider.overrideWithValue(false),
         appDirsProvider.overrideWithValue(dirs),
+        pluginTargetsProvider.overrideWithValue(PluginTargets(p.join(tmp.path, 'Installed'))),
       ],
     );
     addTearDown(c.dispose);
@@ -285,6 +291,76 @@ void main() {
     final again = await export(tester, l, 'Plug-in 3');
     expect(again.peak, closeTo(quiet.peak, 1e-4));
     pn.newProject();
+    await until(tester, 'the plug-ins to go', () => engine.pluginViews().isEmpty);
+  }, skip: !Platform.isWindows || !File(testPlugin).existsSync());
+
+  testWidgets('VST plug-ins are installed, and a song of another program plays through them', (tester) async {
+    final (c, l) = await start(tester);
+    final context = tester.element(find.byType(HintBar));
+    final ref = context as WidgetRef;
+    final made = p.dirname(testPlugin);
+    // Plug-ins the way they are downloaded.
+    final zip = File(p.join(tmp.path, 'Download.zip'))
+      ..writeAsBytesSync(
+        ZipEncoder().encode(
+          Archive()
+            ..addFile(ArchiveFile.bytes('Test/Test.vst3', File(p.join(made, 'mm6_test_vst3.dll')).readAsBytesSync()))
+            ..addFile(ArchiveFile.bytes('Test/Test64.dll', File(p.join(made, 'mm6_test_vst2.dll')).readAsBytesSync()))
+            ..addFile(ArchiveFile.string('Test/Read me.txt', 'Hello')),
+        ),
+      );
+    c.read(pluginLibraryProvider.notifier).addFolder(c.read(pluginTargetsProvider).root);
+    var installed = false;
+    unawaited(installPlugins(context, ref, [zip.path]).whenComplete(() => installed = true));
+    await until(tester, 'the installation', () => installed, limit: const Duration(seconds: 60));
+    await tester.pumpAndSettle();
+    expect({for (final x in c.read(pluginLibraryProvider).plugins) x.ref.format}, containsAll(['vst3', 'vst2']));
+
+    // A track with the VST3 instrument and the VST2 effect.
+    final song = File(p.join(tmp.path, 'Other.rpp'))
+      ..writeAsStringSync('''
+<REAPER_PROJECT 0.1 "7.0/win64" 1700000000
+  TEMPO 120 4 4
+  <TRACK {1}
+    NAME Tone
+    VOLPAN 1 0 -1 -1 1
+    <FXCHAIN
+      BYPASS 0 0 0
+      <VST "VST3i: Whatever (Maker)" Elsewhere.vst3 0 "" 1{4D6D36546F6E65000000000000000002} ""
+      >
+      BYPASS 0 0 0
+      <VST "VST: Something (Maker)" Elsewhere.dll 0 "" ${0x4D364761}<> ""
+      >
+    >
+    <ITEM
+      POSITION 1
+      LENGTH 1
+      <SOURCE MIDI
+        HASDATA 1 960 QN
+        E 0 90 3c 64
+        E 960 80 3c 00
+        E 960 b0 7b 00
+      >
+    >
+  >
+>
+''');
+    var opened = false;
+    unawaited(ProjectActions(context, ref).open(song.path).whenComplete(() => opened = true));
+    await until(tester, 'the song', () => opened);
+    await tester.pumpAndSettle();
+    final project = c.read(projectProvider);
+    expect([for (final x in project.plugins.values) x.ref.format], unorderedEquals(['vst3', 'vst2']));
+    await until(
+      tester,
+      'the plug-ins to start',
+      () => project.plugins.keys.every((k) => c.read(pluginViewsProvider)[k]?.status == PluginStatus.ready),
+    );
+    final wav = await export(tester, l, 'Imported');
+    expect(engine.exportStatus().skippedPlugins, isEmpty);
+    expect(wav.rmsDb(0, 0.95), lessThan(-80), reason: 'nothing was placed there');
+    expect(wav.rmsDb(1.05, 1.45), greaterThan(-40));
+    c.read(projectProvider.notifier).newProject();
     await until(tester, 'the plug-ins to go', () => engine.pluginViews().isEmpty);
   }, skip: !Platform.isWindows || !File(testPlugin).existsSync());
 

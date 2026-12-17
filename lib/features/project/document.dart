@@ -25,10 +25,14 @@ enum DocumentTask { opening, saving }
 /// changes, and what is being done with it.
 @immutable
 class DocumentState {
-  const DocumentState({this.path, this.dirty = false, this.task});
+  const DocumentState({this.path, this.title, this.dirty = false, this.task});
 
   /// The `.mm6` file, null until the project is saved.
   final String? path;
+
+  /// What to call a project without a file: the name of the song it was
+  /// made from.
+  final String? title;
 
   /// Changed since it was opened or last saved.
   final bool dirty;
@@ -36,15 +40,20 @@ class DocumentState {
 
   bool get busy => task != null;
 
-  /// The file name without its extension; null when untitled.
-  String? get name => path == null ? null : p.basenameWithoutExtension(path!);
+  /// The file name without its extension, or the [title]; null when
+  /// untitled.
+  String? get name => path == null ? title : p.basenameWithoutExtension(path!);
 
   @override
   bool operator ==(Object other) =>
-      other is DocumentState && other.path == path && other.dirty == dirty && other.task == task;
+      other is DocumentState &&
+      other.path == path &&
+      other.title == title &&
+      other.dirty == dirty &&
+      other.task == task;
 
   @override
-  int get hashCode => Object.hash(path, dirty, task);
+  int get hashCode => Object.hash(path, title, dirty, task);
 }
 
 final documentProvider = NotifierProvider<DocumentNotifier, DocumentState>(DocumentNotifier.new);
@@ -88,21 +97,23 @@ class DocumentNotifier extends Notifier<DocumentState> {
 
   void _refresh() {
     final dirty = _isDirty();
-    if (dirty != state.dirty) state = DocumentState(path: state.path, dirty: dirty, task: state.task);
+    if (dirty != state.dirty) {
+      state = DocumentState(path: state.path, title: state.title, dirty: dirty, task: state.task);
+    }
   }
 
   void _begin(DocumentTask task) {
     if (state.busy) throw StateError('The document is busy (${state.task!.name}).');
-    state = DocumentState(path: state.path, dirty: state.dirty, task: task);
+    state = DocumentState(path: state.path, title: state.title, dirty: state.dirty, task: task);
   }
 
   void _end() {
-    if (state.busy) state = DocumentState(path: state.path, dirty: _isDirty());
+    if (state.busy) state = DocumentState(path: state.path, title: state.title, dirty: _isDirty());
   }
 
   /// Replaces the open project (new, opened, recovered). [unsaved]: the
   /// project differs from every file (recovered work), so it is dirty.
-  void load(Project project, SongSettings song, {String? path, bool unsaved = false}) {
+  void load(Project project, SongSettings song, {String? path, String? title, bool unsaved = false}) {
     final tn = ref.read(transportProvider.notifier);
     tn.stop();
     _pn.replace(project);
@@ -111,7 +122,7 @@ class DocumentNotifier extends Notifier<DocumentState> {
     _savedGeneration = _pn.generation;
     _savedSong = song;
     _savedPlugins = _plugins;
-    state = DocumentState(path: path, dirty: _isDirty());
+    state = DocumentState(path: path, title: title, dirty: _isDirty());
   }
 
   /// Opens a `.mm6` file. Throws [ProjectFileException].
@@ -122,6 +133,18 @@ class DocumentNotifier extends Notifier<DocumentState> {
       load(opened.project, opened.song, path: path);
       ref.read(recentProjectsProvider.notifier).add(path);
       return opened;
+    } finally {
+      _end();
+    }
+  }
+
+  /// Starts a project without a file from what [read] makes of another
+  /// program's.
+  Future<void> import(String title, Future<({Project project, SongSettings song})> Function() read) async {
+    _begin(DocumentTask.opening);
+    try {
+      final made = await read();
+      load(made.project, made.song, title: title, unsaved: true);
     } finally {
       _end();
     }

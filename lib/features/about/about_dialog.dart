@@ -132,6 +132,8 @@ class AboutDialogView extends ConsumerWidget {
                 onTap: () => launchUrl(AboutInfo.voiceStudioUri, mode: LaunchMode.externalApplication),
               ),
             ),
+            const SizedBox(height: Sp.x3),
+            Text(l.aboutTrademarks, style: t.sm.copyWith(color: c.text2)),
             const SizedBox(height: Sp.x4),
             Text(l.aboutCopyright, style: t.xs.copyWith(color: c.text3)),
           ],

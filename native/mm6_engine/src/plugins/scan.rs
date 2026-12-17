@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use super::clap::ClapModule;
+use super::modules::{format_of, read};
+use super::vst3::binary;
 use super::{Format, PluginInfo};
 
 /// First argument of the child process; then the plugin file and the file
@@ -33,7 +34,8 @@ pub struct PluginFile {
     pub modified: u64,
 }
 
-/// The folders CLAP plugins are installed in (they need not exist).
+/// The folders plugins are installed in (they need not exist). VST2 never
+/// had one of its own, so these are the usual ones.
 pub fn standard_folders() -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let mut add = |p: PathBuf| {
@@ -47,10 +49,19 @@ pub fn standard_folders() -> Vec<PathBuf> {
     let var = |n: &str| std::env::var_os(n).map(PathBuf::from);
     if cfg!(windows) {
         if let Some(p) = var("CommonProgramFiles") {
-            add(p.join("CLAP"));
+            for f in ["CLAP", "VST3", "VST2", "Steinberg\\VST2"] {
+                add(p.join(f));
+            }
         }
         if let Some(p) = var("LOCALAPPDATA") {
-            add(p.join("Programs").join("Common").join("CLAP"));
+            for f in ["CLAP", "VST3", "VST2"] {
+                add(p.join("Programs").join("Common").join(f));
+            }
+        }
+        if let Some(p) = var("ProgramFiles") {
+            for f in ["VSTPlugins", "VST Plugins", "VstPlugins64", "Steinberg\\VSTPlugins"] {
+                add(p.join(f));
+            }
         }
     } else if let Some(home) = var("HOME") {
         if cfg!(target_os = "macos") {
@@ -64,12 +75,16 @@ pub fn standard_folders() -> Vec<PathBuf> {
     out
 }
 
-/// Every plugin file in `folders` and the folders inside them.
+/// Every plugin file in `folders` and the folders inside them. A plugin
+/// file itself may be named too.
 pub fn find(folders: &[PathBuf]) -> Vec<PluginFile> {
     let mut out: Vec<PluginFile> = Vec::new();
     let mut seen = HashSet::new();
     for f in folders {
-        walk(f, 0, &mut seen, &mut out);
+        match std::fs::metadata(f).ok().and_then(|m| examine(f, &m)) {
+            Some(file) => out.push(file),
+            None => walk(f, 0, &mut seen, &mut out),
+        }
     }
     out.sort_by(|a, b| a.path.cmp(&b.path));
     out.dedup_by(|a, b| a.path == b.path);
@@ -85,21 +100,30 @@ fn walk(dir: &Path, depth: usize, seen: &mut HashSet<PathBuf>, out: &mut Vec<Plu
     for e in entries.flatten() {
         let path = e.path();
         let Ok(meta) = std::fs::metadata(&path) else { continue };
-        let clap = path.extension().is_some_and(|x| x.eq_ignore_ascii_case("clap"));
-        // On the Mac a plugin is a folder that looks like a file.
-        if clap && (meta.is_file() || cfg!(target_os = "macos")) {
-            let modified = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
-            out.push(PluginFile { format: Format::Clap, path: path.to_string_lossy().into_owned(), size: meta.len(), modified });
+        if let Some(f) = examine(&path, &meta) {
+            out.push(f);
         } else if meta.is_dir() {
             walk(&path, depth + 1, seen, out);
         }
     }
 }
 
-/// Reads a plugin file in this process. Only the scan child and tests do.
-pub fn read(path: &str) -> anyhow::Result<Vec<PluginInfo>> {
-    // Never unloaded: see `library.rs`.
-    Ok(ClapModule::open(path)?.plugins())
+/// The plugin file at `path`, if it is one.
+fn examine(path: &Path, meta: &std::fs::Metadata) -> Option<PluginFile> {
+    let name = path.to_string_lossy().into_owned();
+    let format = format_of(&name)?;
+    let mut meta = meta.clone();
+    if meta.is_dir() {
+        // A VST3 plugin may be a folder (and on the Mac any plugin is one);
+        // what counts is the program inside.
+        match format {
+            Format::Vst3 => meta = std::fs::metadata(binary(&name)?).ok()?,
+            Format::Clap if cfg!(target_os = "macos") => {}
+            _ => return None,
+        }
+    }
+    let modified = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+    Some(PluginFile { format, path: name, size: meta.len(), modified })
 }
 
 /// How to start the child process.
@@ -301,10 +325,18 @@ mod tests {
         std::fs::write(dir.join("b.clap"), b"x").unwrap();
         std::fs::write(deep.join("a.CLAP"), b"xyz").unwrap();
         std::fs::write(deep.join("readme.txt"), b"x").unwrap();
+        std::fs::write(deep.join("helper.dll"), b"MZ, but not a plugin").unwrap();
+        // A bundle is one plugin, not a folder of plugins.
+        let inside = deep.join("c.vst3").join("Contents").join("x86_64-win");
+        std::fs::create_dir_all(&inside).unwrap();
+        std::fs::write(inside.join("c.vst3"), b"12345").unwrap();
+        // One for other systems only.
+        std::fs::create_dir_all(dir.join("mac.vst3").join("Contents").join("MacOS")).unwrap();
         let found = find(&[dir.clone(), dir.join("Maker"), dir.join("not there")]);
         std::fs::remove_dir_all(&dir).ok();
         let names: Vec<_> = found.iter().map(|f| Path::new(&f.path).file_name().unwrap().to_string_lossy().into_owned()).collect();
-        assert_eq!(names, ["a.CLAP", "b.clap"], "each once, sorted by path");
+        assert_eq!(names, ["a.CLAP", "c.vst3", "b.clap"], "each once, sorted by path");
+        assert_eq!((found[1].format, found[1].size), (Format::Vst3, 5));
         assert_eq!(found[0].size, 3);
         assert!(found[0].modified > 0);
     }

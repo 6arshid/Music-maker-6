@@ -13,8 +13,9 @@ A studio for making music on Windows: write beats and melodies, arrange them int
 - **Playlist:** patterns, audio and automation on as many tracks as you need; stretch, split, fade, markers.
 - **Instruments:** Trio (subtractive), Orbit (FM), Kitbox (drum pads), a sampler, and a player for `.sf2` SoundFonts. All built-in sounds are made by the engine; there are no third-party samples.
 - **Mixer:** 32 inserts and a master, ten effects each, sends, sidechain, meters.
-- **Plug-ins:** CLAP instruments and effects, with their own windows, automation and latency compensation.
+- **Plug-ins:** VST3, VST2 and CLAP instruments and effects, with their own windows, automation and latency compensation. They can be installed from inside the app.
 - **Recording:** audio and MIDI, punch in and out, monitoring, latency compensation. The computer keyboard plays notes too.
+- **Opens projects** of FL Studio, REAPER, Ableton Live and LMMS.
 - **Automation** of knobs and faders, drawn or recorded.
 - **Files:** projects keep their sounds in one `.mm6` file; autosave and recovery after a crash; export to WAV, FLAC, MP3 (with ffmpeg installed), stems and MIDI.
 - **Narration (off until you switch it on):** turns text into speech with [VoiceStudio](https://github.com/debpalash/VoiceStudio), a separate program on your computer.
@@ -30,9 +31,22 @@ At the first start a short guide opens. **Help › Open the sample song** loads 
 
 ## Plug-ins
 
-Music Maker 6 plays 64-bit CLAP plug-ins. It looks for them only when you ask: **Settings › Plug-ins › Look for plug-ins**. Afterwards they are in the effect menu of every mixer slot and in the menu that adds a channel. Standard folders are `C:\Program Files\Common Files\CLAP` and `%LOCALAPPDATA%\Programs\Common\CLAP`; others can be added.
+Music Maker 6 plays 64-bit VST3, VST2 and CLAP plug-ins.
+
+- **Install one:** drop its file on the window, or use **Settings › Plug-ins › Install a plug-in…**. That takes `.vst3`, `.dll`, `.clap` and a `.zip` with any of them. A plug-in with an installer of its own (`.exe`, `.msi`) is installed with that.
+- **Find those you have:** **Settings › Plug-ins › Look for plug-ins**. The app looks for them only when you ask. Folders other than the standard ones can be added there.
+
+Afterwards they are in the effect menu of every mixer slot and in the menu that adds a channel. 32-bit plug-ins do not work.
 
 Plug-ins run inside the app, so one that crashes takes the app down with it. Autosave brings the project back, and a plug-in that crashed while it was starting is switched off until you allow it again.
+
+## Projects of other programs
+
+**File › Open** takes `.flp` (FL Studio), `.rpp` (REAPER), `.als` (Ableton Live), `.mmp` and `.mmpz` (LMMS); they can be dropped on the window as well. The song becomes a new project, and the original file is not changed. Notes, clips, sounds, tempo, mixer, sends, plug-ins with their settings and most automation come along. A report lists what could not.
+
+- Instruments and effects that are part of the other program only run there. The nearest ones here take their place, so the song will sound different. To keep a sound, export it as audio there.
+- Plug-ins have to be installed on this computer too. Until then they stay in the song, silent, with their settings.
+- Projects saved by the trial version of FL Studio are locked. Open them in the full version and save them again.
 
 ## Your files
 
@@ -80,3 +94,5 @@ More: [architecture](docs/ARCHITECTURE.md), [progress log](docs/PROGRESS.md), [s
 Made by **6arshid** · info@6arshid.com · [6arshid.com](https://www.6arshid.com)
 
 The licences of all libraries and fonts are in the app under **Help › About › Open-source licenses**.
+
+VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio, REAPER, Ableton and LMMS are names of their owners. Music Maker 6 is not affiliated with or endorsed by any of them.

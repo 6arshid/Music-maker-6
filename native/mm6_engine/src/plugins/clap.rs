@@ -7,7 +7,6 @@
 //! [`Shared`]; [`ClapInstance::tick`] acts on them.
 
 use std::cell::Cell;
-use std::collections::HashMap;
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -39,16 +38,13 @@ use clap_sys::stream::{clap_istream, clap_ostream};
 use clap_sys::version::{clap_version_is_compatible, CLAP_VERSION};
 use rtrb::Producer;
 
+use super::buffers::{Buffers, MAX_PORTS, MAX_PORT_CHANNELS};
 use super::library::Library;
 use super::{AudioEvent, Block, Instance, NoteEvent, NoteKind, ParamInfo, PluginInfo, Processor, Requests, MAX_NOTES, TO_AUDIO};
 use crate::engine::BLOCK;
 use crate::fx::FxContext;
 use crate::PPQ;
 
-/// Channels of one port we make room for; a plugin that wants more does
-/// not fit a stereo mixer.
-const MAX_PORT_CHANNELS: u32 = 64;
-const MAX_PORTS: u32 = 64;
 /// Parameters beyond this are left out (the plugin still has them).
 const MAX_PARAMS: u32 = 20_000;
 
@@ -139,22 +135,6 @@ unsafe fn info(d: *const clap_plugin_descriptor) -> Option<PluginInfo> {
             features,
             id,
         })
-    }
-}
-
-/// Every file opened so far, kept for good (see `library.rs`).
-#[derive(Default)]
-pub struct Modules(HashMap<String, Arc<ClapModule>>);
-
-impl Modules {
-    pub fn open(&mut self, path: &str) -> anyhow::Result<Arc<ClapModule>> {
-        if let Some(m) = self.0.get(path) {
-            return Ok(m.clone());
-        }
-        #[allow(clippy::arc_with_non_send_sync)] // shared by instances of one thread
-        let m = Arc::new(ClapModule::open(path)?);
-        self.0.insert(path.to_owned(), m.clone());
-        Ok(m)
     }
 }
 
@@ -914,74 +894,19 @@ unsafe extern "C" fn stream_read(s: *const clap_istream, data: *mut c_void, size
 
 // ---- the audio thread ----------------------------------------------------
 
-/// The buffers of one direction. The pointers in `raw` lead into
-/// `channels` and those into `data`; their storage never moves after `new`.
+/// The buffers of one direction, as CLAP describes them.
 struct Ports {
-    data: Vec<f32>,
-    _channels: Vec<*mut f32>,
+    bufs: Buffers,
     raw: Vec<clap_audio_buffer>,
-    /// Port → (first channel, channel count).
-    layout: Vec<(usize, usize)>,
-    main: Option<usize>,
 }
 
 impl Ports {
     fn new(counts: &[u32], main: Option<usize>) -> Self {
-        let total: usize = counts.iter().map(|c| *c as usize).sum();
-        let mut data = vec![0.0f32; total * BLOCK];
-        let base = data.as_mut_ptr();
-        // SAFETY: every offset is inside `data`.
-        let mut channels: Vec<*mut f32> = (0..total).map(|c| unsafe { base.add(c * BLOCK) }).collect();
-        let mut raw = Vec::new();
-        let mut layout = Vec::new();
-        let mut first = 0usize;
-        for c in counts.iter().map(|c| *c as usize) {
-            // SAFETY: `first + c` ≤ `total`.
-            let data32 = if c == 0 { null_mut() } else { unsafe { channels.as_mut_ptr().add(first) } };
-            raw.push(clap_audio_buffer { data32, data64: null_mut(), channel_count: c as u32, latency: 0, constant_mask: 0 });
-            layout.push((first, c));
-            first += c;
-        }
-        Self { data, _channels: channels, raw, layout, main }
-    }
-
-    fn channel(&mut self, c: usize, n: usize) -> &mut [f32] {
-        &mut self.data[c * BLOCK..c * BLOCK + n]
-    }
-
-    /// Writes a stereo signal into port `p` (mono ports get the middle).
-    fn feed(&mut self, p: usize, l: &[f32], r: &[f32]) {
-        let (first, count) = self.layout[p];
-        let n = l.len();
-        match count {
-            0 => {}
-            1 => {
-                for (x, (a, b)) in self.channel(first, n).iter_mut().zip(l.iter().zip(r)) {
-                    *x = 0.5 * (a + b);
-                }
-            }
-            _ => {
-                self.channel(first, n).copy_from_slice(l);
-                self.channel(first + 1, n).copy_from_slice(r);
-            }
-        }
-    }
-
-    /// Reads port `p` as stereo (a port without channels changes nothing).
-    fn read(&mut self, p: usize, l: &mut [f32], r: &mut [f32]) {
-        let (first, count) = self.layout[p];
-        let n = l.len();
-        match count {
-            0 => {}
-            1 => {
-                l.copy_from_slice(self.channel(first, n));
-                r.copy_from_slice(l);
-            }
-            _ => {
-                l.copy_from_slice(self.channel(first, n));
-                r.copy_from_slice(self.channel(first + 1, n));
-            }
-        }
+        let mut bufs = Buffers::new(counts, main);
+        let raw = (0..counts.len())
+            .map(|p| clap_audio_buffer { data32: bufs.pointers(p), data64: null_mut(), channel_count: counts[p], latency: 0, constant_mask: 0 })
+            .collect();
+        Self { bufs, raw }
     }
 }
 
@@ -1083,13 +1008,13 @@ impl Processor for ClapProcessor {
             self.quiet = if silent { self.quiet.saturating_add(n as u64) } else { 0 };
             self.shared.flush.store(false, Ordering::Release);
 
-            if let Some(m) = self.ins.main {
-                self.ins.feed(m, l, r);
+            if let Some(m) = self.ins.bufs.main {
+                self.ins.bufs.feed(m, l, r);
             }
             if let Some(s) = self.sidechain {
-                self.ins.feed(s, &ctx.sc_l[..n], &ctx.sc_r[..n]);
+                self.ins.bufs.feed(s, &ctx.sc_l[..n], &ctx.sc_r[..n]);
             }
-            self.outs.data.fill(0.0);
+            self.outs.bufs.clear();
             for b in self.outs.raw.iter_mut() {
                 b.constant_mask = 0;
             }
@@ -1122,8 +1047,8 @@ impl Processor for ClapProcessor {
                 // Its output means nothing: the signal passes through.
                 return false;
             }
-            if let Some(m) = self.outs.main {
-                self.outs.read(m, l, r);
+            if let Some(m) = self.outs.bufs.main {
+                self.outs.bufs.read(m, l, r);
             }
             match status {
                 CLAP_PROCESS_SLEEP => false,

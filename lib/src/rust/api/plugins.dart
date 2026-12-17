@@ -216,7 +216,7 @@ class PluginParam {
 
 /// Which plugin: its file and its name inside the file.
 class PluginRefDto {
-  /// `clap`.
+  /// `clap`, `vst3` or `vst2`.
   final String format;
   final String path;
   final String id;

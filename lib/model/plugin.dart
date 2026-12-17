@@ -21,7 +21,7 @@ class PluginRef {
 
   PluginRef.of(PluginRefDto d) : this(format: d.format, path: d.path, id: d.id);
 
-  /// `clap`.
+  /// `clap`, `vst3` or `vst2`.
   final String format;
   final String path;
   final String id;

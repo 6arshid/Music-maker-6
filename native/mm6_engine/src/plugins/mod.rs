@@ -12,8 +12,9 @@
 //!   engine) it travels back to the host, which may then stop the plugin.
 //! - [`scan`]: finds installed plugins, each file in a process of its own.
 //!
-//! The format (CLAP, `clap.rs`) stays behind two traits: [`Instance`] on
-//! the plugin main thread and [`Processor`] on the audio thread.
+//! The format (CLAP, `clap.rs`; VST3, `vst3.rs`; VST2, `vst2.rs`) stays
+//! behind two traits: [`Instance`] on the plugin main thread and
+//! [`Processor`] on the audio thread.
 
 use std::cell::Cell;
 
@@ -24,10 +25,17 @@ use crate::dsp::smooth::Smoothed;
 use crate::engine::BLOCK;
 use crate::fx::FxContext;
 
+mod buffers;
 mod clap;
 pub mod host;
 mod library;
+mod modules;
+mod pe;
 pub mod scan;
+mod vst2;
+mod vst2_abi;
+#[allow(clippy::unnecessary_cast)] // the bindings' types differ between systems
+mod vst3;
 mod window;
 
 pub use host::PluginHost;
@@ -42,18 +50,24 @@ const FROM_AUDIO: usize = 4096;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Format {
     Clap,
+    Vst3,
+    Vst2,
 }
 
 impl Format {
     pub fn name(self) -> &'static str {
         match self {
             Format::Clap => "clap",
+            Format::Vst3 => "vst3",
+            Format::Vst2 => "vst2",
         }
     }
 
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "clap" => Some(Format::Clap),
+            "vst3" => Some(Format::Vst3),
+            "vst2" => Some(Format::Vst2),
             _ => None,
         }
     }
@@ -406,5 +420,10 @@ impl Drop for PluginRuntime {
 
 #[cfg(test)]
 mod test_plugin;
+#[cfg(test)]
+mod test_vst2;
+#[cfg(test)]
+mod test_vst3;
+
 #[cfg(test)]
 pub(crate) mod tests;

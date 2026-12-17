@@ -25,7 +25,7 @@ use std::time::Duration;
 
 use rtrb::{Consumer, Producer, RingBuffer};
 
-use super::clap::{ClapInstance, Modules};
+use super::modules::Modules;
 use super::window::{Frame, Frames};
 use super::{AudioEvent, Format, Instance, ParamInfo, PluginKey, PluginRef, PluginRuntime, Processor, Role, FROM_AUDIO, TO_AUDIO};
 
@@ -602,12 +602,7 @@ impl Host {
         }
         self.watch(Some(&real));
         let made = (|| -> anyhow::Result<Rc<dyn Instance>> {
-            let inst: Rc<dyn Instance> = match real.format {
-                Format::Clap => {
-                    let module = self.modules.open(&real.path)?;
-                    Rc::new(ClapInstance::create(&module, &real.id)?)
-                }
-            };
+            let inst = self.modules.create(&real)?;
             if let Some(state) = state.filter(|s| !s.is_empty()) {
                 inst.load_state(state)?;
             }

@@ -10,7 +10,7 @@ use clap_sys::entry::clap_plugin_entry;
 use super::host::{EventKind, PluginEvent, PluginHost, Station, Status, Trouble};
 use super::scan::Scanner;
 use super::test_plugin::{self as tp, BEATS, GAIN, LIVE, MIDI, P_DELAY, P_GAIN, P_LEVEL, P_MODE, P_NUDGE, REFUSE, TONE, WRONG};
-use super::*;
+use super::{test_vst2 as v2, test_vst3 as v3, *};
 use crate::controller::{Controller, InsertWant, SlotWant};
 use crate::engine::Engine;
 use crate::export::{self, Control, Job, Source};
@@ -33,6 +33,14 @@ pub fn entry_for(path: &str) -> Option<*const clap_plugin_entry> {
     }
 }
 
+fn new_plugin(id: &str) -> PluginRef {
+    PluginRef { format: Format::Vst3, path: "test:vst3".into(), id: id.into() }
+}
+
+fn old_plugin(id: i32) -> PluginRef {
+    PluginRef { format: Format::Vst2, path: "test:vst2".into(), id: format!("{id:08X}") }
+}
+
 fn plugin(id: &str) -> PluginRef {
     PluginRef { format: Format::Clap, path: "test:".into(), id: id.into() }
 }
@@ -47,15 +55,21 @@ struct Alone {
 fn alone() -> Alone {
     static ONE: Mutex<()> = Mutex::new(());
     let guard = ONE.lock().unwrap_or_else(|p| p.into_inner());
-    LIVE.store(0, Ordering::SeqCst);
-    Alone { _guard: guard, wrong: WRONG.load(Ordering::SeqCst) }
+    for live in [&LIVE, &v2::LIVE, &v3::LIVE] {
+        live.store(0, Ordering::SeqCst);
+    }
+    Alone { _guard: guard, wrong: wrong() }
+}
+
+fn wrong() -> usize {
+    WRONG.load(Ordering::SeqCst) + v3::WRONG.load(Ordering::SeqCst)
 }
 
 impl Drop for Alone {
     fn drop(&mut self) {
         if !std::thread::panicking() {
-            until("every instance is destroyed", || LIVE.load(Ordering::SeqCst) == 0);
-            assert_eq!(WRONG.load(Ordering::SeqCst), self.wrong, "calls on the wrong thread or in the wrong order");
+            until("every instance is destroyed", || [&LIVE, &v2::LIVE, &v3::LIVE].iter().all(|l| l.load(Ordering::SeqCst) == 0));
+            assert_eq!(wrong(), self.wrong, "calls on the wrong thread or in the wrong order");
         }
     }
 }
@@ -424,6 +438,244 @@ fn the_window_follows_the_plugin_and_the_plugin_the_window() {
     b.close();
 }
 
+// ---- VST3 and VST2 ------------------------------------------------------------
+
+#[test]
+fn a_vst3_effect_is_described_played_and_turned() {
+    let _a = alone();
+    let b = Bench::new(Some(SR));
+    b.add_ref(FX, new_plugin(v3::GAIN));
+    b.ready(FX);
+    let v = b.view(FX).unwrap();
+    assert_eq!((v.name.as_str(), &v.status, v.latency, v.has_gui), ("New Gain", &Status::Ready, 0, cfg!(windows)));
+    let params = b.host.params(FX);
+    let facts: Vec<_> = params.iter().map(|p| (p.id, p.name.as_str(), p.group.as_str(), p.max, p.default, p.stepped)).collect();
+    assert_eq!(facts, [(v3::P_GAIN, "Gain", "Level", 1.0, 0.5, false), (v3::P_MODE, "Mode", "", 2.0, 0.0, true), (v3::P_DELAY, "Delay", "", 4.0, 0.0, true)]);
+
+    assert!(b.run(FX, 0.5, 600).iter().all(|x| *x == 0.5));
+    assert_eq!(f64::from_bits(v3::BEATS.load(Ordering::Relaxed)), 0.5, "half a beat into the song");
+    b.host.set_param(FX, v3::P_GAIN, 0.25);
+    b.sync();
+    assert!(b.run(FX, 0.5, 600).iter().all(|x| *x == 0.25));
+    // The controller heard of it, too, and writes it its own way.
+    until("the controller follows", || b.host.values(FX, vec![v3::P_GAIN])[0] == Some((0.25, "50.0 %".into())));
+    assert_eq!(b.host.parse(FX, v3::P_GAIN, "150 %".into()), Some(0.75));
+    assert_eq!(b.host.parse(FX, v3::P_GAIN, "loud".into()), None);
+    assert_eq!(b.host.text(FX, v3::P_MODE, 1.0).as_deref(), Some("Side"));
+
+    // The second input plays.
+    b.host.set_param(FX, v3::P_MODE, 1.0);
+    b.sync();
+    assert_eq!(b.run(FX, 0.5, 600)[599], 0.125);
+    b.close();
+}
+
+#[test]
+fn a_vst3_plugin_starts_again_for_a_new_latency() {
+    let _a = alone();
+    let b = Bench::new(Some(SR));
+    b.add_ref(FX, new_plugin(v3::GAIN));
+    b.ready(FX);
+    b.host.set_param(FX, v3::P_DELAY, 2.0);
+    b.sync();
+    b.run(FX, 1.0, 10);
+    until("the new latency", || b.view(FX).unwrap().latency == 2000);
+    b.ready(FX);
+    assert_eq!(v3::HEARD.load(Ordering::SeqCst), 2000, "its two halves talk to each other");
+    assert_eq!(b.run(FX, 1.0, 2600).iter().position(|x| *x != 0.0), Some(2000));
+    b.close();
+}
+
+#[test]
+fn vst3_settings_survive_files_and_silence() {
+    let _a = alone();
+    // Without an engine nothing runs, and what is set must still be saved.
+    let b = Bench::new(None);
+    let first = b.add_ref(FX, new_plugin(v3::GAIN));
+    b.host.set_param(FX, v3::P_GAIN, 0.125);
+    let state = b.host.states().remove(0).1;
+    assert_eq!(&state[..4], b"VST3");
+    b.host.release(FX, first);
+    b.host.forget();
+    b.host.set_rate(Some(SR));
+
+    let loaded = PluginKey::effect(10);
+    b.host.offer_state(loaded, new_plugin(v3::GAIN), state);
+    b.add_ref(loaded, new_plugin(v3::GAIN));
+    b.ready(loaded);
+    assert_eq!(b.run(loaded, 1.0, 10)[9], 0.25);
+    assert_eq!(b.host.values(loaded, vec![v3::P_GAIN])[0].as_ref().unwrap().0, 0.125, "both halves know");
+
+    // What another program wrote may be nonsense; the plugin still plays.
+    let odd = PluginKey::effect(11);
+    b.host.offer_state(odd, new_plugin(v3::GAIN), vec![1, 2, 3]);
+    b.add_ref(odd, new_plugin(v3::GAIN));
+    b.ready(odd);
+    assert_eq!(b.run(odd, 1.0, 10)[9], 1.0);
+    b.close();
+}
+
+#[cfg(windows)]
+#[test]
+fn the_window_of_a_vst3_plugin_turns_and_grows() {
+    let _a = alone();
+    let b = Bench::new(Some(SR));
+    b.add_ref(FX, new_plugin(v3::GAIN));
+    b.ready(FX);
+    b.host.open_gui(FX, "New Gain".into(), 0, true, false).unwrap();
+    let size = || b.host.ask(|h| h.window_size(FX)).flatten().unwrap();
+    assert_eq!(size(), (300, 150));
+    b.host.ask(|_| v3::press(b'a'));
+    let want = [EventKind::GestureBegin(v3::P_GAIN), EventKind::Value(v3::P_GAIN, 0.125), EventKind::GestureEnd(v3::P_GAIN)];
+    until("the move is reported", || {
+        let all: Vec<_> = b.events.lock().unwrap().iter().map(|e| e.1).filter(|k| want.contains(k)).collect();
+        all == want
+    });
+    assert_eq!(b.run(FX, 1.0, 10)[9], 0.25, "and heard");
+
+    b.host.ask(|_| v3::press(b'b'));
+    assert_eq!(v3::VIEW.load(Ordering::SeqCst), 400 << 32 | 200, "told at once");
+    until("the window follows", || size() == (400, 200));
+    b.host.ask(|h| h.drag_window(FX, 517, 300));
+    assert_eq!(v3::VIEW.load(Ordering::SeqCst), 510 << 32 | 300, "in steps of ten");
+    b.host.close_gui(FX);
+    b.sync();
+    assert_eq!(v3::VIEW.load(Ordering::SeqCst), 0);
+    b.close();
+}
+
+#[test]
+fn a_vst2_effect_is_described_played_and_turned() {
+    let _a = alone();
+    let b = Bench::new(Some(SR));
+    b.add_ref(FX, old_plugin(v2::GAIN));
+    b.ready(FX);
+    let v = b.view(FX).unwrap();
+    assert_eq!((v.name.as_str(), &v.status, v.latency, v.has_gui), ("Old Gain", &Status::Ready, 0, cfg!(windows)));
+    let names: Vec<_> = b.host.params(FX).into_iter().map(|p| (p.id, p.name)).collect();
+    assert_eq!(names, [(0, "Gain".into()), (1, "Delay".into()), (2, "Nudge".into())]);
+
+    // The sidechain of the bench is 0.25 and is added here.
+    assert!(b.run(FX, 0.5, 600).iter().all(|x| *x == 0.75));
+    assert_eq!(f64::from_bits(v2::BEATS.load(Ordering::Relaxed)), 0.5);
+    b.host.set_param(FX, 0, 0.25);
+    b.sync();
+    assert_eq!(b.run(FX, 0.5, 600)[599], 0.375);
+    assert_eq!(b.host.values(FX, vec![0, 99]), vec![Some((0.25, "25 %".into())), None]);
+    assert_eq!(b.host.parse(FX, 0, "75 %".into()), Some(0.75));
+    assert_eq!(b.host.values(FX, vec![0])[0].as_ref().unwrap().0, 0.25, "asking changes nothing");
+    b.sync();
+    assert!(!b.events.lock().unwrap().iter().any(|e| matches!(e.1, EventKind::Value(..))), "our own changes do not echo");
+
+    // It moves its gain by itself.
+    b.host.set_param(FX, 2, 1.0);
+    b.sync();
+    b.run(FX, 0.5, 10);
+    let want = [EventKind::GestureBegin(0), EventKind::Value(0, 0.25), EventKind::GestureEnd(0)];
+    until("its own move", || {
+        let all: Vec<_> = b.events.lock().unwrap().iter().map(|e| e.1).filter(|k| want.contains(k)).collect();
+        all == want
+    });
+
+    b.host.set_param(FX, 1, 0.5);
+    b.sync();
+    b.run(FX, 0.0, 10);
+    until("the new latency", || b.view(FX).unwrap().latency == 2000);
+    b.ready(FX);
+    assert_eq!(b.run(FX, 1.0, 2600).iter().position(|x| *x != 0.0), Some(2000));
+    b.close();
+}
+
+#[test]
+fn vst2_settings_survive_files_of_both_kinds() {
+    let _a = alone();
+    let b = Bench::new(None);
+    let keys = [(FX, v2::GAIN, b"FBCh"), (CH, v2::TONE, b"FxCk")];
+    let mut states = Vec::new();
+    for (key, id, kind) in keys {
+        let serial = b.add_ref(key, old_plugin(id));
+        b.host.set_param(key, 0, 0.125);
+        let state = b.host.states().into_iter().find(|s| s.0 == key).unwrap().1;
+        assert_eq!(&state[8..12], kind);
+        states.push((key, id, state));
+        b.host.release(key, serial);
+    }
+    b.host.forget();
+    b.host.set_rate(Some(SR));
+    for (key, id, state) in states {
+        b.host.offer_state(key, old_plugin(id), state);
+        b.add_ref(key, old_plugin(id));
+        b.ready(key);
+        assert_eq!(b.host.values(key, vec![0])[0].as_ref().unwrap().0, 0.125);
+    }
+    b.close();
+}
+
+#[cfg(windows)]
+#[test]
+fn a_vst2_plugin_shows_its_window() {
+    let _a = alone();
+    let b = Bench::new(None);
+    b.add_ref(FX, old_plugin(v2::GAIN));
+    b.host.open_gui(FX, "Old Gain".into(), 0, true, false).unwrap();
+    assert_eq!(b.host.ask(|h| h.window_size(FX)).flatten(), Some((260, 120)));
+    assert_ne!(v2::VIEW.load(Ordering::SeqCst), 0);
+    b.host.close_gui(FX);
+    b.sync();
+    assert_eq!(v2::VIEW.load(Ordering::SeqCst), 0);
+    b.add_ref(CH, old_plugin(v2::TONE));
+    assert!(b.host.open_gui(CH, "Old Tone".into(), 0, true, false).is_err(), "it has none");
+    b.close();
+}
+
+#[test]
+fn vst_instruments_hear_notes_on_their_frames() {
+    let _a = alone();
+    let b = Bench::new(Some(SR));
+    for (k, p) in [(CH, new_plugin(v3::TONE)), (PluginKey::channel(4), old_plugin(v2::TONE))] {
+        b.add_ref(k, p.clone());
+        b.ready(k);
+        b.with(k, |rt| {
+            let side = [0.0f32; BLOCK];
+            let c = fx::test_util::ctx(&side, &side, false);
+            rt.push_note(NoteEvent { frame: 40, kind: NoteKind::On, key: 60, velocity: 1.0 });
+            rt.push_note(NoteEvent { frame: 40, kind: NoteKind::Off, key: 60, velocity: 0.0 });
+            rt.push_note(NoteEvent { frame: 20, kind: NoteKind::On, key: 64, velocity: 1.0 });
+            rt.push_note(NoteEvent { frame: 100, kind: NoteKind::Off, key: 64, velocity: 0.0 });
+            rt.render(BLOCK, &c);
+            let at = [19, 20, 39, 40, 99, 100, 255].map(|i: usize| rt.left[i]);
+            assert_eq!(at, [0.0, 0.5, 0.5, 1.0, 1.0, 0.5, 0.5], "{p:?}");
+            rt.push_note(NoteEvent { frame: 10, kind: NoteKind::AllOff, key: 0, velocity: 0.0 });
+            rt.render(BLOCK, &c);
+            assert_eq!([rt.left[9], rt.left[10]], [0.5, 0.0]);
+
+            // Stopped in the middle of a note it does not hang.
+            rt.push_note(NoteEvent { frame: 0, kind: NoteKind::On, key: 70, velocity: 1.0 });
+            rt.render(BLOCK, &c);
+            rt.reset();
+            rt.render(BLOCK, &c);
+            assert_eq!(rt.left[255], 0.0);
+            // A note it holds keeps it awake; after a while of silence it sleeps.
+            for _ in 0..SR as usize * 3 / BLOCK {
+                rt.render(BLOCK, &c);
+            }
+            assert!(!rt.awake());
+        });
+    }
+    b.close();
+}
+
+#[test]
+fn scanning_reads_every_format() {
+    let found = scanner().scan("test:vst3").unwrap();
+    let facts: Vec<_> = found.iter().map(|p| (p.id.as_str(), p.name.as_str(), p.version.as_str(), p.instrument, p.effect)).collect();
+    assert_eq!(facts, [(v3::GAIN, "New Gain", "2.1.0", false, true), (v3::TONE, "New Tone", "2.1.0", true, false)]);
+    assert_eq!(found[0].features, ["Fx", "Dynamics"]);
+    let found = scanner().scan("test:vst2").unwrap();
+    let facts: Vec<_> = found.iter().map(|p| (p.id.as_str(), p.name.as_str(), p.vendor.as_str())).collect();
+    assert_eq!(facts, [("4D364761", "Old Gain", "6arshid"), ("4D36546F", "Old Tone", "6arshid")], "all that a shell holds");
+}
+
 // ---- inside the engine --------------------------------------------------------
 
 struct Desk {
@@ -782,11 +1034,11 @@ fn our_own_lagging_effect_is_made_up_for_too() {
 
 // ---- from a file, in another process ----------------------------------------------
 
-/// The file `examples/mm6_test_clap.rs` becomes, if it was built.
-fn real_file() -> Option<std::path::PathBuf> {
+/// The file `examples/<name>.rs` becomes, if it was built.
+fn real_file(name: &str) -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let name = if cfg!(windows) { "mm6_test_clap.dll" } else { "libmm6_test_clap.so" };
-    exe.ancestors().map(|d| d.join("examples").join(name)).find(|p| p.is_file())
+    let name = if cfg!(windows) { format!("{name}.dll") } else { format!("lib{name}.so") };
+    exe.ancestors().map(|d| d.join("examples").join(&name)).find(|p| p.is_file())
 }
 
 /// Not a test: what [`scanner`] starts this program again for.
@@ -832,7 +1084,7 @@ fn scanning_survives_plugins_that_crash_or_hang() {
 #[cfg(windows)]
 #[test]
 fn a_real_file_is_scanned_and_played() {
-    let Some(file) = real_file() else {
+    let Some(file) = real_file("mm6_test_clap") else {
         eprintln!("skipped: build it with `cargo build --example mm6_test_clap`");
         return;
     };
@@ -846,4 +1098,37 @@ fn a_real_file_is_scanned_and_played() {
     b.sync();
     assert_eq!(b.run(FX, 1.0, 10)[9], 0.5);
     b.close();
+}
+
+/// VST3 as a single file and as a bundle, VST2 as the `.dll` it always is.
+#[cfg(windows)]
+#[test]
+fn real_vst_files_are_found_scanned_and_played() {
+    let (Some(new), Some(old)) = (real_file("mm6_test_vst3"), real_file("mm6_test_vst2")) else {
+        eprintln!("skipped: build them with `cargo build --examples`");
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("mm6_vst_{}", std::process::id()));
+    let inside = dir.join("Bundle.vst3").join("Contents").join("x86_64-win");
+    std::fs::create_dir_all(&inside).unwrap();
+    std::fs::copy(&new, inside.join("Bundle.vst3")).unwrap();
+    std::fs::copy(&new, dir.join("Single.vst3")).unwrap();
+    std::fs::copy(&old, dir.join("Old.dll")).unwrap();
+    let found = super::scan::find(std::slice::from_ref(&dir));
+    let kinds: Vec<_> = found.iter().map(|f| f.format).collect();
+    assert_eq!(kinds, [Format::Vst3, Format::Vst2, Format::Vst3], "{found:?}");
+    let _a = alone();
+    let b = Bench::new(Some(SR));
+    for (i, f) in found.iter().enumerate() {
+        let inner = scanner().scan(&f.path).unwrap();
+        assert_eq!(inner.len(), 2, "{}", f.path);
+        let key = PluginKey::effect(20 + i as u32);
+        b.add_ref(key, PluginRef { format: f.format, path: f.path.clone(), id: inner[0].id.clone() });
+        b.ready(key);
+        let y = b.run(key, 0.5, 10)[9];
+        assert_eq!(y, if f.format == Format::Vst2 { 0.75 } else { 0.5 });
+    }
+    b.close();
+    // Loaded libraries stay; whatever can be removed is.
+    std::fs::remove_dir_all(&dir).ok();
 }

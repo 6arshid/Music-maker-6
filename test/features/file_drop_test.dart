@@ -131,6 +131,9 @@ void main() {
     expect(await send(tester, 'fileDrag', [r'C:\Songs\Demo.mid'], const Offset(5, 5)), isTrue);
     expect(c.read(hintProvider), l.fileDropMidi('Demo'));
     await send(tester, 'fileDragLeave');
+    expect(await send(tester, 'fileDrag', [r'C:\Downloads\Room.vst3'], const Offset(5, 5)), isTrue);
+    expect(c.read(hintProvider), l.fileDropPlugin('Room'));
+    await send(tester, 'fileDragLeave');
 
     unawaited(showMm6SettingsDialog(tester.element(find.byType(HintBar))));
     await tester.pumpAndSettle();

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/error_log.dart';
 import '../../core/notice.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
@@ -15,6 +16,7 @@ import '../../design/dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project_notifier.dart';
 import '../../services/file_dialogs.dart';
+import '../../services/import/foreign_project.dart';
 import '../../services/midi_file.dart';
 import '../../services/project_file.dart';
 import '../playlist/playlist_state.dart';
@@ -25,6 +27,7 @@ import '../workspace/workspace_state.dart';
 import 'document.dart';
 import 'export_dialog.dart';
 import 'midi_exchange.dart';
+import 'project_import.dart';
 import 'templates.dart';
 
 enum _Unsaved { save, discard, cancel }
@@ -117,11 +120,18 @@ class ProjectActions {
     }
   }
 
-  /// Opens [path], or asks for a project file.
+  /// Opens [path], or asks for a project file. Projects of other programs
+  /// become new ones.
   Future<void> open([String? path]) async {
     if (_busy || !await confirmDiscard() || !context.mounted) return;
-    final target = path ?? await ref.read(openFileDialogProvider)(_projectKind, initialDirectory: projectFolder);
+    final target =
+        path ??
+        await ref.read(openFileDialogProvider)(
+          FileKind(_l.fileKindProjects, const [...projectExtensions, ...foreignExtensions]),
+          initialDirectory: projectFolder,
+        );
     if (target == null || !context.mounted) return;
+    if (ForeignProgram.of(target) != null) return _import(target);
     try {
       final opened = await runWithProgress(context, _l.docOpening, () => _doc.open(target));
       _notice.show(_l.docOpened(p.basenameWithoutExtension(target)));
@@ -130,6 +140,38 @@ class ProjectActions {
       if (e.error == ProjectFileError.notFound) ref.read(recentProjectsProvider.notifier).remove(target);
       if (context.mounted) await _fileError(e, target, opening: true);
     }
+  }
+
+  Future<void> _import(String path) async {
+    final l = _l;
+    final name = p.basenameWithoutExtension(path);
+    final ImportReport report;
+    try {
+      report = await runWithProgress(context, l.docOpening, () => importForeignProject(ref, l, path));
+    } on ForeignProjectException catch (e) {
+      if (e.error == ForeignProjectError.unreadable) ref.read(errorLogProvider).write(e, null, doing: 'import');
+      if (!context.mounted) return;
+      final program = ForeignProgram.of(path)!.title;
+      return showMessageDialog(
+        context,
+        title: l.docOpenFailed,
+        message: switch (e.error) {
+          ForeignProjectError.notFound => l.docErrNotFound(path),
+          ForeignProjectError.unreadable => l.importErrUnreadable(p.basename(path), program),
+          ForeignProjectError.locked => l.importErrLocked(p.basename(path), program),
+        },
+        okLabel: l.dialogOk,
+      );
+    }
+    if (!context.mounted) return;
+    final a = ref.read(projectProvider).arrangement;
+    if (a.clips.isNotEmpty) {
+      ref.read(workspaceProvider.notifier).show(PanelId.playlist);
+      ref.read(playlistProvider.notifier).fit(a.end, a.tracks.length);
+    }
+    _notice.show(l.importDone(name, report.program.title));
+    if (report.remarks.isNotEmpty && context.mounted) await showImportReport(context, name, report);
+    if (report.missing.isNotEmpty && context.mounted) await showMissingFiles(context, report.missing);
   }
 
   /// Saves to the document's file, or asks for one. True when saved.

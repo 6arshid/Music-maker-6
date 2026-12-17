@@ -4793,7 +4793,7 @@ abstract class L10n {
   /// No description provided for @browserKindProject.
   ///
   /// In en, this message translates to:
-  /// **'Music Maker 6 project: double-click to open'**
+  /// **'Project: double-click to open'**
   String get browserKindProject;
 
   /// No description provided for @browserKindMidi.
@@ -7694,6 +7694,114 @@ abstract class L10n {
   /// **'Plug-in'**
   String get instPlugin;
 
+  /// No description provided for @plugInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install a plug-in'**
+  String get plugInstall;
+
+  /// No description provided for @plugInstallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'VST3, CLAP and VST2 files (.vst3, .clap, .dll), or the ZIP file they came in. You can also drop them on the window.'**
+  String get plugInstallHint;
+
+  /// No description provided for @plugInstallPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file…'**
+  String get plugInstallPick;
+
+  /// No description provided for @fileKindPlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-ins and installers'**
+  String get fileKindPlugin;
+
+  /// No description provided for @plugInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing…'**
+  String get plugInstalling;
+
+  /// No description provided for @plugInstallDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed: {names}'**
+  String plugInstallDone(String names);
+
+  /// No description provided for @plugInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything was installed'**
+  String get plugInstallFailed;
+
+  /// No description provided for @plugInstallNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{file}: there is no plug-in for Windows in it.'**
+  String plugInstallNothing(String file);
+
+  /// No description provided for @plugInstallArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} could not be unpacked. It is damaged, or protected with a password.'**
+  String plugInstallArchive(String file);
+
+  /// No description provided for @plugInstallWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} could not be copied: {why} If the plug-in is in use, restart the app and try again.'**
+  String plugInstallWrite(String file, String why);
+
+  /// No description provided for @plugOld.
+  ///
+  /// In en, this message translates to:
+  /// **'a 32-bit plug-in. Only 64-bit ones can be used; its maker may have a newer version.'**
+  String get plugOld;
+
+  /// No description provided for @plugInstallerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an installer'**
+  String get plugInstallerTitle;
+
+  /// No description provided for @plugInstallerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is a program that installs a plug-in by itself. Start it only if you trust where it came from. When it has finished, choose “Look for plug-ins”.'**
+  String plugInstallerMessage(String file);
+
+  /// No description provided for @plugInstallerStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the installer'**
+  String get plugInstallerStart;
+
+  /// No description provided for @plugInstallerRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'When the installer has finished: Settings › Plug-ins › Look for plug-ins.'**
+  String get plugInstallerRunning;
+
+  /// No description provided for @plugInstallerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} could not be started.'**
+  String plugInstallerFailed(String file);
+
+  /// No description provided for @fileDropPlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to install the plug-in “{name}”'**
+  String fileDropPlugin(String name);
+
+  /// No description provided for @listSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSeparator;
+
   /// No description provided for @plugTitle.
   ///
   /// In en, this message translates to:
@@ -7865,7 +7973,7 @@ abstract class L10n {
   /// No description provided for @plugFoldersHint.
   ///
   /// In en, this message translates to:
-  /// **'Where installers put CLAP plug-ins.'**
+  /// **'Where installers put plug-ins.'**
   String get plugFoldersHint;
 
   /// No description provided for @plugMyFolders.
@@ -7933,6 +8041,174 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Installed plug-ins'**
   String get plugInstalled;
+
+  /// No description provided for @fileKindProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get fileKindProjects;
+
+  /// No description provided for @importTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened from {program}'**
+  String importTitle(String program);
+
+  /// No description provided for @importDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{name}” from {program}.'**
+  String importDone(String name, String program);
+
+  /// No description provided for @importIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is now a new Music Maker 6 project; save it to keep it. The original file was not changed. These things are different from the original:'**
+  String importIntro(String name);
+
+  /// No description provided for @importMissingPlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-ins that are not installed'**
+  String get importMissingPlugin;
+
+  /// No description provided for @importMissingPluginText.
+  ///
+  /// In en, this message translates to:
+  /// **'They stay in the song, with their settings, but make no sound. Install them, find them in Settings › Plug-ins, and open the file again.'**
+  String get importMissingPluginText;
+
+  /// No description provided for @importFreshPlugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-ins in another format'**
+  String get importFreshPlugin;
+
+  /// No description provided for @importFreshPluginText.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings in the song are for another format than the one installed here, so these start from their defaults.'**
+  String get importFreshPluginText;
+
+  /// No description provided for @importReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced by our own'**
+  String get importReplaced;
+
+  /// No description provided for @importReplacedText.
+  ///
+  /// In en, this message translates to:
+  /// **'These are part of the other program and only run there. The nearest ones here took their place, so they sound different.'**
+  String get importReplacedText;
+
+  /// No description provided for @importSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in sounds in their place'**
+  String get importSound;
+
+  /// No description provided for @importSoundText.
+  ///
+  /// In en, this message translates to:
+  /// **'These sounds come with the other program and were not found on this computer.'**
+  String get importSoundText;
+
+  /// No description provided for @importDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get importDropped;
+
+  /// No description provided for @importDroppedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here does the same.'**
+  String get importDroppedText;
+
+  /// No description provided for @importAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation left out'**
+  String get importAutomation;
+
+  /// No description provided for @importAutomationText.
+  ///
+  /// In en, this message translates to:
+  /// **'The parameters these moved do not exist here.'**
+  String get importAutomationText;
+
+  /// No description provided for @importSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Time signature'**
+  String get importSignature;
+
+  /// No description provided for @importSignatureText.
+  ///
+  /// In en, this message translates to:
+  /// **'A song has one time signature here, so these changes were left out. The notes are where they were.'**
+  String get importSignatureText;
+
+  /// No description provided for @importSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session view'**
+  String get importSession;
+
+  /// No description provided for @importSessionText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was arranged in this set, so its scenes were placed one after another in the Playlist.'**
+  String get importSessionText;
+
+  /// No description provided for @importMerged.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixer channels'**
+  String get importMerged;
+
+  /// No description provided for @importMergedText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels were joined with the ones they led to: the mixer here has {limit}.'**
+  String importMergedText(String count, String limit);
+
+  /// No description provided for @importErrUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” could not be read. It is damaged, or it is not a {program} project.'**
+  String importErrUnreadable(String name, String program);
+
+  /// No description provided for @importErrLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was saved by a trial version of {program}, which locks its projects so that other programs cannot read them. Open it in the full version, save it again, and try once more.'**
+  String importErrLocked(String name, String program);
+
+  /// No description provided for @aboutTrademarks.
+  ///
+  /// In en, this message translates to:
+  /// **'VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio, REAPER, Ableton and LMMS are names of their owners. Music Maker 6 is not affiliated with or endorsed by any of them.'**
+  String get aboutTrademarks;
+
+  /// No description provided for @importSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks without an instrument'**
+  String get importSilent;
+
+  /// No description provided for @importSilentText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing played these notes in the original, or something outside the program did. Their channels are switched off; choose an instrument and switch them on to hear them.'**
+  String get importSilentText;
+
+  /// No description provided for @importSessionLeftText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} clips of the Session view are not part of the arrangement and were left out.'**
+  String importSessionLeftText(String count);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

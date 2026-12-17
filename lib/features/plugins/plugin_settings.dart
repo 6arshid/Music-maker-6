@@ -11,6 +11,7 @@ import '../../design/buttons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/file_dialogs.dart';
 import '../settings/settings_dialog.dart';
+import 'plugin_install.dart';
 import 'plugin_library.dart';
 
 /// Where plugins are looked for, what was found and what was switched off.
@@ -80,6 +81,15 @@ class PluginSettings extends ConsumerWidget {
           ),
         ),
         SettingsRow(
+          label: l.plugInstall,
+          hint: l.plugInstallHint,
+          child: Mm6Button(
+            label: l.plugInstallPick,
+            dense: true,
+            onPressed: lib.scanning ? null : () => unawaited(installPlugins(context, ref)),
+          ),
+        ),
+        SettingsRow(
           label: l.plugFolders,
           hint: l.plugFoldersHint,
           child: ConstrainedBox(
@@ -140,7 +150,7 @@ class PluginSettings extends ConsumerWidget {
             ),
           ),
           for (final f in lib.failed.take(8))
-            SettingsNote('${ownDirection(p.basename(f.path))}: ${ownDirection(f.error ?? '')}'),
+            SettingsNote('${ownDirection(p.basename(f.path))}: ${pluginFileError(l, f.error ?? '')}'),
         ],
       ],
     );

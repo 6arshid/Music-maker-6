@@ -2580,7 +2580,7 @@ class L10nEn extends L10n {
   String get browserStereo => 'stereo';
 
   @override
-  String get browserKindProject => 'Music Maker 6 project: double-click to open';
+  String get browserKindProject => 'Project: double-click to open';
 
   @override
   String get browserKindMidi => 'MIDI file: double-click to import';
@@ -4190,6 +4190,75 @@ class L10nEn extends L10n {
   String get instPlugin => 'Plug-in';
 
   @override
+  String get plugInstall => 'Install a plug-in';
+
+  @override
+  String get plugInstallHint =>
+      'VST3, CLAP and VST2 files (.vst3, .clap, .dll), or the ZIP file they came in. You can also drop them on the window.';
+
+  @override
+  String get plugInstallPick => 'Choose file…';
+
+  @override
+  String get fileKindPlugin => 'Plug-ins and installers';
+
+  @override
+  String get plugInstalling => 'Installing…';
+
+  @override
+  String plugInstallDone(String names) {
+    return 'Installed: $names';
+  }
+
+  @override
+  String get plugInstallFailed => 'Not everything was installed';
+
+  @override
+  String plugInstallNothing(String file) {
+    return '$file: there is no plug-in for Windows in it.';
+  }
+
+  @override
+  String plugInstallArchive(String file) {
+    return '$file could not be unpacked. It is damaged, or protected with a password.';
+  }
+
+  @override
+  String plugInstallWrite(String file, String why) {
+    return '$file could not be copied: $why If the plug-in is in use, restart the app and try again.';
+  }
+
+  @override
+  String get plugOld => 'a 32-bit plug-in. Only 64-bit ones can be used; its maker may have a newer version.';
+
+  @override
+  String get plugInstallerTitle => 'This is an installer';
+
+  @override
+  String plugInstallerMessage(String file) {
+    return '$file is a program that installs a plug-in by itself. Start it only if you trust where it came from. When it has finished, choose “Look for plug-ins”.';
+  }
+
+  @override
+  String get plugInstallerStart => 'Start the installer';
+
+  @override
+  String get plugInstallerRunning => 'When the installer has finished: Settings › Plug-ins › Look for plug-ins.';
+
+  @override
+  String plugInstallerFailed(String file) {
+    return '$file could not be started.';
+  }
+
+  @override
+  String fileDropPlugin(String name) {
+    return 'Drop to install the plug-in “$name”';
+  }
+
+  @override
+  String get listSeparator => ', ';
+
+  @override
   String get plugTitle => 'Plug-ins';
 
   @override
@@ -4286,7 +4355,7 @@ class L10nEn extends L10n {
   String get plugFolders => 'Standard folders';
 
   @override
-  String get plugFoldersHint => 'Where installers put CLAP plug-ins.';
+  String get plugFoldersHint => 'Where installers put plug-ins.';
 
   @override
   String get plugMyFolders => 'Other folders';
@@ -4328,4 +4397,109 @@ class L10nEn extends L10n {
 
   @override
   String get plugInstalled => 'Installed plug-ins';
+
+  @override
+  String get fileKindProjects => 'Projects';
+
+  @override
+  String importTitle(String program) {
+    return 'Opened from $program';
+  }
+
+  @override
+  String importDone(String name, String program) {
+    return 'Opened “$name” from $program.';
+  }
+
+  @override
+  String importIntro(String name) {
+    return '“$name” is now a new Music Maker 6 project; save it to keep it. The original file was not changed. These things are different from the original:';
+  }
+
+  @override
+  String get importMissingPlugin => 'Plug-ins that are not installed';
+
+  @override
+  String get importMissingPluginText =>
+      'They stay in the song, with their settings, but make no sound. Install them, find them in Settings › Plug-ins, and open the file again.';
+
+  @override
+  String get importFreshPlugin => 'Plug-ins in another format';
+
+  @override
+  String get importFreshPluginText =>
+      'The settings in the song are for another format than the one installed here, so these start from their defaults.';
+
+  @override
+  String get importReplaced => 'Replaced by our own';
+
+  @override
+  String get importReplacedText =>
+      'These are part of the other program and only run there. The nearest ones here took their place, so they sound different.';
+
+  @override
+  String get importSound => 'Built-in sounds in their place';
+
+  @override
+  String get importSoundText => 'These sounds come with the other program and were not found on this computer.';
+
+  @override
+  String get importDropped => 'Left out';
+
+  @override
+  String get importDroppedText => 'Nothing here does the same.';
+
+  @override
+  String get importAutomation => 'Automation left out';
+
+  @override
+  String get importAutomationText => 'The parameters these moved do not exist here.';
+
+  @override
+  String get importSignature => 'Time signature';
+
+  @override
+  String get importSignatureText =>
+      'A song has one time signature here, so these changes were left out. The notes are where they were.';
+
+  @override
+  String get importSession => 'Session view';
+
+  @override
+  String get importSessionText =>
+      'Nothing was arranged in this set, so its scenes were placed one after another in the Playlist.';
+
+  @override
+  String get importMerged => 'Mixer channels';
+
+  @override
+  String importMergedText(String count, String limit) {
+    return '$count channels were joined with the ones they led to: the mixer here has $limit.';
+  }
+
+  @override
+  String importErrUnreadable(String name, String program) {
+    return '“$name” could not be read. It is damaged, or it is not a $program project.';
+  }
+
+  @override
+  String importErrLocked(String name, String program) {
+    return '“$name” was saved by a trial version of $program, which locks its projects so that other programs cannot read them. Open it in the full version, save it again, and try once more.';
+  }
+
+  @override
+  String get aboutTrademarks =>
+      'VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio, REAPER, Ableton and LMMS are names of their owners. Music Maker 6 is not affiliated with or endorsed by any of them.';
+
+  @override
+  String get importSilent => 'Tracks without an instrument';
+
+  @override
+  String get importSilentText =>
+      'Nothing played these notes in the original, or something outside the program did. Their channels are switched off; choose an instrument and switch them on to hear them.';
+
+  @override
+  String importSessionLeftText(String count) {
+    return '$count clips of the Session view are not part of the arrangement and were left out.';
+  }
 }
