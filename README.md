@@ -24,13 +24,36 @@ A studio for making music on Windows, with an app for Android phones: write beat
 - **Devices & sync (off until you switch it on):** songs and any other files stay the same on your phone and your computers, straight over your own Wi‑Fi, encrypted. A phone joins by scanning a QR code.
 - Every shortcut can be changed, and everything is open to the keyboard and to screen readers.
 
-## Install
+## Install from GitHub, step by step
 
-The installer is `MusicMaker6-1.0.0-x64-setup.exe`. It needs 64-bit Windows 10 (version 1809 or later) or 11, installs for the current user without administrator rights, and can open `.mm6` files with the app.
+The app needs 64-bit Windows 10 (version 1809 or later) or 11. The phone app needs Android 10 or newer. Nothing else has to be installed.
 
-It is not signed, so Windows SmartScreen warns about an unknown publisher. "More info" and then "Run anyway" starts it.
+### Windows
+
+1. Open the app's page: <https://github.com/6arshid/Music-maker-6>
+2. In the right-hand column, under **Releases**, click the newest version. (Shortcut: <https://github.com/6arshid/Music-maker-6/releases/latest>)
+3. At the bottom of that release, under **Assets**, click `MusicMaker6-1.0.0-x64-setup.exe` to download it. The version number in the name may be newer. You don't need the "Source code" files.
+4. If the browser says the file isn't commonly downloaded, choose **Keep**.
+5. Open the downloaded file. It is not signed, so Windows shows a blue "Windows protected your PC" box: click **More info**, then **Run anyway**.
+6. Choose the language of the installer (English or فارسی).
+7. Choose **Install for me only**. It needs no administrator rights. "Install for all users" asks for the computer's administrator password.
+8. Leave the folder as it is and click **Next**.
+9. Under **Additional tasks** you can add a desktop shortcut and open `.mm6` files with the app. Then click **Next** and **Install**.
+10. On the last page, with **Launch Music Maker 6** ticked, **Finish** starts the app. Later you find it in the Start menu.
 
 A tour shows what is where at every start, until **Don't show again** is ticked or it was watched to the end. **Skip tour** ends it, and **Help › Take the tour** brings it back. **Help › Open the sample song** loads a finished song to listen to and take apart.
+
+**A newer version:** download its installer from the same Releases page and run it, with the app closed. Projects and settings stay as they are.
+
+**Uninstall:** in Windows **Settings › Apps › Installed apps**, find Music Maker 6 and click **Uninstall**. Your projects, exports and settings are not deleted.
+
+### Android phone
+
+1. On the phone itself, open <https://github.com/6arshid/Music-maker-6/releases/latest> in the browser.
+2. Under **Assets**, tap the file that ends in `.apk`.
+3. When it has downloaded, open it. The first time, Android asks whether this browser may install apps: go to **Settings**, switch on **Allow from this source**, and come back.
+4. Tap **Install**. If Play Protect warns, tap **Install anyway**.
+5. Open the app. To connect it to your computer, see [Your phone and your other computers](#your-phone-and-your-other-computers).
 
 ## Plug-ins
 
@@ -116,13 +139,38 @@ The app sends nothing to anyone, with two exceptions. Devices & sync sends your 
 
 ## Build it
 
-You need Flutter (stable), Visual Studio Build Tools 2022 with the C++ workload, and Rust (stable, `x86_64-pc-windows-msvc`).
+This is for anyone who wants the newest code or wants to help build the app. To just use it, [Install from GitHub](#install-from-github-step-by-step) is enough. It takes a few gigabytes of downloads and disk space.
 
-```
-flutter run -d windows
-flutter build windows --release
-powershell -ExecutionPolicy Bypass -File tool\build_installer.ps1    # needs Inno Setup 6
-```
+1. Install **Git** from <https://git-scm.com/download/win>. The installer's defaults are fine.
+2. Get **Visual Studio Build Tools 2022** from <https://visualstudio.microsoft.com/downloads/> (bottom of the page, Tools for Visual Studio). In its installer tick **Desktop development with C++** and install.
+3. Install **Rust** with `rustup-init.exe` from <https://rustup.rs>. When it asks, choose 1 (the default installation).
+4. Install **Flutter** (stable) as <https://docs.flutter.dev/get-started/install/windows> describes. Its folder must have no spaces in the name, for example `C:\src\flutter`. Add its `bin` folder to PATH.
+5. Switch on Windows **Developer Mode**: **Settings › System › For developers**. Without it Flutter's plug-ins are not built.
+6. Open a new PowerShell window and run `flutter doctor`. The **Flutter** and **Visual Studio** lines must have a green tick. The Android and Chrome lines don't matter for Windows.
+7. Get the code and go into its folder:
+
+   ```
+   cd C:\src
+   git clone https://github.com/6arshid/Music-maker-6.git
+   cd Music-maker-6
+   ```
+
+   Without Git: the green **Code** button on the app's page, then **Download ZIP**. But then there is no easy way to get later changes.
+8. Build and run it. The first time, the Rust audio engine is built too, which takes a few minutes:
+
+   ```
+   flutter pub get
+   flutter run -d windows --release
+   ```
+9. For an installer, this makes one in `build\installer`. `-GetInnoSetup` downloads Inno Setup 7 into the `build` folder only and installs nothing in Windows:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File tool\build_installer.ps1 -GetInnoSetup
+   ```
+
+**Getting new changes:** `git pull` in the same folder, then step 8 again.
+
+A release build without the installer: `flutter build windows --release` (in `build\windows\x64\runner\Release`).
 
 For Android you also need the Android SDK with its NDK, and the Rust targets `aarch64-linux-android`, `armv7-linux-androideabi` and `x86_64-linux-android` (`rustup target add …`):
 
