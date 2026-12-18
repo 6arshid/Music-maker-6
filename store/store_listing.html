@@ -101,7 +101,7 @@ ul.check li { margin: 4px 0; }
     <tr><td>Website</td><td><a href="https://www.6arshid.com">https://www.6arshid.com</a></td><td class="fa"><a href="https://www.6arshid.com">https://www.6arshid.com</a></td></tr>
     <tr><td>Privacy policy</td><td><a href="privacy_policy.html">privacy_policy.html</a> — upload it to your site and enter its public URL in both stores (for example <code>https://www.6arshid.com/music-maker-6/privacy_policy.html</code>).</td><td class="fa"><a href="privacy_policy.html">privacy_policy.html</a> — این فایل را روی سایت بگذارید و نشانی عمومی آن را در هر دو فروشگاه وارد کنید.</td></tr>
     <tr><td>Source code</td><td><a href="https://github.com/6arshid/Music-maker-6">github.com/6arshid/Music-maker-6</a></td><td class="fa"><a href="https://github.com/6arshid/Music-maker-6">github.com/6arshid/Music-maker-6</a></td></tr>
-    <tr><td>Category</td><td>Microsoft Store: <b>Music</b> · Google Play: <b>Music &amp; Audio</b></td><td class="fa">مایکروسافت استور: Music · گوگل پلی: Music &amp; Audio</td></tr>
+    <tr><td>Category</td><td>Microsoft Store: <b>Multimedia design › Music production</b> · Google Play: <b>Music &amp; Audio</b></td><td class="fa">مایکروسافت استور: Multimedia design › Music production · گوگل پلی: Music &amp; Audio</td></tr>
     <tr><td>Version</td><td class="num">1.0.0 (build 1)</td><td class="fa num">1.0.0 (build 1)</td></tr>
     <tr><td>Languages of the app</td><td>English, Persian (Farsi)</td><td class="fa">انگلیسی، فارسی</td></tr>
     <tr><td>Price</td><td>Free, no ads, no in-app purchases</td><td class="fa">رایگان، بدون تبلیغ، بدون خرید درون‌برنامه‌ای</td></tr>
@@ -520,7 +520,7 @@ song maker</pre></div>
   <h3>Microsoft Store — properties and age rating</h3>
   <table>
     <tr><th style="width:38%">Section</th><th>Answer</th><th style="width:34%">فارسی</th></tr>
-    <tr><td>Category / subcategory</td><td>Music</td><td class="fa">Music</td></tr>
+    <tr><td>Category / subcategory</td><td>Multimedia design › Music production (the Music category is for listening apps)</td><td class="fa">Multimedia design › Music production (دستهٔ Music برای برنامه‌های گوش دادن است)</td></tr>
     <tr><td>Privacy policy URL</td><td>Required (the app uses the network). Use the hosted URL of privacy_policy.html.</td><td class="fa">الزامی است؛ نشانی منتشرشدهٔ privacy_policy.html را وارد کنید.</td></tr>
     <tr><td>Product declarations</td><td>Does not access, collect or transmit personal information to the developer. Keyboard and mouse: recommended (the desktop app is built for them).</td><td class="fa">اطلاعات شخصی را برای سازنده جمع یا ارسال نمی‌کند.</td></tr>
     <tr><td>Age rating (IARC)</td><td>Same answers as Google Play. Note in the questionnaire that the optional AI assistant sends the user's own prompts to the AI service the user chooses, with the user's own key. Expected: 3+ / Everyone.</td><td class="fa">همان پاسخ‌های گوگل پلی. در پرسش‌نامه بگویید دستیار هوش مصنوعیِ اختیاری، متن خودِ کاربر را با کلید خودش به سرویس انتخابی او می‌فرستد.</td></tr>
@@ -535,7 +535,7 @@ song maker</pre></div>
     <li><b>Privacy policy online:</b> upload <code>privacy_policy.html</code> (and the <code>fonts</code> folder next to it) to www.6arshid.com and use that URL in both stores.</li>
     <li><b>Google Play needs an Android App Bundle:</b> <code>flutter build appbundle --release</code>, signed with your upload key (Play App Signing). The current builds are APKs for sideloading.</li>
     <li><b>New Play developer accounts</b> (personal) must run a closed test with at least 12 testers for 14 days before production.</li>
-    <li><b>Microsoft Store:</b> either package as MSIX, or submit the existing Win32 installer by HTTPS URL. A Win32 installer must be code-signed with a certificate from a trusted authority; the GitHub installer is unsigned today.</li>
+    <li><b>Microsoft Store:</b> upload the MSIX made by <code>tool/build_msix.ps1</code> (identity 6arshid.MusicMaker6, publisher CN=44315FA5-…). The Store signs it again with its own certificate; the test signature is only for installing it on your own computer first.</li>
     <li><b>Name check:</b> reserve "Music Maker 6" in Partner Center early; a similar product name already exists in the stores, so the reservation or review may ask for a different name.</li>
     <li>Upload English screenshots to the English listing and Persian ones to the Persian listing (Play: at least 2 phone screenshots; Microsoft: at least 1, up to 10).</li>
   </ul>

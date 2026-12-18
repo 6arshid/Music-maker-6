@@ -55,3 +55,8 @@ app.*.map.json
 /graphify-out/.graphify_python
 /graphify-out/.graphify_root
 /graphify-out/cost.json
+
+# Signing keys never go into the repository (see tool/build_msix.ps1).
+*.pfx
+*.p12
+.mm6-signing/

@@ -18,6 +18,18 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | More project formats and the tour (asked for by the user) | **done** |
 | Devices and sync, and the app on Android (asked for by the user) | **done** |
 | Store listing material for Microsoft Store and Google Play (asked for by the user) | **done** |
+| MSIX package for the Microsoft Store (asked for by the user) | **done** |
+
+---
+
+## MSIX package for the Microsoft Store — 2026-12-18
+
+- `tool/build_msix.ps1` builds `build\msix\MusicMaker6-<version>.0-x64.msix`: release build, the Visual C++ runtime beside it, `windows/msix/AppxManifest.xml` (identity from Partner Center: `6arshid.MusicMaker6`, publisher `CN=44315FA5-4878-44FB-9167-723357EE983C`, display publisher `6arshid`), one `resources.pri` made by MakePri, MakeAppx, SignTool. Full trust desktop app; capabilities internetClient, privateNetworkClientServer (sync, MCP), microphone, runFullTrust; `.mm6` opens with the app. Windows 10 1809 and newer, x64.
+- `tool/make_msix_assets.py` makes the 74 pictures in `windows/msix/Assets` (Start menu, taskbar with unplated sizes, tiles, file icon).
+- **Signing**: the Store signs again with its own certificate. For a test install the script signs with a self-signed certificate for the same publisher, kept outside the repository in `%USERPROFILE%\.mm6-signing` (pfx, cer, password); `-Pfx`/`-PasswordFile` or `MM6_SIGN_PFX`/`MM6_SIGN_PASSWORD` name another. `*.pfx` and `*.p12` are ignored by git.
+- Listing: the Microsoft Store category is Multimedia design › Music production (Music is for listening apps).
+
+**Not tried**: installing the package. That needs the test certificate trusted in Local Machine › Trusted People (administrator), or Partner Center's own signing. The Windows App Certification Kit was not run.
 
 ---
 
