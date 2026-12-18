@@ -533,7 +533,7 @@ song maker</pre></div>
   <h2><span class="n">07</span>Before you submit</h2>
   <ul class="check">
     <li><b>Privacy policy online:</b> upload <code>privacy_policy.html</code> (and the <code>fonts</code> folder next to it) to www.6arshid.com and use that URL in both stores.</li>
-    <li><b>Google Play needs an Android App Bundle:</b> <code>flutter build appbundle --release</code>, signed with your upload key (Play App Signing). The current builds are APKs for sideloading.</li>
+    <li><b>Google Play:</b> upload <code>build/app/outputs/bundle/release/app-release.aab</code> from <code>flutter build appbundle --release</code>. It is signed with your upload key, read from <code>%USERPROFILE%\.mm6-signing\android-key.properties</code>; let Google Play keep the app signing key (Play App Signing). Back up the upload keystore and its password.</li>
     <li><b>New Play developer accounts</b> (personal) must run a closed test with at least 12 testers for 14 days before production.</li>
     <li><b>Microsoft Store:</b> upload the MSIX made by <code>tool/build_msix.ps1</code> (identity 6arshid.MusicMaker6, publisher CN=44315FA5-…). The Store signs it again with its own certificate; the test signature is only for installing it on your own computer first.</li>
     <li><b>Name check:</b> reserve "Music Maker 6" in Partner Center early; a similar product name already exists in the stores, so the reservation or review may ask for a different name.</li>

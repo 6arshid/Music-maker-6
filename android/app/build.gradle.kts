@@ -1,8 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The upload key for Google Play. It never belongs in the repository: its
+// properties (storeFile, storePassword, keyAlias, keyPassword) are read from
+// the file named by MM6_ANDROID_KEY_PROPERTIES, from android/key.properties
+// (ignored by git), or from %USERPROFILE%/.mm6-signing/android-key.properties.
+// Without one, release builds are signed with the debug key.
+val uploadKey: Properties? = listOfNotNull(
+    System.getenv("MM6_ANDROID_KEY_PROPERTIES")?.let(::File),
+    rootProject.file("key.properties"),
+    File(System.getProperty("user.home"), ".mm6-signing/android-key.properties"),
+).firstOrNull { it.isFile }?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 android {
     namespace = "com.sixarshid.musicmaker6"
@@ -29,11 +42,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (uploadKey != null) {
+            create("upload") {
+                storeFile = file(uploadKey.getProperty("storeFile"))
+                storePassword = uploadKey.getProperty("storePassword")
+                keyAlias = uploadKey.getProperty("keyAlias")
+                keyPassword = uploadKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (uploadKey != null) "upload" else "debug")
         }
     }
 }

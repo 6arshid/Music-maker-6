@@ -19,6 +19,17 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | Devices and sync, and the app on Android (asked for by the user) | **done** |
 | Store listing material for Microsoft Store and Google Play (asked for by the user) | **done** |
 | MSIX package for the Microsoft Store (asked for by the user) | **done** |
+| Signed app bundle for Google Play (asked for by the user) | **done** |
+
+---
+
+## Signed app bundle for Google Play — 2026-12-18
+
+- `android/app/build.gradle.kts` signs release builds with the upload key when its properties are found (`MM6_ANDROID_KEY_PROPERTIES`, `android/key.properties`, or `%USERPROFILE%\.mm6-signing\android-key.properties`), else with the debug key as before.
+- An upload key was made for the owner (RSA 4096, PKCS12, alias `upload`, valid 30 years) in `%USERPROFILE%\.mm6-signing`, outside the repository. Certificate SHA-256 `62:98:A9:EE:8A:0A:4F:12:C5:47:F6:F5:30:A2:35:F1:1A:64:22:3B:E2:AF:FA:BE:CC:3D:5C:C0:E1:65:AA:15`.
+- `flutter build appbundle --release`: `build\app\outputs\bundle\release\app-release.aab` (87.5 MB; arm64-v8a, armeabi-v7a and x86_64, each with the engine), version 1.0.0 (code 1), `jarsigner -verify` passes. Play delivers only the part each phone needs.
+
+**Not tried**: the bundle on a device (the release APK of the same code ran on the emulator before).
 
 ---
 
