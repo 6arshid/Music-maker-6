@@ -11,7 +11,7 @@
 
 use std::collections::HashMap;
 use std::fmt;
-use std::fs::{self, File};
+use crate::vfs::{self as fs, File};
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command as Proc, Stdio};
@@ -575,9 +575,9 @@ impl Sink {
         let wav = |bits: u16, format: hound::SampleFormat| hound::WavSpec { channels: 2, sample_rate: sr, bits_per_sample: bits, sample_format: format };
         let seed = 0x9E37_79B9_7F4A_7C15u64 ^ path.as_os_str().len() as u64;
         Ok(match f {
-            Format::Wav16 => Sink::Wav { w: hound::WavWriter::create(path, wav(16, hound::SampleFormat::Int))?, bits: 16, dither: Some(Dither(seed)) },
-            Format::Wav24 => Sink::Wav { w: hound::WavWriter::create(path, wav(24, hound::SampleFormat::Int))?, bits: 24, dither: None },
-            Format::Wav32f => Sink::WavFloat(hound::WavWriter::create(path, wav(32, hound::SampleFormat::Float))?),
+            Format::Wav16 => Sink::Wav { w: wav_writer(path, wav(16, hound::SampleFormat::Int))?, bits: 16, dither: Some(Dither(seed)) },
+            Format::Wav24 => Sink::Wav { w: wav_writer(path, wav(24, hound::SampleFormat::Int))?, bits: 24, dither: None },
+            Format::Wav32f => Sink::WavFloat(wav_writer(path, wav(32, hound::SampleFormat::Float))?),
             Format::Flac16 | Format::Flac24 => {
                 let bits = if f == Format::Flac16 { 16 } else { 24 };
                 let file = BufWriter::with_capacity(1 << 20, File::create(path)?);
@@ -695,6 +695,10 @@ impl Sink {
     }
 }
 
+fn wav_writer(path: &Path, spec: hound::WavSpec) -> Result<hound::WavWriter<BufWriter<File>>, ExportError> {
+    Ok(hound::WavWriter::new(BufWriter::new(File::create(path)?), spec)?)
+}
+
 /// A temporary folder removed with everything in it when dropped.
 struct TempDir(PathBuf);
 
@@ -702,7 +706,7 @@ impl TempDir {
     fn new() -> io::Result<Self> {
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!("mm6_export_{}_{n}", std::process::id()));
+        let path = fs::temp_dir().join(format!("mm6_export_{}_{n}", fs::process_tag()));
         fs::create_dir_all(&path)?;
         Ok(Self(path))
     }
@@ -757,7 +761,7 @@ pub fn start(job: Job, source: Source) -> Result<(), String> {
     let ctl = Arc::new(Control::default());
     *cur = Some(Running { ctl: ctl.clone(), outcome: None });
     drop(cur);
-    let spawned = thread::Builder::new().name("mm6-export".into()).spawn(move || {
+    let spawned = crate::threads::spawn("mm6-export", move || {
         let outcome = run(&job, source, &ctl);
         if let Some(r) = current().as_mut() {
             if Arc::ptr_eq(&r.ctl, &ctl) {

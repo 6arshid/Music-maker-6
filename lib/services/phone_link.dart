@@ -1,17 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/os.dart';
+
 /// Whether this runs on a phone or tablet.
-bool get onMobile => Platform.isAndroid || Platform.isIOS;
+bool get onMobile => Os.isAndroid || Os.isIOS;
 
 /// What a phone does for the app beyond Flutter (`MainActivity`). On other
 /// systems nothing of it is needed, and nothing happens.
 class PhoneLink {
   PhoneLink() {
-    if (!Platform.isAndroid) return;
+    if (!Os.isAndroid) return;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'link' && call.arguments is String) _links.add(call.arguments as String);
     });
@@ -21,7 +22,7 @@ class PhoneLink {
   final _links = StreamController<String>.broadcast();
 
   Future<T?> _ask<T>(String what, [Object? arguments]) async {
-    if (!Platform.isAndroid) return null;
+    if (!Os.isAndroid) return null;
     try {
       return await _channel.invokeMethod<T>(what, arguments);
     } on PlatformException {
@@ -33,7 +34,7 @@ class PhoneLink {
 
   /// What the user calls this device.
   Future<String> deviceName() async {
-    final name = await _ask<String>('name') ?? (Platform.isIOS ? 'iPhone' : Platform.localHostname);
+    final name = await _ask<String>('name') ?? (Os.isIOS ? 'iPhone' : Os.hostname);
     return name.trim().isEmpty ? 'Music Maker 6' : name;
   }
 

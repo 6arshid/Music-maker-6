@@ -1159,7 +1159,7 @@ pub fn lock() -> MutexGuard<'static, Controller> {
         Mutex::new(c)
     });
     // A panic while holding the lock must not take the engine down.
-    m.lock().unwrap_or_else(|p| p.into_inner())
+    crate::threads::lock(m)
 }
 
 /// The app's plugin host, around the app's controller.
@@ -1186,30 +1186,28 @@ static SINK: Mutex<Option<FrameSink>> = Mutex::new(None);
 /// Installs the consumer of ~60 Hz telemetry frames. It returns false when
 /// the receiving side is gone.
 pub fn set_telemetry_sink(sink: FrameSink) {
-    *SINK.lock().unwrap_or_else(|p| p.into_inner()) = Some(sink);
+    *crate::threads::lock(&SINK) = Some(sink);
 }
 
 fn start_housekeeping() {
-    thread::Builder::new()
-        .name("mm6-housekeeping".into())
-        .spawn(|| loop {
+    crate::threads::spawn("mm6-housekeeping", || loop {
             thread::sleep(Duration::from_millis(16));
             let Some(m) = CONTROLLER.get() else {
                 continue;
             };
             let snap = {
-                let mut c = m.lock().unwrap_or_else(|p| p.into_inner());
+                let mut c = crate::threads::lock(m);
                 c.drain_garbage();
                 c.snapshot()
             };
-            let mut sink = SINK.lock().unwrap_or_else(|p| p.into_inner());
+            let mut sink = crate::threads::lock(&SINK);
             if let Some(f) = sink.as_mut() {
                 if !f(&snap) {
                     *sink = None;
                 }
             }
         })
-        .expect("spawn housekeeping thread");
+    .expect("spawn housekeeping thread");
 }
 
 #[cfg(test)]

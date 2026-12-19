@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/app_dirs.dart';
 import 'core/error_log.dart';
+import 'core/fs.dart';
 import 'core/settings/app_settings.dart';
 import 'engine/audio_device.dart';
 import 'engine/live_input.dart';
@@ -20,6 +21,8 @@ import 'services/file_dialogs.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // In a browser: the files of earlier visits.
+  await openFileSystem();
   final dirs = await AppDirs.find();
   final errors = ErrorLog(dirs.logs)..attach();
   registerBundledLicenses();

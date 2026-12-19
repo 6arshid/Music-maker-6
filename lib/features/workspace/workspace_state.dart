@@ -4,6 +4,7 @@ import 'dart:ui' show Rect, Size;
 import 'package:flutter/widgets.dart' show FocusNode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../narration/narration_prefs.dart';
 import 'panel_focus.dart';
@@ -27,6 +28,10 @@ enum PanelId {
   const PanelId(this.number);
   final int number;
 }
+
+/// Whether [id] can be opened here. A web page has no narration and no
+/// assistant: both talk to programs and services through `dart:io`.
+bool panelAvailable(PanelId id) => !onWeb || (id != PanelId.narration && id != PanelId.assistant);
 
 /// Panels that share the main tab area.
 const mainTabPanels = [PanelId.playlist, PanelId.pianoRoll];
@@ -164,6 +169,12 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
     });
     final saved = SavedLayout.panels(ref.read(sharedPreferencesProvider));
     if (saved == null) return _initial();
+    if (onWeb) {
+      return saved.copyWith(
+        visible: saved.visible.where(panelAvailable).toSet(),
+        floating: {...saved.floating}..removeWhere((id, _) => !panelAvailable(id)),
+      );
+    }
     // It may have been saved while narration was on.
     if (ref.read(narrationPrefsProvider).enabled || !saved.isOpen(PanelId.narration)) return saved;
     return saved.copyWith(
@@ -206,6 +217,7 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   /// Opens [p] if need be, brings it into view and gives it the keyboard:
   /// its editor, or the control [on].
   void show(PanelId p, {FocusNode? on}) {
+    if (!panelAvailable(p)) return;
     final tabs = tabsWith(p);
     var next = _inFront(p).copyWith(visible: {...state.visible, p});
     // The tabs share one place, maximized too; any other panel would stay

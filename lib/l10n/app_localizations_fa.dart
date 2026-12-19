@@ -2161,6 +2161,18 @@ class L10nFa extends L10n {
   String get menuSaveAsTemplate => 'ذخیره به‌عنوان قالب…';
 
   @override
+  String get menuDownloadProject => 'دانلود پروژه';
+
+  @override
+  String get webDownload => 'دانلود';
+
+  @override
+  String get webUploadSounds => 'بارگذاری صدا…';
+
+  @override
+  String get webUploadSoundsHint => 'صداها و ساندفونت‌های این رایانه را به مرورگر صدا می‌آورد (زیر Uploads)';
+
+  @override
   String get menuHistory => 'تاریخچه…';
 
   @override

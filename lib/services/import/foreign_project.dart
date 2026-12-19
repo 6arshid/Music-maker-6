@@ -1,9 +1,11 @@
-import 'dart:io';
-import 'dart:isolate';
+import 'dart:io' show PathNotFoundException;
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../../core/background.dart';
+import '../../core/fs.dart';
+import '../../core/os.dart';
 import '../midi_file.dart';
 import 'ableton.dart';
 import 'bundle.dart';
@@ -105,7 +107,7 @@ typedef ForeignProject = ({ForeignProgram program, DraftSong song, Map<String, d
 ///
 /// Sounds that come inside the file are unpacked into [mediaDir].
 Future<ForeignProject> readForeignProject(String path, {required String mediaDir}) =>
-    Isolate.run(() => readForeignProjectSync(path, mediaDir: mediaDir));
+    inBackground(() => readForeignProjectSync(path, mediaDir: mediaDir));
 
 ForeignProject readForeignProjectSync(String path, {required String mediaDir, List<String>? libraries}) {
   return _guarded(() {
@@ -119,7 +121,7 @@ ForeignProject readForeignProjectSync(String path, {required String mediaDir, Li
     if (program == null) throw const FormatException('unknown extension');
     final from = libraries ?? soundFolders(program);
     DraftSong read(DraftSong Function(Uint8List bytes, {required String folder, List<String> libraries}) reader) =>
-        reader(File(file).readAsBytesSync(), folder: p.dirname(p.absolute(file)), libraries: from);
+        reader(fs.file(file).readAsBytesSync(), folder: p.dirname(p.absolute(file)), libraries: from);
     final song = switch (program) {
       ForeignProgram.flStudio => read(readFlStudio),
       ForeignProgram.flStudioMobile => read(readFlMobile),
@@ -134,11 +136,11 @@ ForeignProject readForeignProjectSync(String path, {required String mediaDir, Li
 
 /// Reads an FL Studio preset (`.fst`): its instruments are channels of the
 /// song, its effects are on the master. Throws [ForeignProjectException].
-Future<DraftSong> readForeignPreset(String path) => Isolate.run(() => readForeignPresetSync(path));
+Future<DraftSong> readForeignPreset(String path) => inBackground(() => readForeignPresetSync(path));
 
 DraftSong readForeignPresetSync(String path, {List<String>? libraries}) => _guarded(
   () => readFlPreset(
-    File(path).readAsBytesSync(),
+    fs.file(path).readAsBytesSync(),
     folder: p.dirname(p.absolute(path)),
     libraries: libraries ?? soundFolders(ForeignProgram.flStudio),
     name: p.basenameWithoutExtension(path),
@@ -146,10 +148,10 @@ DraftSong readForeignPresetSync(String path, {List<String>? libraries}) => _guar
 );
 
 /// Reads an FL Studio score (`.fsc`). Throws [ForeignProjectException].
-Future<MidiSong> readForeignScore(String path) => Isolate.run(() => readForeignScoreSync(path));
+Future<MidiSong> readForeignScore(String path) => inBackground(() => readForeignScoreSync(path));
 
 MidiSong readForeignScoreSync(String path) =>
-    _guarded(() => readFlScore(File(path).readAsBytesSync(), name: p.basenameWithoutExtension(path)));
+    _guarded(() => readFlScore(fs.file(path).readAsBytesSync(), name: p.basenameWithoutExtension(path)));
 
 T _guarded<T>(T Function() read) {
   try {
@@ -166,7 +168,7 @@ T _guarded<T>(T Function() read) {
 
 /// Where [program] and its users keep sounds on this computer.
 List<String> soundFolders(ForeignProgram program, [Map<String, String>? environment]) {
-  final env = environment ?? Platform.environment;
+  final env = environment ?? Os.environment;
   String? at(String key) => (env[key]?.isNotEmpty ?? false) ? env[key] : null;
   final home = at('USERPROFILE') ?? at('HOME');
   final documents = home == null ? null : p.join(home, 'Documents');
@@ -176,7 +178,7 @@ List<String> soundFolders(ForeignProgram program, [Map<String, String>? environm
   List<String> like(String parent, String start) {
     try {
       return [
-        for (final e in Directory(parent).listSync())
+        for (final e in fs.directory(parent).listSync())
           if (e is Directory && p.basename(e.path).toLowerCase().startsWith(start)) e.path,
       ]..sort((a, b) => b.compareTo(a));
     } on FileSystemException {
@@ -216,6 +218,6 @@ List<String> soundFolders(ForeignProgram program, [Map<String, String>? environm
   };
   return [
     for (final x in folders)
-      if (Directory(x).existsSync()) x,
+      if (fs.directory(x).existsSync()) x,
   ];
 }

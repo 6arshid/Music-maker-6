@@ -29,6 +29,13 @@ pub fn midi_open(port_id: String) -> anyhow::Result<String> {
     midi::open(&port_id)
 }
 
+/// One message from an input the app opened itself (Web MIDI in a
+/// browser): played and forwarded like one from a port the engine opened.
+#[flutter_rust_bridge::frb(sync)]
+pub fn midi_feed(bytes: Vec<u8>) {
+    midi::feed(&bytes);
+}
+
 pub fn midi_close() {
     midi::close();
 }

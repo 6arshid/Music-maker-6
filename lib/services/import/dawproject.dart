@@ -1,12 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
+
 import 'dart:math' as math;
 
 import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/os.dart';
 import '../../model/project.dart';
 import '../project_file.dart' show extractMedia;
+import '../zip_streams.dart';
 import 'draft.dart';
 import 'equivalents.dart';
 import 'plugin_state.dart';
@@ -18,7 +20,7 @@ import 'xml.dart';
 /// programs write to pass songs on: a ZIP file of XML, sounds and plugin
 /// settings. The sounds go to [mediaDir].
 DraftSong readDawProject(String path, {required String mediaDir, List<String> libraries = const []}) {
-  final input = InputFileStream(path);
+  final input = zipInput(path);
   try {
     final archive = ZipDecoder().decodeStream(input);
     final file = archive.findFile('project.xml');
@@ -657,7 +659,7 @@ class _Daw {
       }
       if (!path.startsWith('file:')) return samples.idOf(path);
       try {
-        return samples.idOf(Uri.parse(path).toFilePath(windows: Platform.isWindows));
+        return samples.idOf(Uri.parse(path).toFilePath(windows: Os.isWindows));
       } on Object {
         return samples.idOf(path.substring(5));
       }

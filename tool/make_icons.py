@@ -8,6 +8,7 @@ Writes:
   android/.../mipmap-xxxhdpi/ic_launcher_foreground.png   adaptive icon
   ios/.../AppIcon.appiconset/*.png         opaque (App Store needs no alpha)
   macos/.../AppIcon.appiconset/*.png
+  web/favicon.png, web/icons/*.png         the browser version
 
 Needs Pillow (pip install pillow). Run: python tool/make_icons.py
 """
@@ -100,6 +101,14 @@ def main():
         if name.endswith('.png'):
             px = Image.open(os.path.join(mac, name)).size[0]
             save(fit(master, px, mark=0.9), os.path.relpath(os.path.join(mac, name), ROOT))
+
+    # Browser: tab icon, and the icons of the installed web app. "Maskable"
+    # ones are cut to a circle or a rounded square by the system, so the mark
+    # stays inside the middle 80 %.
+    save(fit(master, 32), 'web', 'favicon.png')
+    for s in (192, 512):
+        save(fit(master, s, mark=0.88, background=PLATE), 'web', 'icons', f'Icon-{s}.png')
+        save(fit(master, s, mark=0.66, background=PLATE), 'web', 'icons', f'Icon-maskable-{s}.png')
 
 
 if __name__ == '__main__':

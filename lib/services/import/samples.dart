@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../../core/fs.dart';
 import 'draft.dart';
 import 'equivalents.dart';
 
@@ -48,7 +48,7 @@ class SampleFinder {
     if (parts.isEmpty) return null;
     String? there(String candidate) {
       try {
-        return File(candidate).existsSync() ? p.normalize(candidate) : null;
+        return fs.file(candidate).existsSync() ? p.normalize(candidate) : null;
       } on FileSystemException {
         return null;
       }
@@ -78,7 +78,7 @@ double? secondsOf(String sampleId) {
   if (!sampleId.startsWith('file:')) return null;
   final RandomAccessFile f;
   try {
-    f = File(sampleId.substring(5)).openSync();
+    f = fs.file(sampleId.substring(5)).openSync();
   } on FileSystemException {
     return null;
   }

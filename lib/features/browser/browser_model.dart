@@ -1,9 +1,10 @@
 import 'dart:collection';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/fs.dart';
+import '../../core/os.dart';
 import '../../services/file_dialogs.dart';
 import '../../services/import/foreign_project.dart' show ClosedProgram;
 
@@ -108,7 +109,7 @@ bool samePath(String a, String b) => pathKey(a) == pathKey(b);
 
 String pathKey(String path) {
   final n = p.normalize(path);
-  return Platform.isWindows ? n.toLowerCase() : n;
+  return Os.isWindows ? n.toLowerCase() : n;
 }
 
 /// [path] is [root] or lies below it.
@@ -202,7 +203,7 @@ BrowserEntry? _entryOf(FileSystemEntity e) {
 /// [FileSystemException] when the folder cannot be read.
 Future<List<BrowserEntry>> listFolder(String dir) async {
   final out = <BrowserEntry>[];
-  await for (final e in Directory(dir).list(followLinks: false)) {
+  await for (final e in fs.directory(dir).list(followLinks: false)) {
     final entry = _entryOf(e);
     if (entry != null) out.add(entry);
   }
@@ -212,7 +213,7 @@ Future<List<BrowserEntry>> listFolder(String dir) async {
 
 /// [listFolder] without leaving the current isolate's event loop.
 List<BrowserEntry> listFolderSync(String dir) {
-  final out = [for (final e in Directory(dir).listSync(followLinks: false)) ?_entryOf(e)];
+  final out = [for (final e in fs.directory(dir).listSync(followLinks: false)) ?_entryOf(e)];
   out.sort(compareEntries);
   return out;
 }
@@ -269,7 +270,7 @@ SearchResult searchFolders(FolderSearch s) {
     if (!seen.add(pathKey(dir))) continue;
     final List<FileSystemEntity> items;
     try {
-      items = Directory(dir).listSync(followLinks: false);
+      items = fs.directory(dir).listSync(followLinks: false);
     } on FileSystemException {
       continue;
     }

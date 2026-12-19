@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show GZipDecoder;
 import 'package:path/path.dart' as p;
 
 import '../../model/project.dart';
@@ -16,7 +16,7 @@ import 'xml.dart';
 /// quarter notes.
 DraftSong readAbleton(Uint8List bytes, {required String folder, List<String> libraries = const []}) {
   final packed = bytes.length > 2 && bytes[0] == 0x1F && bytes[1] == 0x8B;
-  final root = parseXml(utf8.decode(packed ? gzip.decode(bytes) : bytes, allowMalformed: true));
+  final root = parseXml(utf8.decode(packed ? const GZipDecoder().decodeBytes(bytes) : bytes, allowMalformed: true));
   final set = root.child('LiveSet');
   if (root.name != 'Ableton' || set == null) throw const FormatException('not a Live set');
   return _Ableton(set, folder, libraries).read();

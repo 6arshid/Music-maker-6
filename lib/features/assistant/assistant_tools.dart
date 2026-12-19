@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../../core/digits.dart';
 import '../../core/error_log.dart';
+import '../../core/fs.dart';
 import '../../core/settings/app_settings.dart';
 import '../../engine/audio_input.dart';
 import '../../engine/engine_api.dart';
@@ -40,12 +41,12 @@ Future<String> writeSoundFile(String dir, String name, Uint8List bytes) async {
   final plain = name.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   // The beginning also keeps it from being a name Windows reserves.
   final base = 'AI $plain'.replaceFirst(RegExp(r'[. ]+$'), '');
-  await Directory(dir).create(recursive: true);
+  await fs.directory(dir).create(recursive: true);
   var path = p.join(dir, '$base.mp3');
-  for (var n = 2; File(path).existsSync(); n++) {
+  for (var n = 2; fs.file(path).existsSync(); n++) {
     path = p.join(dir, '$base $n.mp3');
   }
-  final part = File('$path.part');
+  final part = fs.file('$path.part');
   await part.writeAsBytes(bytes, flush: true);
   await part.rename(path);
   return path;

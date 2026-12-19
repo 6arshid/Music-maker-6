@@ -416,7 +416,7 @@ fn sanitize(prefix: &str) -> String {
 /// Runs a [`Writer`] until the engine side of its rings is gone.
 pub fn spawn_writer(data: Consumer<f32>, events: Consumer<CaptureEvent>, shared: Arc<RecorderShared>) {
     let mut w = Writer::new(data, events, shared);
-    let spawned = thread::Builder::new().name("mm6-recorder".into()).spawn(move || {
+    let spawned = crate::threads::spawn("mm6-recorder", move || {
         while w.step() {
             thread::sleep(Duration::from_millis(10));
         }

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/digits.dart';
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/adjustable.dart';
@@ -116,17 +117,21 @@ class SettingsDialog extends ConsumerWidget {
             SettingsSection(number: 3, title: l.settingsSectionAudio),
             const AudioSettings(),
             const MidiSettings(),
-            SettingsSection(number: 4, title: l.setRecording),
-            const RecordingSettings(),
-            SettingsSection(number: 5, title: l.settingsSectionNarration),
-            const NarrationSettingsSection(),
-            _Arrive(
-              here: at == SettingsPlace.ai,
-              child: SettingsSection(number: 6, title: l.settingsSectionAi),
-            ),
-            const AiSettings(),
+            // A web page cannot record from an input, reach VoiceStudio or
+            // the AI services (they go through dart:io), or load plug-ins.
+            if (!onWeb) ...[
+              SettingsSection(number: 4, title: l.setRecording),
+              const RecordingSettings(),
+              SettingsSection(number: 5, title: l.settingsSectionNarration),
+              const NarrationSettingsSection(),
+              _Arrive(
+                here: at == SettingsPlace.ai,
+                child: SettingsSection(number: 6, title: l.settingsSectionAi),
+              ),
+              const AiSettings(),
+            ],
             if (plugins) ...[SettingsSection(number: 7, title: l.plugTitle), const PluginSettings()],
-            SettingsSection(number: plugins ? 8 : 7, title: l.setStorage),
+            SettingsSection(number: onWeb ? 4 : (plugins ? 8 : 7), title: l.setStorage),
             const StorageSettings(),
           ],
         ),

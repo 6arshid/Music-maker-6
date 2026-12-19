@@ -20,6 +20,41 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | Store listing material for Microsoft Store and Google Play (asked for by the user) | **done** |
 | MSIX package for the Microsoft Store (asked for by the user) | **done** |
 | Signed app bundle for Google Play (asked for by the user) | **done** |
+| The app in a web browser (asked for by the user) | **done** |
+
+---
+
+## The app in a web browser — 2026-12-19
+
+Asked for by the user: a web build to upload to a site, so that people use the app by its address. The user chose the full studio in the browser (not a download page), with the tools that needs (nightly Rust, the wasm32 target, wasm-pack).
+
+### Built
+- **`tool\build_web.ps1`** builds the Rust engine to WebAssembly with threads (nightly, atomics, shared memory; wasm-pack into `web\pkg`), then `flutter build web`, and zips `build\web` into `build\MusicMaker6-<version>-web.zip`, with the server settings for Apache (`.htaccess`), Netlify/Cloudflare (`_headers`) and IIS (`web.config`). `tool\serve_web.py` serves it on this computer the same way. How to host it, and what differs: **`docs/WEB.md`**.
+- **Engine** (`native/mm6_engine`): `threads.rs` (threads are web workers; the page's thread never blocks on a lock; time and waiting that work in a browser), `web.rs` (workers on the same memory, the sound ring), `vfs.rs` (files in memory in a browser, the disk elsewhere), `device::browser` (renders 128 frames at a time ahead of an AudioWorklet), `api/web.rs`, `midi_feed`. Natively nothing changed in behaviour.
+- **Sound**: `web/mm6_audio.js` plays the ring; it starts at the first click or key (browsers keep a new page silent until then).
+- **Files** (`lib/core/fs.dart`): every file the app touches goes through `package:file`: the disk elsewhere, memory in a page, kept in IndexedDB every 2 s and when the page is hidden (`disk_mirror.dart`, `web_disk.dart`). Opening a file uploads it into `Uploads`; saving asks for a name, like on a phone; **File › Download project** saves and downloads the `.mm6` (sounds inside); exports and MIDI files are downloaded when done; the browser panel's **+** uploads sounds; "Show in folder" becomes Download.
+- **ZIP files** (projects, packed songs, DAWproject) are read and written through `fs` in a page (`services/zip_streams.dart`): `archive_io`'s file streams use `dart:io`, which a page does not have. Ableton and LMMS projects are unpacked with `archive`'s decoders everywhere (`dart:io`'s gzip is not in a page either).
+- **Sound without gaps**: the render thread is woken by the worklet after every quantum instead of sleeping (a browser on Windows may let a 1 ms sleep last 15.6 ms), 1024 frames ahead (23 ms). The worklet counts every gap in the ring: none while playing; in two runs of start, play, export, Download project and MIDI export, 0 and 16 gaps of 3 ms, all while an export or a download was being made. A larger buffer in Settings › Audio (2048) had none in any run. Tests in a headless browser need Windows' power throttling off for its processes (a window-less process is put on slow cores, which made gaps no visible tab has).
+- **CPU readout**: in a page it shows the average load of the engine, not each block's peak: the browser pauses its worker now and then, which made the figure jump to several hundred per cent while the sound went on without gaps.
+- **MIDI keyboards** through Web MIDI (`lib/engine/web_midi_web.dart`), chosen in Settings › Audio as on Windows.
+- **Autosave** in a page tells open tabs from closed ones by Web Locks (`session_lock_web.dart`).
+- **The page** (`web/index.html`): our own loading screen in both languages; a message instead of a broken app when the browser lacks something; `web/mm6_isolation.js` adds the two headers where the server cannot (GitHub Pages).
+- Tests: `test/core/disk_mirror_test.dart` (what is stored, changed, deleted and restored), `threads` and `vfs` tests in the engine.
+
+### Verification
+- `flutter analyze`: no issues. `flutter test`: 1032 passed (the three that load the real engine after `flutter build windows`). `cargo test`: 292 passed; `cargo clippy --all-targets`: clean. The wasm build compiles with nightly.
+- `flutter build windows --release`: succeeded. `tool\build_web.ps1`: `build\MusicMaker6-1.0.0-web.zip` (16.9 MB, 61 files).
+- In a headless Chrome (own profile, muted, served by `tool\serve_web.py`): the page is cross-origin isolated; the engine starts (`ENGINE 0.1.0 · 44.1 kHz`); clicking steps and Play plays the pattern (meters move, the ring's play counter goes on at 44,100 frames a second, CPU 2 %); File › Save asks for a name and the project is in IndexedDB; after reloading the page it is still under Projects; export, Download project and Export MIDI each hand the browser a file, checked by their first bytes (WAV `RIFF`, 488 KB; `.mm6` `PK`; MIDI `MThd`). The File menu has Download project and no Sync or Exit.
+- Not tried: Safari and Firefox, a real MIDI keyboard through Web MIDI, uploading sounds through the browser panel (the browser's file picker cannot be driven headless), and hosting on a public server.
+
+### How to try
+`powershell -ExecutionPolicy Bypass -File tool\build_web.ps1`, then `python tool\serve_web.py` and open <http://localhost:8606>. To put it online, upload what is inside the zip; the server must send the two headers in `docs/WEB.md` (the zip does it for Apache, Netlify, Cloudflare and IIS).
+
+### Deviations (and why)
+1. **Not in the web version**: VST/CLAP plug-ins, recording from an input, the computer's folders, devices & sync, the MCP server, VoiceStudio narration, the AI assistant and MP3 export. A web page may not load native code, open sockets, start programs or read folders; the assistant and the voice services talk HTTP through `dart:io`, which could be moved to `fetch` later (the services would also have to allow requests from a browser).
+2. **Files live in the browser** of each visitor, for that site. Clearing the site's data removes them; the app says to download what is to be kept.
+3. **wasm-bindgen 0.2.92 → 0.2.130** (and js-sys, web-sys, wasm-bindgen-futures) in `Cargo.lock`: flutter_rust_bridge's web loader starts the module the way only newer versions accept. MIT/Apache-2.0 like before.
+4. Engine threads that end in a browser keep their stack (wasm-bindgen cannot free it): a few short threads per session, so it stays small.
 
 ---
 

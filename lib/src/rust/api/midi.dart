@@ -14,6 +14,10 @@ Future<List<MidiPort>> midiInputs() => RustLib.instance.api.crateApiMidiMidiInpu
 /// Opens an input; returns its display name.
 Future<String> midiOpen({required String portId}) => RustLib.instance.api.crateApiMidiMidiOpen(portId: portId);
 
+/// One message from an input the app opened itself (Web MIDI in a
+/// browser): played and forwarded like one from a port the engine opened.
+void midiFeed({required List<int> bytes}) => RustLib.instance.api.crateApiMidiMidiFeed(bytes: bytes);
+
 Future<void> midiClose() => RustLib.instance.api.crateApiMidiMidiClose();
 
 String? midiOpenPort() => RustLib.instance.api.crateApiMidiMidiOpenPort();

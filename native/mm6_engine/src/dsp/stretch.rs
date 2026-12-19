@@ -174,6 +174,10 @@ pub fn stretch_channel(input: &[f32], factor: f64, n: usize) -> Vec<f32> {
 /// A copy of `src` stretched by `factor` (all channels in parallel).
 pub fn stretch_sample(src: &Sample, factor: f64, id: String) -> Sample {
     let n = fft_size(src.sample_rate);
+    // A browser has no scoped threads: there the channels go one by one.
+    #[cfg(target_family = "wasm")]
+    let mut channels: Vec<Vec<f32>> = src.channels.iter().map(|ch| stretch_channel(ch, factor, n)).collect();
+    #[cfg(not(target_family = "wasm"))]
     let mut channels: Vec<Vec<f32>> = std::thread::scope(|s| {
         let handles: Vec<_> = src.channels.iter().map(|ch| s.spawn(move || stretch_channel(ch, factor, n))).collect();
         handles.into_iter().map(|h| h.join().unwrap_or_default()).collect()

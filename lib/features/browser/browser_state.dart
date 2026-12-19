@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -10,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/background.dart';
+import '../../core/fs.dart';
 import '../../core/settings/app_settings.dart';
 import '../../engine/engine_api.dart';
 import '../../engine/engine_sync.dart';
@@ -144,7 +145,7 @@ final folderReaderProvider = Provider<Future<List<BrowserEntry>> Function(String
 
 /// [searchFolders] in a worker isolate (top level, so only the search is
 /// sent there).
-Future<SearchResult> searchFoldersInBackground(FolderSearch search) => Isolate.run(() => searchFolders(search));
+Future<SearchResult> searchFoldersInBackground(FolderSearch search) => inBackground(() => searchFolders(search));
 
 /// Runs a folder search away from the UI thread; tests run it in place.
 final folderSearchProvider = Provider<Future<SearchResult> Function(FolderSearch search)>(
@@ -181,7 +182,7 @@ final favoriteEntriesProvider = Provider<List<BrowserEntry>>((ref) {
     for (final f in favorites)
       if (f.startsWith('builtin:'))
         BrowserEntry(EntryKind.builtin, f, engine.sampleInfo(f)?.name ?? f)
-      else if (FileSystemEntity.isDirectorySync(f))
+      else if (fs.isDirectorySync(f))
         BrowserEntry(EntryKind.folder, f, p.basename(f))
       else
         ?BrowserEntry.at(f, folder: false),
@@ -293,7 +294,7 @@ class BrowserViewNotifier extends Notifier<BrowserView> {
     } on FileSystemException catch (e) {
       final dirs = ref.read(appDirsProvider);
       final appFolder = samePath(folder, dirs.recordings) || samePath(folder, dirs.projects);
-      final missing = !Directory(folder).existsSync();
+      final missing = !fs.directory(folder).existsSync();
       next = missing && appFolder
           ? FolderListing(folder: folder)
           : FolderListing(folder: folder, error: missing ? missingFolder : (e.osError?.message ?? e.message));

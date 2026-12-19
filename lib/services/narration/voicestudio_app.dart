@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ffi' show Abi;
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileSystemEntity, Link;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/fs.dart';
+import '../../core/os.dart';
 import 'http_body.dart';
 import 'narration_provider.dart' show NarrationCancel;
 
@@ -97,9 +98,9 @@ class VoiceStudioHost {
     String? os,
   }) : _runner = run ?? _run,
        _starter = start ?? _start,
-       _exists = exists ?? ((path) => File(path).existsSync()),
-       _env = environment ?? Platform.environment,
-       os = os ?? Platform.operatingSystem;
+       _exists = exists ?? ((path) => fs.file(path).existsSync()),
+       _env = environment ?? Os.environment,
+       os = os ?? Os.name;
 
   final ProcessRunner _runner;
   final ProcessStarter _starter;
@@ -249,13 +250,13 @@ class VoiceStudioHost {
 
   /// Where downloaded installers go: the user's Downloads folder.
   String get downloadsDir {
-    final home = _env['USERPROFILE'] ?? _env['HOME'] ?? Directory.systemTemp.path;
+    final home = _env['USERPROFILE'] ?? _env['HOME'] ?? fs.systemTempDirectory.path;
     final downloads = p.join(home, 'Downloads');
-    return Directory(downloads).existsSync() ? downloads : Directory.systemTemp.path;
+    return fs.directory(downloads).existsSync() ? downloads : fs.systemTempDirectory.path;
   }
 
   /// `x64` or `arm64`.
-  String get windowsArch => Abi.current() == Abi.windowsArm64 ? 'arm64' : 'x64';
+  String get windowsArch => Os.isArm64 ? 'arm64' : 'x64';
 }
 
 /// `cmd` arguments that open a PowerShell window running [script].
@@ -432,8 +433,10 @@ class VoiceStudioDownloader {
       if (expected.isEmpty) throw const InstallerException(InstallerError.checksum, 'not listed');
     }
     final target = p.join(dir, r.installerName);
-    if (expected.isNotEmpty && File(target).existsSync() && await _sha256(File(target)) == expected) return target;
-    final part = File('$target.part');
+    if (expected.isNotEmpty && fs.file(target).existsSync() && await _sha256(fs.file(target)) == expected) {
+      return target;
+    }
+    final part = fs.file('$target.part');
     IOSink? sink;
     HttpClientRequest? request;
     final cancelled = Completer<void>();
@@ -444,7 +447,7 @@ class VoiceStudioDownloader {
       }),
     );
     try {
-      Directory(dir).createSync(recursive: true);
+      fs.directory(dir).createSync(recursive: true);
       request = await _http.getUrl(Uri.parse(r.installerUrl));
       final response = await request.close();
       if (response.statusCode != 200) {
@@ -469,7 +472,7 @@ class VoiceStudioDownloader {
       if (expected.isNotEmpty && actual != expected) {
         throw InstallerException(InstallerError.checksum, actual);
       }
-      if (File(target).existsSync()) File(target).deleteSync();
+      if (fs.file(target).existsSync()) fs.file(target).deleteSync();
       part.renameSync(target);
       return target;
     } on InstallerException {

@@ -60,3 +60,6 @@ app.*.map.json
 *.pfx
 *.p12
 .mm6-signing/
+
+# The engine built for the browser (tool/build_web.ps1).
+/web/pkg/

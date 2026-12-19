@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../../services/ai/ai_service.dart';
 import '../../services/narration/voicestudio_client.dart';
@@ -82,7 +83,8 @@ class NarrationPrefsNotifier extends Notifier<NarrationPrefs> {
   NarrationPrefs build() {
     final p = ref.watch(sharedPreferencesProvider);
     return NarrationPrefs(
-      enabled: p.getBool(_kEnabled) ?? false,
+      // A web page cannot reach VoiceStudio or the voice services.
+      enabled: !onWeb && (p.getBool(_kEnabled) ?? false),
       cloud: AiService.values.where((s) => s.speaks && s.name == p.getString(_kCloud)).firstOrNull,
       address: p.getString(_kAddress) ?? '',
       apiKey: _readKey(p),
@@ -91,6 +93,7 @@ class NarrationPrefsNotifier extends Notifier<NarrationPrefs> {
   }
 
   void setEnabled(bool on) {
+    if (onWeb) return;
     state = state.copyWith(enabled: on);
     _prefs.setBool(_kEnabled, on);
   }

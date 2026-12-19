@@ -20,7 +20,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::thread;
 use std::time::Duration;
 
 use rtrb::{Consumer, Producer, RingBuffer};
@@ -151,13 +150,11 @@ impl PluginHost {
         let home = Home { tx, wake: Arc::new(Wake::new()) };
         let board = SharedBoard::default();
         let (h, b) = (home.clone(), board.clone());
-        thread::Builder::new()
-            .name("mm6-plugins".into())
-            .spawn(move || {
-                let _thread = ThreadSetup::new();
-                Host::new(h, b, station).run(rx);
-            })
-            .expect("spawn plugin thread");
+        crate::threads::spawn("mm6-plugins", move || {
+            let _thread = ThreadSetup::new();
+            Host::new(h, b, station).run(rx);
+        })
+        .expect("spawn plugin thread");
         Self { home, board, serial: AtomicU64::new(1) }
     }
 
@@ -194,7 +191,7 @@ impl PluginHost {
         self.tell(move |h| {
             let _ = tx.send(f(h));
         });
-        rx.recv_timeout(PATIENCE).ok()
+        crate::threads::recv_timeout(&rx, PATIENCE).ok()
     }
 
     pub fn views(&self) -> Vec<View> {
@@ -972,7 +969,7 @@ impl Wake {
     fn ring(&self) {}
 
     fn wait(&self, rx: &Receiver<Msg>, limit: Duration, mut handle: impl FnMut(Msg) -> bool) -> bool {
-        let mut next = match rx.recv_timeout(limit) {
+        let mut next = match crate::threads::recv_timeout(rx, limit) {
             Ok(m) => Some(m),
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return true,

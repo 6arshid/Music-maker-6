@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileSystemEntity, Link;
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/fs.dart';
 import 'sync_files.dart';
 import 'sync_identity.dart';
 import 'sync_store.dart';
@@ -167,9 +168,9 @@ class WebShare {
     final out = <Map<String, Object>>[];
     for (final folder in folders) {
       final root = _store.roots[folder];
-      if (root == null || !Directory(root).existsSync()) continue;
+      if (root == null || !fs.directory(root).existsSync()) continue;
       final files = <(String, FileStat)>[];
-      await for (final f in Directory(root).list(recursive: true, followLinks: false).handleError((Object _) {})) {
+      await for (final f in fs.directory(root).list(recursive: true, followLinks: false).handleError((Object _) {})) {
         if (f is! File) continue;
         final path = _store.pathOf(f.path);
         if (path != null && isSafeSyncPath(path)) files.add((path, await f.stat()));
@@ -202,8 +203,8 @@ class WebShare {
     final out = r.response;
     final path = r.uri.queryParameters['path'] ?? '';
     final place = folders.contains(SyncFolder.of(path)) ? _store.fileOf(path) : null;
-    if (place == null || !await File(place).exists()) return _end(out, HttpStatus.notFound);
-    final file = File(place);
+    if (place == null || !await fs.file(place).exists()) return _end(out, HttpStatus.notFound);
+    final file = fs.file(place);
     final size = await file.length();
     final type = _types[p.extension(place).toLowerCase()];
     final save = r.uri.queryParameters['save'] != null || type == null;
@@ -248,7 +249,7 @@ class WebShare {
     if (r.contentLength > maxUpload) return _end(out, HttpStatus.requestEntityTooLarge);
     if (_store.has(path)) path = besidePath(path, '', _store.has);
     final target = _store.fileOf(path)!;
-    final part = File('$target.${randomToken(6)}.mm6part');
+    final part = fs.file('$target.${randomToken(6)}.mm6part');
     try {
       await part.parent.create(recursive: true);
       final sink = part.openWrite();
@@ -259,7 +260,7 @@ class WebShare {
       }
       if (await part.length() != r.contentLength) throw const FileSystemException('incomplete');
       // Somebody may have sent the same name meanwhile.
-      if (await File(target).exists()) throw const FileSystemException('taken');
+      if (await fs.file(target).exists()) throw const FileSystemException('taken');
       await part.rename(target);
     } on Object {
       try {

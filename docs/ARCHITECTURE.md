@@ -224,6 +224,16 @@ runSync(node, peer)  →  SyncClient.index  →  planSync(here, there, base)  �
 - **`PhoneLink`** (`lib/services/phone_link.dart`, `MainActivity.kt`): the device name, hearing broadcasts (a multicast lock), staying awake while files come, the first link the app was opened with, and sharing a file.
 - **Android build**: `rust_builder` (cargokit) builds `mm6_engine` for each ABI with the NDK; `native/mm6_engine/src/android.rs` hands the JVM to cpal and midir. `minSdk` is 29.
 
+## In a web browser
+
+The same Dart code and the same Rust engine, built for the browser (`tool/build_web.ps1`; hosting and limits in `docs/WEB.md`).
+
+- **Engine**: `wasm32-unknown-unknown` on nightly Rust with atomics and shared memory, packed by wasm-pack (`-t no-modules`). Engine threads are web workers on the same memory (`src/web.rs`); `src/threads.rs` gives one `spawn`, `lock` and `recv_timeout` for both worlds, and the page's own thread never blocks on a lock (it spins). Files the engine reads or writes live in `src/vfs.rs` (in memory on the web, `std::fs` elsewhere).
+- **Sound**: `device::browser` renders into a ring in the shared memory from a worker; `web/mm6_audio.js` (an AudioWorklet) plays it (`lib/engine/web_audio_web.dart`). MIDI comes from Web MIDI in Dart and is fed to the engine (`web_midi_web.dart`, `midi_feed`).
+- **Files in Dart**: everything goes through `fs` (`lib/core/fs.dart`, `package:file`): the disk elsewhere, memory in a page, kept in IndexedDB by `DiskMirror` (`web_disk.dart`). Picked files are uploaded into `Uploads`, saving asks for a name, exports and File › Download project go to the browser's downloads (`services/download.dart`).
+- **What differs**: `Os` instead of `Platform`, `inBackground` instead of `Isolate.run`, Web Locks instead of file locks for autosave sessions. Sync, MCP, narration, the assistant, plug-ins and recording are not started (`onWeb`).
+- **Isolation**: SharedArrayBuffer needs COOP/COEP; `web/mm6_isolation.js` adds them as a service worker where the server cannot.
+
 ## Windows specifics
 
 ### Skia instead of Impeller

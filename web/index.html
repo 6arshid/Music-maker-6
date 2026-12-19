@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- Replaced by `flutter build web --base-href /path/` when the app is
+       served from a folder instead of the root of a site. -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Music Maker 6: a music workstation in the browser. Patterns, piano roll, playlist, mixer and effects, with sound made on your own computer.">
+  <meta name="theme-color" content="#131211">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Music Maker 6">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Music Maker 6</title>
+
+  <style>
+    @font-face {
+      font-family: "Mm6Mono";
+      src: url("assets/assets/fonts/plex_mono/IBMPlexMono-Regular.ttf") format("truetype");
+    }
+    html, body { margin: 0; height: 100%; background: #131211; }
+    #mm6-boot {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: #ECE6DC; font: 13px/1.6 "Mm6Mono", ui-monospace, monospace;
+    }
+    #mm6-boot .panel {
+      width: min(440px, calc(100vw - 48px));
+      border: 1px solid #3A3632; border-radius: 6px; background: #1B1A18;
+    }
+    #mm6-boot .row { padding: 12px 16px; border-bottom: 1px solid #3A3632; }
+    #mm6-boot .row:last-child { border-bottom: 0; }
+    #mm6-boot .title { font-size: 15px; letter-spacing: 0.04em; }
+    #mm6-boot .title b { color: #FF6A2B; font-weight: 600; }
+    #mm6-boot .meter { height: 4px; background: #23211F; border-radius: 3px; overflow: hidden; }
+    #mm6-boot .meter i {
+      display: block; height: 100%; width: 30%; background: #FF6A2B;
+      animation: mm6-run 1.4s linear infinite;
+    }
+    @keyframes mm6-run { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+    #mm6-boot .fa { direction: rtl; font-family: "Estedad", Tahoma, sans-serif; color: #A39B90; }
+    #mm6-boot .en { color: #A39B90; }
+    #mm6-boot.problem .meter { display: none; }
+    #mm6-boot.problem .title b { color: #B5523B; }
+  </style>
+</head>
+<body>
+  <div id="mm6-boot" role="status" aria-live="polite">
+    <div class="panel">
+      <div class="row title"><b>06</b> &mdash; Music Maker 6</div>
+      <div class="row"><div class="meter"><i></i></div></div>
+      <div class="row en" id="mm6-boot-en">Loading the studio&hellip;</div>
+      <div class="row fa" id="mm6-boot-fa">در حال بارگذاری استودیو&hellip;</div>
+    </div>
+  </div>
+
+  <script src="mm6_isolation.js"></script>
+  <script>
+    (() => {
+      const boot = document.getElementById('mm6-boot');
+      const say = (en, fa, problem) => {
+        document.getElementById('mm6-boot-en').textContent = en;
+        document.getElementById('mm6-boot-fa').textContent = fa;
+        boot.classList.toggle('problem', !!problem);
+      };
+      const unsupported = () => say(
+        'This page needs a recent Chrome, Edge, Firefox or Safari, over HTTPS. ' +
+          'Its server should send the headers Cross-Origin-Opener-Policy: same-origin ' +
+          'and Cross-Origin-Embedder-Policy: require-corp.',
+        'این صفحه به نسخهٔ تازهٔ کروم، اج، فایرفاکس یا سافاری و اتصال HTTPS نیاز دارد. ' +
+          'سرور باید سرآیندهای Cross-Origin-Opener-Policy: same-origin و ' +
+          'Cross-Origin-Embedder-Policy: require-corp را بفرستد.',
+        true);
+      window.addEventListener('flutter-first-frame', () => boot.remove());
+      window.addEventListener('mm6-isolation-failed', unsupported);
+      if (window.crossOriginIsolated && typeof SharedArrayBuffer === 'function' && window.AudioWorkletNode) {
+        const s = document.createElement('script');
+        s.src = 'flutter_bootstrap.js';
+        s.async = true;
+        document.body.appendChild(s);
+      } else if (window.mm6Isolation === 'installing') {
+        say('Preparing the page…', 'در حال آماده‌سازی صفحه…');
+      } else {
+        unsupported();
+      }
+    })();
+  </script>
+</body>
+</html>

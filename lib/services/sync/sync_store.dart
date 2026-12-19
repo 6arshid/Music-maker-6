@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/background.dart';
+import '../../core/fs.dart';
+import '../../core/os.dart';
 import 'sync_files.dart';
 
 enum SyncStoreError {
@@ -120,7 +121,7 @@ class SyncStore {
   /// are read; [onProgress] says how far that is, in bytes.
   Future<SyncIndex> scan({void Function(int done, int total)? onProgress, bool Function()? stopped}) async {
     final known = _known ??= await _recall();
-    final found = await Isolate.run(_lister(roots));
+    final found = await inBackground(_lister(roots));
     final files = <String, SyncFile>{};
     final unsure = {...found.unsure};
     final toRead = <_Found>[];
@@ -147,7 +148,7 @@ class SyncStore {
         bytes += toRead[i].size;
         batch.add(toRead[i++]);
       } while (i < toRead.length && bytes + toRead[i].size <= _batch && batch.length < 200);
-      final hashes = await Isolate.run(_hasher(batch));
+      final hashes = await inBackground(_hasher(batch));
       for (final (n, f) in batch.indexed) {
         final key = syncKey(f.path);
         if (hashes[n] case final hash?) {
@@ -173,7 +174,7 @@ class SyncStore {
 
   /// Where the content [hash] collects until it is complete; [by] keeps
   /// apart what several devices send.
-  File staged(String hash, [String by = '']) => File(p.join(cache, '$hash${by.isEmpty ? '' : '-$by'}.part'));
+  File staged(String hash, [String by = '']) => fs.file(p.join(cache, '$hash${by.isEmpty ? '' : '-$by'}.part'));
 
   /// Throws what [accept] would throw now, before anything is sent.
   Future<void> check(SyncFile file, {String? replaces}) async {
@@ -195,19 +196,19 @@ class SyncStore {
     }
     await _expect(file.path, target, replaces);
     try {
-      await Directory(p.dirname(target)).create(recursive: true);
+      await fs.directory(p.dirname(target)).create(recursive: true);
       // Complete and on the same drive before anything is taken away.
-      final ready = File('$target.mm6part');
+      final ready = fs.file('$target.mm6part');
       await _move(from, ready);
       try {
         await ready.setLastModified(DateTime.fromMillisecondsSinceEpoch(file.modified, isUtc: true));
       } on FileSystemException {
         // Some phones do not allow it; the content decides, not the date.
       }
-      if (replaces != null) await _keep(file.path, File(target));
+      if (replaces != null) await _keep(file.path, fs.file(target));
       await ready.rename(target);
     } on FileSystemException catch (e) {
-      _delete(File('$target.mm6part'));
+      _delete(fs.file('$target.mm6part'));
       throw SyncStoreException(
         _inUse(e) ? SyncStoreError.held : SyncStoreError.failed,
         e.osError?.message ?? e.message,
@@ -222,8 +223,8 @@ class SyncStore {
     final source = own == null ? null : fileOf(own.path);
     if (source == null) return false;
     try {
-      await Directory(cache).create(recursive: true);
-      await File(source).copy(staged(file.hash, by).path);
+      await fs.directory(cache).create(recursive: true);
+      await fs.file(source).copy(staged(file.hash, by).path);
     } on FileSystemException {
       return false;
     }
@@ -246,8 +247,8 @@ class SyncStore {
     // `song.mm6` to `Song.mm6` is the same file here.
     if (syncKey(path) != syncKey(to)) await _expect(to, target, null);
     try {
-      await Directory(p.dirname(target)).create(recursive: true);
-      await File(from).rename(target);
+      await fs.directory(p.dirname(target)).create(recursive: true);
+      await fs.file(from).rename(target);
     } on FileSystemException catch (e) {
       throw SyncStoreException(
         _inUse(e) ? SyncStoreError.held : SyncStoreError.failed,
@@ -264,7 +265,7 @@ class SyncStore {
     if (file == null) throw const SyncStoreException(SyncStoreError.failed, 'name');
     await _expect(path, file, hash);
     try {
-      await _keep(path, File(file));
+      await _keep(path, fs.file(file));
     } on FileSystemException catch (e) {
       throw SyncStoreException(
         _inUse(e) ? SyncStoreError.held : SyncStoreError.failed,
@@ -278,9 +279,9 @@ class SyncStore {
   /// Takes away a file the user deletes in the app, whatever is in it.
   Future<void> discard(String path) => _alone(() async {
     final file = fileOf(path);
-    if (file == null || !await File(file).exists()) return;
+    if (file == null || !await fs.file(file).exists()) return;
     try {
-      await _keep(path, File(file));
+      await _keep(path, fs.file(file));
     } on FileSystemException catch (e) {
       throw SyncStoreException(SyncStoreError.failed, e.osError?.message ?? e.message);
     }
@@ -297,15 +298,15 @@ class SyncStore {
 
   /// Whether a file called [path] is there.
   bool has(String path) => switch (fileOf(path)) {
-    final file? => FileSystemEntity.typeSync(file) != FileSystemEntityType.notFound,
+    final file? => fs.typeSync(file) != FileSystemEntityType.notFound,
     null => false,
   };
 
   Future<void> _expect(String path, String file, String? hash) async {
-    final now = File(file);
+    final now = fs.file(file);
     final exists = await now.exists();
     if (hash == null) {
-      if (exists || await Directory(file).exists()) throw const SyncStoreException(SyncStoreError.changed);
+      if (exists || await fs.directory(file).exists()) throw const SyncStoreException(SyncStoreError.changed);
       return;
     }
     if (!exists) throw const SyncStoreException(SyncStoreError.changed);
@@ -319,7 +320,7 @@ class SyncStore {
   }
 
   Future<void> _note(String path, String file, String hash) async {
-    final stat = await File(file).stat();
+    final stat = await fs.file(file).stat();
     (_known ??= {})[syncKey(path)] = SyncFile(
       path: path,
       size: stat.size,
@@ -329,7 +330,7 @@ class SyncStore {
     if (++_unsaved >= 100) await flush();
   }
 
-  static bool _inUse(FileSystemException e) => Platform.isWindows && const {32, 33}.contains(e.osError?.errorCode);
+  static bool _inUse(FileSystemException e) => Os.isWindows && const {32, 33}.contains(e.osError?.errorCode);
 
   static void _delete(File f) {
     try {
@@ -357,10 +358,10 @@ class SyncStore {
     final t = _now();
     final day = '${t.year}-${_two(t.month)}-${_two(t.day)} ${_two(t.hour)}.${_two(t.minute)}.${_two(t.second)}';
     var folder = p.join(older, day);
-    for (var n = 2; File(p.joinAll([folder, ...path.split('/')])).existsSync(); n++) {
+    for (var n = 2; fs.file(p.joinAll([folder, ...path.split('/')])).existsSync(); n++) {
       folder = p.join(older, '$day ($n)');
     }
-    final target = File(p.joinAll([folder, ...path.split('/')]));
+    final target = fs.file(p.joinAll([folder, ...path.split('/')]));
     await target.parent.create(recursive: true);
     await _move(file, target);
   }
@@ -377,7 +378,7 @@ class SyncStore {
   /// What is kept, the latest first.
   Future<List<OlderVersion>> olderVersions() async {
     final out = <OlderVersion>[];
-    final root = Directory(older);
+    final root = fs.directory(older);
     if (!await root.exists()) return out;
     await for (final day in root.list(followLinks: false)) {
       final when = day is Directory ? _dayOf(p.basename(day.path)) : null;
@@ -398,9 +399,9 @@ class SyncStore {
     final target = fileOf(path);
     if (target == null) throw const SyncStoreException(SyncStoreError.failed, 'name');
     try {
-      await Directory(p.dirname(target)).create(recursive: true);
-      await File(v.file).copy(target);
-      _delete(File(v.file));
+      await fs.directory(p.dirname(target)).create(recursive: true);
+      await fs.file(v.file).copy(target);
+      _delete(fs.file(v.file));
     } on FileSystemException catch (e) {
       throw SyncStoreException(SyncStoreError.failed, e.osError?.message ?? e.message);
     }
@@ -412,14 +413,14 @@ class SyncStore {
   Future<void> tidy() async {
     final limit = _now().subtract(keepOlder);
     try {
-      final root = Directory(older);
+      final root = fs.directory(older);
       if (await root.exists()) {
         await for (final d in root.list(followLinks: false)) {
           final when = d is Directory ? _dayOf(p.basename(d.path)) : null;
           if (when != null && when.isBefore(limit)) await d.delete(recursive: true);
         }
       }
-      final parts = Directory(cache);
+      final parts = fs.directory(cache);
       if (await parts.exists()) {
         await for (final f in parts.list(followLinks: false)) {
           if (f is File && (await f.lastModified()).isBefore(_now().subtract(const Duration(days: 7)))) {
@@ -436,7 +437,7 @@ class SyncStore {
 
   Future<Map<String, SyncFile>> _recall() async {
     try {
-      final list = jsonDecode(await File(memory).readAsString()) as List;
+      final list = jsonDecode(await fs.file(memory).readAsString()) as List;
       return {for (final f in list.map(SyncFile.fromJson).nonNulls) f.key: f};
     } on Object {
       return {}; // The first time, or damaged: everything is read again.
@@ -490,7 +491,7 @@ int _written = 0;
 /// Writes [text] so that the file is either the old or the new one, also
 /// when two do it at once. A file that cannot be written is left as it is.
 Future<void> writeSafely(String path, String text) async {
-  final part = File('$path.${_written++}.tmp');
+  final part = fs.file('$path.${_written++}.tmp');
   try {
     await part.parent.create(recursive: true);
     await part.writeAsString(text, flush: true);
@@ -519,7 +520,7 @@ _Listing Function() _lister(Map<SyncFolder, String> roots) => () {
   final absent = <SyncFolder>{};
   final seen = <String>{};
   for (final MapEntry(key: folder, value: root) in roots.entries) {
-    if (!Directory(root).existsSync()) {
+    if (!fs.directory(root).existsSync()) {
       absent.add(folder);
       continue;
     }
@@ -550,7 +551,7 @@ _Listing Function() _lister(Map<SyncFolder, String> roots) => () {
       }
     }
 
-    walk(Directory(root), folder.wire);
+    walk(fs.directory(root), folder.wire);
   }
   return (files: files, unsure: unsure, absent: absent);
 };
@@ -560,7 +561,7 @@ List<String?> Function() _hasher(List<_Found> files) =>
       for (final f in files)
         () {
           final hash = _hashFile(f.file);
-          final after = File(f.file).statSync();
+          final after = fs.file(f.file).statSync();
           // Written to while it was read: the next time.
           return after.size == f.size && after.modified.millisecondsSinceEpoch == f.modified ? hash : null;
         }(),
@@ -568,8 +569,8 @@ List<String?> Function() _hasher(List<_Found> files) =>
 
 /// A small file is read before another isolate would have started.
 Future<String?> _digest(String file) async {
-  final stat = await File(file).stat();
-  return stat.size < 256 * 1024 ? _hashFile(file) : Isolate.run(_hashOf(file));
+  final stat = await fs.file(file).stat();
+  return stat.size < 256 * 1024 ? _hashFile(file) : inBackground(_hashOf(file));
 }
 
 String? Function() _hashOf(String file) =>
@@ -578,7 +579,7 @@ String? Function() _hashOf(String file) =>
 String? _hashFile(String file) {
   RandomAccessFile? f;
   try {
-    f = File(file).openSync();
+    f = fs.file(file).openSync();
     late final Digest digest;
     final sink = sha256.startChunkedConversion(ChunkedConversionSink.withCallback((all) => digest = all.single));
     final buffer = Uint8List(256 * 1024);

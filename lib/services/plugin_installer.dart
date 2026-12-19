@@ -1,11 +1,11 @@
-import 'dart:io';
-import 'dart:isolate';
-
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/background.dart';
+import '../core/fs.dart';
+import '../core/os.dart';
 import '../engine/engine_api.dart';
 
 /// Where this app puts plugins: folders of the user, so no administrator is
@@ -24,8 +24,8 @@ class PluginTargets {
   });
 
   static PluginTargets fromEnvironment([Map<String, String>? environment]) {
-    final env = environment ?? Platform.environment;
-    final home = env['USERPROFILE'] ?? env['HOME'] ?? Directory.systemTemp.path;
+    final env = environment ?? Os.environment;
+    final home = env['USERPROFILE'] ?? env['HOME'] ?? fs.systemTempDirectory.path;
     final local = env['LOCALAPPDATA'];
     return PluginTargets(
       p.join(local == null || local.isEmpty ? p.join(home, 'AppData', 'Local') : local, 'Programs', 'Common'),
@@ -91,14 +91,14 @@ class PluginInstaller {
       try {
         final isZip = p.extension(path).toLowerCase() == '.zip';
         if (isZip) {
-          unpacked = await Directory.systemTemp.createTemp('mm6_install_');
+          unpacked = await fs.systemTempDirectory.createTemp('mm6_install_');
           if (!await _unpackInBackground(path, unpacked.path)) {
             failures.add(InstallFailure(p.basename(path), InstallProblem.archive));
             continue;
           }
         }
         final from = unpacked?.path ?? bundleOf(path);
-        final pack = isZip || (p.equals(from, path) && await Directory(from).exists());
+        final pack = isZip || (p.equals(from, path) && await fs.directory(from).exists());
         await _take(path, from, pack ? p.basenameWithoutExtension(path) : null, installed, failures);
       } on FileSystemException catch (e) {
         failures.add(InstallFailure(p.basename(path), InstallProblem.write, _why(e)));
@@ -161,24 +161,24 @@ class PluginInstaller {
   /// one stays when it is in use.
   static Future<void> _place(String from, String target, {Set<String> without = const {}}) async {
     if (p.equals(from, target)) return;
-    await Directory(p.dirname(target)).create(recursive: true);
-    final isFolder = await Directory(from).exists();
+    await fs.directory(p.dirname(target)).create(recursive: true);
+    final isFolder = await fs.directory(from).exists();
     final next = '$target.new';
     await _remove(next);
     try {
       if (isFolder) {
-        await Directory(next).create();
-        await for (final e in Directory(from).list(recursive: true, followLinks: false)) {
+        await fs.directory(next).create();
+        await for (final e in fs.directory(from).list(recursive: true, followLinks: false)) {
           if (e is! File || without.contains(e.path)) continue;
           final to = p.join(next, p.relative(e.path, from: from));
-          await Directory(p.dirname(to)).create(recursive: true);
+          await fs.directory(p.dirname(to)).create(recursive: true);
           await e.copy(to);
         }
       } else {
-        await File(from).copy(next);
+        await fs.file(from).copy(next);
       }
       await _remove(target);
-      isFolder ? await Directory(next).rename(target) : await File(next).rename(target);
+      isFolder ? await fs.directory(next).rename(target) : await fs.file(next).rename(target);
     } on FileSystemException {
       try {
         await _remove(next);
@@ -190,17 +190,17 @@ class PluginInstaller {
   }
 
   static Future<void> _remove(String path) async {
-    switch (await FileSystemEntity.type(path, followLinks: false)) {
+    switch (await fs.type(path, followLinks: false)) {
       case FileSystemEntityType.directory:
         // Taken aside first: a folder that is in use cannot be moved, and
         // is left whole.
-        final old = Directory('$path.old');
+        final old = fs.directory('$path.old');
         if (await old.exists()) await old.delete(recursive: true);
-        await (await Directory(path).rename(old.path)).delete(recursive: true);
+        await (await fs.directory(path).rename(old.path)).delete(recursive: true);
       case FileSystemEntityType.notFound:
         break;
       default:
-        await File(path).delete();
+        await fs.file(path).delete();
     }
   }
 }
@@ -214,7 +214,7 @@ String bundleOf(String path) {
   return path;
 }
 
-Future<bool> _unpackInBackground(String zip, String folder) => Isolate.run(() => unpackZip(zip, folder));
+Future<bool> _unpackInBackground(String zip, String folder) => inBackground(() => unpackZip(zip, folder));
 
 /// Unpacks [zip] into [folder]; false when it is not a whole ZIP file.
 /// Entries that point outside are left out.
@@ -228,7 +228,7 @@ bool unpackZip(String zip, String folder) {
       final name = f.name.replaceAll(r'\', '/');
       final to = p.normalize(p.join(folder, name));
       if (name.contains(':') || !p.isWithin(folder, to)) continue;
-      Directory(p.dirname(to)).createSync(recursive: true);
+      fs.directory(p.dirname(to)).createSync(recursive: true);
       final out = OutputFileStream(to);
       try {
         f.writeContent(out);

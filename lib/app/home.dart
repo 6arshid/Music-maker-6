@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/os.dart';
 import '../features/phone/phone_home.dart';
 import '../features/sync/sync_agent.dart';
 import '../services/phone_link.dart';
@@ -17,6 +18,8 @@ class AppHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final view = View.of(context);
     final phone = onMobile && view.physicalSize.shortestSide / view.devicePixelRatio < _phone;
+    // A web page cannot open the sockets that sync needs.
+    if (onWeb) return const Shell();
     return SyncAgent(child: phone ? const PhoneHome() : const Shell());
   }
 }

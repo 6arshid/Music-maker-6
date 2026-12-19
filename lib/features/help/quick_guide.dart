@@ -44,7 +44,7 @@ class QuickGuide extends ConsumerWidget {
       (l.guideMix, l.guideMixText, PanelId.mixer),
       (l.guideMove, l.guideMoveText, null),
       if (narration) (l.guideNarration, l.guideNarrationText, PanelId.narration),
-      (l.guideAssistant, l.guideAssistantText, PanelId.assistant),
+      if (panelAvailable(PanelId.assistant)) (l.guideAssistant, l.guideAssistantText, PanelId.assistant),
       (l.guideProjects, l.guideProjectsText, null),
       (l.guideSave, l.guideSaveText(key(AppCommand.saveProject)), null),
     ];

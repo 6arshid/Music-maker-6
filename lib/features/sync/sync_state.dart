@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileSystemEntity, Link;
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
 import '../../core/error_log.dart';
+import '../../core/fs.dart';
 import '../../core/theme/theme.dart';
 import '../../engine/audio_input.dart';
 import '../../services/phone_link.dart';
@@ -365,7 +366,7 @@ class SyncNotifier extends Notifier<SyncState> {
     for (final root in store.roots.values) {
       if (!p.isWithin(own.documents, root) && !p.isWithin(own.support, root)) continue;
       try {
-        Directory(root).createSync(recursive: true);
+        fs.directory(root).createSync(recursive: true);
       } on FileSystemException {
         // It is made when the first file arrives.
       }
@@ -620,10 +621,10 @@ class SyncNotifier extends Notifier<SyncState> {
 
   void _watch(SyncStore store) {
     for (final MapEntry(key: folder, value: root) in store.roots.entries) {
-      if (!Directory(root).existsSync()) continue;
+      if (!fs.directory(root).existsSync()) continue;
       try {
         _watches.add(
-          Directory(root).watch(recursive: true).listen((e) {
+          fs.directory(root).watch(recursive: true).listen((e) {
             // Songs are written under another name and then renamed.
             final to = e is FileSystemMoveEvent ? e.destination : null;
             if (isIgnoredName(p.basename(e.path)) && (to == null || isIgnoredName(p.basename(to)))) return;
@@ -813,7 +814,7 @@ class SyncNotifier extends Notifier<SyncState> {
     final file = open.path;
     final own = file == null ? null : ref.read(syncStoreProvider).pathOf(file);
     if (file == null || own == null || open.busy || !paths.any((x) => syncKey(x) == syncKey(own))) return;
-    if (open.dirty && _released == null || !File(file).existsSync()) return;
+    if (open.dirty && _released == null || !fs.file(file).existsSync()) return;
     try {
       await ref.read(documentProvider.notifier).open(file);
     } on Object catch (e) {
@@ -920,13 +921,13 @@ class SyncNotifier extends Notifier<SyncState> {
     final out = <String, String>{};
     for (final f in {...files}) {
       var path = '${folder.wire}/${p.basename(f)}';
-      if (!isSafeSyncPath(path) || !File(f).existsSync()) continue;
+      if (!isSafeSyncPath(path) || !fs.file(f).existsSync()) continue;
       if (store.has(path)) path = besidePath(path, '', store.has);
       final target = store.fileOf(path);
       if (target == null) continue;
       try {
-        await Directory(p.dirname(target)).create(recursive: true);
-        final part = await File(f).copy('$target.mm6part');
+        await fs.directory(p.dirname(target)).create(recursive: true);
+        final part = await fs.file(f).copy('$target.mm6part');
         await part.rename(target);
         out[f] = target;
       } on FileSystemException catch (e) {
@@ -954,6 +955,6 @@ final projectsElsewhereProvider = Provider<List<String>>((ref) {
   if (root == null) return const [];
   return [
     for (final f in ref.watch(recentProjectsProvider))
-      if (!p.isWithin(root, f) && File(f).existsSync()) f,
+      if (!p.isWithin(root, f) && fs.file(f).existsSync()) f,
   ];
 });

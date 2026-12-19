@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' show Material, MaterialType;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/os.dart';
 import '../core/theme/theme.dart';
 import '../design/grain.dart';
 import '../design/hint.dart';
@@ -44,8 +45,11 @@ class Shell extends ConsumerWidget {
     ref.listen(narrationJobsProvider, (_, _) {});
     // The assistant goes on while its panel is closed, and AI programs can
     // connect while that is switched on.
-    ref.listen(assistantChatProvider, (_, _) {});
-    ref.listen(mcpServerProvider, (_, _) {});
+    // Neither is in a web page.
+    if (!onWeb) {
+      ref.listen(assistantChatProvider, (_, _) {});
+      ref.listen(mcpServerProvider, (_, _) {});
+    }
     ref.listen<bool>(narrationPrefsProvider.select((p) => p.enabled), (_, on) {
       if (!on && ref.read(narrationPreviewProvider).take != null) ref.read(narrationPreviewProvider.notifier).stop();
     });

@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/fs.dart';
 import 'sync_files.dart';
 import 'sync_identity.dart';
 import 'sync_pairing.dart';
@@ -87,7 +87,7 @@ class SyncMemory {
     if (_bases[peer] case final known?) return known;
     Map<String, String> read;
     try {
-      final j = jsonDecode(await File(_file(peer)).readAsString()) as Map;
+      final j = jsonDecode(await fs.file(_file(peer)).readAsString()) as Map;
       read = {
         for (final MapEntry(:key, :value) in j.entries)
           if (key is String && value is String && isHash(value)) key: value,
@@ -111,7 +111,7 @@ class SyncMemory {
   Future<void> forget(String peer) async {
     _bases.remove(peer);
     try {
-      await File(_file(peer)).delete();
+      await fs.file(_file(peer)).delete();
     } on FileSystemException {
       // There was none.
     }

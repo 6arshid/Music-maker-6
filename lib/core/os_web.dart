@@ -1,0 +1,9 @@
+bool get isWindows => false;
+bool get isMacOS => false;
+bool get isLinux => false;
+bool get isAndroid => false;
+bool get isIOS => false;
+String get name => 'web';
+Map<String, String> get environment => const {};
+String get hostname => '';
+bool get isArm64 => false;

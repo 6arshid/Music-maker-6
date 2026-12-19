@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/fs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/song_settings.dart';
@@ -86,7 +85,7 @@ ProjectStart builtinTemplate(BuiltinTemplate t, L10n l) {
 
 /// User templates: `.mm6` files in [dir], by name.
 List<String> userTemplates(String dir) {
-  final d = Directory(dir);
+  final d = fs.directory(dir);
   if (!d.existsSync()) return const [];
   try {
     return [

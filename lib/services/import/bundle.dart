@@ -1,9 +1,9 @@
-import 'dart:io';
-
 import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/fs.dart';
 import '../file_dialogs.dart' show audioExtensions, safeFileName, soundFontExtensions;
+import '../zip_streams.dart';
 
 /// ZIP files that hold a project of another program and its sounds: what
 /// many of them write to pass a song on, or a folder packed by hand.
@@ -31,7 +31,7 @@ ArchiveFile? _project(Iterable<ArchiveFile> files, bool Function(String name) is
 }
 
 T? _read<T>(String zip, T? Function(Archive archive) use) {
-  final input = InputFileStream(zip);
+  final input = zipInput(zip);
   try {
     return use(ZipDecoder().decodeStream(input));
   } finally {
@@ -83,16 +83,16 @@ String? unpackProject(String zip, String mediaDir, bool Function(String name) is
     if (parts.isEmpty || parts.contains('..') || parts.first.contains(':')) return null;
     final to = p.normalize(p.joinAll([folder, ...parts.map(safeFileName)]));
     if (!p.isWithin(folder, to)) return null;
-    final there = File(to);
+    final there = fs.file(to);
     if (there.existsSync() && there.lengthSync() == f.size) return to;
-    Directory(p.dirname(to)).createSync(recursive: true);
-    final out = OutputFileStream('$to.part');
+    fs.directory(p.dirname(to)).createSync(recursive: true);
+    final out = zipOutput('$to.part');
     try {
       f.writeContent(out);
     } finally {
       out.closeSync();
     }
-    File('$to.part').renameSync(to);
+    fs.file('$to.part').renameSync(to);
     return to;
   }
 

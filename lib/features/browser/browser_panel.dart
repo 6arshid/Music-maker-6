@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../../core/announce.dart';
 import '../../core/notice.dart';
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -328,7 +329,7 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> with KeyMenu {
       return [
         if (path != null) ...[
           Mm6MenuEntry(label: l.browserRefresh, onSelected: () => _vn.load(path)),
-          Mm6MenuEntry(label: l.browserShowInFolder, onSelected: () => reveal(path)),
+          if (!onWeb) Mm6MenuEntry(label: l.browserShowInFolder, onSelected: () => reveal(path)),
         ],
         if (row.root.kind == RootKind.folder)
           Mm6MenuEntry(label: l.browserRemoveFolder, onSelected: () => _prefs.removeFolder(path!)),
@@ -369,12 +370,17 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> with KeyMenu {
       ),
       if (e.kind != EntryKind.builtin) ...[
         if (!_inTree(row)) Mm6MenuEntry(label: l.browserShowInTree, onSelected: () => _reveal(e.path)),
-        Mm6MenuEntry(label: l.browserShowInFolder, onSelected: () => reveal(e.path)),
+        // A web page has no folders to show: a file is downloaded instead.
+        if (!onWeb)
+          Mm6MenuEntry(label: l.browserShowInFolder, onSelected: () => reveal(e.path))
+        else if (!e.isFolder)
+          Mm6MenuEntry(label: l.webDownload, onSelected: () => reveal(e.path)),
       ],
     ];
   }
 
   Future<void> _addFolder() async {
+    if (onWeb) return _upload();
     final picked = await ref.read(folderDialogProvider)();
     if (picked == null || !mounted) return;
     final l = _l;
@@ -383,6 +389,21 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> with KeyMenu {
       return;
     }
     final root = BrowserRoot(RootKind.folder, p.normalize(picked));
+    await _vn.expand(BrowserRow(id: root.id, kind: RowKind.root, depth: 0, root: root));
+  }
+
+  /// A web page cannot be given a folder: the sounds picked are copied into
+  /// the browser's storage, and their folder is shown.
+  Future<void> _upload() async {
+    final l = _l;
+    final picked = await ref.read(openFilesDialogProvider)(
+      FileKind(l.fileKindAudio, const [...audioExtensions, ...soundFontExtensions]),
+    );
+    if (picked.isEmpty || !mounted) return;
+    final folder = p.dirname(picked.first);
+    _prefs.addFolder(folder);
+    final root = BrowserRoot(RootKind.folder, p.normalize(folder));
+    await _vn.load(root.path!);
     await _vn.expand(BrowserRow(id: root.id, kind: RowKind.root, depth: 0, root: root));
   }
 
@@ -558,8 +579,8 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> with KeyMenu {
                 Mm6Button(
                   icon: Mm6Icons.plus,
                   iconSize: 14,
-                  semanticLabel: l.browserAddFolder,
-                  hint: l.browserAddFolderHint,
+                  semanticLabel: onWeb ? l.webUploadSounds : l.browserAddFolder,
+                  hint: onWeb ? l.webUploadSoundsHint : l.browserAddFolderHint,
                   onPressed: _addFolder,
                 ),
                 const SizedBox(width: Sp.x1),
@@ -568,7 +589,7 @@ class _BrowserPanelState extends ConsumerState<BrowserPanel> with KeyMenu {
                   semanticLabel: l.browserMore,
                   hint: l.browserMore,
                   entries: () => [
-                    Mm6MenuEntry(label: l.browserAddFolder, onSelected: _addFolder),
+                    Mm6MenuEntry(label: onWeb ? l.webUploadSounds : l.browserAddFolder, onSelected: _addFolder),
                     Mm6MenuEntry(label: l.browserRefresh, onSelected: _vn.refresh),
                     Mm6MenuEntry(label: l.browserCollapseAll, onSelected: _vn.collapseAll),
                   ],

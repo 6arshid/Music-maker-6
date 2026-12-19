@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/os.dart';
 import '../../core/theme/theme.dart';
 import '../../design/icon.dart';
 import '../../engine/live_input.dart';
@@ -64,19 +65,30 @@ class AppMenu extends ConsumerWidget {
               child: Text(l.menuSaveAsTemplate),
             ),
           ),
+          // A web page keeps projects in the browser: this one is to keep.
+          if (onWeb)
+            Consumer(
+              builder: (_, ref, _) => MenuItemButton(
+                onPressed: _idle(ref) ? () => actions().downloadProject() : null,
+                child: Text(l.menuDownloadProject),
+              ),
+            ),
           const _MenuDivider(),
           _Item(AppCommand.exportAudio, l.menuExportAudio, run),
           _Item(AppCommand.importMidi, l.menuImportMidi, run),
           _Item(AppCommand.exportMidi, l.menuExportMidi, run),
-          const _MenuDivider(),
-          MenuItemButton(onPressed: () => showSyncDialog(context), child: Text(l.syncMenu)),
-          const _MenuDivider(),
-          MenuItemButton(
-            // The system's own key.
-            trailingIcon: defaultTargetPlatform == TargetPlatform.windows ? const _KeyText('Alt+F4') : null,
-            onPressed: () => ServicesBinding.instance.exitApplication(AppExitType.cancelable),
-            child: Text(l.menuExit),
-          ),
+          // A web page can neither reach other devices nor close itself.
+          if (!onWeb) ...[
+            const _MenuDivider(),
+            MenuItemButton(onPressed: () => showSyncDialog(context), child: Text(l.syncMenu)),
+            const _MenuDivider(),
+            MenuItemButton(
+              // The system's own key.
+              trailingIcon: defaultTargetPlatform == TargetPlatform.windows ? const _KeyText('Alt+F4') : null,
+              onPressed: () => ServicesBinding.instance.exitApplication(AppExitType.cancelable),
+              child: Text(l.menuExit),
+            ),
+          ],
         ],
         child: Text(l.menuFile),
       ),
@@ -102,7 +114,7 @@ class AppMenu extends ConsumerWidget {
       SubmenuButton(
         menuChildren: [
           for (final id in PanelId.values)
-            if (id != PanelId.narration || narration)
+            if (panelAvailable(id) && (id != PanelId.narration || narration))
               _Item(
                 panelCommand(id),
                 panelTitle(l, id),

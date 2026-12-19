@@ -1,14 +1,16 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileSystemEntity, Link;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show PlatformInt64Util;
 import 'package:path/path.dart' as p;
 
+import '../core/fs.dart';
+import '../core/os.dart';
 import '../src/rust/api/audio.dart' as audio;
 import '../src/rust/api/engine.dart' as rust;
 import '../src/rust/api/export.dart' as xport;
@@ -19,7 +21,11 @@ import '../src/rust/api/plugins.dart' as plug;
 import '../src/rust/api/project.dart' as project;
 import '../src/rust/api/samples.dart' as samples;
 import '../src/rust/api/transport.dart' as transport;
+import '../src/rust/api/web.dart' as web;
 import '../src/rust/frb_generated.dart';
+import 'engine_library_io.dart' if (dart.library.js_interop) 'engine_library_web.dart';
+import 'web_audio.dart';
+import 'web_midi.dart';
 
 export '../src/rust/api/audio.dart'
     show AudioDevice, AudioInputStatus, AudioStatus, RecordedFileInfo, RecordedRegion, RecordedTake, TelemetryFrame;
@@ -313,17 +319,17 @@ void _setCapture(bool on, double? start, double? end) =>
 /// Explorer, say), so it could hold an older engine, or one that is not ours.
 @visibleForTesting
 String? bundledEngine({String? executable, bool? windows, bool? linux}) {
-  final exe = File(executable ?? Platform.resolvedExecutable);
+  final exe = fs.file(executable ?? Platform.resolvedExecutable);
   final sep = Platform.pathSeparator;
   final String path;
-  if (windows ?? Platform.isWindows) {
+  if (windows ?? Os.isWindows) {
     path = '${exe.parent.path}${sep}mm6_engine.dll';
-  } else if (linux ?? Platform.isLinux) {
+  } else if (linux ?? Os.isLinux) {
     path = '${exe.parent.path}${sep}lib${sep}libmm6_engine.so';
   } else {
     return null;
   }
-  return File(path).existsSync() ? path : null;
+  return fs.file(path).existsSync() ? path : null;
 }
 
 class RustEngineApi implements EngineApi {
@@ -336,12 +342,28 @@ class RustEngineApi implements EngineApi {
 
   bool get _ok => info != null;
 
+  /// In a browser the engine cannot see the page's files: the one at [path]
+  /// is handed over before [use], and taken back after it (the engine keeps
+  /// what it decoded). Bank ids and paths that do not exist go as they are.
+  Future<T> _withFile<T>(String path, Future<T> Function() use) async {
+    if (!onWeb || !_ok || web.webFileExists(path: path)) return use();
+    final f = fs.file(path);
+    if (!f.existsSync()) return use();
+    web.webFilePut(path: path, bytes: await f.readAsBytes());
+    try {
+      return await use();
+    } finally {
+      web.webFileRemove(path: path);
+    }
+  }
+
   /// Loads the native library. Never throws: the UI stays usable and shows
   /// the error if the engine is missing. [library] names another one (tests).
   static Future<EngineApi> load({String? library}) async {
     try {
-      final bundled = library ?? bundledEngine();
-      await RustLib.init(externalLibrary: bundled == null ? null : ExternalLibrary.open(bundled));
+      // A browser loads the engine from `pkg/` next to the page.
+      final bundled = onWeb ? null : library ?? bundledEngine();
+      await RustLib.init(externalLibrary: bundled == null ? null : openEngineLibrary(bundled));
       final i = rust.engineInfo();
       return RustEngineApi._(EngineInfoData(name: i.name, version: i.version, ppq: i.ppq), null);
     } catch (e) {
@@ -352,8 +374,12 @@ class RustEngineApi implements EngineApi {
   @override
   Future<List<audio.AudioDevice>> audioDevices() => audio.audioDevices();
   @override
-  Future<audio.AudioStatus> audioStart({String? deviceId, int? bufferSize}) =>
-      audio.audioStart(deviceId: deviceId, bufferSize: bufferSize);
+  Future<audio.AudioStatus> audioStart({String? deviceId, int? bufferSize}) async {
+    // A browser: the page's audio context comes first (see web_audio.dart).
+    await prepareWebAudio();
+    return audio.audioStart(deviceId: deviceId, bufferSize: bufferSize);
+  }
+
   @override
   Future<audio.AudioStatus> audioStop() => audio.audioStop();
   @override
@@ -436,7 +462,7 @@ class RustEngineApi implements EngineApi {
   @override
   List<samples.SampleInfo> builtinSounds() => samples.builtinSounds();
   @override
-  Future<samples.SampleInfo> loadSample(String path) => samples.loadSample(path: path);
+  Future<samples.SampleInfo> loadSample(String path) => _withFile(path, () => samples.loadSample(path: path));
   @override
   samples.SampleInfo? sampleInfo(String id) => samples.sampleInfo(id: id);
   @override
@@ -451,7 +477,7 @@ class RustEngineApi implements EngineApi {
   @override
   Future<samples.SampleInfo> previewSample(String source) async {
     try {
-      return await samples.previewSample(source: source);
+      return await _withFile(source, () => samples.previewSample(source: source));
     } on AnyhowException catch (e) {
       throw EngineException(e.message);
     }
@@ -485,16 +511,31 @@ class RustEngineApi implements EngineApi {
   bool setSf2Program(int channelId, int bank, int preset) =>
       inst.setSf2Program(channelId: channelId, bank: bank, preset: preset);
   @override
-  Future<inst.SoundFontInfo> loadSoundFont(String path) => inst.loadSoundfont(path: path);
+  Future<inst.SoundFontInfo> loadSoundFont(String path) => _withFile(path, () => inst.loadSoundfont(path: path));
   @override
   List<inst.Sf2PresetDto> soundFontPresets(String fontId) => inst.soundfontPresets(fontId: fontId);
 
   @override
-  Future<List<midi.MidiPort>> midiInputs() => _ok ? midi.midiInputs() : Future.value(const []);
+  Future<List<midi.MidiPort>> midiInputs() => !_ok
+      ? Future.value(const [])
+      : onWeb
+      ? webMidiInputs()
+      : midi.midiInputs();
   @override
-  Future<String> midiOpen(String portId) => midi.midiOpen(portId: portId);
+  Future<String> midiOpen(String portId) async {
+    // A web page opens the port; the engine only keeps its id.
+    if (!onWeb) return midi.midiOpen(portId: portId);
+    final name = await webMidiOpen(portId);
+    await midi.midiOpen(portId: portId);
+    return name;
+  }
+
   @override
-  Future<void> midiClose() => _ok ? midi.midiClose() : Future.value();
+  Future<void> midiClose() {
+    webMidiClose();
+    return _ok ? midi.midiClose() : Future.value();
+  }
+
   @override
   String? midiOpenPort() => _ok ? midi.midiOpenPort() : null;
   @override
@@ -552,7 +593,25 @@ class RustEngineApi implements EngineApi {
   }
 
   @override
-  xport.ExportStatus exportStatus() => _ok ? xport.exportStatus() : idleExportStatus;
+  xport.ExportStatus exportStatus() {
+    if (!_ok) return idleExportStatus;
+    final s = xport.exportStatus();
+    if (onWeb && s.phase == xport.ExportPhase.done) _takeExported(s.files);
+    return s;
+  }
+
+  /// In a browser the engine writes into its own memory; the files move to
+  /// the page's once the export is done.
+  void _takeExported(List<String> files) {
+    for (final path in files) {
+      final bytes = web.webFileTake(path: path);
+      if (bytes == null) continue;
+      final f = fs.file(path);
+      f.parent.createSync(recursive: true);
+      f.writeAsBytesSync(bytes);
+    }
+  }
+
   @override
   void exportCancel() {
     if (_ok) xport.exportCancel();
@@ -562,7 +621,7 @@ class RustEngineApi implements EngineApi {
   Future<String?> findFfmpeg() => _ok ? xport.exportFindFfmpeg() : Future.value(null);
 
   @override
-  late final bool pluginsSupported = _ok && plug.pluginsSupported();
+  late final bool pluginsSupported = !onWeb && _ok && plug.pluginsSupported();
   @override
   List<String> pluginFolders() => _ok ? plug.pluginFolders() : const [];
   @override
@@ -1249,24 +1308,29 @@ class FakeEngineApi implements EngineApi {
     pluginCalls.add('find:${folders.join('|')}');
     return [
       for (final f in pluginFiles.keys)
-        if (folders.any(f.startsWith)) plug.PluginFileDto(format: 'clap', path: f, size: 1000, modified: 1),
+        if (folders.any(f.startsWith))
+          plug.PluginFileDto(
+            format: 'clap',
+            path: f,
+            size: PlatformInt64Util.from(1000),
+            modified: PlatformInt64Util.from(1),
+          ),
       if (pluginsOnDisk.isNotEmpty)
         for (final folder in folders)
           for (final f in [
             folder,
-            if (Directory(folder).existsSync())
-              for (final e in Directory(folder).listSync(recursive: true)) e.path,
+            if (fs.directory(folder).existsSync())
+              for (final e in fs.directory(folder).listSync(recursive: true)) e.path,
           ])
-            if (pluginsOnDisk.containsKey(p.basename(f)) &&
-                FileSystemEntity.typeSync(f) != FileSystemEntityType.notFound)
+            if (pluginsOnDisk.containsKey(p.basename(f)) && fs.typeSync(f) != FileSystemEntityType.notFound)
               plug.PluginFileDto(
                 format: switch (p.extension(f).toLowerCase()) {
                   '.dll' => 'vst2',
                   final x => x.substring(1),
                 },
                 path: f,
-                size: 1000,
-                modified: 1,
+                size: PlatformInt64Util.from(1000),
+                modified: PlatformInt64Util.from(1),
               ),
     ];
   }

@@ -6,6 +6,7 @@ import '../../core/app_dirs.dart';
 import '../../core/bidi.dart';
 import '../../core/error_log.dart';
 import '../../core/notice.dart';
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -194,8 +195,8 @@ class _StorageSettingsState extends ConsumerState<StorageSettings> {
           hint: l.setErrorLogHint,
           child: hasErrors
               ? Mm6Button(
-                  label: l.browserShowInFolder,
-                  semanticLabel: '${l.setErrorLog}: ${l.browserShowInFolder}',
+                  label: onWeb ? l.webDownload : l.browserShowInFolder,
+                  semanticLabel: '${l.setErrorLog}: ${onWeb ? l.webDownload : l.browserShowInFolder}',
                   dense: true,
                   onPressed: () => ref.read(revealFileProvider)(errors.path),
                 )

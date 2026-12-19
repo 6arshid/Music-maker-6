@@ -8,6 +8,7 @@
 
 use std::sync::Mutex;
 
+#[cfg(not(target_family = "wasm"))]
 use midir::{Ignore, MidiInput, MidiInputConnection};
 
 use crate::controller;
@@ -54,6 +55,7 @@ struct Route {
 static ROUTE: Mutex<Route> = Mutex::new(Route { target: None, pedal: false, down: [false; 128], sustained: [false; 128], sink: None });
 
 struct Conn {
+    #[cfg(not(target_family = "wasm"))]
     conn: MidiInputConnection<()>,
     port_id: String,
 }
@@ -64,6 +66,14 @@ fn route() -> std::sync::MutexGuard<'static, Route> {
     ROUTE.lock().unwrap_or_else(|p| p.into_inner())
 }
 
+/// In a browser the page talks to Web MIDI itself (it has to, on the main
+/// thread) and hands every message to [`feed`]; the engine lists nothing.
+#[cfg(target_family = "wasm")]
+pub fn inputs() -> anyhow::Result<Vec<PortInfo>> {
+    Ok(Vec::new())
+}
+
+#[cfg(not(target_family = "wasm"))]
 pub fn inputs() -> anyhow::Result<Vec<PortInfo>> {
     let midi = MidiInput::new("Music Maker 6")?;
     Ok(midi.ports().iter().map(|p| PortInfo { id: p.id(), name: midi.port_name(p).unwrap_or_else(|_| p.id()) }).collect())
@@ -118,7 +128,24 @@ pub fn dispatch(msg: MidiMsg) {
     }
 }
 
+/// Raw bytes of one message from an input the page opened (Web MIDI).
+pub fn feed(bytes: &[u8]) {
+    if let Some(m) = parse(bytes) {
+        dispatch(m);
+    }
+}
+
+/// In a browser the page has opened the port already; this only remembers
+/// which one it is.
+#[cfg(target_family = "wasm")]
+pub fn open(port_id: &str) -> anyhow::Result<String> {
+    close();
+    *CONN.lock().unwrap_or_else(|p| p.into_inner()) = Some(Conn { port_id: port_id.to_owned() });
+    Ok(port_id.to_owned())
+}
+
 /// Opens an input port by id (closing the current one).
+#[cfg(not(target_family = "wasm"))]
 pub fn open(port_id: &str) -> anyhow::Result<String> {
     close();
     let mut midi = MidiInput::new("Music Maker 6")?;
@@ -143,9 +170,12 @@ pub fn open(port_id: &str) -> anyhow::Result<String> {
 
 pub fn close() {
     let old = CONN.lock().unwrap_or_else(|p| p.into_inner()).take();
+    #[cfg(not(target_family = "wasm"))]
     if let Some(c) = old {
         c.conn.close();
     }
+    #[cfg(target_family = "wasm")]
+    drop(old);
     release_all();
 }
 

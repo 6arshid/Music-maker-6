@@ -1,14 +1,15 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/background.dart';
+import '../core/fs.dart';
 import '../model/media.dart';
 import '../model/project.dart';
 import 'project_file.dart';
+import 'zip_streams.dart';
 
 /// Files the app keeps that may no longer be needed, and who needs them.
 ///
@@ -85,7 +86,7 @@ class StorageReport {
   static int sizeOf(List<StoredFile> files) => files.fold(0, (n, f) => n + f.size);
 }
 
-Future<StorageReport> measureStorage(StorageQuery q) => Isolate.run(() => measureStorageSync(q));
+Future<StorageReport> measureStorage(StorageQuery q) => inBackground(() => measureStorageSync(q));
 
 @visibleForTesting
 StorageReport measureStorageSync(StorageQuery q) {
@@ -102,7 +103,7 @@ StorageReport measureStorageSync(StorageQuery q) {
   for (final f in _filesIn(q.autosave, deep: false)) {
     if (!RegExp(r'^autosave-.+\.json$').hasMatch(p.basename(f.path))) continue;
     try {
-      final doc = jsonDecode(File(f.path).readAsStringSync()) as Map;
+      final doc = jsonDecode(fs.file(f.path).readAsStringSync()) as Map;
       used.addAll(_filesOf(doc['project'] as Map));
     } on Object {
       unreadable.add(f.path);
@@ -130,7 +131,7 @@ StorageReport measureStorageSync(StorageQuery q) {
   };
   if (takes.isNotEmpty) {
     for (final f in projects.values) {
-      if (!File(f).existsSync()) continue;
+      if (!fs.file(f).existsSync()) continue;
       try {
         used.addAll(_filesOfProject(f));
       } on Object {
@@ -144,7 +145,7 @@ StorageReport measureStorageSync(StorageQuery q) {
       for (final f in takes)
         // Only what the app named itself; and a take that was just written
         // may be on its way into the project.
-        if (_take.hasMatch(p.basename(f.path)) && File(f.path).lastModifiedSync().isBefore(fresh) && free(f)) f,
+        if (_take.hasMatch(p.basename(f.path)) && fs.file(f.path).lastModifiedSync().isBefore(fresh) && free(f)) f,
   ];
   return StorageReport(
     mediaSize: mediaSize,
@@ -159,14 +160,14 @@ final _take = RegExp(r'^take-\d{8}-\d{6}-\d+(-\d+)?\.wav(\.part)?$');
 
 /// Deletes [files] that lie in [folder], and the folders this empties.
 /// Returns how many bytes that freed; a file in use stays.
-Future<int> deleteStored(List<StoredFile> files, String folder) => Isolate.run(() {
+Future<int> deleteStored(List<StoredFile> files, String folder) => inBackground(() {
   var freed = 0;
   for (final f in files) {
     if (!p.isWithin(p.canonicalize(folder), p.canonicalize(f.path))) continue;
     try {
-      File(f.path).deleteSync();
+      fs.file(f.path).deleteSync();
       freed += f.size;
-      final parent = Directory(p.dirname(f.path));
+      final parent = fs.directory(p.dirname(f.path));
       if (!p.equals(parent.path, folder) && parent.listSync().isEmpty) parent.deleteSync();
     } on FileSystemException {
       // In use, or gone already.
@@ -197,7 +198,7 @@ List<StoredFile> _filesIn(String dir, {bool deep = true}) {
     }
   }
 
-  final root = Directory(dir);
+  final root = fs.directory(dir);
   if (root.existsSync()) walk(root);
   return out;
 }
@@ -210,7 +211,7 @@ bool _otherSession(String dir, String? own) {
     if (id == null || id == own) continue;
     RandomAccessFile? lock;
     try {
-      lock = File(f.path).openSync(mode: FileMode.append);
+      lock = fs.file(f.path).openSync(mode: FileMode.append);
       lock.lockSync(FileLock.exclusive, 0, 1);
       lock.unlockSync(0, 1);
     } on FileSystemException {
@@ -232,7 +233,7 @@ Iterable<String> _filesOf(Map<Object?, Object?> project) =>
 /// The files a project was saved with: where its copies came from, and what
 /// it only refers to.
 Set<String> _filesOfProject(String path) {
-  final input = InputFileStream(path);
+  final input = zipInput(path);
   try {
     final entry = ZipDecoder().decodeStream(input).findFile(projectEntry);
     if (entry == null) throw const ProjectFileException(ProjectFileError.notAProject);

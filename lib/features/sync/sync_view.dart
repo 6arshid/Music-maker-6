@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileSystemEntity, Link;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -8,7 +8,9 @@ import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
 import '../../core/bidi.dart';
+import '../../core/fs.dart';
 import '../../core/notice.dart';
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -185,7 +187,7 @@ class _SyncViewState extends ConsumerState<SyncView> {
         ),
       ),
       SettingsNote(status),
-      if (s.power == SyncPower.off && Platform.isWindows) SettingsNote(l.syncFirewall),
+      if (s.power == SyncPower.off && Os.isWindows) SettingsNote(l.syncFirewall),
       if (prefs.on)
         SettingsRow(
           label: l.syncName,
@@ -424,7 +426,7 @@ class _SyncViewState extends ConsumerState<SyncView> {
                 height: _height,
                 onPressed: () {
                   final folder = ref.read(appDirsProvider).shared;
-                  Directory(folder).createSync(recursive: true);
+                  fs.directory(folder).createSync(recursive: true);
                   ref.read(openFolderProvider)(folder);
                 },
               ),

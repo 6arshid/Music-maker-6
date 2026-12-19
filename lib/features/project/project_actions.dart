@@ -1,5 +1,3 @@
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -7,14 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/background.dart';
 import '../../core/error_log.dart';
+import '../../core/fs.dart';
 import '../../core/notice.dart';
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
 import '../../design/dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project_notifier.dart';
+import '../../services/download.dart';
 import '../../services/file_dialogs.dart';
 import '../../services/import/bundle.dart';
 import '../../services/import/draft.dart' show RemarkKind;
@@ -67,7 +69,7 @@ class ProjectActions {
     if (recent.isNotEmpty) return p.dirname(recent.first);
     final dir = ref.read(appDirsProvider).projects;
     try {
-      Directory(dir).createSync(recursive: true);
+      fs.directory(dir).createSync(recursive: true);
     } on FileSystemException {
       // The dialog falls back to its own default.
     }
@@ -165,7 +167,7 @@ class ProjectActions {
     await showMessageDialog(
       context,
       title: _l.docOpenFailed,
-      message: File(path).existsSync() ? _l.importErrEmptyZip(p.basename(path)) : _l.docErrNotFound(path),
+      message: fs.file(path).existsSync() ? _l.importErrEmptyZip(p.basename(path)) : _l.docErrNotFound(path),
       okLabel: _l.dialogOk,
     );
   }
@@ -217,7 +219,7 @@ class ProjectActions {
 
   Future<bool> saveAs() async {
     if (_busy) return false;
-    final picked = onMobile
+    final picked = onMobile || onWeb
         ? await _askName()
         : await ref.read(saveFileDialogProvider)(
             _projectKind,
@@ -227,12 +229,13 @@ class ProjectActions {
     if (picked == null || !context.mounted) return false;
     final path = withExtension(picked, projectExtensions);
     // The dialog asked about replacing the name as typed, not this one.
-    if (path != picked && File(path).existsSync() && !await _confirmReplace(path)) return false;
+    if (path != picked && fs.file(path).existsSync() && !await _confirmReplace(path)) return false;
     if (!context.mounted) return false;
     return _saveTo(path);
   }
 
-  /// Phones have no dialog for saving: songs have a name, not a place.
+  /// Phones and web pages have no dialog for saving: songs have a name, not
+  /// a place.
   Future<String?> _askName() async {
     final name = await showTextInputDialog(
       context,
@@ -264,6 +267,14 @@ class ProjectActions {
     }
   }
 
+  /// In a web page: saves the project and puts a copy of its file (sounds
+  /// inside) in the browser's downloads, to keep outside the browser.
+  Future<void> downloadProject() async {
+    if (!await save() || !context.mounted) return;
+    final path = ref.read(documentProvider).path;
+    if (path != null) await downloadFile(path);
+  }
+
   /// Saves a copy of the project as a user template.
   Future<void> saveAsTemplate() async {
     if (_busy) return;
@@ -277,7 +288,7 @@ class ProjectActions {
     final safe = safeFileName(name ?? '');
     if (safe.isEmpty || !context.mounted) return;
     final path = p.join(ref.read(appDirsProvider).templates, '$safe.$projectExtension');
-    if (File(path).existsSync() && !await _confirmReplace(path)) return;
+    if (fs.file(path).existsSync() && !await _confirmReplace(path)) return;
     if (!context.mounted) return;
     try {
       await runWithProgress(context, _l.docSaving, () => _doc.saveCopy(path));
@@ -364,7 +375,7 @@ class ProjectActions {
     final title = score ? _l.scoreImportTitle : _l.midiImportTitle;
     final MidiSong song;
     try {
-      song = score ? await readForeignScore(path) : await decodeMidiInBackground(await File(path).readAsBytes());
+      song = score ? await readForeignScore(path) : await decodeMidiInBackground(await fs.file(path).readAsBytes());
     } on Object catch (e) {
       final why = e is MidiFormatException ? e.message : '$e';
       if (context.mounted) {
@@ -468,9 +479,10 @@ class ProjectActions {
     );
     if (picked == null || !context.mounted) return;
     final path = withExtension(picked, midiExtensions);
-    if (path != picked && File(path).existsSync() && !await _confirmReplace(path)) return;
+    if (path != picked && fs.file(path).existsSync() && !await _confirmReplace(path)) return;
     try {
-      await File(path).writeAsBytes(encodeMidi(midi), flush: true);
+      await fs.file(path).writeAsBytes(encodeMidi(midi), flush: true);
+      if (onWeb) await downloadFile(path);
       _notice.show(_l.midiExported(p.basename(path)));
     } on FileSystemException catch (e) {
       if (context.mounted) {
@@ -512,12 +524,12 @@ class ProjectActions {
 /// Decodes a MIDI file in a worker isolate. Top level on purpose: a
 /// closure made inside a method carries that method's whole context to the
 /// isolate (widgets and timers included, which cannot be sent).
-Future<MidiSong> decodeMidiInBackground(Uint8List bytes) => Isolate.run(() => decodeMidi(bytes));
+Future<MidiSong> decodeMidiInBackground(Uint8List bytes) => inBackground(() => decodeMidi(bytes));
 
 /// Looks under [folder] (any depth) for files named like the [missing]
 /// ones; returns missing path → found path.
 Future<Map<String, String>> findMovedFiles(List<String> missing, String folder) =>
-    Isolate.run(() => findMovedFilesSync(missing, folder));
+    inBackground(() => findMovedFilesSync(missing, folder));
 
 @visibleForTesting
 Map<String, String> findMovedFilesSync(List<String> missing, String folder, {int maxEntries = 400000}) {
@@ -527,7 +539,7 @@ Map<String, String> findMovedFilesSync(List<String> missing, String folder, {int
     wanted.putIfAbsent(base(m), () => []).add(m);
   }
   final found = <String, String>{};
-  final stack = [Directory(folder)];
+  final stack = [fs.directory(folder)];
   var seen = 0;
   while (stack.isNotEmpty && wanted.isNotEmpty && seen < maxEntries) {
     final List<FileSystemEntity> entries;
@@ -571,7 +583,10 @@ class _MissingFilesDialogState extends ConsumerState<_MissingFilesDialog> {
 
   Future<void> _search() async {
     final l = L10n.of(context);
-    final folder = await ref.read(folderDialogProvider)(initialDirectory: ref.read(appDirsProvider).documents);
+    final documents = ref.read(appDirsProvider).documents;
+    // A web page has no folders to choose: it looks through all it keeps,
+    // sounds uploaded since included.
+    final folder = onWeb ? documents : await ref.read(folderDialogProvider)(initialDirectory: documents);
     if (folder == null || !mounted) return;
     setState(() => _searching = true);
     final found = await findMovedFiles(_missing, folder);

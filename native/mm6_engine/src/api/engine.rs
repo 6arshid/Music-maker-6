@@ -22,6 +22,14 @@ pub fn engine_info() -> EngineInfo {
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
     flutter_rust_bridge::setup_default_user_utils();
+    // In a browser: find the script for the engine's own workers while it is
+    // known, and make the controller now, so that the page's thread never
+    // waits for another one making it.
+    #[cfg(target_family = "wasm")]
+    {
+        crate::web::remember_script();
+        drop(crate::controller::lock());
+    }
 }
 
 #[cfg(test)]

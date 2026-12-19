@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileSystemEntity, Link;
 
+import '../../core/fs.dart';
 import 'sync_files.dart';
 import 'sync_identity.dart';
 import 'sync_node.dart';
 import 'sync_pairing.dart';
-import 'sync_store.dart' show PieceWriter;
 import 'sync_server.dart' show syncProtocol;
+import 'sync_store.dart' show PieceWriter;
 
 enum SyncErrorKind {
   /// Nobody answers: another network, switched off, or a firewall.

@@ -91,7 +91,8 @@ class ScannedFile {
   /// Why it could not be read.
   final String? error;
 
-  bool same(PluginFileDto f) => f.format == format && f.path == path && f.size == size && f.modified == modified;
+  bool same(PluginFileDto f) =>
+      f.format == format && f.path == path && f.size.toInt() == size && f.modified.toInt() == modified;
 
   Map<String, Object?> toJson() => {
     'format': format,
@@ -343,8 +344,8 @@ class PluginLibrary extends Notifier<PluginLibraryState> {
     return ScannedFile(
       format: f.format,
       path: f.path,
-      size: f.size,
-      modified: f.modified,
+      size: f.size.toInt(),
+      modified: f.modified.toInt(),
       plugins: List.unmodifiable(plugins),
       error: error,
     );

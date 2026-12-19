@@ -4094,6 +4094,30 @@ abstract class L10n {
   /// **'Save as template…'**
   String get menuSaveAsTemplate;
 
+  /// No description provided for @menuDownloadProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Download project'**
+  String get menuDownloadProject;
+
+  /// No description provided for @webDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get webDownload;
+
+  /// No description provided for @webUploadSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload sounds…'**
+  String get webUploadSounds;
+
+  /// No description provided for @webUploadSoundsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Put sounds and SoundFonts from this computer into the browser (under Uploads)'**
+  String get webUploadSoundsHint;
+
   /// No description provided for @menuHistory.
   ///
   /// In en, this message translates to:

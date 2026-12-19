@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show ZLibDecoder;
 import 'package:path/path.dart' as p;
 
 import '../../model/project.dart';
@@ -15,7 +15,9 @@ import 'xml.dart';
 /// Reads an LMMS project: `.mmp` (XML) or `.mmpz` (the same, compressed).
 DraftSong readLmms(Uint8List bytes, {required String folder, List<String> libraries = const []}) {
   // Compressed files start with the size as four bytes.
-  final text = bytes.isNotEmpty && bytes.first == 0x3C ? bytes : zlib.decode(Uint8List.sublistView(bytes, 4));
+  final text = bytes.isNotEmpty && bytes.first == 0x3C
+      ? bytes
+      : const ZLibDecoder().decodeBytes(Uint8List.sublistView(bytes, 4));
   final root = parseXml(utf8.decode(text, allowMalformed: true));
   if (!root.name.contains('lmms-project')) throw const FormatException('not an LMMS project');
   return _Lmms(root, folder, libraries).read();

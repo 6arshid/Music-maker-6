@@ -2,7 +2,6 @@
 //! synthesizer (MIDI channel 0). The synthesizer is created on the control
 //! thread; the audio thread only sends note events and renders.
 
-use std::fs::File;
 use std::io::BufReader;
 use std::sync::Arc;
 
@@ -116,7 +115,7 @@ pub struct PresetInfo {
 }
 
 pub fn load_font(path: &str) -> anyhow::Result<Arc<SoundFont>> {
-    let mut r = BufReader::new(File::open(path)?);
+    let mut r = BufReader::new(crate::vfs::File::open(path)?);
     let font = SoundFont::new(&mut r).map_err(|e| anyhow::anyhow!("not a valid SoundFont: {e:?}"))?;
     Ok(Arc::new(font))
 }

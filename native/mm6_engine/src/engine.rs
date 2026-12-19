@@ -8,7 +8,7 @@
 //! garbage queue so they are freed on a non-real-time thread.
 
 use std::sync::Arc;
-use std::time::Instant;
+use crate::threads::Instant;
 
 use rtrb::{Consumer, Producer};
 
@@ -1080,7 +1080,15 @@ impl Engine {
         if frames > 0 {
             let budget = frames as f64 / self.sr as f64;
             let load = (started.elapsed().as_secs_f64() / budget) as f32;
-            self.cpu = if load > self.cpu { load } else { self.cpu * 0.95 + load * 0.05 };
+            // A browser may pause the worker in the middle of a block (its
+            // garbage collector, the scheduler) while the ring still keeps
+            // the sound going: there the average says more than the peak.
+            self.cpu = if load > self.cpu && cfg!(not(target_family = "wasm")) {
+                load
+            } else {
+                let k = if cfg!(target_family = "wasm") { 0.01 } else { 0.05 };
+                self.cpu * (1.0 - k) + load * k
+            };
             self.telemetry.set_cpu(self.cpu);
         }
         let mut active = 0u32;

@@ -220,7 +220,7 @@ class _TourState extends ConsumerState<Tour> with SingleTickerProviderStateMixin
     _panel(l.tourPlaylist, l.tourPlaylistText, PanelId.playlist),
     _panel(l.tourMixer, l.tourMixerText, PanelId.mixer),
     if (ref.read(narrationPrefsProvider).enabled) _panel(l.tourNarration, l.tourNarrationText, PanelId.narration),
-    _panel(l.tourAssistant, l.tourAssistantText, PanelId.assistant),
+    if (panelAvailable(PanelId.assistant)) _panel(l.tourAssistant, l.tourAssistantText, PanelId.assistant),
     _Step(
       l.tourProjects,
       '',

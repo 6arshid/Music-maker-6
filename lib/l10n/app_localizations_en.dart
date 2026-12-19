@@ -2162,6 +2162,18 @@ class L10nEn extends L10n {
   String get menuSaveAsTemplate => 'Save as template…';
 
   @override
+  String get menuDownloadProject => 'Download project';
+
+  @override
+  String get webDownload => 'Download';
+
+  @override
+  String get webUploadSounds => 'Upload sounds…';
+
+  @override
+  String get webUploadSoundsHint => 'Put sounds and SoundFonts from this computer into the browser (under Uploads)';
+
+  @override
   String get menuHistory => 'History…';
 
   @override

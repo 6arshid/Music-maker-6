@@ -13,6 +13,7 @@ import 'api/plugins.dart';
 import 'api/project.dart';
 import 'api/samples.dart';
 import 'api/transport.dart';
+import 'api/web.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -326,6 +327,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<KitPadDto>? dco_decode_opt_list_kit_pad_dto(dynamic raw);
+
+  @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
 
   @protected
   OrbitDto dco_decode_orbit_dto(dynamic raw);
@@ -727,6 +731,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<KitPadDto>? sse_decode_opt_list_kit_pad_dto(SseDeserializer deserializer);
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
   OrbitDto sse_decode_orbit_dto(SseDeserializer deserializer);
 
   @protected
@@ -1124,6 +1131,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_list_kit_pad_dto(List<KitPadDto>? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(Uint8List? self, SseSerializer serializer);
 
   @protected
   void sse_encode_orbit_dto(OrbitDto self, SseSerializer serializer);

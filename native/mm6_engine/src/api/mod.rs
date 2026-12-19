@@ -10,3 +10,4 @@ pub mod plugins;
 pub mod project;
 pub mod samples;
 pub mod transport;
+pub mod web;

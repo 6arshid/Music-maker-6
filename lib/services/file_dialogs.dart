@@ -1,11 +1,11 @@
-import 'dart:io';
-
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/app_dirs.dart';
+import '../core/fs.dart';
+import '../core/os.dart';
 import 'phone_link.dart';
 
 /// Audio formats the engine decodes.
@@ -71,33 +71,48 @@ typedef SaveFileDialog = Future<String?> Function(FileKind kind, {String? initia
 typedef FolderDialog = Future<String?> Function({String? initialDirectory});
 
 /// A folder the dialog can start in, or null.
-String? _existing(String? dir) => dir != null && dir.isNotEmpty && Directory(dir).existsSync() ? dir : null;
+String? _existing(String? dir) => dir != null && dir.isNotEmpty && fs.directory(dir).existsSync() ? dir : null;
 
-final openFileDialogProvider = Provider<OpenFileDialog>(
-  (ref) =>
-      (kind, {initialDirectory}) async =>
-          (await openFile(acceptedTypeGroups: [kind._group], initialDirectory: _existing(initialDirectory)))?.path,
-);
+final openFileDialogProvider = Provider<OpenFileDialog>((ref) {
+  return (kind, {initialDirectory}) async {
+    final picked = await openFile(acceptedTypeGroups: [kind._group], initialDirectory: _existing(initialDirectory));
+    if (picked == null) return null;
+    return onWeb ? _upload(picked, ref.read(appDirsProvider).uploads, kind) : picked.path;
+  };
+});
 
 /// Several files at once; empty when cancelled.
-final openFilesDialogProvider = Provider<OpenFilesDialog>(
-  (ref) =>
-      (kind, {initialDirectory}) async => [
-        for (final f in await openFiles(
-          acceptedTypeGroups: [kind._group],
-          initialDirectory: _existing(initialDirectory),
-        ))
-          f.path,
-      ],
-);
+final openFilesDialogProvider = Provider<OpenFilesDialog>((ref) {
+  return (kind, {initialDirectory}) async {
+    final picked = await openFiles(acceptedTypeGroups: [kind._group], initialDirectory: _existing(initialDirectory));
+    if (!onWeb) return [for (final f in picked) f.path];
+    final folder = ref.read(appDirsProvider).uploads;
+    return [for (final f in picked) await _upload(f, folder, kind)];
+  };
+});
+
+/// A web page only gets the bytes of a picked file: they are copied into
+/// the app's own storage, and the copy is what the app opens. The same file
+/// picked again (same name and size) is the copy made before.
+Future<String> _upload(XFile file, String folder, FileKind kind) async {
+  final bytes = await file.readAsBytes();
+  final same = fs.file(p.join(folder, safeFileName(file.name)));
+  if (same.existsSync() && same.lengthSync() == bytes.length) return same.path;
+  final path = _besideOthers(folder, safeFileName(file.name), kind);
+  await fs.file(path).writeAsBytes(bytes, flush: true);
+  return path;
+}
 
 /// Asks where to save; nothing is written. The returned path may lack the
 /// extension: see [withExtension].
 final saveFileDialogProvider = Provider<SaveFileDialog>(
   (ref) => (kind, {initialDirectory, suggestedName}) async {
-    // Phones have no such dialog: the file goes into the app's folder,
-    // next to what is there.
-    if (onMobile) return _besideOthers(initialDirectory ?? ref.read(appDirsProvider).exports, suggestedName, kind);
+    // Phones and web pages have no such dialog: the file goes into the
+    // app's folder, next to what is there (a web page offers it as a
+    // download afterwards).
+    if (onMobile || onWeb) {
+      return _besideOthers(initialDirectory ?? ref.read(appDirsProvider).exports, suggestedName, kind);
+    }
     final picked = await getSaveLocation(
       acceptedTypeGroups: [kind._group],
       initialDirectory: _existing(initialDirectory),
@@ -108,18 +123,19 @@ final saveFileDialogProvider = Provider<SaveFileDialog>(
 );
 
 String _besideOthers(String folder, String? name, FileKind kind) {
-  Directory(folder).createSync(recursive: true);
+  fs.directory(folder).createSync(recursive: true);
   final base = p.basenameWithoutExtension(name ?? kind.label);
   final end = name == null ? '.${kind.extensions.first}' : p.extension(name);
   for (var n = 1; ; n++) {
     final path = p.join(folder, '$base${n == 1 ? '' : ' $n'}$end');
-    if (!File(path).existsSync()) return path;
+    if (!fs.file(path).existsSync()) return path;
   }
 }
 
+/// A web page cannot be given a folder: null there.
 final folderDialogProvider = Provider<FolderDialog>(
   (ref) =>
-      ({initialDirectory}) => getDirectoryPath(initialDirectory: _existing(initialDirectory)),
+      ({initialDirectory}) async => onWeb ? null : getDirectoryPath(initialDirectory: _existing(initialDirectory)),
 );
 
 /// [path] with the first of [extensions] added, unless it already ends in

@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/fs.dart';
 import 'sync_client.dart';
 import 'sync_files.dart';
 import 'sync_node.dart';
@@ -274,7 +274,7 @@ class _Work {
     _tell(file.path, false, always: true);
     await client.put(
       file,
-      File(from),
+      fs.file(from),
       replaces: replaces,
       cancel: cancel,
       onBytes: (n) {

@@ -1,10 +1,17 @@
-//! Audio output device (cpal; WASAPI shared mode on Windows).
+//! Audio output device (cpal; WASAPI shared mode on Windows). In a browser
+//! the page plays the sound and the engine renders into a ring for it
+//! ([`browser`]).
 
 use std::sync::{Arc, Mutex};
 
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{BufferSize, FromSample, SampleFormat, SizedSample, StreamConfig, SupportedBufferSize};
+use cpal::traits::{DeviceTrait, HostTrait};
+#[cfg(not(target_family = "wasm"))]
+use cpal::traits::StreamTrait;
+use cpal::SupportedBufferSize;
+#[cfg(not(target_family = "wasm"))]
+use cpal::{BufferSize, FromSample, SampleFormat, SizedSample, StreamConfig};
 
+#[cfg(not(target_family = "wasm"))]
 use crate::engine::Engine;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -29,7 +36,10 @@ pub struct OpenedInfo {
 }
 
 pub struct Output {
+    #[cfg(not(target_family = "wasm"))]
     _stream: cpal::Stream,
+    #[cfg(target_family = "wasm")]
+    _render: browser::Render,
     pub info: OpenedInfo,
     pub error: Arc<Mutex<Option<String>>>,
 }
@@ -42,9 +52,13 @@ pub(crate) fn id_string(d: &cpal::Device) -> String {
     d.id().map(|i| i.to_string()).unwrap_or_default()
 }
 
+#[cfg(not(target_family = "wasm"))]
 pub fn list() -> Vec<DeviceInfo> {
     list_devices(false)
 }
+
+#[cfg(target_family = "wasm")]
+pub use browser::{list, open};
 
 /// Input (capture) devices.
 pub fn list_inputs() -> Vec<DeviceInfo> {
@@ -85,6 +99,7 @@ fn list_devices(input: bool) -> Vec<DeviceInfo> {
 
 /// Opens `device_id` (or the default output), builds the engine for the
 /// device's sample rate with `make_engine`, and starts the stream.
+#[cfg(not(target_family = "wasm"))]
 pub fn open(
     device_id: Option<&str>,
     buffer_size: Option<u32>,
@@ -140,6 +155,7 @@ pub(crate) fn error_slot(error: Arc<Mutex<Option<String>>>) -> impl FnMut(cpal::
     }
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn build_f32(
     device: &cpal::Device,
     config: &StreamConfig,
@@ -160,6 +176,7 @@ fn build_f32(
 
 /// When the first frame of this callback reaches the speaker (stream clock
 /// nanoseconds) and how far ahead of the callback that is (seconds).
+#[cfg(not(target_family = "wasm"))]
 fn playback_clock(info: &cpal::OutputCallbackInfo) -> (u64, f32) {
     let ts = info.timestamp();
     let at = u64::try_from(ts.playback.as_nanos()).unwrap_or(0);
@@ -167,8 +184,10 @@ fn playback_clock(info: &cpal::OutputCallbackInfo) -> (u64, f32) {
 }
 
 /// Largest chunk converted per engine pass for integer-format devices.
+#[cfg(not(target_family = "wasm"))]
 const SCRATCH_FRAMES: usize = 8192;
 
+#[cfg(not(target_family = "wasm"))]
 fn build<T>(
     device: &cpal::Device,
     config: &StreamConfig,
@@ -200,4 +219,90 @@ where
         None,
     )?;
     Ok(stream)
+}
+
+#[cfg(target_family = "wasm")]
+pub mod browser {
+    //! The page's audio: one output, at the rate of the page's
+    //! `AudioContext`. A render thread keeps the ring (`web.rs`) a little
+    //! ahead of the worklet that plays it.
+
+    use std::sync::atomic::Ordering;
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    use super::{DeviceInfo, OpenedInfo, Output};
+    use crate::engine::Engine;
+    use crate::web::{Ring, RATE, RING_CHANNELS, RING_FRAMES};
+
+    pub const ID: &str = "browser";
+    const NAME: &str = "Browser audio";
+    /// Frames rendered at once (the size of one Web Audio render quantum).
+    const QUANTUM: usize = 128;
+    /// How far ahead of the worklet the ring is kept, unless asked otherwise
+    /// (23 ms at 44.1 kHz).
+    const DEFAULT_AHEAD: u32 = 1024;
+
+    pub fn list() -> Vec<DeviceInfo> {
+        vec![DeviceInfo {
+            id: ID.to_owned(),
+            name: NAME.to_owned(),
+            is_default: true,
+            default_sample_rate: RATE.load(Ordering::Relaxed),
+            channels: RING_CHANNELS as u16,
+            buffer_min: Some(256),
+            buffer_max: Some(RING_FRAMES / 2),
+        }]
+    }
+
+    /// Stops its render thread when dropped.
+    pub struct Render {
+        owner: i32,
+    }
+
+    impl Drop for Render {
+        fn drop(&mut self) {
+            let _ = Ring::get().head.owner.compare_exchange(self.owner, 0, Ordering::AcqRel, Ordering::Relaxed);
+        }
+    }
+
+    pub fn open(_device_id: Option<&str>, buffer_size: Option<u32>, make_engine: impl FnOnce(u32) -> Engine) -> anyhow::Result<Output> {
+        let sr = RATE.load(Ordering::Acquire);
+        if sr == 0 {
+            anyhow::bail!("the page has not started its audio yet");
+        }
+        let ahead = buffer_size.unwrap_or(DEFAULT_AHEAD).clamp(256, RING_FRAMES / 2);
+        let engine = make_engine(sr);
+        let ring = Ring::get();
+        let owner = ring.claim();
+        crate::threads::spawn("mm6-audio", move || render(engine, ring, owner, ahead as usize))?;
+        Ok(Output {
+            _render: Render { owner },
+            info: OpenedInfo { id: ID.to_owned(), name: NAME.to_owned(), sample_rate: sr, channels: RING_CHANNELS as u16, buffer_size: Some(ahead) },
+            error: Arc::new(Mutex::new(None)),
+        })
+    }
+
+    fn render(mut engine: Engine, ring: &'static Ring, owner: i32, ahead: usize) {
+        // The thread before this one finishes its last quantum first.
+        while ring.busy.swap(1, Ordering::AcqRel) == 1 {
+            if ring.head.owner.load(Ordering::Acquire) != owner {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let sr = engine.sample_rate().max(1) as f32;
+        let latency = ahead as f32 / sr;
+        let mut block = vec![0.0f32; QUANTUM * RING_CHANNELS as usize];
+        while ring.head.owner.load(Ordering::Acquire) == owner {
+            if ring.filled() as usize + QUANTUM <= ahead {
+                engine.process_at(&mut block, RING_CHANNELS as usize, 0, latency);
+                ring.push(&block);
+            } else {
+                // Woken by the worklet; the timeout notices a new owner.
+                ring.wait_for_room(Duration::from_millis(10));
+            }
+        }
+        ring.busy.store(0, Ordering::Release);
+    }
 }

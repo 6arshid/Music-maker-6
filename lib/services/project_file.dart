@@ -1,14 +1,16 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/background.dart';
+import '../core/fs.dart';
+import '../core/os.dart';
 import '../model/media.dart';
 import '../model/project.dart';
 import '../model/song_settings.dart';
+import 'zip_streams.dart';
 
 export '../model/song_settings.dart';
 
@@ -81,13 +83,13 @@ class OpenedProject {
 /// so a failed save leaves the previous version intact. Runs off the UI
 /// isolate.
 Future<SavedProject> saveProjectFile(String path, Project project, SongSettings song, {String app = ''}) =>
-    Isolate.run(() => saveProjectFileSync(path, project, song, app: app));
+    inBackground(() => saveProjectFileSync(path, project, song, app: app));
 
 /// Reads a `.mm6` archive, extracting embedded files into [mediaDir] (one
 /// folder per file content, shared between projects and reused on the
 /// next open). Runs off the UI isolate.
 Future<OpenedProject> openProjectFile(String path, {required String mediaDir}) =>
-    Isolate.run(() => openProjectFileSync(path, mediaDir: mediaDir));
+    inBackground(() => openProjectFileSync(path, mediaDir: mediaDir));
 
 @visibleForTesting
 SavedProject saveProjectFileSync(String path, Project project, SongSettings song, {String app = ''}) {
@@ -96,7 +98,7 @@ SavedProject saveProjectFileSync(String path, Project project, SongSettings song
   final taken = <String>{};
   final missing = <String>[];
   for (final e in files.entries) {
-    if (!File(e.key).existsSync()) {
+    if (!fs.file(e.key).existsSync()) {
       missing.add(e.key);
       continue;
     }
@@ -122,24 +124,28 @@ SavedProject saveProjectFileSync(String path, Project project, SongSettings song
     'project': stored.toJson(),
   };
 
-  final dir = Directory(p.dirname(path));
-  final tmp = File('$path.saving');
+  final dir = fs.directory(p.dirname(path));
+  final tmp = fs.file('$path.saving');
   final enc = ZipFileEncoder();
   try {
     if (!dir.existsSync()) dir.createSync(recursive: true);
-    enc.create(tmp.path, level: ZipFileEncoder.store);
     final json = ArchiveFile.string(projectEntry, const JsonEncoder.withIndent(' ').convert(doc))
       ..compression = CompressionType.deflate
       ..compressionLevel = 6;
-    enc.addArchiveFile(json);
-    for (final e in names.entries) {
-      enc.addFileSync(File(e.key), e.value, ZipFileEncoder.store);
+    if (onWeb) {
+      writeZipInMemory(tmp.path, names, [json]);
+    } else {
+      enc.create(tmp.path, level: ZipFileEncoder.store);
+      enc.addArchiveFile(json);
+      for (final e in names.entries) {
+        enc.addFileSync(fs.file(e.key), e.value, ZipFileEncoder.store);
+      }
+      enc.closeSync();
     }
-    enc.closeSync();
     tmp.renameSync(path);
   } on Object catch (e) {
     try {
-      enc.closeSync();
+      if (!onWeb) enc.closeSync();
     } on Object {
       // Already closed or never opened.
     }
@@ -157,8 +163,8 @@ SavedProject saveProjectFileSync(String path, Project project, SongSettings song
 
 @visibleForTesting
 OpenedProject openProjectFileSync(String path, {required String mediaDir}) {
-  if (!File(path).existsSync()) throw const ProjectFileException(ProjectFileError.notFound);
-  final input = InputFileStream(path);
+  if (!fs.file(path).existsSync()) throw const ProjectFileException(ProjectFileError.notFound);
+  final input = zipInput(path);
   try {
     final Archive archive;
     try {
@@ -212,7 +218,7 @@ OpenedProject openProjectFileSync(String path, {required String mediaDir}) {
     );
     final missing = [
       for (final f in project.mediaFiles.keys)
-        if (!File(f).existsSync()) f,
+        if (!fs.file(f).existsSync()) f,
     ]..sort();
     return OpenedProject(
       project: project,
@@ -231,18 +237,18 @@ String? extractMedia(ArchiveFile file, String mediaDir, String? name) {
   final crc = (file.crc32 ?? 0).toRadixString(16).padLeft(8, '0');
   final folder = p.join(mediaDir, '$crc-${file.size}');
   final target = p.join(folder, _safeFileName(name ?? p.posix.basename(file.name)));
-  final out = File(target);
+  final out = fs.file(target);
   if (out.existsSync() && out.lengthSync() == file.size) return target;
   try {
-    Directory(folder).createSync(recursive: true);
+    fs.directory(folder).createSync(recursive: true);
     final part = '$target.part';
-    final stream = OutputFileStream(part);
+    final stream = zipOutput(part);
     try {
       file.writeContent(stream);
     } finally {
       stream.closeSync();
     }
-    final written = File(part);
+    final written = fs.file(part);
     if (out.existsSync()) out.deleteSync();
     written.renameSync(target);
     return target;

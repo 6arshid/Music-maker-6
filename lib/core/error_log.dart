@@ -1,16 +1,15 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import 'app_dirs.dart';
+import 'fs.dart';
 
 /// Errors nobody caught, written to a file on this computer, for a report
 /// the user may want to send. The app itself sends nothing.
 class ErrorLog {
   ErrorLog(String folder, {this.maxBytes = 256 * 1024, DateTime Function()? now})
-    : file = File(p.join(folder, 'errors.log')),
+    : file = fs.file(p.join(folder, 'errors.log')),
       _now = now ?? DateTime.now;
 
   final File file;

@@ -55,6 +55,12 @@ A tour shows what is where at every start, until **Don't show again** is ticked 
 4. Tap **Install**. If Play Protect warns, tap **Install anyway**.
 5. Open the app. To connect it to your computer, see [Your phone and your other computers](#your-phone-and-your-other-computers).
 
+### In a web browser
+
+The app also runs in a browser on a computer, from any web server: nothing is installed. `tool\build_web.ps1` makes `build\MusicMaker6-<version>-web.zip`; upload what is inside it, and the site serves the studio. Recent Chrome, Edge, Firefox or Safari.
+
+In a browser, files are kept by the browser for that site: **File › Download project** and every export land in your downloads. VST/CLAP plug-ins, recording from an input, folders of your computer, devices & sync, the AI assistant, narration and MP3 export are not in the web version. Hosting (the two headers it needs), building and how it works: [docs/WEB.md](docs/WEB.md).
+
 ## Plug-ins
 
 Music Maker 6 plays 64-bit VST3, VST2 and CLAP plug-ins.

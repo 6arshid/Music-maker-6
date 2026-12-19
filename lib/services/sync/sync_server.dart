@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide Directory, File, FileSystemEntity, Link;
 import 'dart:typed_data';
 
+import '../../core/fs.dart';
 import 'sync_files.dart';
 import 'sync_identity.dart';
 import 'sync_node.dart';
@@ -334,7 +335,7 @@ class SyncServer {
     final path = _path(q['path']);
     final hash = _hash(q['hash']);
     final from = int.tryParse(q['from'] ?? '') ?? 0;
-    final file = File(node.store.fileOf(path) ?? '');
+    final file = fs.file(node.store.fileOf(path) ?? '');
     final length = await file.exists() ? await file.length() : -1;
     if (length < 0 || !node.store.knows(path, hash, length) || from < 0 || from > length) {
       throw const _Refusal(HttpStatus.conflict, 'changed');

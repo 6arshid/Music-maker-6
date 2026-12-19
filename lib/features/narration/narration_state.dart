@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/fs.dart';
 import '../../engine/engine_api.dart';
 import '../../model/narration.dart';
 import '../../model/project_notifier.dart';
@@ -348,12 +349,12 @@ Future<String> writeTakeFile(String dir, Uint8List wav, {required int lineId, Da
   final t = (now ?? DateTime.now()).toLocal();
   String two(int v) => v.toString().padLeft(2, '0');
   final stamp = '${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}';
-  await Directory(dir).create(recursive: true);
+  await fs.directory(dir).create(recursive: true);
   var path = p.join(dir, 'take-$stamp-$lineId.wav');
-  for (var n = 2; File(path).existsSync(); n++) {
+  for (var n = 2; fs.file(path).existsSync(); n++) {
     path = p.join(dir, 'take-$stamp-$lineId-$n.wav');
   }
-  final part = File('$path.part');
+  final part = fs.file('$path.part');
   await part.writeAsBytes(wav, flush: true);
   await part.rename(path);
   return path;

@@ -1,6 +1,5 @@
 //! Sample data: decoded audio files and the built-in synthesized kit.
 
-use std::fs::File;
 use std::path::Path;
 
 use symphonia::core::codecs::audio::AudioDecoderOptions;
@@ -119,7 +118,7 @@ pub fn decode_file(path: &Path) -> anyhow::Result<Sample> {
 /// [`decode_file`] that stops after `max_secs` of audio; true = the file
 /// is longer and was cut there.
 pub fn decode_file_limited(path: &Path, max_secs: Option<f64>) -> anyhow::Result<(Sample, bool)> {
-    let file = File::open(path)?;
+    let file = crate::vfs::File::open(path)?;
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {

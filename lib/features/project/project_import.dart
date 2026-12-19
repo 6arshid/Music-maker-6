@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/fs.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -47,7 +46,7 @@ Future<ImportReport> importForeignProject(WidgetRef ref, L10n l, String path) as
     );
     for (final id in draft.unmeasured.difference(seconds.keys.toSet())) {
       final file = id.startsWith('file:') ? id.substring(5) : null;
-      if (file == null || !File(file).existsSync()) continue;
+      if (file == null || !fs.file(file).existsSync()) continue;
       try {
         seconds[id] = (await engine.loadSample(file)).durationSecs;
       } on Object {
@@ -70,7 +69,7 @@ DraftNames _draftNames(L10n l, AppSettings settings) => DraftNames(
 
 List<String> _missingIn(Project project) => [
   for (final file in project.mediaFiles.keys)
-    if (!File(file).existsSync()) file,
+    if (!fs.file(file).existsSync()) file,
 ];
 
 /// What a preset added to the project.

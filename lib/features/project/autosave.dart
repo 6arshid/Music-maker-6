@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
+import '../../core/background.dart';
+import '../../core/fs.dart';
 import '../../core/settings/app_settings.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
@@ -15,6 +15,7 @@ import '../../model/song_settings.dart';
 import '../plugins/plugin_state.dart';
 import '../transport/transport_state.dart';
 import 'document.dart';
+import 'session_lock.dart';
 
 const String autosaveFormat = 'music-maker-6-autosave';
 const int autosaveFormatVersion = 1;
@@ -50,7 +51,7 @@ class AutosaveController {
   final Ref ref;
   final List<ProviderSubscription<Object?>> _subs = [];
   Timer? _timer;
-  RandomAccessFile? _lock;
+  SessionLock? _lock;
   String? _id;
   bool _writing = false;
 
@@ -73,21 +74,16 @@ class AutosaveController {
     if (_id != null) return const [];
     final dir = _dir;
     try {
-      Directory(dir).createSync(recursive: true);
+      fs.directory(dir).createSync(recursive: true);
     } on FileSystemException {
       return const [];
     }
     final left = await _findLeftWork(dir);
-    final id = '$pid-${DateTime.now().millisecondsSinceEpoch}';
-    try {
-      final lock = File(p.join(dir, 'session-$id.lock')).openSync(mode: FileMode.write);
-      lock.writeStringSync('$pid');
-      lock.lockSync(FileLock.exclusive, 0, 1);
-      _lock = lock;
-      _id = id;
-    } on FileSystemException {
-      return left;
-    }
+    final id = '$sessionTag-${DateTime.now().millisecondsSinceEpoch}';
+    final lock = await holdSession(id, p.join(dir, 'session-$id.lock'));
+    if (lock == null) return left;
+    _lock = lock;
+    _id = id;
     _subs.add(ref.listen<int>(settingsProvider.select((s) => s.autosaveMinutes), (_, m) => _schedule(m)));
     _subs.add(
       ref.listen<bool>(documentProvider.select((d) => d.dirty), (_, dirty) {
@@ -157,12 +153,7 @@ class AutosaveController {
     _lock = null;
     if (f != null) _tryDelete(f);
     if (lock != null) {
-      try {
-        lock.unlockSync(0, 1);
-        lock.closeSync();
-      } on FileSystemException {
-        // Closing the process releases it anyway.
-      }
+      lock.release();
       if (id != null) _tryDelete(p.join(_dir, 'session-$id.lock'));
     }
   }
@@ -175,8 +166,8 @@ class AutosaveController {
   }
 
   /// Reads left work. Throws when the file cannot be read.
-  static Future<RecoveredWork> read(LeftWork w) => Isolate.run(() {
-    final doc = (jsonDecode(File(w.file).readAsStringSync()) as Map).cast<String, Object?>();
+  static Future<RecoveredWork> read(LeftWork w) => inBackground(() {
+    final doc = (jsonDecode(fs.file(w.file).readAsStringSync()) as Map).cast<String, Object?>();
     return (
       project: Project.fromJson((doc['project']! as Map).cast<String, Object?>()),
       song: SongSettings.fromJson(doc['song']),
@@ -190,8 +181,8 @@ class AutosaveController {
     _tryDelete(w.lockFile);
   }
 
-  static Future<void> _write(String target, Map<String, Object?> header, Project project) => Isolate.run(() {
-    final tmp = File('$target.tmp');
+  static Future<void> _write(String target, Map<String, Object?> header, Project project) => inBackground(() {
+    final tmp = fs.file('$target.tmp');
     tmp.writeAsStringSync(jsonEncode({...header, 'project': project.toJson()}), flush: true);
     tmp.renameSync(target);
   });
@@ -200,7 +191,7 @@ class AutosaveController {
     final autosaves = <String, File>{};
     final locks = <String, File>{};
     try {
-      for (final e in Directory(dir).listSync()) {
+      for (final e in fs.directory(dir).listSync()) {
         if (e is! File) continue;
         final name = p.basename(e.path);
         if (RegExp(r'^autosave-(.+)\.json$').firstMatch(name) case final m?) autosaves[m.group(1)!] = e;
@@ -210,8 +201,9 @@ class AutosaveController {
       return const [];
     }
     final left = <LeftWork>[];
+    final held = await sessionsHeld({for (final MapEntry(key: id, value: f) in locks.entries) id: f.path});
     for (final MapEntry(key: id, value: lock) in locks.entries) {
-      if (_heldByAnother(lock)) {
+      if (held.contains(id)) {
         autosaves.remove(id);
       } else if (!autosaves.containsKey(id)) {
         _tryDelete(lock.path);
@@ -237,9 +229,9 @@ class AutosaveController {
   }
 
   /// Format check plus the project path and time; null when unusable.
-  static Future<({String? path, DateTime? saved})?> _readHeader(String path) => Isolate.run(() {
+  static Future<({String? path, DateTime? saved})?> _readHeader(String path) => inBackground(() {
     try {
-      final doc = jsonDecode(File(path).readAsStringSync());
+      final doc = jsonDecode(fs.file(path).readAsStringSync());
       if (doc is! Map || doc['format'] != autosaveFormat || doc['project'] is! Map) return null;
       final saved = doc['saved'];
       return (path: doc['path'] as String?, saved: saved is String ? DateTime.tryParse(saved)?.toLocal() : null);
@@ -248,28 +240,9 @@ class AutosaveController {
     }
   });
 
-  /// Whether a running app holds [lock].
-  static bool _heldByAnother(File lock) {
-    RandomAccessFile? f;
-    try {
-      f = lock.openSync(mode: FileMode.append);
-      f.lockSync(FileLock.exclusive, 0, 1);
-      f.unlockSync(0, 1);
-      return false;
-    } on FileSystemException {
-      return true;
-    } finally {
-      try {
-        f?.closeSync();
-      } on FileSystemException {
-        // Already closed.
-      }
-    }
-  }
-
   static void _tryDelete(String path) {
     try {
-      final f = File(path);
+      final f = fs.file(path);
       if (f.existsSync()) f.deleteSync();
     } on FileSystemException {
       // In use or gone: the next start sorts it out.

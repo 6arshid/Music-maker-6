@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/fs.dart';
 import '../../engine/engine_sync.dart' show playheadProvider;
 import '../../model/project.dart' show ppq;
 import '../../model/project_notifier.dart';
@@ -50,8 +50,8 @@ final phoneFilesProvider = FutureProvider<List<PhoneFile>>((ref) async {
   final out = <PhoneFile>[];
   for (final f in const [SyncFolder.projects, SyncFolder.exports, SyncFolder.recordings, SyncFolder.shared]) {
     final root = store.roots[f];
-    if (root == null || !await Directory(root).exists()) continue;
-    await for (final e in Directory(root).list(recursive: true, followLinks: false).handleError((Object _) {})) {
+    if (root == null || !await fs.directory(root).exists()) continue;
+    await for (final e in fs.directory(root).list(recursive: true, followLinks: false).handleError((Object _) {})) {
       final path = e is File ? store.pathOf(e.path) : null;
       if (path == null || !isSafeSyncPath(path)) continue;
       final stat = await e.stat();

@@ -1,9 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
+import 'fs.dart';
+import 'os.dart';
 
 /// Where the app keeps its files.
 @immutable
@@ -30,6 +31,9 @@ class AppDirs {
   String get exports => p.join(documents, 'Exports');
   String get recordings => p.join(documents, 'Recordings');
 
+  /// Files a web page was given from the visitor's computer.
+  String get uploads => p.join(documents, 'Uploads');
+
   /// Narration takes made by the speech service.
   String get narration => p.join(documents, 'Narration');
 
@@ -41,30 +45,35 @@ class AppDirs {
 
   static const _app = 'Music Maker 6';
 
+  /// In a browser: folders of the file system the browser keeps for the
+  /// page (see `fs.dart`), all under `/mm6`.
+  static const web = AppDirs(support: '/mm6/Support', cache: '/mm6/Cache', documents: '/mm6/$_app');
+
   /// The places on this device. Apps on phones are told theirs by the
   /// system. On Android the music lies where a computer can see it through a
   /// cable.
   static Future<AppDirs> find() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return fromEnvironment();
+    if (onWeb) return web;
+    if (!Os.isAndroid && !Os.isIOS) return fromEnvironment();
     final support = await getApplicationSupportDirectory();
     final cache = await getApplicationCacheDirectory();
-    final open = Platform.isAndroid ? await getExternalStorageDirectory() : null;
+    final open = Os.isAndroid ? await getExternalStorageDirectory() : null;
     final documents = open ?? await getApplicationDocumentsDirectory();
     return AppDirs(support: support.path, cache: cache.path, documents: p.join(documents.path, _app));
   }
 
   /// The usual places for the platform, from the environment.
   static AppDirs fromEnvironment([Map<String, String>? environment]) {
-    final env = environment ?? Platform.environment;
+    final env = environment ?? Os.environment;
     String? at(String key) => (env[key]?.isNotEmpty ?? false) ? env[key] : null;
-    final home = at('USERPROFILE') ?? at('HOME') ?? Directory.systemTemp.path;
+    final home = at('USERPROFILE') ?? at('HOME') ?? fs.systemTempDirectory.path;
     final music = p.join(home, 'Music', _app);
-    if (Platform.isWindows || env.containsKey('APPDATA')) {
+    if (Os.isWindows || env.containsKey('APPDATA')) {
       final roaming = at('APPDATA') ?? p.join(home, 'AppData', 'Roaming');
       final local = at('LOCALAPPDATA') ?? p.join(home, 'AppData', 'Local');
       return AppDirs(support: p.join(roaming, _app), cache: p.join(local, _app), documents: music);
     }
-    if (Platform.isMacOS) {
+    if (Os.isMacOS) {
       final lib = p.join(home, 'Library');
       return AppDirs(
         support: p.join(lib, 'Application Support', _app),

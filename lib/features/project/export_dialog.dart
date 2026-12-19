@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +6,9 @@ import 'package:path/path.dart' as p;
 
 import '../../core/app_dirs.dart';
 import '../../core/bidi.dart';
+import '../../core/fs.dart';
 import '../../core/notice.dart';
+import '../../core/os.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../design/buttons.dart';
@@ -17,6 +18,7 @@ import '../../engine/engine_sync.dart';
 import '../../l10n/app_localizations.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../../services/download.dart';
 import '../../services/file_dialogs.dart';
 import '../../services/reveal.dart';
 import '../mixer/mixer_state.dart';
@@ -64,7 +66,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
     final doc = ref.read(documentProvider);
     _name = TextEditingController(text: doc.name ?? '');
     final saved = ref.read(exportOptionsProvider).folder;
-    _folder = saved != null && Directory(saved).existsSync()
+    _folder = saved != null && fs.directory(saved).existsSync()
         ? saved
         : (doc.path != null ? p.dirname(doc.path!) : ref.read(appDirsProvider).exports);
   }
@@ -159,7 +161,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
     }
     final existing = [
       for (final f in _files(l, s))
-        if (File(f).existsSync()) p.basename(f),
+        if (fs.file(f).existsSync()) p.basename(f),
     ];
     if (existing.isNotEmpty) {
       final names = existing.length <= 4
@@ -188,7 +190,7 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
       if (!mounted) return;
     }
     try {
-      Directory(_folder).createSync(recursive: true);
+      fs.directory(_folder).createSync(recursive: true);
     } on FileSystemException catch (e) {
       setState(() {
         _starting = false;
@@ -241,6 +243,8 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
       _poll = null;
       final l = L10n.of(context);
       if (st.phase == ExportPhase.done && st.files.isNotEmpty) {
+        // A web page keeps them in the browser: they go to its downloads.
+        if (onWeb) unawaited(downloadFiles(st.files));
         ref.read(appNoticeProvider.notifier).show(l.exportNotice(p.basename(st.files.first)));
       } else if (st.phase == ExportPhase.cancelled) {
         ref.read(appNoticeProvider.notifier).show(l.exportCancelled);
@@ -435,26 +439,28 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
               child: Text(l.exportStemsHint(digits(stemCount)), style: t.sm.copyWith(color: c.text3)),
             ),
           SettingsSection(number: 4, title: l.exportSectionOutput),
-          Row(
-            children: [
-              SizedBox(
-                width: 96,
-                child: Text(l.exportFolder, style: t.body.copyWith(color: c.text1)),
-              ),
-              Expanded(
-                child: Text(
-                  _folder,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.ltr,
-                  style: t.sm.copyWith(color: c.text2),
+          // A web page downloads the files: there is no folder to choose.
+          if (!onWeb)
+            Row(
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(l.exportFolder, style: t.body.copyWith(color: c.text1)),
                 ),
-              ),
-              const SizedBox(width: Sp.x2),
-              Mm6Button(label: l.exportChooseFolder, onPressed: _chooseFolder),
-            ],
-          ),
-          const SizedBox(height: Sp.x2),
+                Expanded(
+                  child: Text(
+                    _folder,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.ltr,
+                    style: t.sm.copyWith(color: c.text2),
+                  ),
+                ),
+                const SizedBox(width: Sp.x2),
+                Mm6Button(label: l.exportChooseFolder, onPressed: _chooseFolder),
+              ],
+            ),
+          if (!onWeb) const SizedBox(height: Sp.x2),
           Row(
             children: [
               SizedBox(
@@ -585,7 +591,12 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (st.files.isNotEmpty)
-                Mm6Button(label: l.exportShowFolder, onPressed: () => ref.read(revealFileProvider)(st.files.first)),
+                onWeb
+                    ? Mm6Button(label: l.webDownload, onPressed: () => downloadFiles(st.files))
+                    : Mm6Button(
+                        label: l.exportShowFolder,
+                        onPressed: () => ref.read(revealFileProvider)(st.files.first),
+                      ),
               const SizedBox(width: Sp.x2),
               Mm6Button(
                 label: l.exportClose,
