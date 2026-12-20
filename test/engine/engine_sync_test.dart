@@ -27,6 +27,36 @@ void main() {
   });
   tearDown(() => c.dispose());
 
+  test('amp models: loaded when set, cleared when taken away, loaded again in another project', () async {
+    final pn = c.read(projectProvider.notifier);
+    final sync = c.read(engineSyncProvider);
+    final id = pn.addEffect(1, 0, FxKind.kiln);
+    expect(engine.kilnCalls, isEmpty, reason: 'the built-in amp needs no file');
+    pn.setEffectFile(id, 'C:/amps/Plexi.nam');
+    expect(engine.kilnCalls, ['load:$id:C:/amps/Plexi.nam']);
+    expect(sync.kilns.value[id]!.loading, isTrue);
+    await Future<void>.delayed(Duration.zero);
+    expect(sync.kilns.value[id]!.info!.name, 'Plexi');
+    // A knob move does not load it again.
+    pn.setEffectParam(id, KilnP.bass, 3);
+    expect(engine.kilnCalls, hasLength(1));
+
+    engine.kilnFailures.add('C:/amps/broken.nam');
+    pn.setEffectFile(id, 'C:/amps/broken.nam');
+    await Future<void>.delayed(Duration.zero);
+    expect(sync.kilns.value[id]!.problem, 'not a model file');
+
+    pn.setEffectFile(id, null);
+    expect(engine.kilnCalls.last, 'clear:$id');
+    expect(sync.kilns.value[id], isNull);
+
+    pn.setEffectFile(id, 'C:/amps/Plexi.nam');
+    final project = c.read(projectProvider);
+    engine.kilnCalls.clear();
+    pn.replace(project.copyWith(nextId: project.nextId + 1));
+    expect(engine.kilnCalls, ['load:$id:C:/amps/Plexi.nam'], reason: 'the engine forgot the models of the last one');
+  });
+
   test('the first read sends the full project', () {
     // The transport also sends its tempo, signature and loop state.
     expect(engine.calls.where((x) => x == 'sync'), hasLength(1));

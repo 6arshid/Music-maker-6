@@ -102,7 +102,12 @@ SavedProject saveProjectFileSync(String path, Project project, SongSettings song
       missing.add(e.key);
       continue;
     }
-    names[e.key] = _uniqueName(e.value == MediaKind.soundFont ? 'soundfonts' : 'audio', p.basename(e.key), taken);
+    final folder = switch (e.value) {
+      MediaKind.soundFont => 'soundfonts',
+      MediaKind.ampModel => 'models',
+      MediaKind.sample => 'audio',
+    };
+    names[e.key] = _uniqueName(folder, p.basename(e.key), taken);
   }
   final stored = project.mapMedia(
     sample: (id) {

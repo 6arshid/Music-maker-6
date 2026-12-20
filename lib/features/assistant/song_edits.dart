@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:path/path.dart' as p;
 
+import '../../model/preset_library.dart';
 import '../../model/narration_mix.dart';
 import '../../model/project.dart';
 import 'note_text.dart';
@@ -74,7 +75,6 @@ Channel _withSound(Channel c, String sound) {
   final colon = sound.indexOf(':');
   final kind = colon < 0 ? '' : sound.substring(0, colon).trim().toLowerCase();
   final name = sound.substring(colon + 1).trim().toLowerCase();
-  SynthPreset? preset(List<SynthPreset> list) => list.where((s) => s.name.toLowerCase() == name).firstOrNull;
   if (kind == 'drum' && drumSounds.contains(name)) {
     return Channel(
       id: c.id,
@@ -86,11 +86,11 @@ Channel _withSound(Channel c, String sound) {
     );
   }
   final instrument = switch (kind) {
-    'trio' => switch (preset(trioPresets)) {
+    'trio' => switch (findLibraryPreset(name, orbit: false)) {
       final s? => Instrument.trio(s.values, s.name),
       _ => null,
     },
-    'orbit' => switch (preset(orbitPresets)) {
+    'orbit' => switch (findLibraryPreset(name, orbit: true)) {
       final s? => Instrument.orbit(s.values, s.name),
       _ => null,
     },

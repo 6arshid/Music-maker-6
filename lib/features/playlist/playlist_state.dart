@@ -26,6 +26,7 @@ class PlaylistView {
     this.follow = true,
     this.audioSource,
     this.audioFiles = const [],
+    this.lanes,
   });
 
   final PlaylistTool tool;
@@ -53,6 +54,10 @@ class PlaylistView {
   /// Audio files offered in the source menu, most recent first.
   final List<String> audioFiles;
 
+  /// Chord, lyrics and comment lanes shown (true), hidden (false), or
+  /// shown when the song has something in them (null).
+  final bool? lanes;
+
   static const minPxPerTick = 0.001;
   static const maxPxPerTick = 0.6;
   static const minTrackHeight = 22.0;
@@ -74,6 +79,7 @@ class PlaylistView {
     String? audioSource,
     bool clearAudioSource = false,
     List<String>? audioFiles,
+    bool? lanes,
   }) => PlaylistView(
     tool: tool ?? this.tool,
     snap: snap ?? this.snap,
@@ -85,6 +91,7 @@ class PlaylistView {
     follow: follow ?? this.follow,
     audioSource: clearAudioSource ? null : (audioSource ?? this.audioSource),
     audioFiles: audioFiles ?? this.audioFiles,
+    lanes: lanes ?? this.lanes,
   );
 }
 

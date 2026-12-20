@@ -30,6 +30,7 @@ import '../transport/transport_state.dart';
 import 'ai_error_text.dart';
 import 'ai_prefs.dart';
 import 'song_edits.dart';
+import 'studio_tools.dart';
 import 'tool_args.dart';
 
 /// What a tool answers: JSON or a sentence, for the model.
@@ -559,6 +560,7 @@ class AssistantTools {
         );
       },
     ),
+    for (final t in studioTools(_ref, () => _l)) _Tool(t.spec, t.title, (a, _) => t.run(a)),
   ];
 
   static const _mix = <String, Object?>{

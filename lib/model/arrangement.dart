@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 
 import '../engine/engine_api.dart';
 import 'project.dart' show Pattern, ppq;
+import 'song_lanes.dart';
+
+export 'song_lanes.dart';
 
 /// How an audio clip's length and pitch settings change its sound. The
 /// index is the engine's mode code.
@@ -453,11 +456,26 @@ class Arrangement {
     this.markers = const [],
     this.loopStart = 0,
     this.loopEnd = 0,
+    this.chords = const [],
+    this.lyrics = const [],
+    this.comments = const [],
   });
 
   final List<Track> tracks;
   final List<Clip> clips;
   final List<Marker> markers;
+
+  /// The chord track, sorted by tick.
+  final List<ChordEvent> chords;
+
+  /// The lyrics track, sorted by tick.
+  final List<LyricLine> lyrics;
+
+  /// Comments on the timeline, sorted by tick.
+  final List<TimelineComment> comments;
+
+  /// Whether the chord, lyrics or comment lanes hold anything.
+  bool get hasLaneContent => chords.isNotEmpty || lyrics.isNotEmpty || comments.isNotEmpty;
 
   /// Loop range in ticks; empty (end ≤ start) loops the whole song.
   final int loopStart;
@@ -489,19 +507,37 @@ class Arrangement {
   /// Whether a track is heard (mute / solo).
   bool trackAudible(Track t) => !t.mute && (!anySolo || t.solo);
 
-  Arrangement copyWith({List<Track>? tracks, List<Clip>? clips, List<Marker>? markers, int? loopStart, int? loopEnd}) =>
-      Arrangement(
-        tracks: tracks ?? this.tracks,
-        clips: clips ?? this.clips,
-        markers: markers ?? this.markers,
-        loopStart: loopStart ?? this.loopStart,
-        loopEnd: loopEnd ?? this.loopEnd,
-      );
+  Arrangement copyWith({
+    List<Track>? tracks,
+    List<Clip>? clips,
+    List<Marker>? markers,
+    int? loopStart,
+    int? loopEnd,
+    List<ChordEvent>? chords,
+    List<LyricLine>? lyrics,
+    List<TimelineComment>? comments,
+  }) => Arrangement(
+    tracks: tracks ?? this.tracks,
+    clips: clips ?? this.clips,
+    markers: markers ?? this.markers,
+    loopStart: loopStart ?? this.loopStart,
+    loopEnd: loopEnd ?? this.loopEnd,
+    chords: chords ?? this.chords,
+    lyrics: lyrics ?? this.lyrics,
+    comments: comments ?? this.comments,
+  );
 
   /// A copy with [clips] sorted by start (then track, then id).
   Arrangement withClips(Iterable<Clip> clips) => copyWith(clips: List.unmodifiable(sortClips(clips)));
 
   Arrangement withMarkers(Iterable<Marker> markers) => copyWith(markers: List.unmodifiable(sortMarkers(markers)));
+
+  Arrangement withChords(Iterable<ChordEvent> chords) => copyWith(chords: List.unmodifiable(sortChords(chords)));
+
+  Arrangement withLyrics(Iterable<LyricLine> lyrics) => copyWith(lyrics: List.unmodifiable(sortLyrics(lyrics)));
+
+  Arrangement withComments(Iterable<TimelineComment> comments) =>
+      copyWith(comments: List.unmodifiable(sortComments(comments)));
 
   Arrangement updateTrack(int id, Track Function(Track) f) =>
       copyWith(tracks: List.unmodifiable([for (final t in tracks) t.id == id ? f(t) : t]));
@@ -558,6 +594,9 @@ class Arrangement {
     'clips': [for (final c in clips) c.toJson()],
     'markers': [for (final m in markers) m.toJson()],
     if (hasLoopRange) 'loop': [loopStart, loopEnd],
+    if (chords.isNotEmpty) 'chords': [for (final c in chords) c.toJson()],
+    if (lyrics.isNotEmpty) 'lyrics': [for (final c in lyrics) c.toJson()],
+    if (comments.isNotEmpty) 'comments': [for (final c in comments) c.toJson()],
   };
 
   static Arrangement fromJson(Map<String, Object?>? j) {
@@ -572,6 +611,9 @@ class Arrangement {
       markers: List.unmodifiable(sortMarkers([for (final m in list('markers')) Marker.fromJson(m)])),
       loopStart: loop == null || loop.length < 2 ? 0 : math.max(0, loop[0].toInt()),
       loopEnd: loop == null || loop.length < 2 ? 0 : math.max(0, loop[1].toInt()),
+      chords: List.unmodifiable(sortChords([for (final c in list('chords')) ?ChordEvent.fromJson(c)])),
+      lyrics: List.unmodifiable(sortLyrics([for (final c in list('lyrics')) ?LyricLine.fromJson(c)])),
+      comments: List.unmodifiable(sortComments([for (final c in list('comments')) ?TimelineComment.fromJson(c)])),
     );
   }
 
@@ -582,11 +624,22 @@ class Arrangement {
       listEquals(clips, other.clips) &&
       listEquals(markers, other.markers) &&
       loopStart == other.loopStart &&
-      loopEnd == other.loopEnd;
+      loopEnd == other.loopEnd &&
+      listEquals(chords, other.chords) &&
+      listEquals(lyrics, other.lyrics) &&
+      listEquals(comments, other.comments);
 
   @override
-  int get hashCode =>
-      Object.hash(Object.hashAll(tracks), Object.hashAll(clips), Object.hashAll(markers), loopStart, loopEnd);
+  int get hashCode => Object.hash(
+    Object.hashAll(tracks),
+    Object.hashAll(clips),
+    Object.hashAll(markers),
+    loopStart,
+    loopEnd,
+    Object.hashAll(chords),
+    Object.hashAll(lyrics),
+    Object.hashAll(comments),
+  );
 }
 
 List<Clip> sortClips(Iterable<Clip> clips) => [...clips]

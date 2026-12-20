@@ -5695,4 +5695,1077 @@ class L10nEn extends L10n {
 
   @override
   String get phoneSearch => 'Search';
+
+  @override
+  String get histDuplicateSection => 'Duplicate section';
+
+  @override
+  String get histCopySection => 'Copy section';
+
+  @override
+  String get histMoveSection => 'Move section';
+
+  @override
+  String get histDeleteSection => 'Delete section';
+
+  @override
+  String get histAddChord => 'Add chord';
+
+  @override
+  String get histSetChords => 'Set chords';
+
+  @override
+  String get histEditChord => 'Edit chord';
+
+  @override
+  String get histDeleteChord => 'Delete chord';
+
+  @override
+  String get histAddLyric => 'Add lyrics';
+
+  @override
+  String get histEditLyric => 'Edit lyrics';
+
+  @override
+  String get histDeleteLyric => 'Delete lyrics';
+
+  @override
+  String get histAddComment => 'Add comment';
+
+  @override
+  String get histEditComment => 'Edit comment';
+
+  @override
+  String get histDeleteComment => 'Delete comment';
+
+  @override
+  String get plSectionDuplicate => 'Duplicate section';
+
+  @override
+  String get plSectionCopyToEnd => 'Copy section to the end';
+
+  @override
+  String get plSectionMoveBefore => 'Move section before';
+
+  @override
+  String get plSectionMoveToEnd => 'Move section to the end';
+
+  @override
+  String get plSectionCopyBefore => 'Copy section before';
+
+  @override
+  String get plSectionDelete => 'Delete section';
+
+  @override
+  String get plSectionLoop => 'Loop this section';
+
+  @override
+  String get plSectionMenuHint =>
+      'A section runs from its marker to the next one. Moving or copying it takes every track, automation, chord, lyric and comment inside it.';
+
+  @override
+  String get plLanes => 'Lanes';
+
+  @override
+  String get plLanesHint => 'Show or hide the chord track, the lyrics track and comments';
+
+  @override
+  String get laneChords => 'Chords';
+
+  @override
+  String get laneLyrics => 'Lyrics';
+
+  @override
+  String get laneComments => 'Comments';
+
+  @override
+  String get laneHint => 'Double-click to add, drag to move, right-click for more';
+
+  @override
+  String get chordAddTitle => 'Chord';
+
+  @override
+  String get chordAddHelp => 'A chord symbol, for example Am7, F#, Bbmaj7, Dsus4 or C/E';
+
+  @override
+  String chordInvalid(String text) {
+    return '\"$text\" is not a chord this app knows.';
+  }
+
+  @override
+  String get chordEdit => 'Change chord…';
+
+  @override
+  String get chordDelete => 'Delete chord';
+
+  @override
+  String get chordClear => 'Clear the chord track';
+
+  @override
+  String get lyricAddTitle => 'Lyrics';
+
+  @override
+  String get lyricEdit => 'Edit lyrics…';
+
+  @override
+  String get lyricDelete => 'Delete lyrics';
+
+  @override
+  String get commentAddTitle => 'Comment';
+
+  @override
+  String get commentEdit => 'Edit comment…';
+
+  @override
+  String get commentReply => 'Reply…';
+
+  @override
+  String get commentResolve => 'Mark as done';
+
+  @override
+  String get commentReopen => 'Open again';
+
+  @override
+  String get commentDelete => 'Delete comment';
+
+  @override
+  String commentBy(String author, String text) {
+    return '$author: $text';
+  }
+
+  @override
+  String get laneAddChordHere => 'Add chord here…';
+
+  @override
+  String get laneAddLyricHere => 'Add lyrics here…';
+
+  @override
+  String get laneAddCommentHere => 'Add comment here…';
+
+  @override
+  String get histRestoreVersion => 'Restore version';
+
+  @override
+  String get versionRestored => 'The version is back. Undo takes the change back; later versions stay in the history.';
+
+  @override
+  String get versionSuffix => '(older version)';
+
+  @override
+  String get versionTitle => 'Version history';
+
+  @override
+  String get menuVersionHistory => 'Version history…';
+
+  @override
+  String get versionIntro =>
+      'A version is kept at every save and every few minutes while you work. Listen to one, bring it back, or save it as a new project. Nothing later is deleted.';
+
+  @override
+  String get versionUnreadable => 'This version could not be read.';
+
+  @override
+  String versionToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String versionYesterday(String time) {
+    return 'Yesterday $time';
+  }
+
+  @override
+  String get versionKindSaved => 'Saved';
+
+  @override
+  String get versionKindAuto => 'Automatic';
+
+  @override
+  String get versionKindRestored => 'Restored';
+
+  @override
+  String get versionListen => 'Listen';
+
+  @override
+  String get versionStop => 'Stop listening';
+
+  @override
+  String get versionRestore => 'Restore';
+
+  @override
+  String get versionSaveAs => 'Save as new project…';
+
+  @override
+  String get versionNone => 'No versions yet.';
+
+  @override
+  String versionSummary(int bars, int tracks, int channels) {
+    return '$bars bars · $tracks tracks · $channels channels';
+  }
+
+  @override
+  String get menuSetlists => 'Setlists…';
+
+  @override
+  String get menuNextSong => 'Next song in the setlist';
+
+  @override
+  String get menuPreviousSong => 'Previous song in the setlist';
+
+  @override
+  String get setlistTitle => 'Setlists';
+
+  @override
+  String get setlistIntro =>
+      'Songs in the order you play them, for rehearsing or a show. Open a song here; File › Next song goes on through the list.';
+
+  @override
+  String get setlistNew => 'New setlist';
+
+  @override
+  String get setlistDefaultName => 'My setlist';
+
+  @override
+  String get setlistRename => 'Rename';
+
+  @override
+  String get setlistDelete => 'Delete';
+
+  @override
+  String setlistDeleteMessage(String name) {
+    return 'Delete the setlist \"$name\"? The songs themselves stay.';
+  }
+
+  @override
+  String get setlistNone => 'No setlists yet.';
+
+  @override
+  String get setlistEmpty => 'Add the projects of your songs.';
+
+  @override
+  String get setlistAddSongs => 'Add songs…';
+
+  @override
+  String get setlistRemoveSong => 'Remove';
+
+  @override
+  String get setlistUp => 'Up';
+
+  @override
+  String get setlistDown => 'Down';
+
+  @override
+  String get setlistNotes => 'Notes…';
+
+  @override
+  String get setlistOpenSong => 'Open song';
+
+  @override
+  String get setlistExport => 'Export the setlist…';
+
+  @override
+  String get setlistMissing => 'The file is not there.';
+
+  @override
+  String setlistSummary(int count, String time) {
+    return '$count songs · $time';
+  }
+
+  @override
+  String setlistExporting(int n, int count, String title) {
+    return 'Exporting $n of $count: $title';
+  }
+
+  @override
+  String setlistExported(int count) {
+    return '$count songs exported, one file each.';
+  }
+
+  @override
+  String setlistExportedAll(int count, String combined) {
+    return '$count songs exported, one file each and all of them in $combined.';
+  }
+
+  @override
+  String setlistExportFailed(String names) {
+    return 'These songs could not be exported: $names';
+  }
+
+  @override
+  String get menuExportDawProject => 'Export for other programs (DAWproject)…';
+
+  @override
+  String get dawExporting => 'Writing the DAWproject file…';
+
+  @override
+  String get dawExportFailed => 'The DAWproject file could not be written';
+
+  @override
+  String dawExported(String name) {
+    return '$name is ready';
+  }
+
+  @override
+  String get dawExportedBody =>
+      'Open it in Bitwig Studio, Studio One, Cubase or another program that reads DAWproject. Notes, audio clips, markers, tempo, levels and pan go over.';
+
+  @override
+  String get dawNoteInstruments =>
+      'The instruments of Music Maker 6 stay here: the tracks arrive with their notes, and you choose instruments in the other program. Export audio stems as well to keep the sound.';
+
+  @override
+  String get dawNoteEffects => 'Effects in the mixer are not part of the file.';
+
+  @override
+  String get dawNoteAutomation => 'Automation clips are not part of the file.';
+
+  @override
+  String get dawNotePattern => 'Nothing is on the playlist: place your patterns there to take them over.';
+
+  @override
+  String dawNoteBuiltin(String name) {
+    return 'The built-in sound \"$name\" on the playlist was left out (only files go over).';
+  }
+
+  @override
+  String dawNotePitch(String name) {
+    return '\"$name\": the pitch shift was left out.';
+  }
+
+  @override
+  String dawNoteGain(String name) {
+    return '\"$name\": the clip gain was left out.';
+  }
+
+  @override
+  String dawNoteMissing(String names) {
+    return 'Sounds that were not found: $names';
+  }
+
+  @override
+  String get histComp => 'Comp takes';
+
+  @override
+  String get plTrackTakes => 'Takes and comping…';
+
+  @override
+  String compTitle(String track) {
+    return 'Takes: $track';
+  }
+
+  @override
+  String get compIntro =>
+      'Every recording over this track is a lane. Drag across a lane to hear that take there; click a lane to use it for the part under the mouse. The top row shows what plays.';
+
+  @override
+  String get compNone =>
+      'This track has no recordings yet. Arm its insert in the mixer and record in song mode; each pass becomes a take.';
+
+  @override
+  String get compResult => 'Comp';
+
+  @override
+  String get compPlay => 'Play';
+
+  @override
+  String get compStop => 'Stop';
+
+  @override
+  String get presetCatBass => 'Bass';
+
+  @override
+  String get presetCatLead => 'Lead';
+
+  @override
+  String get presetCatPad => 'Pad';
+
+  @override
+  String get presetCatKeys => 'Keys';
+
+  @override
+  String get presetCatPluck => 'Pluck';
+
+  @override
+  String get presetCatBrass => 'Brass';
+
+  @override
+  String get presetCatStrings => 'Strings';
+
+  @override
+  String get presetCatBells => 'Bells';
+
+  @override
+  String get presetCatOrganMenu => 'Organ';
+
+  @override
+  String get presetCatArp => 'Arp';
+
+  @override
+  String get presetCatPercussion => 'Percussion';
+
+  @override
+  String get presetCatFx => 'Effects';
+
+  @override
+  String get presetInit => 'Init (blank)';
+
+  @override
+  String get genMenu => 'Generate a part or sample…';
+
+  @override
+  String get genTitle => 'Generate';
+
+  @override
+  String get genModePart => 'Part';
+
+  @override
+  String get genModeSample => 'Sample';
+
+  @override
+  String get genIntroPart =>
+      'Writes a drum, bass, chord, melody or pad part in the song\'s key, tempo and chords. Made on this computer, no model needed.';
+
+  @override
+  String get genIntroSample =>
+      'Makes a one-shot or a loop from a description, in the song\'s key and tempo, with our synths and drums. A MIDI file is saved beside it.';
+
+  @override
+  String get genPromptHint => 'Describe it: a busy funk bass, a calm hip-hop beat…';
+
+  @override
+  String get genPromptRead => 'Use the description';
+
+  @override
+  String get genRole => 'Instrument';
+
+  @override
+  String get genRoleDrums => 'Drums';
+
+  @override
+  String get genRoleBass => 'Bass';
+
+  @override
+  String get genRoleChords => 'Chords';
+
+  @override
+  String get genRoleMelody => 'Melody';
+
+  @override
+  String get genRolePad => 'Pad';
+
+  @override
+  String get genStyle => 'Style';
+
+  @override
+  String get genMatch => 'Match the song';
+
+  @override
+  String get genMatchHint => 'Picks the instrument the song lacks, a style for its tempo, and its key and energy.';
+
+  @override
+  String get genKey => 'Key';
+
+  @override
+  String genKeyDetected(String key) {
+    return 'Found in the song: $key';
+  }
+
+  @override
+  String get genKeyGuess => 'The song has no notes yet: pick a key.';
+
+  @override
+  String get genEnergy => 'Energy';
+
+  @override
+  String get genCalm => 'Calm';
+
+  @override
+  String get genMedium => 'Medium';
+
+  @override
+  String get genBusy => 'Busy';
+
+  @override
+  String get genRegister => 'Register';
+
+  @override
+  String get genLow => 'Low';
+
+  @override
+  String get genMid => 'Middle';
+
+  @override
+  String get genHigh => 'High';
+
+  @override
+  String get genRange => 'Where';
+
+  @override
+  String get genRangeLoop => 'Loop range';
+
+  @override
+  String genRangeSection(String name) {
+    return 'Section: $name';
+  }
+
+  @override
+  String get genRangeSong => 'Whole song';
+
+  @override
+  String genRangeBars(int n) {
+    return '$n bars from the play position';
+  }
+
+  @override
+  String get genTarget => 'Onto';
+
+  @override
+  String get genTargetNew => 'A new track';
+
+  @override
+  String genTargetReplace(String track) {
+    return 'Replace on $track';
+  }
+
+  @override
+  String get genOutput => 'As';
+
+  @override
+  String get genOutputNotes => 'Notes (MIDI)';
+
+  @override
+  String get genOutputAudio => 'Audio';
+
+  @override
+  String get genWriteChords => 'Write the chords into the chord track';
+
+  @override
+  String get genGenerate => 'Generate';
+
+  @override
+  String get genAgain => 'Another take';
+
+  @override
+  String get genWorking => 'Working…';
+
+  @override
+  String genDonePart(String name, int bars) {
+    return 'Added: $name, $bars bars. Undo takes it away.';
+  }
+
+  @override
+  String get genNothing => 'Nothing to play in that range.';
+
+  @override
+  String genFailed(String error) {
+    return 'Could not make it: $error';
+  }
+
+  @override
+  String get genKind => 'Kind';
+
+  @override
+  String get genOneShot => 'One-shot';
+
+  @override
+  String get genLoop => 'Loop';
+
+  @override
+  String get genBars => 'Bars';
+
+  @override
+  String genSound(String name) {
+    return 'Sound: $name';
+  }
+
+  @override
+  String get genMakeSample => 'Make the sample';
+
+  @override
+  String get genListen => 'Listen';
+
+  @override
+  String get genAddToSong => 'Add to the song';
+
+  @override
+  String get genShowFile => 'Show the file';
+
+  @override
+  String genSampleSaved(String name) {
+    return 'Saved $name (WAV and MIDI).';
+  }
+
+  @override
+  String genTempoNote(String bpm) {
+    return 'Tempo $bpm BPM, from the song.';
+  }
+
+  @override
+  String get histGenerate => 'Generate';
+
+  @override
+  String get menuTools => 'Tools';
+
+  @override
+  String get mixMenu => 'Mix and master…';
+
+  @override
+  String get mixTitle => 'Mix and master';
+
+  @override
+  String get mixIntro =>
+      'Auto-mix gives every part its own insert, EQ, compression, space and a measured level. Mastering puts a finishing chain on the master and drives it to a loudness target. Both are one undo step, and the effects stay editable.';
+
+  @override
+  String get mixAuto => 'Auto-mix';
+
+  @override
+  String get mixStyle => 'Style';
+
+  @override
+  String get mixRun => 'Mix the song';
+
+  @override
+  String get mixReverbBus => 'Auto reverb';
+
+  @override
+  String get mixDelayBus => 'Auto delay';
+
+  @override
+  String mixDone(int count) {
+    return 'Mixed $count inserts.';
+  }
+
+  @override
+  String get mixNotMeasured =>
+      'The levels could not be measured (no audio engine); routing, EQ, compression and sends were set.';
+
+  @override
+  String mixLine(String name, String role, String measured, String target) {
+    return '$name ($role): $measured → $target LUFS';
+  }
+
+  @override
+  String get mixRoleKick => 'kick';
+
+  @override
+  String get mixRoleSnare => 'snare';
+
+  @override
+  String get mixRoleHats => 'hats';
+
+  @override
+  String get mixRolePerc => 'percussion';
+
+  @override
+  String get mixRoleDrums => 'drums';
+
+  @override
+  String get mixRoleBass => 'bass';
+
+  @override
+  String get mixRoleKeys => 'keys';
+
+  @override
+  String get mixRolePad => 'pad';
+
+  @override
+  String get mixRoleLead => 'lead';
+
+  @override
+  String get mixRoleVocal => 'vocal';
+
+  @override
+  String get mixRoleAudio => 'audio';
+
+  @override
+  String get masterTitle => 'One-click mastering';
+
+  @override
+  String get masterStyle => 'Sound';
+
+  @override
+  String get masterTarget => 'Loudness';
+
+  @override
+  String get masterTargetStreaming => 'Streaming (−14 LUFS)';
+
+  @override
+  String get masterTargetLoud => 'Loud (−10 LUFS)';
+
+  @override
+  String get masterTargetClub => 'Club (−8 LUFS)';
+
+  @override
+  String get masterTargetPodcast => 'Podcast (−16 LUFS)';
+
+  @override
+  String get masterTargetDynamic => 'Dynamic (−18 LUFS)';
+
+  @override
+  String get masterRun => 'Master the song';
+
+  @override
+  String masterDone(String lufs, String peak) {
+    return 'Mastered: $lufs LUFS, true peak $peak dBTP.';
+  }
+
+  @override
+  String get masterNoRoom => 'The master needs four free effect slots in a row.';
+
+  @override
+  String get masterSilent => 'The song is silent: there is nothing to master.';
+
+  @override
+  String get mixWorking => 'Rendering and measuring…';
+
+  @override
+  String get histAutoMix => 'Auto-mix';
+
+  @override
+  String get histMaster => 'Mastering';
+
+  @override
+  String get autoMixNothing => 'There is nothing to mix yet: no channel has notes and no track has audio.';
+
+  @override
+  String get toolsMenu => 'Audio tools…';
+
+  @override
+  String get toolsTitle => 'Audio tools';
+
+  @override
+  String get toolsWorking => 'Working…';
+
+  @override
+  String get toolsAnalyzing => 'Listening for tempo, key and chords…';
+
+  @override
+  String get toolsListening => 'Writing down the notes…';
+
+  @override
+  String get toolsSeparating => 'Separating…';
+
+  @override
+  String get toolsAnalysis => 'What is in it';
+
+  @override
+  String get toolsTempo => 'Tempo';
+
+  @override
+  String get toolsNoPulse => 'No steady beat';
+
+  @override
+  String toolsOrKey(String key) {
+    return 'or $key';
+  }
+
+  @override
+  String get toolsChords => 'Chords';
+
+  @override
+  String get toolsLoudness => 'Loudness';
+
+  @override
+  String get toolsPeak => 'peak';
+
+  @override
+  String get toolsTruePeak => 'true peak';
+
+  @override
+  String get toolsClipping => 'Clipping';
+
+  @override
+  String get toolsNoClipping => 'None found';
+
+  @override
+  String toolsClipped(String samples, int regions) {
+    return '$samples clipped samples in $regions places';
+  }
+
+  @override
+  String get toolsUseTempo => 'Use this tempo for the song';
+
+  @override
+  String get toolsWriteChords => 'Write the chords into the chord track';
+
+  @override
+  String get toolsRepair => 'Repair the clipping';
+
+  @override
+  String toolsTempoSet(String bpm) {
+    return 'The song is at $bpm BPM now.';
+  }
+
+  @override
+  String get toolsNoChords => 'No chords were heard in the clip.';
+
+  @override
+  String toolsChordsWritten(int count) {
+    return '$count chords written.';
+  }
+
+  @override
+  String toolsRepaired(int regions, String peak) {
+    return 'Repaired $regions places; the peak is $peak dB. The clip plays the repaired copy (undo goes back).';
+  }
+
+  @override
+  String get toolsToMidi => 'Audio to MIDI';
+
+  @override
+  String get toolsMidiMelody => 'Melody (one voice)';
+
+  @override
+  String get toolsMidiChords => 'Chords (several voices)';
+
+  @override
+  String get toolsMidiDrums => 'Drums';
+
+  @override
+  String get toolsNoNotes => 'No notes were heard.';
+
+  @override
+  String toolsMidiDone(int count) {
+    return '$count notes on a new channel and track.';
+  }
+
+  @override
+  String get toolsStems => 'Separate into stems';
+
+  @override
+  String get toolsStemsNote =>
+      'Works on this computer without a model, by sound type, register and panning: drums and bass come out well, vocals and instruments roughly. Each stem lands on its own track (solo and mute as usual); the original clip is muted.';
+
+  @override
+  String get toolsSeparate => 'Separate';
+
+  @override
+  String get toolsCancel => 'Stop';
+
+  @override
+  String toolsStemsDone(int count) {
+    return '$count stems on new tracks.';
+  }
+
+  @override
+  String get stemVocals => 'Vocals';
+
+  @override
+  String get stemDrums => 'Drums';
+
+  @override
+  String get stemBass => 'Bass';
+
+  @override
+  String get stemOther => 'Other';
+
+  @override
+  String get stemKick => 'Kick';
+
+  @override
+  String get stemSnare => 'Snare';
+
+  @override
+  String get stemHats => 'Hi-hat';
+
+  @override
+  String get histDetectChords => 'Chords from audio';
+
+  @override
+  String get histAudioToMidi => 'Audio to MIDI';
+
+  @override
+  String get histSeparate => 'Separate stems';
+
+  @override
+  String get clipCheckTitle => 'Clipping';
+
+  @override
+  String get clipCheckRun => 'Check the song';
+
+  @override
+  String get clipCheckRepair => 'Repair the clipped files';
+
+  @override
+  String get clipCheckNoMix => 'The mix could not be rendered (no audio engine).';
+
+  @override
+  String clipCheckMixClips(String peak) {
+    return 'The mix goes over 0 dB (true peak $peak dBTP): lower the master or master the song.';
+  }
+
+  @override
+  String clipCheckMixOk(String peak) {
+    return 'The mix stays under 0 dB (true peak $peak dBTP).';
+  }
+
+  @override
+  String get clipCheckFilesOk => 'No audio file in the song is clipped.';
+
+  @override
+  String clipCheckFiles(int count) {
+    return '$count clips play clipped audio (clipped samples):';
+  }
+
+  @override
+  String clipCheckRepaired(int count) {
+    return '$count files repaired; their clips play the repaired copies.';
+  }
+
+  @override
+  String get histRepairClipping => 'Repair clipping';
+
+  @override
+  String get toolsMenuSelected => 'Audio tools for the selected clip…';
+
+  @override
+  String get toolsSelectClip => 'Select an audio clip in the playlist first.';
+
+  @override
+  String get aiToolGeneratePart => 'Writing a part';
+
+  @override
+  String get aiToolMakeSample => 'Making a sample';
+
+  @override
+  String get aiToolAutoMix => 'Mixing the song';
+
+  @override
+  String get aiToolMaster => 'Mastering the song';
+
+  @override
+  String get aiToolAnalyze => 'Listening to an audio clip';
+
+  @override
+  String get aiToolToMidi => 'Writing notes from audio';
+
+  @override
+  String get aiToolStems => 'Separating stems';
+
+  @override
+  String get aiToolHelp => 'Looking up help';
+
+  @override
+  String get aiBuiltin => 'Built-in';
+
+  @override
+  String get aiLocal => 'Local model';
+
+  @override
+  String get aiBuiltinDoes => 'No model, no internet';
+
+  @override
+  String get aiLocalDoes => 'Runs on this computer';
+
+  @override
+  String get aiBuiltinNote =>
+      'Always available. It understands plain requests in English and Persian, writes parts, makes samples, mixes, masters, analyses audio and answers how the app works, then offers the next step and waits for your yes. Nothing leaves this computer.';
+
+  @override
+  String get aiBuiltinOn => 'Always on';
+
+  @override
+  String get aiLocalNote =>
+      'The address of an OpenAI-compatible server on this computer, such as Ollama, llama.cpp or LM Studio. The app never installs one or downloads a model by itself; what you write stays on this computer.';
+
+  @override
+  String aiLocalAddressOf(String name) {
+    return 'Server address of $name';
+  }
+
+  @override
+  String get aiLocalGet => 'Get Ollama';
+
+  @override
+  String get aiLocalNone => 'No address';
+
+  @override
+  String get aiBuiltinWelcome =>
+      'The built-in assistant answers: it works without a model or the internet and understands short requests. For free conversation, add a local model or a service key.';
+
+  @override
+  String get aiBuiltinExample1 => 'Add drums and a funk bass';
+
+  @override
+  String get aiBuiltinExample2 => 'Mix it lo-fi, then master for streaming';
+
+  @override
+  String get aiBuiltinExample3 => 'How does comping work?';
+
+  @override
+  String get aiAddModel => 'Add a model';
+
+  @override
+  String get kilnBuiltin => 'Built-in amp. Load a .nam model to play a captured amp or pedal.';
+
+  @override
+  String kilnLoading(String name) {
+    return 'Loading $name…';
+  }
+
+  @override
+  String kilnModel(String name, String kind, String rate) {
+    return '$name · $kind · $rate kHz';
+  }
+
+  @override
+  String get kilnResampled => 'converted to the engine rate';
+
+  @override
+  String kilnProblem(String name, String problem) {
+    return '$name could not be loaded: $problem';
+  }
+
+  @override
+  String get kilnLoadModel => 'Load model…';
+
+  @override
+  String get kilnClearModel => 'Built-in amp';
+
+  @override
+  String get kilnFileKind => 'Amp models';
+
+  @override
+  String get kilnTone => 'Tone';
+
+  @override
+  String get kilnToneHint => 'clean, warm, tight metal, bright crunch…';
+
+  @override
+  String get kilnToneApply => 'Set';
+
+  @override
+  String get kilnToneUnknown => 'No tone words found. Try clean, crunch, metal, warm, bright, dark, tight or fat.';
+
+  @override
+  String kilnToneDone(String words) {
+    return 'Set from: $words';
+  }
+
+  @override
+  String get kilnNoRoom => 'The amp is set; the insert has no free slot after it for the EQ.';
+
+  @override
+  String get kilnMatch => 'Match a reference…';
+
+  @override
+  String get kilnMatching => 'Listening to both…';
+
+  @override
+  String get kilnMatchDone => 'The EQ after the amp now follows the reference.';
+
+  @override
+  String get kilnMatchNothing => 'Nothing to compare: the track or the reference is silent.';
+
+  @override
+  String kilnMatchFailed(String problem) {
+    return 'The match did not work: $problem';
+  }
+
+  @override
+  String get histAmpModel => 'Amp model';
+
+  @override
+  String get histAmpTone => 'Amp tone';
 }

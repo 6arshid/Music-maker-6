@@ -17,6 +17,7 @@ use crate::dsp::interp::hermite;
 use crate::dsp::smooth::Smoothed;
 use crate::dsp::svf::{FilterMode, Svf};
 use crate::dsp::{pan_gains, sanitize, volume_to_gain};
+use crate::fx::kiln::ModelRuntime;
 use crate::fx::{FxContext, FxUnit, FX_SLOTS};
 use crate::input::InputPort;
 use crate::instruments::orbit::OrbitVoice;
@@ -89,6 +90,9 @@ pub enum Command {
     /// Slot i of the insert receives the unit of old slot `perm[i]`.
     ReorderSlots { insert: usize, perm: [u8; FX_SLOTS] },
     SetEffectParam { insert: usize, slot: usize, index: usize, value: f32 },
+    /// Gives the amp modeler `id` in a slot its model (None: its built-in
+    /// amp). It crossfades; the old model goes to the garbage queue.
+    SetKilnModel { insert: usize, slot: usize, id: u32, model: Option<Box<ModelRuntime>> },
     SetSlotState { insert: usize, slot: usize, enabled: bool, mix: f32 },
     NoteOn { channel: usize, key: u8, velocity: f32 },
     NoteOff { channel: usize, key: u8 },
@@ -116,6 +120,7 @@ pub enum Garbage {
     Input(Box<InputPort>),
     Compensation(Box<Compensation>),
     Plugin(Box<PluginRuntime>),
+    KilnModel(Box<ModelRuntime>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -712,6 +717,10 @@ impl Engine {
             }
             Command::ReorderSlots { insert, perm } => self.mixer.reorder(insert, perm),
             Command::SetEffectParam { insert, slot, index, value } => self.mixer.set_effect_param(insert, slot, index, value),
+            Command::SetKilnModel { insert, slot, id, model } => {
+                let garbage = &mut self.garbage;
+                self.mixer.set_kiln_model(insert, slot, id, model, &mut |m| push_garbage(garbage, Garbage::KilnModel(m)));
+            }
             Command::SetSlotState { insert, slot, enabled, mix } => self.mixer.set_slot_state(insert, slot, enabled, mix),
             Command::NoteOn { channel, key, velocity } => {
                 if channel < self.song.channels.len() {
@@ -1166,6 +1175,8 @@ impl Engine {
         // effects, routing, master (ends in bus 0).
         self.monitor_input(n);
         self.mixer.process(&mut self.bus_l, &mut self.bus_r, n, mix_t);
+        let garbage = &mut self.garbage;
+        self.mixer.collect_kiln(&mut |m| push_garbage(garbage, Garbage::KilnModel(m)));
 
         // Recording: the block's input and where it sits on the timeline.
         self.capture_block(n, running, a0, tpf);

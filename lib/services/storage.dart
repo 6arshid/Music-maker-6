@@ -25,6 +25,7 @@ class StorageQuery {
     required this.media,
     required this.narration,
     required this.autosave,
+    this.versions,
     this.ownSession,
     this.used = const {},
     this.keepWithin = const [],
@@ -36,6 +37,9 @@ class StorageQuery {
   final String media;
   final String narration;
   final String autosave;
+
+  /// The versions of projects: the sounds they refer to stay.
+  final String? versions;
 
   /// This app's autosave session: its lock does not mean another app runs.
   final String? ownSession;
@@ -107,6 +111,17 @@ StorageReport measureStorageSync(StorageQuery q) {
       used.addAll(_filesOf(doc['project'] as Map));
     } on Object {
       unreadable.add(f.path);
+    }
+  }
+  if (q.versions case final dir?) {
+    for (final f in _filesIn(dir)) {
+      if (p.extension(f.path) != '.json') continue;
+      try {
+        final doc = jsonDecode(fs.file(f.path).readAsStringSync()) as Map;
+        used.addAll(_filesOf(doc['project'] as Map));
+      } on Object {
+        unreadable.add(f.path);
+      }
     }
   }
   // An autosave has no copies of its sounds: if one cannot be read, every

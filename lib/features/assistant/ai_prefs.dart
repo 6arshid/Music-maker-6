@@ -9,6 +9,10 @@ import '../../core/settings/app_settings.dart';
 import '../../services/ai/ai_client.dart';
 import '../../services/ai/elevenlabs.dart';
 import '../../services/secret_store.dart';
+import '../../model/part_maker.dart' show pictureOf;
+import '../../model/project_notifier.dart';
+import '../transport/transport_state.dart';
+import 'offline_assistant.dart';
 
 export '../../services/ai/ai_client.dart' show AiService, AiModel, AiErrorKind, AiException;
 
@@ -42,7 +46,7 @@ class AiPrefs {
   final String mcpToken;
 
   String keyOf(AiService s) => keys[s] ?? '';
-  bool hasKey(AiService s) => keyOf(s).isNotEmpty;
+  bool hasKey(AiService s) => s.keyless || keyOf(s).isNotEmpty;
   String modelOf(AiService s) => models[s] ?? s.defaultModel;
 
   /// The service the assistant works with: the chosen one, else the first
@@ -168,7 +172,20 @@ class AiPrefsNotifier extends Notifier<AiPrefs> {
 }
 
 /// Makes the client for a service and a key; replaced in tests.
-final aiClientFactoryProvider = Provider<AiClient Function(AiService service, String key)>((ref) => createAiClient);
+final aiClientFactoryProvider = Provider<AiClient Function(AiService service, String key)>(
+  (ref) =>
+      (service, key) => service == AiService.builtin
+      ? BuiltinAssistant(
+          look: () {
+            final p = ref.read(projectProvider);
+            return (
+              roles: pictureOf(p, barTicks: ref.read(transportProvider).ticksPerBar).roles,
+              hasAudio: p.arrangement.clips.any((c) => c.isAudio),
+            );
+          },
+        )
+      : createAiClient(service, key),
+);
 
 /// Makes music and sound effects with a key of ElevenLabs; replaced in
 /// tests.

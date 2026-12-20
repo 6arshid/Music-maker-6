@@ -15,6 +15,7 @@ import '../plugins/plugin_library.dart';
 import '../workspace/saved_layout.dart';
 import '../workspace/workspace_state.dart';
 import 'autosave.dart';
+import 'versions.dart';
 import 'document.dart';
 import 'project_actions.dart';
 
@@ -87,6 +88,7 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
       ref.read(appNoticeProvider.notifier).warn(L10n.of(context).plugBlockedNotice(culprit.name));
     }
     final left = await ref.read(autosaveProvider).start();
+    ref.read(versionKeeperProvider).start();
     for (final w in left) {
       if (!mounted) return;
       if (await _offerRecovery(w)) return;

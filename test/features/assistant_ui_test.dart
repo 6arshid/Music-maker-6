@@ -73,7 +73,6 @@ void main() {
   Finder button(String label) => find.byWidgetPredicate((w) => w is Mm6Button && (w.semanticLabel ?? w.label) == label);
   Finder inPanel(Finder f) => find.descendant(of: find.byType(AssistantPanel), matching: f);
   Finder inBlock(AiService s, Finder f) => find.descendant(of: find.byKey(ValueKey(s)), matching: f);
-  bool enabled(WidgetTester tester, Finder f) => tester.widget<Mm6Button>(f).onPressed != null;
 
   Future<void> openPanel(WidgetTester tester) async {
     await tester.sendKeyEvent(LogicalKeyboardKey.f12);
@@ -94,13 +93,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('without a key the panel leads to where it is entered', (tester) async {
+  testWidgets('without a key the built-in assistant answers, and the panel leads to where models are added', (
+    tester,
+  ) async {
     await pumpShell(tester);
     await openPanel(tester);
-    expect(find.text(l.aiNoKeyYet), findsOneWidget);
-    expect(enabled(tester, inPanel(button(l.aiSend))), isFalse);
-    await tap(tester, inPanel(button(l.aiEnterKey)));
+    expect(c.read(aiPrefsProvider).service, AiService.builtin);
+    expect(find.text(l.aiNoKeyYet), findsNothing);
+    expect(inPanel(find.text(l.aiBuiltinWelcome)), findsOneWidget);
+    expect(inPanel(find.text(l.aiBuiltinExample1)), findsOneWidget);
+    await tap(tester, inPanel(button(l.aiAddModel)));
     expect(find.byType(AiSettings), findsOneWidget);
+    expect(find.text(l.aiBuiltinOn), findsOneWidget);
     expect(tester.getRect(find.byKey(const ValueKey(AiService.claude))).top, lessThan(900), reason: 'it is in view');
   });
 
@@ -238,7 +242,7 @@ void main() {
     expect(ai.clients, [(s, 'secret-el')]);
     expect(inBlock(s, find.text(l.aiKeyWorks)), findsOneWidget);
     expect(inBlock(s, find.byType(Mm6Dropdown<String>)), findsNothing);
-    expect(c.read(aiPrefsProvider).service, isNull);
+    expect(c.read(aiPrefsProvider).service, AiService.builtin, reason: 'it has voices, not answers');
   });
 
   testWidgets('a key that is refused says so', (tester) async {

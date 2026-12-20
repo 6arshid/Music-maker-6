@@ -79,21 +79,24 @@ class _ServiceStrip extends ConsumerWidget {
             value: service,
             options: [
               for (final s in AiService.values)
-                if (s.chats && prefs.hasKey(s)) (s, s.label),
+                if (s.chats && prefs.hasKey(s)) (s, aiServiceName(l, s)),
             ],
             onChanged: busy ? null : set.choose,
           ),
           const SizedBox(width: Sp.x1),
           Expanded(
-            child: Mm6Dropdown<String>(
-              width: double.infinity,
-              height: 22,
-              semanticLabel: l.aiModel,
-              hint: l.aiModel,
-              value: model,
-              options: aiModelChoices(models, model),
-              onChanged: busy ? null : (id) => set.setModel(service, id),
-            ),
+            // The built-in assistant is one thing, not a choice of models.
+            child: service.keyless
+                ? const SizedBox.shrink()
+                : Mm6Dropdown<String>(
+                    width: double.infinity,
+                    height: 22,
+                    semanticLabel: l.aiModel,
+                    hint: l.aiModel,
+                    value: model,
+                    options: aiModelChoices(models, model),
+                    onChanged: busy ? null : (id) => set.setModel(service, id),
+                  ),
           ),
           const SizedBox(width: Sp.x1),
           Mm6Button(
@@ -123,6 +126,13 @@ class _ServiceStrip extends ConsumerWidget {
 
 /// The models to choose from; the chosen one is always among them, also
 /// before the list is known.
+/// What [s] is called in the UI language.
+String aiServiceName(L10n l, AiService s) => switch (s) {
+  AiService.builtin => l.aiBuiltin,
+  AiService.local => l.aiLocal,
+  _ => s.label,
+};
+
 List<(String, String)> aiModelChoices(List<AiModel> models, String chosen) => [
   if (!models.any((m) => m.id == chosen)) (chosen, chosen),
   for (final m in models) (m.id, m.name),
@@ -139,6 +149,7 @@ class _Welcome extends ConsumerWidget {
     final c = context.colors;
     final t = context.type;
     final l = L10n.of(context);
+    final builtin = ref.watch(aiPrefsProvider.select((p) => p.service == AiService.builtin));
     return SingleChildScrollView(
       padding: const EdgeInsets.all(Sp.x4),
       child: Column(
@@ -156,9 +167,18 @@ class _Welcome extends ConsumerWidget {
               onPressed: () => _openSettings(context),
             ),
           ] else ...[
+            if (builtin) ...[
+              Text(l.aiBuiltinWelcome, style: t.body.copyWith(color: c.text1)),
+              const SizedBox(height: Sp.x3),
+              Mm6Button(label: l.aiAddModel, onPressed: () => _openSettings(context)),
+              const SizedBox(height: Sp.x4),
+            ],
             Text(t.isPersian ? l.aiExamples : l.aiExamples.toUpperCase(), style: t.label.copyWith(color: c.text3)),
             const SizedBox(height: Sp.x2),
-            for (final text in [l.aiExampleBeat, l.aiExampleNarration, l.aiExampleMore])
+            for (final text
+                in builtin
+                    ? [l.aiBuiltinExample1, l.aiBuiltinExample2, l.aiBuiltinExample3]
+                    : [l.aiExampleBeat, l.aiExampleNarration, l.aiExampleMore])
               Padding(
                 padding: const EdgeInsets.only(bottom: Sp.x2),
                 child: Mm6Link(
@@ -185,7 +205,8 @@ class _Conversation extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final chat = ref.watch(assistantChatProvider);
-    final service = ref.watch(aiPrefsProvider.select((p) => p.service?.label ?? ''));
+    final l = L10n.of(context);
+    final service = ref.watch(aiPrefsProvider.select((p) => p.service == null ? '' : aiServiceName(l, p.service!)));
     final items = chat.items;
     final foot = chat.busy || chat.canRetry ? 1 : 0;
     // Upside down, so it stays at its end while the answer comes in.

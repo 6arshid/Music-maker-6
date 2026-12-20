@@ -298,10 +298,13 @@ pub fn copy_plugin_state(from: String, to: String) {
 }
 
 /// Another project is opened: every plugin starts anew with the next sync,
-/// and settings remembered for undo are dropped.
+/// and settings remembered for undo are dropped. Amp modelers forget
+/// their models too (effect ids repeat between projects).
 #[flutter_rust_bridge::frb(sync)]
 pub fn forget_plugin_states() {
-    controller::lock().renew_plugins();
+    let mut c = controller::lock();
+    c.renew_plugins();
+    c.forget_kiln_models();
 }
 
 // ---- parameters and windows ------------------------------------------------------

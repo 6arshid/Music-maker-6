@@ -5699,4 +5699,1078 @@ class L10nFa extends L10n {
 
   @override
   String get phoneSearch => 'جستجو';
+
+  @override
+  String get histDuplicateSection => 'تکثیر بخش';
+
+  @override
+  String get histCopySection => 'کپی بخش';
+
+  @override
+  String get histMoveSection => 'جابه‌جایی بخش';
+
+  @override
+  String get histDeleteSection => 'حذف بخش';
+
+  @override
+  String get histAddChord => 'افزودن آکورد';
+
+  @override
+  String get histSetChords => 'تنظیم آکوردها';
+
+  @override
+  String get histEditChord => 'ویرایش آکورد';
+
+  @override
+  String get histDeleteChord => 'حذف آکورد';
+
+  @override
+  String get histAddLyric => 'افزودن متن ترانه';
+
+  @override
+  String get histEditLyric => 'ویرایش متن ترانه';
+
+  @override
+  String get histDeleteLyric => 'حذف متن ترانه';
+
+  @override
+  String get histAddComment => 'افزودن کامنت';
+
+  @override
+  String get histEditComment => 'ویرایش کامنت';
+
+  @override
+  String get histDeleteComment => 'حذف کامنت';
+
+  @override
+  String get plSectionDuplicate => 'تکثیر بخش';
+
+  @override
+  String get plSectionCopyToEnd => 'کپی بخش به انتهای آهنگ';
+
+  @override
+  String get plSectionMoveBefore => 'انتقال بخش به پیش از';
+
+  @override
+  String get plSectionMoveToEnd => 'انتقال بخش به انتهای آهنگ';
+
+  @override
+  String get plSectionCopyBefore => 'کپی بخش به پیش از';
+
+  @override
+  String get plSectionDelete => 'حذف بخش';
+
+  @override
+  String get plSectionLoop => 'تکرار پخش این بخش';
+
+  @override
+  String get plSectionMenuHint =>
+      'هر بخش از نشانگر خودش تا نشانگر بعدی است. جابه‌جایی یا کپی آن همهٔ ترک‌ها، اتوماسیون، آکوردها، متن ترانه و کامنت‌های داخلش را می‌برد.';
+
+  @override
+  String get plLanes => 'لایه‌ها';
+
+  @override
+  String get plLanesHint => 'نمایش یا پنهان‌کردن ترک آکورد، ترک متن ترانه و کامنت‌ها';
+
+  @override
+  String get laneChords => 'آکوردها';
+
+  @override
+  String get laneLyrics => 'متن ترانه';
+
+  @override
+  String get laneComments => 'کامنت‌ها';
+
+  @override
+  String get laneHint => 'دوبار کلیک برای افزودن، کشیدن برای جابه‌جایی، کلیک راست برای گزینه‌های بیشتر';
+
+  @override
+  String get chordAddTitle => 'آکورد';
+
+  @override
+  String get chordAddHelp => 'نماد آکورد، مثلاً Am7، F#، Bbmaj7، Dsus4 یا C/E';
+
+  @override
+  String chordInvalid(String text) {
+    return '«$text» آکوردی نیست که برنامه بشناسد.';
+  }
+
+  @override
+  String get chordEdit => 'تغییر آکورد…';
+
+  @override
+  String get chordDelete => 'حذف آکورد';
+
+  @override
+  String get chordClear => 'پاک‌کردن ترک آکورد';
+
+  @override
+  String get lyricAddTitle => 'متن ترانه';
+
+  @override
+  String get lyricEdit => 'ویرایش متن ترانه…';
+
+  @override
+  String get lyricDelete => 'حذف متن ترانه';
+
+  @override
+  String get commentAddTitle => 'کامنت';
+
+  @override
+  String get commentEdit => 'ویرایش کامنت…';
+
+  @override
+  String get commentReply => 'پاسخ…';
+
+  @override
+  String get commentResolve => 'علامت انجام‌شده';
+
+  @override
+  String get commentReopen => 'بازکردن دوباره';
+
+  @override
+  String get commentDelete => 'حذف کامنت';
+
+  @override
+  String commentBy(String author, String text) {
+    return '$author: $text';
+  }
+
+  @override
+  String get laneAddChordHere => 'افزودن آکورد در اینجا…';
+
+  @override
+  String get laneAddLyricHere => 'افزودن متن ترانه در اینجا…';
+
+  @override
+  String get laneAddCommentHere => 'افزودن کامنت در اینجا…';
+
+  @override
+  String get histRestoreVersion => 'بازگرداندن نسخه';
+
+  @override
+  String get versionRestored =>
+      'نسخه بازگردانده شد. Undo این تغییر را برمی‌گرداند و نسخه‌های بعدی در تاریخچه می‌مانند.';
+
+  @override
+  String get versionSuffix => '(نسخهٔ قدیمی)';
+
+  @override
+  String get versionTitle => 'تاریخچهٔ نسخه‌ها';
+
+  @override
+  String get menuVersionHistory => 'تاریخچهٔ نسخه‌ها…';
+
+  @override
+  String get versionIntro =>
+      'در هر ذخیره، و هر چند دقیقه هنگام کار، یک نسخه نگه داشته می‌شود. می‌توانید به هر نسخه گوش دهید، آن را بازگردانید یا به‌عنوان پروژهٔ جدید ذخیره کنید. هیچ نسخهٔ بعدی پاک نمی‌شود.';
+
+  @override
+  String get versionUnreadable => 'این نسخه خوانده نشد.';
+
+  @override
+  String versionToday(String time) {
+    return 'امروز $time';
+  }
+
+  @override
+  String versionYesterday(String time) {
+    return 'دیروز $time';
+  }
+
+  @override
+  String get versionKindSaved => 'ذخیره‌شده';
+
+  @override
+  String get versionKindAuto => 'خودکار';
+
+  @override
+  String get versionKindRestored => 'بازگردانده';
+
+  @override
+  String get versionListen => 'گوش‌دادن';
+
+  @override
+  String get versionStop => 'توقف';
+
+  @override
+  String get versionRestore => 'بازگرداندن';
+
+  @override
+  String get versionSaveAs => 'ذخیره به‌عنوان پروژهٔ جدید…';
+
+  @override
+  String get versionNone => 'هنوز نسخه‌ای نیست.';
+
+  @override
+  String versionSummary(int bars, int tracks, int channels) {
+    return '$bars میزان · $tracks ترک · $channels کانال';
+  }
+
+  @override
+  String get menuSetlists => 'ست‌لیست‌ها…';
+
+  @override
+  String get menuNextSong => 'آهنگ بعدی ست‌لیست';
+
+  @override
+  String get menuPreviousSong => 'آهنگ قبلی ست‌لیست';
+
+  @override
+  String get setlistTitle => 'ست‌لیست‌ها';
+
+  @override
+  String get setlistIntro =>
+      'آهنگ‌ها به ترتیب اجرا، برای تمرین یا اجرای زنده. آهنگ را از اینجا باز کنید؛ «فایل › آهنگ بعدی» ادامهٔ فهرست را باز می‌کند.';
+
+  @override
+  String get setlistNew => 'ست‌لیست جدید';
+
+  @override
+  String get setlistDefaultName => 'ست‌لیست من';
+
+  @override
+  String get setlistRename => 'تغییر نام';
+
+  @override
+  String get setlistDelete => 'حذف';
+
+  @override
+  String setlistDeleteMessage(String name) {
+    return 'ست‌لیست «$name» حذف شود؟ خود آهنگ‌ها می‌مانند.';
+  }
+
+  @override
+  String get setlistNone => 'هنوز ست‌لیستی نیست.';
+
+  @override
+  String get setlistEmpty => 'پروژهٔ آهنگ‌هایتان را اضافه کنید.';
+
+  @override
+  String get setlistAddSongs => 'افزودن آهنگ…';
+
+  @override
+  String get setlistRemoveSong => 'برداشتن';
+
+  @override
+  String get setlistUp => 'بالا';
+
+  @override
+  String get setlistDown => 'پایین';
+
+  @override
+  String get setlistNotes => 'یادداشت…';
+
+  @override
+  String get setlistOpenSong => 'بازکردن آهنگ';
+
+  @override
+  String get setlistExport => 'خروجی ست‌لیست…';
+
+  @override
+  String get setlistMissing => 'فایل پیدا نشد.';
+
+  @override
+  String setlistSummary(int count, String time) {
+    return '$count آهنگ · $time';
+  }
+
+  @override
+  String setlistExporting(int n, int count, String title) {
+    return 'در حال خروجی $n از $count: $title';
+  }
+
+  @override
+  String setlistExported(int count) {
+    return '$count آهنگ خروجی گرفته شد، هر کدام یک فایل.';
+  }
+
+  @override
+  String setlistExportedAll(int count, String combined) {
+    return '$count آهنگ خروجی گرفته شد، هر کدام یک فایل و همه با هم در $combined.';
+  }
+
+  @override
+  String setlistExportFailed(String names) {
+    return 'از این آهنگ‌ها خروجی گرفته نشد: $names';
+  }
+
+  @override
+  String get menuExportDawProject => 'خروجی برای برنامه‌های دیگر (DAWproject)…';
+
+  @override
+  String get dawExporting => 'در حال نوشتن فایل DAWproject…';
+
+  @override
+  String get dawExportFailed => 'فایل DAWproject نوشته نشد';
+
+  @override
+  String dawExported(String name) {
+    return '$name آماده است';
+  }
+
+  @override
+  String get dawExportedBody =>
+      'آن را در Bitwig Studio، Studio One، Cubase یا هر برنامه‌ای که DAWproject می‌خواند باز کنید. نت‌ها، کلیپ‌های صوتی، مارکرها، تمپو، سطح صدا و پن منتقل می‌شوند.';
+
+  @override
+  String get dawNoteInstruments =>
+      'سازهای Music Maker 6 همین‌جا می‌مانند: ترک‌ها با نت‌هایشان می‌رسند و ساز را در برنامهٔ دیگر انتخاب می‌کنید. برای حفظ صدا، Stems هم خروجی بگیرید.';
+
+  @override
+  String get dawNoteEffects => 'افکت‌های میکسر در فایل نیستند.';
+
+  @override
+  String get dawNoteAutomation => 'کلیپ‌های اتوماسیون در فایل نیستند.';
+
+  @override
+  String get dawNotePattern => 'چیزی روی پلی‌لیست نیست: الگوها را آنجا بگذارید تا منتقل شوند.';
+
+  @override
+  String dawNoteBuiltin(String name) {
+    return 'صدای داخلی «$name» روی پلی‌لیست منتقل نشد (فقط فایل‌ها منتقل می‌شوند).';
+  }
+
+  @override
+  String dawNotePitch(String name) {
+    return '«$name»: تغییر پیچ منتقل نشد.';
+  }
+
+  @override
+  String dawNoteGain(String name) {
+    return '«$name»: گین کلیپ منتقل نشد.';
+  }
+
+  @override
+  String dawNoteMissing(String names) {
+    return 'صداهایی که پیدا نشدند: $names';
+  }
+
+  @override
+  String get histComp => 'Comping برداشت‌ها';
+
+  @override
+  String get plTrackTakes => 'برداشت‌ها و Comping…';
+
+  @override
+  String compTitle(String track) {
+    return 'برداشت‌ها: $track';
+  }
+
+  @override
+  String get compIntro =>
+      'هر بار ضبط روی این ترک یک لایه است. روی یک لایه بکشید تا آن برداشت در همان بخش پخش شود؛ با کلیک، آن لایه برای بخش زیر موس انتخاب می‌شود. ردیف بالا نشان می‌دهد چه چیزی پخش می‌شود.';
+
+  @override
+  String get compNone =>
+      'این ترک هنوز ضبطی ندارد. اینسرت آن را در میکسر Arm کنید و در حالت آهنگ ضبط کنید؛ هر بار ضبط یک برداشت می‌شود.';
+
+  @override
+  String get compResult => 'نتیجه';
+
+  @override
+  String get compPlay => 'پخش';
+
+  @override
+  String get compStop => 'توقف';
+
+  @override
+  String get presetCatBass => 'بیس';
+
+  @override
+  String get presetCatLead => 'لید';
+
+  @override
+  String get presetCatPad => 'پد';
+
+  @override
+  String get presetCatKeys => 'کلاویه';
+
+  @override
+  String get presetCatPluck => 'زخمه‌ای';
+
+  @override
+  String get presetCatBrass => 'بادی برنجی';
+
+  @override
+  String get presetCatStrings => 'زهی';
+
+  @override
+  String get presetCatBells => 'زنگ';
+
+  @override
+  String get presetCatOrganMenu => 'ارگ';
+
+  @override
+  String get presetCatArp => 'آرپژ';
+
+  @override
+  String get presetCatPercussion => 'کوبه‌ای';
+
+  @override
+  String get presetCatFx => 'افکت صوتی';
+
+  @override
+  String get presetInit => 'خام (بدون تنظیم)';
+
+  @override
+  String get genMenu => 'ساخت قطعه یا نمونه…';
+
+  @override
+  String get genTitle => 'ساختن';
+
+  @override
+  String get genModePart => 'قطعه';
+
+  @override
+  String get genModeSample => 'نمونه';
+
+  @override
+  String get genIntroPart =>
+      'یک قطعه‌ی درام، بیس، آکورد، ملودی یا پد در کلید، تمپو و آکوردهای آهنگ می‌نویسد. روی همین رایانه ساخته می‌شود و مدلی لازم ندارد.';
+
+  @override
+  String get genIntroSample =>
+      'از روی توصیف، یک تک‌ضرب یا لوپ در کلید و تمپوی آهنگ با سینت‌ها و درام‌های خود برنامه می‌سازد. فایل MIDI هم کنارش ذخیره می‌شود.';
+
+  @override
+  String get genPromptHint => 'توصیف کنید: بیس فانک شلوغ، ریتم هیپ‌هاپ آرام…';
+
+  @override
+  String get genPromptRead => 'از روی توصیف';
+
+  @override
+  String get genRole => 'ساز';
+
+  @override
+  String get genRoleDrums => 'درام';
+
+  @override
+  String get genRoleBass => 'بیس';
+
+  @override
+  String get genRoleChords => 'آکورد';
+
+  @override
+  String get genRoleMelody => 'ملودی';
+
+  @override
+  String get genRolePad => 'پد';
+
+  @override
+  String get genStyle => 'سبک';
+
+  @override
+  String get genMatch => 'هماهنگ با آهنگ';
+
+  @override
+  String get genMatchHint => 'سازی که آهنگ ندارد، سبکی مناسب تمپو، و کلید و انرژی آهنگ را انتخاب می‌کند.';
+
+  @override
+  String get genKey => 'کلید';
+
+  @override
+  String genKeyDetected(String key) {
+    return 'از آهنگ پیدا شد: $key';
+  }
+
+  @override
+  String get genKeyGuess => 'آهنگ هنوز نتی ندارد: کلید را انتخاب کنید.';
+
+  @override
+  String get genEnergy => 'انرژی';
+
+  @override
+  String get genCalm => 'آرام';
+
+  @override
+  String get genMedium => 'متوسط';
+
+  @override
+  String get genBusy => 'شلوغ';
+
+  @override
+  String get genRegister => 'محدوده';
+
+  @override
+  String get genLow => 'بم';
+
+  @override
+  String get genMid => 'میانه';
+
+  @override
+  String get genHigh => 'زیر';
+
+  @override
+  String get genRange => 'کجا';
+
+  @override
+  String get genRangeLoop => 'محدوده‌ی تکرار';
+
+  @override
+  String genRangeSection(String name) {
+    return 'بخش: $name';
+  }
+
+  @override
+  String get genRangeSong => 'کل آهنگ';
+
+  @override
+  String genRangeBars(int n) {
+    return '$n میزان از محل پخش';
+  }
+
+  @override
+  String get genTarget => 'روی';
+
+  @override
+  String get genTargetNew => 'یک ترک تازه';
+
+  @override
+  String genTargetReplace(String track) {
+    return 'جایگزینی روی $track';
+  }
+
+  @override
+  String get genOutput => 'به‌صورت';
+
+  @override
+  String get genOutputNotes => 'نت (MIDI)';
+
+  @override
+  String get genOutputAudio => 'صدا';
+
+  @override
+  String get genWriteChords => 'آکوردها را در ترک آکورد بنویس';
+
+  @override
+  String get genGenerate => 'بساز';
+
+  @override
+  String get genAgain => 'نسخه‌ی دیگر';
+
+  @override
+  String get genWorking => 'در حال ساخت…';
+
+  @override
+  String genDonePart(String name, int bars) {
+    return 'اضافه شد: $name، $bars میزان. با واگرد برمی‌گردد.';
+  }
+
+  @override
+  String get genNothing => 'در این محدوده چیزی برای نواختن نیست.';
+
+  @override
+  String genFailed(String error) {
+    return 'ساخته نشد: $error';
+  }
+
+  @override
+  String get genKind => 'نوع';
+
+  @override
+  String get genOneShot => 'تک‌ضرب';
+
+  @override
+  String get genLoop => 'لوپ';
+
+  @override
+  String get genBars => 'میزان';
+
+  @override
+  String genSound(String name) {
+    return 'صدا: $name';
+  }
+
+  @override
+  String get genMakeSample => 'ساخت نمونه';
+
+  @override
+  String get genListen => 'شنیدن';
+
+  @override
+  String get genAddToSong => 'افزودن به آهنگ';
+
+  @override
+  String get genShowFile => 'نمایش فایل';
+
+  @override
+  String genSampleSaved(String name) {
+    return '$name ذخیره شد (WAV و MIDI).';
+  }
+
+  @override
+  String genTempoNote(String bpm) {
+    return 'تمپو $bpm از آهنگ.';
+  }
+
+  @override
+  String get histGenerate => 'ساختن';
+
+  @override
+  String get menuTools => 'ابزارها';
+
+  @override
+  String get mixMenu => 'میکس و مسترینگ…';
+
+  @override
+  String get mixTitle => 'میکس و مسترینگ';
+
+  @override
+  String get mixIntro =>
+      'میکس خودکار به هر بخش یک اینسرت، اکولایزر، کمپرسور، فضا و سطح صدای اندازه‌گیری‌شده می‌دهد. مسترینگ یک زنجیره‌ی پایانی روی مستر می‌گذارد و آن را به بلندی هدف می‌رساند. هر دو با یک واگرد برمی‌گردند و افکت‌ها قابل ویرایش می‌مانند.';
+
+  @override
+  String get mixAuto => 'میکس خودکار';
+
+  @override
+  String get mixStyle => 'سبک';
+
+  @override
+  String get mixRun => 'میکس کن';
+
+  @override
+  String get mixReverbBus => 'ریورب خودکار';
+
+  @override
+  String get mixDelayBus => 'دیلی خودکار';
+
+  @override
+  String mixDone(int count) {
+    return '$count اینسرت میکس شد.';
+  }
+
+  @override
+  String get mixNotMeasured =>
+      'سطح‌ها اندازه‌گیری نشد (موتور صدا در دسترس نیست)؛ مسیر، اکولایزر، کمپرسور و ارسال‌ها تنظیم شد.';
+
+  @override
+  String mixLine(String name, String role, String measured, String target) {
+    return '$name ($role): $measured ← $target LUFS';
+  }
+
+  @override
+  String get mixRoleKick => 'کیک';
+
+  @override
+  String get mixRoleSnare => 'اسنیر';
+
+  @override
+  String get mixRoleHats => 'هت';
+
+  @override
+  String get mixRolePerc => 'کوبه‌ای';
+
+  @override
+  String get mixRoleDrums => 'درام';
+
+  @override
+  String get mixRoleBass => 'بیس';
+
+  @override
+  String get mixRoleKeys => 'کلاویه';
+
+  @override
+  String get mixRolePad => 'پد';
+
+  @override
+  String get mixRoleLead => 'لید';
+
+  @override
+  String get mixRoleVocal => 'وکال';
+
+  @override
+  String get mixRoleAudio => 'صدا';
+
+  @override
+  String get masterTitle => 'مسترینگ با یک کلیک';
+
+  @override
+  String get masterStyle => 'رنگ صدا';
+
+  @override
+  String get masterTarget => 'بلندی';
+
+  @override
+  String get masterTargetStreaming => 'پخش آنلاین (−۱۴ LUFS)';
+
+  @override
+  String get masterTargetLoud => 'بلند (−۱۰ LUFS)';
+
+  @override
+  String get masterTargetClub => 'کلاب (−۸ LUFS)';
+
+  @override
+  String get masterTargetPodcast => 'پادکست (−۱۶ LUFS)';
+
+  @override
+  String get masterTargetDynamic => 'پویا (−۱۸ LUFS)';
+
+  @override
+  String get masterRun => 'مستر کن';
+
+  @override
+  String masterDone(String lufs, String peak) {
+    return 'مستر شد: $lufs LUFS، اوج واقعی $peak dBTP.';
+  }
+
+  @override
+  String get masterNoRoom => 'مستر به چهار جای افکت خالی پشت سر هم نیاز دارد.';
+
+  @override
+  String get masterSilent => 'آهنگ بی‌صداست: چیزی برای مستر کردن نیست.';
+
+  @override
+  String get mixWorking => 'در حال رندر و اندازه‌گیری…';
+
+  @override
+  String get histAutoMix => 'میکس خودکار';
+
+  @override
+  String get histMaster => 'مسترینگ';
+
+  @override
+  String get autoMixNothing => 'هنوز چیزی برای میکس نیست: هیچ کانالی نت و هیچ ترکی صدا ندارد.';
+
+  @override
+  String get toolsMenu => 'ابزارهای صدا…';
+
+  @override
+  String get toolsTitle => 'ابزارهای صدا';
+
+  @override
+  String get toolsWorking => 'در حال کار…';
+
+  @override
+  String get toolsAnalyzing => 'در حال شنیدن تمپو، کلید و آکوردها…';
+
+  @override
+  String get toolsListening => 'در حال نوشتن نت‌ها…';
+
+  @override
+  String get toolsSeparating => 'در حال جداسازی…';
+
+  @override
+  String get toolsAnalysis => 'چه چیزی در آن هست';
+
+  @override
+  String get toolsTempo => 'تمپو';
+
+  @override
+  String get toolsNoPulse => 'ضرب ثابتی ندارد';
+
+  @override
+  String toolsOrKey(String key) {
+    return 'یا $key';
+  }
+
+  @override
+  String get toolsChords => 'آکوردها';
+
+  @override
+  String get toolsLoudness => 'بلندی';
+
+  @override
+  String get toolsPeak => 'اوج';
+
+  @override
+  String get toolsTruePeak => 'اوج واقعی';
+
+  @override
+  String get toolsClipping => 'کلیپ شدن';
+
+  @override
+  String get toolsNoClipping => 'پیدا نشد';
+
+  @override
+  String toolsClipped(String samples, int regions) {
+    return '$samples نمونه‌ی کلیپ‌شده در $regions جا';
+  }
+
+  @override
+  String get toolsUseTempo => 'این تمپو برای آهنگ';
+
+  @override
+  String get toolsWriteChords => 'آکوردها را در ترک آکورد بنویس';
+
+  @override
+  String get toolsRepair => 'ترمیم کلیپ';
+
+  @override
+  String toolsTempoSet(String bpm) {
+    return 'تمپوی آهنگ اکنون $bpm است.';
+  }
+
+  @override
+  String get toolsNoChords => 'در این کلیپ آکوردی شنیده نشد.';
+
+  @override
+  String toolsChordsWritten(int count) {
+    return '$count آکورد نوشته شد.';
+  }
+
+  @override
+  String toolsRepaired(int regions, String peak) {
+    return '$regions جا ترمیم شد؛ اوج $peak دسی‌بل است. کلیپ نسخه‌ی ترمیم‌شده را پخش می‌کند (با واگرد برمی‌گردد).';
+  }
+
+  @override
+  String get toolsToMidi => 'صدا به MIDI';
+
+  @override
+  String get toolsMidiMelody => 'ملودی (تک‌صدا)';
+
+  @override
+  String get toolsMidiChords => 'آکورد (چندصدا)';
+
+  @override
+  String get toolsMidiDrums => 'درام';
+
+  @override
+  String get toolsNoNotes => 'نتی شنیده نشد.';
+
+  @override
+  String toolsMidiDone(int count) {
+    return '$count نت روی یک کانال و ترک تازه.';
+  }
+
+  @override
+  String get toolsStems => 'جداسازی به استم';
+
+  @override
+  String get toolsStemsNote =>
+      'روی همین رایانه و بدون مدل، بر اساس نوع صدا، محدوده و پن کار می‌کند: درام و بیس خوب جدا می‌شوند، وکال و سازها تقریبی. هر استم روی ترک خودش قرار می‌گیرد (سولو و میوت مثل همیشه)؛ کلیپ اصلی میوت می‌شود.';
+
+  @override
+  String get toolsSeparate => 'جدا کن';
+
+  @override
+  String get toolsCancel => 'توقف';
+
+  @override
+  String toolsStemsDone(int count) {
+    return '$count استم روی ترک‌های تازه.';
+  }
+
+  @override
+  String get stemVocals => 'وکال';
+
+  @override
+  String get stemDrums => 'درام';
+
+  @override
+  String get stemBass => 'بیس';
+
+  @override
+  String get stemOther => 'بقیه';
+
+  @override
+  String get stemKick => 'کیک';
+
+  @override
+  String get stemSnare => 'اسنیر';
+
+  @override
+  String get stemHats => 'های‌هت';
+
+  @override
+  String get histDetectChords => 'آکورد از صدا';
+
+  @override
+  String get histAudioToMidi => 'صدا به MIDI';
+
+  @override
+  String get histSeparate => 'جداسازی استم';
+
+  @override
+  String get clipCheckTitle => 'کلیپ شدن';
+
+  @override
+  String get clipCheckRun => 'بررسی آهنگ';
+
+  @override
+  String get clipCheckRepair => 'ترمیم فایل‌های کلیپ‌شده';
+
+  @override
+  String get clipCheckNoMix => 'میکس رندر نشد (موتور صدا در دسترس نیست).';
+
+  @override
+  String clipCheckMixClips(String peak) {
+    return 'میکس از ۰ دسی‌بل بالاتر می‌رود (اوج واقعی $peak dBTP): مستر را پایین بیاورید یا آهنگ را مستر کنید.';
+  }
+
+  @override
+  String clipCheckMixOk(String peak) {
+    return 'میکس زیر ۰ دسی‌بل می‌ماند (اوج واقعی $peak dBTP).';
+  }
+
+  @override
+  String get clipCheckFilesOk => 'هیچ فایل صوتی در آهنگ کلیپ نشده است.';
+
+  @override
+  String clipCheckFiles(int count) {
+    return '$count کلیپ صدای کلیپ‌شده پخش می‌کنند (نمونه‌های کلیپ‌شده):';
+  }
+
+  @override
+  String clipCheckRepaired(int count) {
+    return '$count فایل ترمیم شد؛ کلیپ‌ها نسخه‌ی ترمیم‌شده را پخش می‌کنند.';
+  }
+
+  @override
+  String get histRepairClipping => 'ترمیم کلیپ';
+
+  @override
+  String get toolsMenuSelected => 'ابزارهای صدا برای کلیپ انتخاب‌شده…';
+
+  @override
+  String get toolsSelectClip => 'اول یک کلیپ صوتی را در پلی‌لیست انتخاب کنید.';
+
+  @override
+  String get aiToolGeneratePart => 'نوشتن یک بخش';
+
+  @override
+  String get aiToolMakeSample => 'ساختن نمونه';
+
+  @override
+  String get aiToolAutoMix => 'میکس آهنگ';
+
+  @override
+  String get aiToolMaster => 'مسترینگ آهنگ';
+
+  @override
+  String get aiToolAnalyze => 'گوش دادن به کلیپ صوتی';
+
+  @override
+  String get aiToolToMidi => 'نوشتن نت از صدا';
+
+  @override
+  String get aiToolStems => 'جدا کردن استم‌ها';
+
+  @override
+  String get aiToolHelp => 'خواندن راهنما';
+
+  @override
+  String get aiBuiltin => 'داخلی';
+
+  @override
+  String get aiLocal => 'مدل محلی';
+
+  @override
+  String get aiBuiltinDoes => 'بدون مدل و اینترنت';
+
+  @override
+  String get aiLocalDoes => 'روی همین کامپیوتر';
+
+  @override
+  String get aiBuiltinNote =>
+      'همیشه در دسترس است. درخواست‌های ساده را به فارسی و انگلیسی می‌فهمد، بخش می‌نویسد، نمونه می‌سازد، میکس و مستر می‌کند، صدا را تحلیل می‌کند و طرز کار برنامه را توضیح می‌دهد؛ بعد قدم بعدی را پیشنهاد می‌کند و منتظر «بله» می‌ماند. چیزی از این کامپیوتر بیرون نمی‌رود.';
+
+  @override
+  String get aiBuiltinOn => 'همیشه روشن';
+
+  @override
+  String get aiLocalNote =>
+      'نشانی یک سرور سازگار با OpenAI روی همین کامپیوتر، مثل Ollama، llama.cpp یا LM Studio. برنامه هیچ‌وقت خودش سرور نصب نمی‌کند یا مدلی دانلود نمی‌کند؛ آنچه می‌نویسی روی همین کامپیوتر می‌ماند.';
+
+  @override
+  String aiLocalAddressOf(String name) {
+    return 'نشانی سرور $name';
+  }
+
+  @override
+  String get aiLocalGet => 'دریافت Ollama';
+
+  @override
+  String get aiLocalNone => 'بدون نشانی';
+
+  @override
+  String get aiBuiltinWelcome =>
+      'دستیار داخلی پاسخ می‌دهد: بدون مدل و اینترنت کار می‌کند و درخواست‌های کوتاه را می‌فهمد. برای گفتگوی آزاد، یک مدل محلی یا کلید یک سرویس اضافه کنید.';
+
+  @override
+  String get aiBuiltinExample1 => 'درام و یک بیس فانک اضافه کن';
+
+  @override
+  String get aiBuiltinExample2 => 'میکس لوفای کن، بعد برای استریم مستر کن';
+
+  @override
+  String get aiBuiltinExample3 => 'کامپینگ چطور کار می‌کند؟';
+
+  @override
+  String get aiAddModel => 'افزودن مدل';
+
+  @override
+  String get kilnBuiltin => 'آمپ داخلی. برای صدای یک آمپ یا پدال ضبط‌شده، یک مدل ‎.nam‎ بارگذاری کنید.';
+
+  @override
+  String kilnLoading(String name) {
+    return 'در حال بارگذاری $name…';
+  }
+
+  @override
+  String kilnModel(String name, String kind, String rate) {
+    return '$name · $kind · $rate کیلوهرتز';
+  }
+
+  @override
+  String get kilnResampled => 'تبدیل‌شده به نرخ موتور';
+
+  @override
+  String kilnProblem(String name, String problem) {
+    return '$name بارگذاری نشد: $problem';
+  }
+
+  @override
+  String get kilnLoadModel => 'بارگذاری مدل…';
+
+  @override
+  String get kilnClearModel => 'آمپ داخلی';
+
+  @override
+  String get kilnFileKind => 'مدل‌های آمپ';
+
+  @override
+  String get kilnTone => 'رنگ صدا';
+
+  @override
+  String get kilnToneHint => 'کلین، گرم، متال سفت، کرانچ روشن…';
+
+  @override
+  String get kilnToneApply => 'اعمال';
+
+  @override
+  String get kilnToneUnknown => 'کلمه‌ای برای رنگ صدا پیدا نشد. مثلاً کلین، کرانچ، متال، گرم، روشن، تاریک، سفت یا چاق.';
+
+  @override
+  String kilnToneDone(String words) {
+    return 'تنظیم شد از روی: $words';
+  }
+
+  @override
+  String get kilnNoRoom => 'آمپ تنظیم شد؛ این اینسرت بعد از آن جای خالی برای اکولایزر ندارد.';
+
+  @override
+  String get kilnMatch => 'تطبیق با مرجع…';
+
+  @override
+  String get kilnMatching => 'در حال شنیدن هر دو…';
+
+  @override
+  String get kilnMatchDone => 'اکولایزر بعد از آمپ اکنون از مرجع پیروی می‌کند.';
+
+  @override
+  String get kilnMatchNothing => 'چیزی برای مقایسه نیست: ترک یا مرجع بی‌صداست.';
+
+  @override
+  String kilnMatchFailed(String problem) {
+    return 'تطبیق انجام نشد: $problem';
+  }
+
+  @override
+  String get histAmpModel => 'مدل آمپ';
+
+  @override
+  String get histAmpTone => 'رنگ صدای آمپ';
 }

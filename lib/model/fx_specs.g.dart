@@ -1323,6 +1323,25 @@ const fxKindSpecs = <FxKindSpec>[
       FxParamSpec(key: 'listen', en: 'Listen', fa: 'شنیدن باند', min: 0, max: 1, def: 0, kind: FxParamKind.toggle),
     ],
   ),
+  FxKindSpec(
+    code: 18,
+    name: 'Kiln',
+    en: 'Amp modeler',
+    fa: 'شبیه‌ساز آمپ',
+    category: FxCategory.color,
+    sidechain: false,
+    visual: false,
+    params: [
+      FxParamSpec(key: 'input', en: 'Input', fa: 'ورودی', min: -24, max: 24, def: 0, unit: FxUnit.db),
+      FxParamSpec(key: 'gate', en: 'Gate', fa: 'گیت', min: -100, max: 0, def: -80, unit: FxUnit.db),
+      FxParamSpec(key: 'drive', en: 'Drive', fa: 'درایو', min: 0, max: 1, def: 0.5, unit: FxUnit.pct),
+      FxParamSpec(key: 'bass', en: 'Bass', fa: 'بم', min: -12, max: 12, def: 0, unit: FxUnit.db),
+      FxParamSpec(key: 'mid', en: 'Mid', fa: 'میانه', min: -12, max: 12, def: 0, unit: FxUnit.db),
+      FxParamSpec(key: 'treble', en: 'Treble', fa: 'زیر', min: -12, max: 12, def: 0, unit: FxUnit.db),
+      FxParamSpec(key: 'output', en: 'Output', fa: 'خروجی', min: -24, max: 24, def: 0, unit: FxUnit.db),
+      FxParamSpec(key: 'mix', en: 'Mix', fa: 'ترکیب', min: 0, max: 1, def: 1, unit: FxUnit.pct),
+    ],
+  ),
 ];
 
 /// Engine kind codes.
@@ -1345,6 +1364,7 @@ abstract final class FxKind {
   static const trace = 15;
   static const fork = 16;
   static const tame = 17;
+  static const kiln = 18;
 }
 
 /// Parameter indices of Contour.
@@ -1547,4 +1567,16 @@ abstract final class TameP {
   static const range = 2;
   static const mode = 3;
   static const listen = 4;
+}
+
+/// Parameter indices of Kiln.
+abstract final class KilnP {
+  static const input = 0;
+  static const gate = 1;
+  static const drive = 2;
+  static const bass = 3;
+  static const mid = 4;
+  static const treble = 5;
+  static const output = 6;
+  static const mix = 7;
 }

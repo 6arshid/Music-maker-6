@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -33,12 +34,15 @@ import '../shortcuts/commands.dart';
 import '../shortcuts/shortcuts_state.dart';
 import '../transport/transport_state.dart';
 import '../workspace/workspace_state.dart';
+import '../about/about_dialog.dart' show packageInfoProvider;
+import '../../services/export/dawproject_writer.dart';
 import 'bring_over.dart';
 import 'document.dart';
 import 'export_dialog.dart';
 import 'midi_exchange.dart';
 import 'project_import.dart';
 import 'templates.dart';
+import 'versions.dart';
 
 enum _Unsaved { save, discard, cancel }
 
@@ -252,6 +256,7 @@ class ProjectActions {
     if (_busy) return false;
     try {
       final saved = await runWithProgress(context, _l.docSaving, () => _doc.saveTo(path));
+      unawaited(ref.read(versionKeeperProvider).keep(VersionKind.saved));
       final name = p.basenameWithoutExtension(path);
       if (saved.silentPlugins.isNotEmpty) {
         _notice.warn(_l.docSavedPlugins(name, saved.silentPlugins.join(', ')));
@@ -273,6 +278,108 @@ class ProjectActions {
     if (!await save() || !context.mounted) return;
     final path = ref.read(documentProvider).path;
     if (path != null) await downloadFile(path);
+  }
+
+  /// Time Travel: makes an old version the open project, as one undo
+  /// step. The versions after it stay.
+  void restoreVersion(VersionContent v) {
+    ref.read(versionPreviewProvider).end();
+    ref.read(projectProvider.notifier).edit(_l.histRestoreVersion, (_) => v.project);
+    ref.read(transportProvider.notifier).applySong(v.song);
+    unawaited(ref.read(versionKeeperProvider).keep(VersionKind.restored));
+    _notice.show(_l.versionRestored);
+  }
+
+  /// Saves an old version as a project file of its own; the open project
+  /// stays as it is.
+  Future<bool> saveVersionAs(VersionContent v) async {
+    if (_busy) return false;
+    final picked = onMobile || onWeb
+        ? await _askName()
+        : await ref.read(saveFileDialogProvider)(
+            _projectKind,
+            initialDirectory: projectFolder,
+            suggestedName: '$documentName ${_l.versionSuffix}.$projectExtension',
+          );
+    if (picked == null || !context.mounted) return false;
+    final path = withExtension(picked, projectExtensions);
+    if (path != picked && fs.file(path).existsSync() && !await _confirmReplace(path)) return false;
+    if (!context.mounted) return false;
+    try {
+      await runWithProgress(
+        context,
+        _l.docSaving,
+        () => ref.read(projectSaverProvider)(
+          path,
+          v.project,
+          v.song,
+          app: ref.read(packageInfoProvider).value?.version ?? '',
+        ),
+      );
+      ref.read(recentProjectsProvider.notifier).add(path);
+      _notice.show(_l.docSaved(p.basenameWithoutExtension(path)));
+      return true;
+    } on ProjectFileException catch (e) {
+      if (context.mounted) await _fileError(e, path, opening: false);
+      return false;
+    }
+  }
+
+  /// File › Export for other programs: a DAWproject file that Bitwig
+  /// Studio, Studio One, Cubase and others open.
+  Future<void> exportDawProject() async {
+    if (_busy) return;
+    final l = _l;
+    final picked = onMobile || onWeb
+        ? await _askName()
+        : await ref.read(saveFileDialogProvider)(
+            const FileKind('DAWproject', ['dawproject']),
+            initialDirectory: ref.read(appDirsProvider).exports,
+            suggestedName: '$documentName.dawproject',
+          );
+    if (picked == null || !context.mounted) return;
+    final path = withExtension(picked, const ['dawproject']);
+    // Plugins are not part of DAWproject: their settings are not needed.
+    final project = ref.read(projectProvider);
+    final song = ref.read(transportProvider.notifier).song;
+    final title = documentName;
+    final app = ref.read(packageInfoProvider).value?.version ?? '';
+    if (!context.mounted) return;
+    final DawExportReport report;
+    try {
+      report = await runWithProgress(
+        context,
+        l.dawExporting,
+        () => inBackground(() => writeDawProject(path, project, song, title: title, app: app)),
+      );
+    } on Object catch (e) {
+      if (context.mounted) {
+        await showMessageDialog(context, title: l.dawExportFailed, message: '$e', okLabel: l.dialogOk);
+      }
+      return;
+    }
+    if (onWeb) unawaited(downloadFile(path));
+    if (!context.mounted) return;
+    final lines = <String>[
+      for (final n in report.notes.toSet())
+        switch (n.split(':').first) {
+          'instruments' => l.dawNoteInstruments,
+          'effects' => l.dawNoteEffects,
+          'automation' => l.dawNoteAutomation,
+          'pattern' => l.dawNotePattern,
+          'builtin' => l.dawNoteBuiltin(n.substring(8)),
+          'pitch' => l.dawNotePitch(n.substring(6)),
+          'gain' => l.dawNoteGain(n.substring(5)),
+          _ => n,
+        },
+      if (report.missing.isNotEmpty) l.dawNoteMissing(report.missing.map(p.basename).join(', ')),
+    ];
+    await showMessageDialog(
+      context,
+      title: l.dawExported(p.basename(path)),
+      message: [l.dawExportedBody, ...lines.map((x) => '• $x')].join('\n'),
+      okLabel: l.dialogOk,
+    );
   }
 
   /// Saves a copy of the project as a user template.

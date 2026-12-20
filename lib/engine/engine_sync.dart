@@ -9,6 +9,7 @@ import '../design/meter.dart';
 import '../features/transport/transport_state.dart';
 import '../model/project.dart';
 import '../model/project_notifier.dart';
+import '../src/rust/api/fx_models.dart' show KilnModelInfo;
 import 'engine_api.dart';
 import 'quiet_telemetry.dart';
 
@@ -73,6 +74,12 @@ class EngineSync {
   int _loading = 0;
   bool _disposed = false;
 
+  /// The model file the engine was given for each amp modeler.
+  final Map<int, String> _kilnSent = {};
+
+  /// How loading each amp modeler's model went.
+  final kilns = ValueNotifier<Map<int, KilnLoad>>(const {});
+
   Set<String> get rendering => Set.unmodifiable(_rendering);
 
   /// Whether the engine has the latest project and the audio it needs (as
@@ -87,6 +94,7 @@ class EngineSync {
 
   void dispose() {
     _disposed = true;
+    kilns.dispose();
     _renderTimer?.cancel();
     _tempoTimer?.cancel();
   }
@@ -106,9 +114,13 @@ class EngineSync {
         return;
       }
       engine.forgetPluginStates();
+      _kilnSent.clear();
     }
     _copyPlugins(next);
-    if (prev == null || !identical(prev.mixer, next.mixer)) _mixer(prev?.mixer, next.mixer);
+    if (prev == null || !identical(prev.mixer, next.mixer) || another) {
+      if (prev == null || !identical(prev.mixer, next.mixer)) _mixer(prev?.mixer, next.mixer);
+      _kilns(next.mixer);
+    }
     if (prev == null || !_sameStructure(prev, next)) {
       _full(next);
       return;
@@ -145,6 +157,8 @@ class EngineSync {
     final before = _opening;
     _opening = null;
     engine.forgetPluginStates();
+    _kilnSent.clear();
+    _kilns(p.mixer);
     for (final e in p.plugins.entries) {
       if (e.value.state case final state?) engine.offerPluginState(e.key, e.value.ref.toDto(), state);
     }
@@ -172,6 +186,56 @@ class EngineSync {
       engine.syncMixer(next.toSync());
     }
     _inputs(prev, next);
+  }
+
+  /// Gives the engine the model file of every amp modeler whose file
+  /// changed; one without a file plays its built-in amp.
+  void _kilns(Mixer m) {
+    final seen = <int>{};
+    for (final x in m.inserts) {
+      for (final fx in x.slots) {
+        if (fx == null || fx.kind != FxKind.kiln) continue;
+        seen.add(fx.id);
+        final want = fx.file;
+        if (want == _kilnSent[fx.id]) continue;
+        if (want == null) {
+          _kilnSent.remove(fx.id);
+          unawaited(engine.kilnClear(fx.id));
+          _setKiln(fx.id, null);
+        } else {
+          _kilnSent[fx.id] = want;
+          unawaited(_loadKiln(fx.id, want));
+        }
+      }
+    }
+    // A removed one keeps its model in the engine (an undo brings it back),
+    // but there is nothing to show for it.
+    if (kilns.value.keys.any((id) => !seen.contains(id))) {
+      kilns.value = Map.unmodifiable({
+        for (final e in kilns.value.entries)
+          if (seen.contains(e.key)) e.key: e.value,
+      });
+    }
+  }
+
+  Future<void> _loadKiln(int id, String path) async {
+    _setKiln(id, KilnLoad(path));
+    _loading++;
+    try {
+      final info = await engine.kilnLoad(id, path);
+      if (!_disposed && _kilnSent[id] == path) _setKiln(id, KilnLoad(path, info: info));
+    } on EngineException catch (e) {
+      if (!_disposed && _kilnSent[id] == path) _setKiln(id, KilnLoad(path, problem: e.message));
+    } finally {
+      _loading--;
+    }
+  }
+
+  void _setKiln(int id, KilnLoad? state) {
+    if (_disposed) return;
+    final next = {...kilns.value};
+    state == null ? next.remove(id) : next[id] = state;
+    kilns.value = Map.unmodifiable(next);
   }
 
   /// Inputs, record arm and monitoring.
@@ -546,3 +610,14 @@ final mixerMetersProvider = Provider<MixerMeters>((ref) {
   ref.onDispose(m.dispose);
   return m;
 });
+
+/// An amp modeler's model: loading, loaded ([info]) or refused ([problem]).
+@immutable
+class KilnLoad {
+  const KilnLoad(this.path, {this.info, this.problem});
+  final String path;
+  final KilnModelInfo? info;
+  final String? problem;
+
+  bool get loading => info == null && problem == null;
+}

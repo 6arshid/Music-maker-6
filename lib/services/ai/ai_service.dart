@@ -42,6 +42,20 @@ enum AiService {
     defaultModel: 'deepseek-v4-pro',
   ),
 
+  /// A model on this computer behind an OpenAI-compatible server (Ollama,
+  /// llama.cpp, LM Studio…). Its "key" is the server's address.
+  local(
+    label: 'Local model',
+    maker: 'This computer',
+    api: 'http://127.0.0.1:11434/v1',
+    keyPage: 'https://ollama.com/download',
+    defaultModel: 'llama3.2',
+    address: true,
+  ),
+
+  /// Built into the app: understands plain requests without any model.
+  builtin(label: 'Built-in', maker: 'Music Maker 6', api: '', keyPage: '', defaultModel: 'builtin', keyless: true),
+
   /// Speaks, sings and makes sounds, but has no model to talk with.
   elevenlabs(
     label: 'ElevenLabs',
@@ -61,6 +75,8 @@ enum AiService {
     required this.defaultModel,
     this.chats = true,
     this.speaks = false,
+    this.address = false,
+    this.keyless = false,
   });
 
   /// The name people know it by (the same in every language).
@@ -81,4 +97,13 @@ enum AiService {
 
   /// It also has voices for narration.
   final bool speaks;
+
+  /// What is kept as its key is the address of a server on this computer.
+  final bool address;
+
+  /// It needs no key at all.
+  final bool keyless;
+
+  /// It works without the internet.
+  bool get offline => address || keyless;
 }

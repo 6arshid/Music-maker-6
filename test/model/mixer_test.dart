@@ -239,7 +239,7 @@ void main() {
     FxParamSpec param(int kind, int index) => fxKindSpecs[kind].params[index];
 
     test('every kind has a unique name and table-ordered code', () {
-      expect(fxKindSpecs, hasLength(18));
+      expect(fxKindSpecs, hasLength(19));
       for (var k = 0; k < fxKindSpecs.length; k++) {
         expect(fxKindSpecs[k].code, k);
         expect(fxKindByName(fxKindSpecs[k].name), same(fxKindSpecs[k]));
@@ -247,7 +247,7 @@ void main() {
           expect(p.def, p.clamp(p.def), reason: '${fxKindSpecs[k].name}.${p.key} default is in range');
         }
       }
-      expect(fxKindSpecs.map((k) => k.name).toSet(), hasLength(18));
+      expect(fxKindSpecs.map((k) => k.name).toSet(), hasLength(19));
     });
 
     test('clamping snaps stepped values and rejects NaN', () {

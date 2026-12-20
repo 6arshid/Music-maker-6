@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../analysis/audio_tools_dialog.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/values.dart';
@@ -24,6 +25,7 @@ import '../../l10n/app_localizations.dart';
 import '../../model/arrange_tools.dart';
 import '../../model/project.dart';
 import '../../model/project_notifier.dart';
+import '../../model/sections.dart';
 import '../automation/automation_editor.dart';
 import '../automation/automation_state.dart' show midiLearnProvider;
 import '../browser/browser_actions.dart';
@@ -43,9 +45,11 @@ import '../workspace/panel_focus.dart';
 import '../workspace/spoken_names.dart';
 import '../workspace/workspace_state.dart';
 import 'audio_clip_window.dart';
+import 'comp_dialog.dart';
 import 'playlist_commands.dart';
 import 'playlist_painters.dart';
 import 'playlist_state.dart';
+import 'song_lanes_view.dart';
 import 'waveform_cache.dart';
 
 const double _headerWidth = 168;
@@ -143,6 +147,7 @@ class _Toolbar extends ConsumerWidget {
         : audioSourceName(l, ref.read(engineApiProvider), v.audioSource!);
     final keys = ref.watch(shortcutsProvider);
     final commands = PlaylistCommands(ref, l);
+    final lanes = lanesShown(v, ref.watch(projectProvider.select((p) => p.arrangement)));
     Widget gap([double w = Sp.x2]) => SizedBox(width: w);
     return SizedBox(
       height: 34,
@@ -211,6 +216,14 @@ class _Toolbar extends ConsumerWidget {
               selected: v.follow,
               hint: l.plFollowHint,
               onPressed: () => vn.set((x) => x.copyWith(follow: !x.follow)),
+            ),
+            gap(Sp.x1),
+            Mm6Button(
+              label: l.plLanes,
+              dense: true,
+              selected: lanes,
+              hint: l.plLanesHint,
+              onPressed: () => vn.set((x) => x.copyWith(lanes: !lanes)),
             ),
             gap(),
             ZoomButtons(onPressed: commands.run),
@@ -869,6 +882,7 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> with KeyMenu {
     final allMuted = targets.every((t) => t.muted);
     return [
       if (clip.isAudio) Mm6MenuEntry(label: l.plClipProperties, onSelected: () => openAudioClipWindow(ref, clip.id)),
+      if (clip.isAudio) Mm6MenuEntry(label: l.toolsMenu, onSelected: () => showAudioToolsDialog(context, clip.id)),
       if (clip.isAutomation)
         Mm6MenuEntry(label: l.playlistEditAutomation, onSelected: () => openAutomationEditor(ref, clip.id)),
       if (clip.isPattern) Mm6MenuEntry(label: l.plClipOpenPattern, onSelected: () => _openPattern(clip)),
@@ -921,6 +935,7 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> with KeyMenu {
     final songEnd = a.end == 0 ? 0 : snapCeil(a.end, bar);
     final labelStyle = context.type.xs.copyWith(fontSize: 10, fontWeight: FontWeight.w600, height: 1.1);
     final names = SpokenNames(l, settings, ts);
+    final showLanes = lanesShown(v, a);
     return SpokenArea(
       label: l.spokenClips,
       child: Focus(
@@ -941,6 +956,7 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> with KeyMenu {
                       border: Border(bottom: BorderSide(color: c.hairline)),
                     ),
                   ),
+                  if (showLanes) const SizedBox(height: songLanesHeight, child: SongLaneHeaders()),
                   Expanded(child: _TrackHeaders(maxScrollY: () => _maxScrollY)),
                 ],
               ),
@@ -951,6 +967,7 @@ class _PlaylistBodyState extends ConsumerState<PlaylistBody> with KeyMenu {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: _rulerHeight, child: _Ruler()),
+                  if (showLanes) const SizedBox(height: songLanesHeight, child: SongLanes()),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, box) {
@@ -1244,6 +1261,12 @@ class _TrackHeader extends ConsumerWidget {
     return [
       Mm6MenuEntry(label: l.plTrackRename, onSelected: () => _rename(context, ref)),
       Mm6MenuEntry(
+        label: l.plTrackTakes,
+        onSelected: ref.read(projectProvider).arrangement.clips.any((c) => c.trackId == t.id && c.isAudio)
+            ? () => showCompDialog(context, t.id)
+            : null,
+      ),
+      Mm6MenuEntry(
         label: l.plTrackColor,
         children: [
           for (var i = 0; i < c.palette.length; i++)
@@ -1452,6 +1475,7 @@ class _RulerState extends ConsumerState<_Ruler> {
         ? [
             Mm6MenuEntry(label: l.plMarkerRename, onSelected: () => _renameMarker(marker)),
             Mm6MenuEntry(label: l.plMarkerDelete, onSelected: () => _pn.deleteMarker(marker.id)),
+            ..._sectionEntries(l, marker),
           ]
         : [
             Mm6MenuEntry(label: l.plMarkerHere, onSelected: () => _pn.addMarker(tick)),
@@ -1468,6 +1492,64 @@ class _RulerState extends ConsumerState<_Ruler> {
           ];
     setState(() => _entries = entries);
     _menu.open(position: p);
+  }
+
+  /// Moving, copying and deleting the section that starts at [marker].
+  List<Mm6MenuEntry> _sectionEntries(L10n l, Marker marker) {
+    final ts = ref.read(transportProvider);
+    final a = ref.read(projectProvider).arrangement;
+    final all = sectionsOf(a, barTicks: ts.ticksPerBar);
+    final s = all.where((x) => x.marker.id == marker.id).firstOrNull;
+    if (s == null) return const [];
+    final tempo = ts.tempo;
+    final songEnd = all.isEmpty ? a.end : math.max(a.end, all.last.end);
+    final others = [
+      for (final o in all)
+        if (o.marker.id != marker.id) o,
+    ];
+    return [
+      Mm6MenuEntry(label: l.plSectionLoop, onSelected: () => _pn.setLoopRange(s.start, s.end)),
+      Mm6MenuEntry(
+        label: l.plSectionDuplicate,
+        onSelected: () => _pn.duplicateSection(s, tempo: tempo),
+      ),
+      Mm6MenuEntry(
+        label: l.plSectionCopyToEnd,
+        onSelected: () => _pn.copySection(s, songEnd, tempo: tempo),
+      ),
+      if (others.isNotEmpty)
+        Mm6MenuEntry(
+          label: l.plSectionCopyBefore,
+          children: [
+            for (final o in others)
+              Mm6MenuEntry(
+                label: o.marker.name,
+                onSelected: () => _pn.copySection(s, o.start, tempo: tempo),
+              ),
+          ],
+        ),
+      if (others.isNotEmpty)
+        Mm6MenuEntry(
+          label: l.plSectionMoveBefore,
+          children: [
+            for (final o in others)
+              if (o.start != s.end)
+                Mm6MenuEntry(
+                  label: o.marker.name,
+                  onSelected: () => _pn.moveSection(s, o.start, tempo: tempo),
+                ),
+          ],
+        ),
+      if (s.end < songEnd)
+        Mm6MenuEntry(
+          label: l.plSectionMoveToEnd,
+          onSelected: () => _pn.moveSection(s, songEnd, tempo: tempo),
+        ),
+      Mm6MenuEntry(
+        label: l.plSectionDelete,
+        onSelected: () => _pn.deleteSection(s, tempo: tempo),
+      ),
+    ];
   }
 
   void _onDown(PointerDownEvent e) {

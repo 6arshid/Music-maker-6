@@ -278,9 +278,11 @@ void main() {
     ),
   };
 
-  for (final s in AiService.values.where((s) => s.chats)) {
+  // The built-in assistant has no service (see offline_assistant_test).
+  for (final s in AiService.values.where((s) => s.chats && !s.keyless)) {
     test('${s.label}: talks, uses a tool, gets the result and ends', () async {
-      final (first, second) = turns[s]!;
+      // A local server speaks the same as DeepSeek.
+      final (first, second) = turns[s] ?? turns[AiService.deepseek]!;
       server.replies.addAll([first, second]);
       final chat = session(s, earlier: const [(byUser: true, text: 'Hello'), (byUser: false, text: 'Hi')])
         ..addUser('Make it slower');
@@ -303,9 +305,10 @@ void main() {
       final header = switch (s) {
         AiService.claude => asked.headers['x-api-key'],
         AiService.gemini => asked.headers['x-goog-api-key'],
+        AiService.local => asked.headers['authorization'],
         _ => asked.headers['authorization']!.replaceFirst('Bearer ', ''),
       };
-      expect(header, key);
+      expect(header, s.address ? isNull : key, reason: 'a server on this computer gets no key');
       expect('${asked.uri}', isNot(contains(key)), reason: 'a key in an address ends up in logs');
       expect(server.body(0)['stream'], isTrue);
       final again = server.seen[1].text;
@@ -322,7 +325,8 @@ void main() {
       server.replies.add(error(401, 'invalid_api_key', 'Incorrect API key provided: $key'));
       final wrong = await failure(client(s).models());
       expect(wrong.kind, AiErrorKind.unauthorized);
-      expect('$wrong', isNot(contains(key)), reason: 'never shown, not even by the service');
+      // A local server is given no key (its "key" is its address).
+      if (!s.address) expect('$wrong', isNot(contains(key)), reason: 'never shown, not even by the service');
 
       server.replies
         ..clear()

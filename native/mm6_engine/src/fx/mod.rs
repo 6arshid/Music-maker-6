@@ -19,6 +19,7 @@ mod ceiling;
 mod contour;
 mod dynamics;
 mod ember;
+pub mod kiln;
 mod modulation;
 mod mosaic;
 mod nave;
@@ -83,6 +84,10 @@ pub trait Effect: Send {
     }
     /// Sets a plugin's parameter `id` (ours go through `set_param`).
     fn set_plugin_param(&mut self, _id: u32, _value: f64) {}
+    /// The amp modeler behind this effect, which takes model files.
+    fn kiln(&mut self) -> Option<&mut kiln::Kiln> {
+        None
+    }
 }
 
 /// Length of the audio tap ring (frames, power of two).
@@ -230,6 +235,7 @@ pub fn build(kind: u8, sr: f32, params: &[f32; MAX_PARAMS]) -> Option<Box<dyn Ef
         kind::PRISM | kind::TRACE => Box::new(analyzers::PassThrough),
         kind::FORK => Box::new(analyzers::Fork::new(sr)),
         kind::TAME => Box::new(tame::Tame::new(sr)),
+        kind::KILN => Box::new(kiln::Kiln::new(sr)),
         _ => return None,
     };
     let count = specs::PARAMS[kind as usize].len();
@@ -296,6 +302,32 @@ impl FxUnit {
 
     pub fn set_plugin_param(&mut self, id: u32, value: f64) {
         self.effect.set_plugin_param(id, value);
+    }
+
+    /// The amp modeler in this slot, if it is one.
+    pub fn kiln(&mut self) -> Option<&mut kiln::Kiln> {
+        self.effect.kiln()
+    }
+
+    /// Gives an amp modeler its model (None: its built-in amp). Swaps at
+    /// once while the effect is not running, else crossfades. Models no
+    /// longer needed go to `sink`, or are collected later (see
+    /// `Kiln::take_retired`). False (and `model` to `sink`) when this is
+    /// not an amp modeler.
+    pub fn load_kiln(&mut self, model: Option<Box<kiln::ModelRuntime>>, sink: &mut dyn FnMut(Box<kiln::ModelRuntime>)) -> bool {
+        let immediate = !self.running;
+        match self.effect.kiln() {
+            Some(k) => {
+                k.load(model, immediate, sink);
+                true
+            }
+            None => {
+                if let Some(m) = model {
+                    sink(m);
+                }
+                false
+            }
+        }
     }
 
     pub fn param(&self, index: usize) -> f32 {

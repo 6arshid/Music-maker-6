@@ -37,16 +37,16 @@ import 'transport_state.dart';
 /// wider ones; a test sweeps all widths).
 enum _BarPart {
   /// CPU and memory.
-  stats(1326),
+  stats(1366),
 
   /// Also in the mixer; the theme is in the settings.
-  masterMeterAndTheme(1212),
+  masterMeterAndTheme(1252),
 
   /// The count-in is also in the Options menu.
-  tapAndCountIn(1140),
+  tapAndCountIn(1180),
 
   /// The menu bar, instead of one button with the same menus.
-  wholeMenu(1056);
+  wholeMenu(1096);
 
   const _BarPart(this.from);
   final double from;

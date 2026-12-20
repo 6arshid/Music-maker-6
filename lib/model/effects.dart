@@ -113,6 +113,7 @@ class EffectSlot {
     this.mix = 1,
     required this.params,
     this.plugin,
+    this.file,
   });
 
   /// A new effect of [kind] with default settings.
@@ -138,6 +139,20 @@ class EffectSlot {
 
   /// The plugin of a slot of kind [pluginFxKind].
   final PluginUse? plugin;
+
+  /// A file the effect runs (the amp modeler's .nam model); null for none.
+  final String? file;
+
+  /// The same effect with [path] as its file, or none.
+  EffectSlot withFile(String? path) => EffectSlot(
+    id: id,
+    kind: kind,
+    enabled: enabled,
+    mix: mix,
+    params: params,
+    plugin: plugin,
+    file: path == null || path.isEmpty ? null : path,
+  );
 
   /// A plugin describes itself while it runs: none of its parameters are
   /// in [FxKindSpec.params].
@@ -192,6 +207,7 @@ class EffectSlot {
     mix: mix ?? this.mix,
     params: params ?? this.params,
     plugin: plugin ?? this.plugin,
+    file: file,
   );
 
   FxSlotDto toDto(int slot) => FxSlotDto(
@@ -215,6 +231,7 @@ class EffectSlot {
       'plugin': p.toJson()
     else
       'params': {for (var k = 0; k < spec.params.length; k++) spec.params[k].key: v(k)},
+    'file': ?file,
   };
 
   /// null for an effect this version does not know.
@@ -234,6 +251,10 @@ class EffectSlot {
       enabled: enabled,
       mix: mix,
       params: List.unmodifiable([for (final p in spec.params) p.clamp((raw[p.key] as num?)?.toDouble() ?? p.def)]),
+      file: switch (j['file']) {
+        final String f when f.isNotEmpty => f,
+        _ => null,
+      },
     );
   }
 
@@ -245,8 +266,9 @@ class EffectSlot {
       enabled == other.enabled &&
       mix == other.mix &&
       plugin == other.plugin &&
+      file == other.file &&
       listEquals(params, other.params);
 
   @override
-  int get hashCode => Object.hash(id, kind, enabled, mix, plugin, Object.hashAll(params));
+  int get hashCode => Object.hash(id, kind, enabled, mix, plugin, file, Object.hashAll(params));
 }

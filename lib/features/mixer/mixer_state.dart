@@ -85,6 +85,7 @@ Size fxWindowSize(int kind) => switch (kind) {
   FxKind.prism => const Size(660, 380),
   FxKind.trace => const Size(540, 380),
   FxKind.fork => const Size(420, 320),
+  FxKind.kiln => const Size(640, 340),
   pluginFxKind => pluginFxWindow,
   _ => Size(math.max(360, 76.0 * math.min(7, fxKindSpecs[kind].params.length)) + 40, 280),
 };
@@ -99,6 +100,7 @@ Size fxEditorMinSize(int kind) => switch (kind) {
   FxKind.prism => const Size(460, 210),
   FxKind.trace => const Size(380, 210),
   FxKind.fork => const Size(300, 200),
+  FxKind.kiln => const Size(540, 250),
   _ => const Size(274, 144),
 };
 

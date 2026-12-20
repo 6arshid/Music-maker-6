@@ -11,9 +11,11 @@ import 'package:path/path.dart' as p;
 
 import '../core/fs.dart';
 import '../core/os.dart';
+import '../src/rust/api/analysis.dart' as analysis;
 import '../src/rust/api/audio.dart' as audio;
 import '../src/rust/api/engine.dart' as rust;
 import '../src/rust/api/export.dart' as xport;
+import '../src/rust/api/fx_models.dart' as models;
 import '../src/rust/api/instruments.dart' as inst;
 import '../src/rust/api/midi.dart' as midi;
 import '../src/rust/api/mixer.dart' as mixer;
@@ -182,6 +184,40 @@ abstract interface class EngineApi {
   /// wins over one still decoding. Throws [EngineException] when the
   /// file cannot be read. Files longer than three minutes preview their
   /// beginning (id `preview:<path>`).
+  // ---- analysis (offline, on a worker thread of the engine) ----
+
+  /// Tempo, key, chords, loudness and clipping of loaded sample [sampleId].
+  Future<analysis.AudioAnalysis> analyze(String sampleId);
+
+  /// Rebuilds the clipped stretches of [sampleId] into a new WAV at
+  /// [outPath], scaled to [targetPeakDb] (−1 dBFS when null).
+  Future<analysis.ClipRepairReport> repairClipping(String sampleId, String outPath, {double? targetPeakDb});
+
+  /// Notes heard in [sampleId]: [mode] 0 one voice, 1 chords, 2 drums.
+  Future<List<analysis.TranscribedNote>> transcribe(String sampleId, int mode);
+
+  /// Splits [sampleId] into stems (codes: 0 vocals, 1 drums, 2 bass,
+  /// 3 other, 4 kick, 5 snare, 6 hi-hat) written into [outDir].
+  Future<List<analysis.StemFile>> separate(String sampleId, String outDir, List<int> stems);
+
+  /// 0..1 of the separation running now.
+  double separationProgress();
+  void separationCancel();
+
+  // ---- amp models ----
+
+  /// Loads the .nam model at [path] into the amp modeler [effectId] (now or
+  /// when it is made). Throws [EngineException] for a file it cannot run.
+  Future<models.KilnModelInfo> kilnLoad(int effectId, String path);
+
+  /// The amp modeler [effectId] goes back to its built-in amp.
+  Future<void> kilnClear(int effectId);
+
+  /// Average level (dB per FFT bin) of a loaded sample, or of a file, in
+  /// the bands between [edgesHz].
+  Future<List<double>> bandLevels(String sampleId, List<double> edgesHz);
+  Future<List<double>> bandLevelsFile(String path, List<double> edgesHz);
+
   Future<samples.SampleInfo> previewSample(String source);
   void previewStop();
 
@@ -473,6 +509,49 @@ class RustEngineApi implements EngineApi {
   Future<Float32List> samplePeakLevel(String id, int level) => samples.samplePeakLevel(id: id, level: level);
   @override
   Future<void> prepareAudioVariant(String id) => samples.prepareAudioVariant(id: id);
+
+  Future<T> _analysis<T>(Future<T> Function() f) async {
+    if (!_ok) throw const EngineException('engine');
+    try {
+      return await f();
+    } on AnyhowException catch (e) {
+      throw EngineException(e.message);
+    }
+  }
+
+  @override
+  Future<analysis.AudioAnalysis> analyze(String sampleId) => _analysis(() => analysis.analyze(id: sampleId));
+  @override
+  Future<analysis.ClipRepairReport> repairClipping(String sampleId, String outPath, {double? targetPeakDb}) =>
+      _analysis(() => analysis.repairClipping(id: sampleId, outPath: outPath, targetPeakDb: targetPeakDb));
+  @override
+  Future<List<analysis.TranscribedNote>> transcribe(String sampleId, int mode) =>
+      _analysis(() => analysis.transcribe(id: sampleId, mode: mode));
+  @override
+  Future<List<analysis.StemFile>> separate(String sampleId, String outDir, List<int> stems) =>
+      _analysis(() => analysis.separate(id: sampleId, outDir: outDir, stems: Uint8List.fromList(stems)));
+  @override
+  double separationProgress() => _ok ? analysis.separationProgress() : 0;
+  @override
+  void separationCancel() {
+    if (_ok) analysis.separationCancel();
+  }
+
+  @override
+  Future<models.KilnModelInfo> kilnLoad(int effectId, String path) =>
+      _analysis(() => _withFile(path, () => models.kilnLoad(effectId: effectId, path: path)));
+  @override
+  Future<void> kilnClear(int effectId) async {
+    if (_ok) await models.kilnClear(effectId: effectId);
+  }
+
+  @override
+  Future<List<double>> bandLevels(String sampleId, List<double> edgesHz) =>
+      _analysis(() async => List<double>.from(await models.bandLevels(id: sampleId, edgesHz: edgesHz)));
+  @override
+  Future<List<double>> bandLevelsFile(String path, List<double> edgesHz) => _analysis(
+    () => _withFile(path, () async => List<double>.from(await models.bandLevelsFile(path: path, edgesHz: edgesHz))),
+  );
 
   @override
   Future<samples.SampleInfo> previewSample(String source) async {
@@ -1402,6 +1481,109 @@ class FakeEngineApi implements EngineApi {
 
   @override
   void closePluginWindow(String key) => pluginCalls.add('close:$key');
+
+  /// What [analyze] answers (a 120 BPM A minor song by default).
+  analysis.AudioAnalysis analysisResult = analysis.AudioAnalysis(
+    durationSec: 8,
+    bpm: 120,
+    bpmConfidence: 0.9,
+    firstBeatSec: 0,
+    keyRoot: 9,
+    keyMinor: true,
+    keyConfidence: 0.8,
+    key2Root: 0,
+    key2Minor: false,
+    chords: const [
+      analysis.ChordSpan(startSec: 0, endSec: 2, root: 9, quality: 2, name: 'Am'),
+      analysis.ChordSpan(startSec: 2, endSec: 4, root: 5, quality: 1, name: 'F'),
+      analysis.ChordSpan(startSec: 4, endSec: 6, root: 0, quality: 1, name: 'C'),
+      analysis.ChordSpan(startSec: 6, endSec: 8, root: 7, quality: 1, name: 'G'),
+    ],
+    peakDb: -0.1,
+    truePeakDb: 0.4,
+    rmsDb: -14,
+    lufs: -11,
+    clippedSamples: BigInt.zero,
+    clipRegions: const [],
+  );
+
+  /// What [transcribe] answers.
+  List<analysis.TranscribedNote> transcribed = const [
+    analysis.TranscribedNote(startSec: 0, lengthSec: 0.5, key: 57, velocity: 0.8),
+    analysis.TranscribedNote(startSec: 0.5, lengthSec: 0.5, key: 60, velocity: 0.7),
+  ];
+
+  /// Analysis calls, in order (`analyze:<id>`, `separate:<id>:<stems>` …).
+  final List<String> analysisCalls = [];
+
+  @override
+  Future<analysis.AudioAnalysis> analyze(String sampleId) async {
+    analysisCalls.add('analyze:$sampleId');
+    return analysisResult;
+  }
+
+  @override
+  Future<analysis.ClipRepairReport> repairClipping(String sampleId, String outPath, {double? targetPeakDb}) async {
+    analysisCalls.add('repair:$sampleId');
+    return analysis.ClipRepairReport(
+      repairedSamples: BigInt.from(120),
+      regions: 3,
+      gainDb: -1.2,
+      newPeakDb: targetPeakDb ?? -1,
+      path: outPath,
+    );
+  }
+
+  @override
+  Future<List<analysis.TranscribedNote>> transcribe(String sampleId, int mode) async {
+    analysisCalls.add('transcribe:$sampleId:$mode');
+    return transcribed;
+  }
+
+  @override
+  Future<List<analysis.StemFile>> separate(String sampleId, String outDir, List<int> stems) async {
+    analysisCalls.add('separate:$sampleId:${stems.join(',')}');
+    const names = ['Vocals', 'Drums', 'Bass', 'Other', 'Kick', 'Snare', 'Hi-hat'];
+    return [for (final k in stems) analysis.StemFile(kind: k, path: '$outDir/stem - ${names[k]}.wav', peakDb: -6)];
+  }
+
+  @override
+  double separationProgress() => 0;
+
+  @override
+  void separationCancel() => analysisCalls.add('cancel');
+
+  /// Model files that fail to load.
+  final Set<String> kilnFailures = {};
+
+  /// Amp model calls, in order (`load:<id>:<path>`, `clear:<id>`).
+  final List<String> kilnCalls = [];
+
+  /// Band levels returned by path or sample id; others are flat at -40 dB.
+  final Map<String, List<double>> bands = {};
+
+  @override
+  Future<models.KilnModelInfo> kilnLoad(int effectId, String path) async {
+    kilnCalls.add('load:$effectId:$path');
+    if (kilnFailures.contains(path)) throw const EngineException('not a model file');
+    return models.KilnModelInfo(
+      name: p.basenameWithoutExtension(path),
+      architecture: 'WaveNet',
+      sampleRate: 48000,
+      resampled: false,
+      params: BigInt.from(13802),
+    );
+  }
+
+  @override
+  Future<void> kilnClear(int effectId) async => kilnCalls.add('clear:$effectId');
+
+  @override
+  Future<List<double>> bandLevels(String sampleId, List<double> edgesHz) async =>
+      bands[sampleId] ?? List.filled(edgesHz.length - 1, -40);
+  @override
+  Future<List<double>> bandLevelsFile(String path, List<double> edgesHz) async =>
+      bands[path] ?? List.filled(edgesHz.length - 1, -40);
 
   /// What was previewed, in order (`stop` for every stop).
   final List<String> previews = [];

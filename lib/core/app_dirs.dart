@@ -24,12 +24,18 @@ class AppDirs {
   final String documents;
 
   String get autosave => p.join(support, 'Autosave');
+
+  /// The history of every project (Time Travel), one folder per project.
+  String get versions => p.join(support, 'Versions');
   String get templates => p.join(support, 'Templates');
   String get logs => p.join(support, 'Logs');
   String get media => p.join(cache, 'Media');
   String get projects => p.join(documents, 'Projects');
   String get exports => p.join(documents, 'Exports');
   String get recordings => p.join(documents, 'Recordings');
+
+  /// Parts and samples the generators rendered to audio (with their MIDI).
+  String get generated => p.join(documents, 'Generated');
 
   /// Files a web page was given from the visitor's computer.
   String get uploads => p.join(documents, 'Uploads');

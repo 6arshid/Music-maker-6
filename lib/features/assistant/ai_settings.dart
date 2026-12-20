@@ -17,7 +17,7 @@ import '../narration/narration_status.dart' show NarrationLed, NarrationTone, lt
 import '../settings/settings_dialog.dart';
 import 'ai_error_text.dart';
 import 'ai_prefs.dart';
-import 'assistant_panel.dart' show aiModelChoices;
+import 'assistant_panel.dart' show aiModelChoices, aiServiceName;
 import 'mcp_state.dart';
 
 /// Settings › AI · MCP: a key for each service, and the server that lets
@@ -70,6 +70,16 @@ class _ServiceKeyState extends ConsumerState<_ServiceKey> {
   AiService get _service => widget.service;
 
   @override
+  void initState() {
+    super.initState();
+    // An address is no secret: it stays in view, the usual one to start.
+    if (_service.address) {
+      final at = ref.read(aiPrefsProvider).keyOf(_service);
+      _key.text = at.isEmpty ? _service.api : at;
+    }
+  }
+
+  @override
   void dispose() {
     _key.dispose();
     super.dispose();
@@ -81,7 +91,7 @@ class _ServiceKeyState extends ConsumerState<_ServiceKey> {
     ref.read(aiPrefsProvider.notifier).setKey(_service, key);
     ref.read(aiKeyChecksProvider.notifier).check(_service);
     // It is not shown again.
-    _key.clear();
+    if (!_service.address) _key.clear();
   }
 
   @override
@@ -92,9 +102,10 @@ class _ServiceKeyState extends ConsumerState<_ServiceKey> {
     final s = ref.watch(settingsProvider);
     final (has, model) = ref.watch(aiPrefsProvider.select((p) => (p.hasKey(_service), p.modelOf(_service))));
     final check = ref.watch(aiKeyChecksProvider.select((x) => x[_service]));
-    final name = ltrPart(_service.label);
+    final name = ltrPart(aiServiceName(l, _service));
+    if (_service.keyless) return _builtin(context, l);
     final (text, tone) = !has
-        ? (l.aiKeyNone, NarrationTone.idle)
+        ? (_service.address ? l.aiLocalNone : l.aiKeyNone, NarrationTone.idle)
         : check == null
         ? (l.aiKeySaved, NarrationTone.idle)
         : check.checking
@@ -116,11 +127,13 @@ class _ServiceKeyState extends ConsumerState<_ServiceKey> {
               children: [
                 NarrationLed(tone),
                 const SizedBox(width: Sp.x2),
-                Text(_service.label, style: t.body.copyWith(color: c.text1)),
+                Text(aiServiceName(l, _service), style: t.body.copyWith(color: c.text1)),
                 const SizedBox(width: Sp.x2),
                 Expanded(
                   child: Text(
-                    !_service.chats
+                    _service.address
+                        ? l.aiLocalDoes
+                        : !_service.chats
                         ? l.aiKeyDoesSound
                         : _service.speaks
                         ? l.aiKeyDoesAll
@@ -141,10 +154,10 @@ class _ServiceKeyState extends ConsumerState<_ServiceKey> {
                   child: Mm6TextField(
                     controller: _key,
                     mono: true,
-                    obscureText: true,
+                    obscureText: !_service.address,
                     textDirection: TextDirection.ltr,
-                    hintText: has ? '••••••••••••' : 'API key',
-                    semanticLabel: l.aiKeyOf(name),
+                    hintText: _service.address ? _service.api : (has ? '••••••••••••' : 'API key'),
+                    semanticLabel: _service.address ? l.aiLocalAddressOf(name) : l.aiKeyOf(name),
                     onSubmitted: (_) => _save(),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -161,13 +174,18 @@ class _ServiceKeyState extends ConsumerState<_ServiceKey> {
                   )
                 else
                   Mm6Link(
-                    text: l.aiKeyGet,
+                    text: _service.address ? l.aiLocalGet : l.aiKeyGet,
                     style: t.sm,
                     onTap: () => ref.read(openLinkProvider)(Uri.parse(_service.keyPage)),
                   ),
               ],
             ),
             if (has && check?.error != null) _problem(context, aiErrorText(l, check!.error!, service: name)),
+            if (_service.address)
+              Padding(
+                padding: const EdgeInsets.only(top: Sp.x1),
+                child: Text(l.aiLocalNote, style: t.sm.copyWith(color: c.text3)),
+              ),
             if (has && _service.chats) ...[
               const SizedBox(height: Sp.x2),
               Row(
@@ -190,6 +208,46 @@ class _ServiceKeyState extends ConsumerState<_ServiceKey> {
                 ],
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The built-in assistant: nothing to set, always there.
+  Widget _builtin(BuildContext context, L10n l) {
+    final c = context.colors;
+    final t = context.type;
+    return SpokenGroup(
+      label: l.aiBuiltin,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: Sp.x2),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: c.hairline)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const NarrationLed(NarrationTone.good),
+                const SizedBox(width: Sp.x2),
+                Text(l.aiBuiltin, style: t.body.copyWith(color: c.text1)),
+                const SizedBox(width: Sp.x2),
+                Expanded(
+                  child: Text(
+                    l.aiBuiltinDoes,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.xs.copyWith(color: c.text3),
+                  ),
+                ),
+                const SizedBox(width: Sp.x2),
+                Text(l.aiBuiltinOn, style: t.sm.copyWith(color: c.text2)),
+              ],
+            ),
+            const SizedBox(height: Sp.x1),
+            Text(l.aiBuiltinNote, style: t.sm.copyWith(color: c.text3)),
           ],
         ),
       ),

@@ -17,6 +17,8 @@ use crate::dsp::stretch;
 use crate::engine::{Command, Engine, Garbage, InputRoute, TransportSnapshot, BLOCK};
 use crate::input::{self, Input};
 use crate::recorder::{RecorderConfig, RecorderShared};
+use crate::fx::kiln::nam::NamModel;
+use crate::fx::kiln::ModelRuntime;
 use crate::fx::{self, FxTap, FxUnit, FX_SLOTS, MAX_PARAMS};
 use crate::instruments::sf2::{self, PresetInfo, Sf2Runtime};
 use crate::instruments::{Instrument, SynthChange};
@@ -51,6 +53,8 @@ pub struct SlotMirror {
     pub tap: Arc<FxTap>,
     /// The plugin of a slot of kind `fx::PLUGIN`.
     pub plugin: Option<PluginRef>,
+    /// The model of an amp modeler (None: its built-in amp).
+    pub model: Option<Arc<NamModel>>,
 }
 
 /// Desired state of one slot, as the UI sends it.
@@ -124,7 +128,12 @@ impl MixerMirror {
 }
 
 fn build_unit(m: &SlotMirror, sr: u32) -> Option<Box<FxUnit>> {
-    FxUnit::new(m.id, m.kind, &m.params, m.enabled, m.mix, sr as f32, m.tap.clone()).map(Box::new)
+    let mut unit = FxUnit::new(m.id, m.kind, &m.params, m.enabled, m.mix, sr as f32, m.tap.clone()).map(Box::new)?;
+    if let Some(model) = &m.model {
+        // Built here, off the audio thread; nothing is displaced.
+        unit.load_kiln(Some(Box::new(ModelRuntime::new(model.clone(), sr as f32))), &mut |_| {});
+    }
+    Some(unit)
 }
 
 /// A plugin instance the project has.
@@ -179,6 +188,10 @@ pub struct Controller {
     /// None where no plugins are hosted (tests, until they ask for it).
     plugin_host: Option<Arc<PluginHost>>,
     plugins: HashMap<PluginKey, PluginMirror>,
+    /// Amp models by effect id, kept also before the effect exists (it
+    /// gets its model when a sync creates it) and after it is removed (so
+    /// undoing the removal brings the model back).
+    kiln_models: HashMap<u32, Arc<NamModel>>,
 }
 
 pub struct TelemetrySnapshot {
@@ -242,6 +255,7 @@ impl Controller {
             preview_gain: 1.0,
             plugin_host: None,
             plugins: HashMap::new(),
+            kiln_models: HashMap::new(),
         }
     }
 
@@ -787,6 +801,7 @@ impl Controller {
                         params: fx::sanitize_params(w.kind, &w.params),
                         tap: Arc::new(FxTap::new(fx::specs::VISUAL.get(w.kind as usize).copied().unwrap_or(false))),
                         plugin: w.plugin.clone(),
+                        model: if w.kind == fx::kind::KILN { self.kiln_models.get(&w.id).cloned() } else { None },
                     };
                     if let Some(p) = &m.plugin {
                         self.want_plugin(PluginKey::effect(m.id), p);
@@ -827,6 +842,67 @@ impl Controller {
         }
         if state.is_some() {
             self.send(Command::SetSlotState { insert: b, slot: i, enabled: w.enabled, mix });
+        }
+    }
+
+    // ---- amp models ---------------------------------------------------
+
+    /// Rate of the running engine.
+    pub fn engine_rate(&self) -> Option<u32> {
+        self.rate.filter(|_| self.tx.is_some())
+    }
+
+    /// Remembers `model` for the amp modeler `id` (None: back to its
+    /// built-in amp). Returns the engine rate when a running engine has
+    /// that effect: the caller then builds the model's runtime for that
+    /// rate (without holding the lock) and hands it to `kiln_place`.
+    pub fn kiln_attach(&mut self, id: u32, model: Option<Arc<NamModel>>) -> Option<u32> {
+        match &model {
+            Some(m) => self.kiln_models.insert(id, m.clone()),
+            None => self.kiln_models.remove(&id),
+        };
+        let mut found = false;
+        for m in self.mixer.slots.iter_mut().flatten().flatten().filter(|m| m.id == id && m.kind == fx::kind::KILN) {
+            m.model = model.clone();
+            found = true;
+        }
+        if found {
+            self.engine_rate()
+        } else {
+            None
+        }
+    }
+
+    /// Sends a runtime built for `model` at `sr` to the amp modeler `id`.
+    /// False (and the runtime is dropped here) when meanwhile the effect,
+    /// its model or the engine changed.
+    pub fn kiln_place(&mut self, id: u32, model: Option<&Arc<NamModel>>, runtime: Option<Box<ModelRuntime>>, sr: u32) -> bool {
+        if self.engine_rate() != Some(sr) {
+            return false;
+        }
+        let same = |a: &Option<Arc<NamModel>>| match (a, model) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        let found = self.mixer.slots.iter().enumerate().find_map(|(b, slots)| {
+            let s = slots.iter().position(|m| m.as_ref().is_some_and(|m| m.id == id && m.kind == fx::kind::KILN && same(&m.model)))?;
+            Some((b, s))
+        });
+        let Some((insert, slot)) = found else { return false };
+        self.send(Command::SetKilnModel { insert, slot, id, model: runtime });
+        true
+    }
+
+    /// Another project is opened: its effect ids may repeat the old
+    /// project's, so no amp modeler keeps a model.
+    pub fn forget_kiln_models(&mut self) {
+        let ids: Vec<u32> = self.kiln_models.keys().copied().collect();
+        self.kiln_models.clear();
+        for id in ids {
+            if let Some(sr) = self.kiln_attach(id, None) {
+                self.kiln_place(id, None, None, sr);
+            }
         }
     }
 

@@ -243,11 +243,10 @@ void main() {
       expect(ai.sessions.last.earlier, isEmpty);
     });
 
-    test('without a key there is nobody to ask', () async {
+    test('without a key of a model service the built-in assistant answers', () async {
       await start(const {'ai.elevenlabs.apiKey': 'e-key', 'ai.service': 'elevenlabs'});
-      expect(c.read(aiPrefsProvider).service, isNull, reason: 'it has voices, not answers');
-      expect(bot().send('Hi'), isFalse);
-      expect(chat().items, isEmpty);
+      expect(c.read(aiPrefsProvider).service, AiService.builtin, reason: 'ElevenLabs has voices, not answers');
+      expect(c.read(aiPrefsProvider).hasKey(AiService.builtin), isTrue);
     });
   });
 

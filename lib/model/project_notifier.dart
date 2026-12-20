@@ -9,10 +9,13 @@ import '../core/settings/app_settings.dart';
 import '../engine/engine_api.dart' show RecordedTake;
 import '../l10n/app_localizations.dart';
 import 'arrange_tools.dart';
+import 'comping.dart' as comping;
 import 'history.dart';
 import 'media.dart';
 import 'narration_mix.dart';
 import 'project.dart';
+import 'sections.dart' as sections;
+import 'sections.dart' show Section;
 
 /// Values a step can carry, edited in the step graph.
 enum StepLane { velocity, pan, pitch }
@@ -105,6 +108,10 @@ class ProjectNotifier extends Notifier<Project> {
   }
 
   void newProject() => replace(_localizedInitial());
+
+  /// Shows [p] without an undo step: hearing an old version, and coming
+  /// back from it.
+  void preview(Project p) => state = p;
 
   /// Points references to files that moved at their new place (missing
   /// path → found path), as one undo step.
@@ -898,6 +905,136 @@ class ProjectNotifier extends Notifier<Project> {
     return p.copyWith(arrangement: a.withMarkers(a.markers.where((m) => m.id != id)));
   });
 
+  // ---- playlist: sections ---------------------------------------------------
+
+  void duplicateSection(Section s, {required double tempo}) =>
+      edit(_l.histDuplicateSection, (p) => sections.duplicateSection(p, s, tempo: tempo));
+
+  void copySection(Section s, int at, {required double tempo}) =>
+      edit(_l.histCopySection, (p) => sections.copySection(p, s, math.max(0, at), tempo: tempo));
+
+  void moveSection(Section s, int at, {required double tempo}) =>
+      edit(_l.histMoveSection, (p) => sections.moveSection(p, s, math.max(0, at), tempo: tempo));
+
+  void deleteSection(Section s, {required double tempo}) =>
+      edit(_l.histDeleteSection, (p) => sections.deleteSection(p, s, tempo: tempo));
+
+  // ---- playlist: take lanes and comping -------------------------------------
+
+  /// Makes take [key] the one heard on [trackId] in [from, to).
+  void compTake(
+    int trackId,
+    String key,
+    int from,
+    int to, {
+    required double tempo,
+    double? Function(String sampleId)? secondsOfSample,
+    Object? mergeKey,
+  }) => edit(_l.histComp, (p) {
+    final q = comping.compRange(p, trackId, key, from, to, tempo: tempo, secondsOfSample: secondsOfSample);
+    return identical(q, p) ? p : comping.tidyTakes(q, trackId, tempo: tempo);
+  }, mergeKey: mergeKey);
+
+  // ---- playlist: chord track, lyrics, comments -----------------------------
+
+  int addChord(int tick, int length, int root, String quality, {int bass = -1}) {
+    final id = state.nextId;
+    edit(_l.histAddChord, (p) {
+      final a = p.arrangement;
+      final c = ChordEvent(
+        id: id,
+        tick: math.max(0, tick),
+        length: math.max(1, length),
+        root: root % 12,
+        quality: quality,
+        bass: bass,
+      );
+      return p.copyWith(arrangement: a.withChords([...a.chords, c]), nextId: p.nextId + 1);
+    });
+    return id;
+  }
+
+  /// Replaces the chords in [start, end) (whole song when [end] ≤ 0) with
+  /// [chords] (their ids are given here), as one step.
+  void setChords(List<ChordEvent> chords, {int start = 0, int end = 0, String? label}) =>
+      edit(label ?? _l.histSetChords, (p) {
+        final a = p.arrangement;
+        var next = p.nextId;
+        final kept = [
+          for (final c in a.chords)
+            if (end > start && (c.tick < start || c.tick >= end)) c,
+        ];
+        return p.copyWith(
+          arrangement: a.withChords([...kept, for (final c in chords) c.copyWith(id: next++)]),
+          nextId: next,
+        );
+      });
+
+  void updateChord(int id, ChordEvent Function(ChordEvent) f, {Object? mergeKey, String? label}) =>
+      edit(label ?? _l.histEditChord, (p) {
+        final a = p.arrangement;
+        if (!a.chords.any((c) => c.id == id)) return p;
+        return p.copyWith(arrangement: a.withChords([for (final c in a.chords) c.id == id ? f(c) : c]));
+      }, mergeKey: mergeKey);
+
+  void deleteChord(int id) => edit(_l.histDeleteChord, (p) {
+    final a = p.arrangement;
+    if (!a.chords.any((c) => c.id == id)) return p;
+    return p.copyWith(arrangement: a.withChords(a.chords.where((c) => c.id != id)));
+  });
+
+  int addLyric(int tick, int length, String text) {
+    final id = state.nextId;
+    edit(_l.histAddLyric, (p) {
+      final a = p.arrangement;
+      final c = LyricLine(id: id, tick: math.max(0, tick), length: math.max(1, length), text: text);
+      return p.copyWith(arrangement: a.withLyrics([...a.lyrics, c]), nextId: p.nextId + 1);
+    });
+    return id;
+  }
+
+  void updateLyric(int id, LyricLine Function(LyricLine) f, {Object? mergeKey, String? label}) =>
+      edit(label ?? _l.histEditLyric, (p) {
+        final a = p.arrangement;
+        if (!a.lyrics.any((c) => c.id == id)) return p;
+        return p.copyWith(arrangement: a.withLyrics([for (final c in a.lyrics) c.id == id ? f(c) : c]));
+      }, mergeKey: mergeKey);
+
+  void deleteLyric(int id) => edit(_l.histDeleteLyric, (p) {
+    final a = p.arrangement;
+    if (!a.lyrics.any((c) => c.id == id)) return p;
+    return p.copyWith(arrangement: a.withLyrics(a.lyrics.where((c) => c.id != id)));
+  });
+
+  int addComment(int tick, String text, {String author = ''}) {
+    final id = state.nextId;
+    edit(_l.histAddComment, (p) {
+      final a = p.arrangement;
+      final c = TimelineComment(
+        id: id,
+        tick: math.max(0, tick),
+        text: text,
+        author: author,
+        at: DateTime.now().toUtc().toIso8601String(),
+      );
+      return p.copyWith(arrangement: a.withComments([...a.comments, c]), nextId: p.nextId + 1);
+    });
+    return id;
+  }
+
+  void updateComment(int id, TimelineComment Function(TimelineComment) f, {Object? mergeKey, String? label}) =>
+      edit(label ?? _l.histEditComment, (p) {
+        final a = p.arrangement;
+        if (!a.comments.any((c) => c.id == id)) return p;
+        return p.copyWith(arrangement: a.withComments([for (final c in a.comments) c.id == id ? f(c) : c]));
+      }, mergeKey: mergeKey);
+
+  void deleteComment(int id) => edit(_l.histDeleteComment, (p) {
+    final a = p.arrangement;
+    if (!a.comments.any((c) => c.id == id)) return p;
+    return p.copyWith(arrangement: a.withComments(a.comments.where((c) => c.id != id)));
+  });
+
   /// Sets the loop range; an empty range (end ≤ start) loops the whole
   /// song.
   void setLoopRange(int start, int end, {Object? mergeKey}) => edit(_l.histLoopRange, (p) {
@@ -1193,8 +1330,13 @@ class ProjectNotifier extends Notifier<Project> {
   void resetEffect(int id) => _effect(
     _l.histEffectParam,
     id,
-    (fx) => fx.plugin != null ? fx : EffectSlot.create(fx.id, fx.kind).copyWith(enabled: fx.enabled, mix: fx.mix),
+    (fx) => fx.plugin != null
+        ? fx
+        : EffectSlot.create(fx.id, fx.kind).copyWith(enabled: fx.enabled, mix: fx.mix).withFile(fx.file),
   );
+
+  /// The file an effect runs (the amp modeler's model); null for none.
+  void setEffectFile(int id, String? path) => _effect(_l.histAmpModel, id, (fx) => fx.withFile(path));
 
   void moveChannel(int channelId, int delta) => moveChannels({channelId}, delta);
 

@@ -232,6 +232,18 @@ EFFECTS = [
         P("mode", "Mode", "حالت", 0, 0, 0, choices=[("Split band", "تفکیک باند"), ("Wide band", "پهن‌باند")]),
         P("listen", "Listen", "شنیدن باند", 0, 1, 0, kind="bool"),
     ]),
+    # Amp modeler: runs a loaded .nam model file, or a built-in amp
+    # (drive only acts on the built-in amp).
+    (18, "Kiln", "Amp modeler", "شبیه‌ساز آمپ", "color", set(), [
+        P("input", "Input", "ورودی", -24, 24, 0, unit="db"),
+        P("gate", "Gate", "گیت", -100, 0, -80, unit="db"),
+        P("drive", "Drive", "درایو", 0, 1, 0.5, unit="pct"),
+        P("bass", "Bass", "بم", -12, 12, 0, unit="db"),
+        P("mid", "Mid", "میانه", -12, 12, 0, unit="db"),
+        P("treble", "Treble", "زیر", -12, 12, 0, unit="db"),
+        P("output", "Output", "خروجی", -24, 24, 0, unit="db"),
+        MIX(1),
+    ]),
 ]
 
 

@@ -10231,6 +10231,1938 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Search'**
   String get phoneSearch;
+
+  /// No description provided for @histDuplicateSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate section'**
+  String get histDuplicateSection;
+
+  /// No description provided for @histCopySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy section'**
+  String get histCopySection;
+
+  /// No description provided for @histMoveSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Move section'**
+  String get histMoveSection;
+
+  /// No description provided for @histDeleteSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete section'**
+  String get histDeleteSection;
+
+  /// No description provided for @histAddChord.
+  ///
+  /// In en, this message translates to:
+  /// **'Add chord'**
+  String get histAddChord;
+
+  /// No description provided for @histSetChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Set chords'**
+  String get histSetChords;
+
+  /// No description provided for @histEditChord.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit chord'**
+  String get histEditChord;
+
+  /// No description provided for @histDeleteChord.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chord'**
+  String get histDeleteChord;
+
+  /// No description provided for @histAddLyric.
+  ///
+  /// In en, this message translates to:
+  /// **'Add lyrics'**
+  String get histAddLyric;
+
+  /// No description provided for @histEditLyric.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit lyrics'**
+  String get histEditLyric;
+
+  /// No description provided for @histDeleteLyric.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete lyrics'**
+  String get histDeleteLyric;
+
+  /// No description provided for @histAddComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add comment'**
+  String get histAddComment;
+
+  /// No description provided for @histEditComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit comment'**
+  String get histEditComment;
+
+  /// No description provided for @histDeleteComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete comment'**
+  String get histDeleteComment;
+
+  /// No description provided for @plSectionDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate section'**
+  String get plSectionDuplicate;
+
+  /// No description provided for @plSectionCopyToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy section to the end'**
+  String get plSectionCopyToEnd;
+
+  /// No description provided for @plSectionMoveBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Move section before'**
+  String get plSectionMoveBefore;
+
+  /// No description provided for @plSectionMoveToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Move section to the end'**
+  String get plSectionMoveToEnd;
+
+  /// No description provided for @plSectionCopyBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy section before'**
+  String get plSectionCopyBefore;
+
+  /// No description provided for @plSectionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete section'**
+  String get plSectionDelete;
+
+  /// No description provided for @plSectionLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop this section'**
+  String get plSectionLoop;
+
+  /// No description provided for @plSectionMenuHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A section runs from its marker to the next one. Moving or copying it takes every track, automation, chord, lyric and comment inside it.'**
+  String get plSectionMenuHint;
+
+  /// No description provided for @plLanes.
+  ///
+  /// In en, this message translates to:
+  /// **'Lanes'**
+  String get plLanes;
+
+  /// No description provided for @plLanesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide the chord track, the lyrics track and comments'**
+  String get plLanesHint;
+
+  /// No description provided for @laneChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get laneChords;
+
+  /// No description provided for @laneLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get laneLyrics;
+
+  /// No description provided for @laneComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get laneComments;
+
+  /// No description provided for @laneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-click to add, drag to move, right-click for more'**
+  String get laneHint;
+
+  /// No description provided for @chordAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord'**
+  String get chordAddTitle;
+
+  /// No description provided for @chordAddHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A chord symbol, for example Am7, F#, Bbmaj7, Dsus4 or C/E'**
+  String get chordAddHelp;
+
+  /// No description provided for @chordInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{text}\" is not a chord this app knows.'**
+  String chordInvalid(String text);
+
+  /// No description provided for @chordEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change chord…'**
+  String get chordEdit;
+
+  /// No description provided for @chordDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chord'**
+  String get chordDelete;
+
+  /// No description provided for @chordClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the chord track'**
+  String get chordClear;
+
+  /// No description provided for @lyricAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get lyricAddTitle;
+
+  /// No description provided for @lyricEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit lyrics…'**
+  String get lyricEdit;
+
+  /// No description provided for @lyricDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete lyrics'**
+  String get lyricDelete;
+
+  /// No description provided for @commentAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get commentAddTitle;
+
+  /// No description provided for @commentEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit comment…'**
+  String get commentEdit;
+
+  /// No description provided for @commentReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply…'**
+  String get commentReply;
+
+  /// No description provided for @commentResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as done'**
+  String get commentResolve;
+
+  /// No description provided for @commentReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open again'**
+  String get commentReopen;
+
+  /// No description provided for @commentDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete comment'**
+  String get commentDelete;
+
+  /// No description provided for @commentBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{author}: {text}'**
+  String commentBy(String author, String text);
+
+  /// No description provided for @laneAddChordHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Add chord here…'**
+  String get laneAddChordHere;
+
+  /// No description provided for @laneAddLyricHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Add lyrics here…'**
+  String get laneAddLyricHere;
+
+  /// No description provided for @laneAddCommentHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Add comment here…'**
+  String get laneAddCommentHere;
+
+  /// No description provided for @histRestoreVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore version'**
+  String get histRestoreVersion;
+
+  /// No description provided for @versionRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'The version is back. Undo takes the change back; later versions stay in the history.'**
+  String get versionRestored;
+
+  /// No description provided for @versionSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'(older version)'**
+  String get versionSuffix;
+
+  /// No description provided for @versionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version history'**
+  String get versionTitle;
+
+  /// No description provided for @menuVersionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Version history…'**
+  String get menuVersionHistory;
+
+  /// No description provided for @versionIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A version is kept at every save and every few minutes while you work. Listen to one, bring it back, or save it as a new project. Nothing later is deleted.'**
+  String get versionIntro;
+
+  /// No description provided for @versionUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This version could not be read.'**
+  String get versionUnreadable;
+
+  /// No description provided for @versionToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {time}'**
+  String versionToday(String time);
+
+  /// No description provided for @versionYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday {time}'**
+  String versionYesterday(String time);
+
+  /// No description provided for @versionKindSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get versionKindSaved;
+
+  /// No description provided for @versionKindAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get versionKindAuto;
+
+  /// No description provided for @versionKindRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored'**
+  String get versionKindRestored;
+
+  /// No description provided for @versionListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get versionListen;
+
+  /// No description provided for @versionStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening'**
+  String get versionStop;
+
+  /// No description provided for @versionRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get versionRestore;
+
+  /// No description provided for @versionSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as new project…'**
+  String get versionSaveAs;
+
+  /// No description provided for @versionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No versions yet.'**
+  String get versionNone;
+
+  /// No description provided for @versionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{bars} bars · {tracks} tracks · {channels} channels'**
+  String versionSummary(int bars, int tracks, int channels);
+
+  /// No description provided for @menuSetlists.
+  ///
+  /// In en, this message translates to:
+  /// **'Setlists…'**
+  String get menuSetlists;
+
+  /// No description provided for @menuNextSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Next song in the setlist'**
+  String get menuNextSong;
+
+  /// No description provided for @menuPreviousSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous song in the setlist'**
+  String get menuPreviousSong;
+
+  /// No description provided for @setlistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Setlists'**
+  String get setlistTitle;
+
+  /// No description provided for @setlistIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs in the order you play them, for rehearsing or a show. Open a song here; File › Next song goes on through the list.'**
+  String get setlistIntro;
+
+  /// No description provided for @setlistNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New setlist'**
+  String get setlistNew;
+
+  /// No description provided for @setlistDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'My setlist'**
+  String get setlistDefaultName;
+
+  /// No description provided for @setlistRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get setlistRename;
+
+  /// No description provided for @setlistDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get setlistDelete;
+
+  /// No description provided for @setlistDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the setlist \"{name}\"? The songs themselves stay.'**
+  String setlistDeleteMessage(String name);
+
+  /// No description provided for @setlistNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No setlists yet.'**
+  String get setlistNone;
+
+  /// No description provided for @setlistEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the projects of your songs.'**
+  String get setlistEmpty;
+
+  /// No description provided for @setlistAddSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add songs…'**
+  String get setlistAddSongs;
+
+  /// No description provided for @setlistRemoveSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get setlistRemoveSong;
+
+  /// No description provided for @setlistUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get setlistUp;
+
+  /// No description provided for @setlistDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get setlistDown;
+
+  /// No description provided for @setlistNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes…'**
+  String get setlistNotes;
+
+  /// No description provided for @setlistOpenSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Open song'**
+  String get setlistOpenSong;
+
+  /// No description provided for @setlistExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the setlist…'**
+  String get setlistExport;
+
+  /// No description provided for @setlistMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not there.'**
+  String get setlistMissing;
+
+  /// No description provided for @setlistSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs · {time}'**
+  String setlistSummary(int count, String time);
+
+  /// No description provided for @setlistExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting {n} of {count}: {title}'**
+  String setlistExporting(int n, int count, String title);
+
+  /// No description provided for @setlistExported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs exported, one file each.'**
+  String setlistExported(int count);
+
+  /// No description provided for @setlistExportedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs exported, one file each and all of them in {combined}.'**
+  String setlistExportedAll(int count, String combined);
+
+  /// No description provided for @setlistExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'These songs could not be exported: {names}'**
+  String setlistExportFailed(String names);
+
+  /// No description provided for @menuExportDawProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Export for other programs (DAWproject)…'**
+  String get menuExportDawProject;
+
+  /// No description provided for @dawExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing the DAWproject file…'**
+  String get dawExporting;
+
+  /// No description provided for @dawExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The DAWproject file could not be written'**
+  String get dawExportFailed;
+
+  /// No description provided for @dawExported.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is ready'**
+  String dawExported(String name);
+
+  /// No description provided for @dawExportedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it in Bitwig Studio, Studio One, Cubase or another program that reads DAWproject. Notes, audio clips, markers, tempo, levels and pan go over.'**
+  String get dawExportedBody;
+
+  /// No description provided for @dawNoteInstruments.
+  ///
+  /// In en, this message translates to:
+  /// **'The instruments of Music Maker 6 stay here: the tracks arrive with their notes, and you choose instruments in the other program. Export audio stems as well to keep the sound.'**
+  String get dawNoteInstruments;
+
+  /// No description provided for @dawNoteEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects in the mixer are not part of the file.'**
+  String get dawNoteEffects;
+
+  /// No description provided for @dawNoteAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation clips are not part of the file.'**
+  String get dawNoteAutomation;
+
+  /// No description provided for @dawNotePattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is on the playlist: place your patterns there to take them over.'**
+  String get dawNotePattern;
+
+  /// No description provided for @dawNoteBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'The built-in sound \"{name}\" on the playlist was left out (only files go over).'**
+  String dawNoteBuiltin(String name);
+
+  /// No description provided for @dawNotePitch.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\": the pitch shift was left out.'**
+  String dawNotePitch(String name);
+
+  /// No description provided for @dawNoteGain.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\": the clip gain was left out.'**
+  String dawNoteGain(String name);
+
+  /// No description provided for @dawNoteMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds that were not found: {names}'**
+  String dawNoteMissing(String names);
+
+  /// No description provided for @histComp.
+  ///
+  /// In en, this message translates to:
+  /// **'Comp takes'**
+  String get histComp;
+
+  /// No description provided for @plTrackTakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes and comping…'**
+  String get plTrackTakes;
+
+  /// No description provided for @compTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes: {track}'**
+  String compTitle(String track);
+
+  /// No description provided for @compIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every recording over this track is a lane. Drag across a lane to hear that take there; click a lane to use it for the part under the mouse. The top row shows what plays.'**
+  String get compIntro;
+
+  /// No description provided for @compNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This track has no recordings yet. Arm its insert in the mixer and record in song mode; each pass becomes a take.'**
+  String get compNone;
+
+  /// No description provided for @compResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Comp'**
+  String get compResult;
+
+  /// No description provided for @compPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get compPlay;
+
+  /// No description provided for @compStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get compStop;
+
+  /// No description provided for @presetCatBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get presetCatBass;
+
+  /// No description provided for @presetCatLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead'**
+  String get presetCatLead;
+
+  /// No description provided for @presetCatPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Pad'**
+  String get presetCatPad;
+
+  /// No description provided for @presetCatKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get presetCatKeys;
+
+  /// No description provided for @presetCatPluck.
+  ///
+  /// In en, this message translates to:
+  /// **'Pluck'**
+  String get presetCatPluck;
+
+  /// No description provided for @presetCatBrass.
+  ///
+  /// In en, this message translates to:
+  /// **'Brass'**
+  String get presetCatBrass;
+
+  /// No description provided for @presetCatStrings.
+  ///
+  /// In en, this message translates to:
+  /// **'Strings'**
+  String get presetCatStrings;
+
+  /// No description provided for @presetCatBells.
+  ///
+  /// In en, this message translates to:
+  /// **'Bells'**
+  String get presetCatBells;
+
+  /// No description provided for @presetCatOrganMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Organ'**
+  String get presetCatOrganMenu;
+
+  /// No description provided for @presetCatArp.
+  ///
+  /// In en, this message translates to:
+  /// **'Arp'**
+  String get presetCatArp;
+
+  /// No description provided for @presetCatPercussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Percussion'**
+  String get presetCatPercussion;
+
+  /// No description provided for @presetCatFx.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get presetCatFx;
+
+  /// No description provided for @presetInit.
+  ///
+  /// In en, this message translates to:
+  /// **'Init (blank)'**
+  String get presetInit;
+
+  /// No description provided for @genMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate a part or sample…'**
+  String get genMenu;
+
+  /// No description provided for @genTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get genTitle;
+
+  /// No description provided for @genModePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part'**
+  String get genModePart;
+
+  /// No description provided for @genModeSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample'**
+  String get genModeSample;
+
+  /// No description provided for @genIntroPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes a drum, bass, chord, melody or pad part in the song\'s key, tempo and chords. Made on this computer, no model needed.'**
+  String get genIntroPart;
+
+  /// No description provided for @genIntroSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes a one-shot or a loop from a description, in the song\'s key and tempo, with our synths and drums. A MIDI file is saved beside it.'**
+  String get genIntroSample;
+
+  /// No description provided for @genPromptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe it: a busy funk bass, a calm hip-hop beat…'**
+  String get genPromptHint;
+
+  /// No description provided for @genPromptRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the description'**
+  String get genPromptRead;
+
+  /// No description provided for @genRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrument'**
+  String get genRole;
+
+  /// No description provided for @genRoleDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums'**
+  String get genRoleDrums;
+
+  /// No description provided for @genRoleBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get genRoleBass;
+
+  /// No description provided for @genRoleChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get genRoleChords;
+
+  /// No description provided for @genRoleMelody.
+  ///
+  /// In en, this message translates to:
+  /// **'Melody'**
+  String get genRoleMelody;
+
+  /// No description provided for @genRolePad.
+  ///
+  /// In en, this message translates to:
+  /// **'Pad'**
+  String get genRolePad;
+
+  /// No description provided for @genStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get genStyle;
+
+  /// No description provided for @genMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the song'**
+  String get genMatch;
+
+  /// No description provided for @genMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Picks the instrument the song lacks, a style for its tempo, and its key and energy.'**
+  String get genMatchHint;
+
+  /// No description provided for @genKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get genKey;
+
+  /// No description provided for @genKeyDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in the song: {key}'**
+  String genKeyDetected(String key);
+
+  /// No description provided for @genKeyGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'The song has no notes yet: pick a key.'**
+  String get genKeyGuess;
+
+  /// No description provided for @genEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get genEnergy;
+
+  /// No description provided for @genCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get genCalm;
+
+  /// No description provided for @genMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get genMedium;
+
+  /// No description provided for @genBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get genBusy;
+
+  /// No description provided for @genRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Register'**
+  String get genRegister;
+
+  /// No description provided for @genLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get genLow;
+
+  /// No description provided for @genMid.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle'**
+  String get genMid;
+
+  /// No description provided for @genHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get genHigh;
+
+  /// No description provided for @genRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get genRange;
+
+  /// No description provided for @genRangeLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop range'**
+  String get genRangeLoop;
+
+  /// No description provided for @genRangeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Section: {name}'**
+  String genRangeSection(String name);
+
+  /// No description provided for @genRangeSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole song'**
+  String get genRangeSong;
+
+  /// No description provided for @genRangeBars.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} bars from the play position'**
+  String genRangeBars(int n);
+
+  /// No description provided for @genTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Onto'**
+  String get genTarget;
+
+  /// No description provided for @genTargetNew.
+  ///
+  /// In en, this message translates to:
+  /// **'A new track'**
+  String get genTargetNew;
+
+  /// No description provided for @genTargetReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace on {track}'**
+  String genTargetReplace(String track);
+
+  /// No description provided for @genOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'As'**
+  String get genOutput;
+
+  /// No description provided for @genOutputNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (MIDI)'**
+  String get genOutputNotes;
+
+  /// No description provided for @genOutputAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get genOutputAudio;
+
+  /// No description provided for @genWriteChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the chords into the chord track'**
+  String get genWriteChords;
+
+  /// No description provided for @genGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get genGenerate;
+
+  /// No description provided for @genAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Another take'**
+  String get genAgain;
+
+  /// No description provided for @genWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get genWorking;
+
+  /// No description provided for @genDonePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {name}, {bars} bars. Undo takes it away.'**
+  String genDonePart(String name, int bars);
+
+  /// No description provided for @genNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to play in that range.'**
+  String get genNothing;
+
+  /// No description provided for @genFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not make it: {error}'**
+  String genFailed(String error);
+
+  /// No description provided for @genKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get genKind;
+
+  /// No description provided for @genOneShot.
+  ///
+  /// In en, this message translates to:
+  /// **'One-shot'**
+  String get genOneShot;
+
+  /// No description provided for @genLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop'**
+  String get genLoop;
+
+  /// No description provided for @genBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bars'**
+  String get genBars;
+
+  /// No description provided for @genSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound: {name}'**
+  String genSound(String name);
+
+  /// No description provided for @genMakeSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the sample'**
+  String get genMakeSample;
+
+  /// No description provided for @genListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get genListen;
+
+  /// No description provided for @genAddToSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the song'**
+  String get genAddToSong;
+
+  /// No description provided for @genShowFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the file'**
+  String get genShowFile;
+
+  /// No description provided for @genSampleSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {name} (WAV and MIDI).'**
+  String genSampleSaved(String name);
+
+  /// No description provided for @genTempoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo {bpm} BPM, from the song.'**
+  String genTempoNote(String bpm);
+
+  /// No description provided for @histGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get histGenerate;
+
+  /// No description provided for @menuTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get menuTools;
+
+  /// No description provided for @mixMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix and master…'**
+  String get mixMenu;
+
+  /// No description provided for @mixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix and master'**
+  String get mixTitle;
+
+  /// No description provided for @mixIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-mix gives every part its own insert, EQ, compression, space and a measured level. Mastering puts a finishing chain on the master and drives it to a loudness target. Both are one undo step, and the effects stay editable.'**
+  String get mixIntro;
+
+  /// No description provided for @mixAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-mix'**
+  String get mixAuto;
+
+  /// No description provided for @mixStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get mixStyle;
+
+  /// No description provided for @mixRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix the song'**
+  String get mixRun;
+
+  /// No description provided for @mixReverbBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto reverb'**
+  String get mixReverbBus;
+
+  /// No description provided for @mixDelayBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto delay'**
+  String get mixDelayBus;
+
+  /// No description provided for @mixDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed {count} inserts.'**
+  String mixDone(int count);
+
+  /// No description provided for @mixNotMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'The levels could not be measured (no audio engine); routing, EQ, compression and sends were set.'**
+  String get mixNotMeasured;
+
+  /// No description provided for @mixLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({role}): {measured} → {target} LUFS'**
+  String mixLine(String name, String role, String measured, String target);
+
+  /// No description provided for @mixRoleKick.
+  ///
+  /// In en, this message translates to:
+  /// **'kick'**
+  String get mixRoleKick;
+
+  /// No description provided for @mixRoleSnare.
+  ///
+  /// In en, this message translates to:
+  /// **'snare'**
+  String get mixRoleSnare;
+
+  /// No description provided for @mixRoleHats.
+  ///
+  /// In en, this message translates to:
+  /// **'hats'**
+  String get mixRoleHats;
+
+  /// No description provided for @mixRolePerc.
+  ///
+  /// In en, this message translates to:
+  /// **'percussion'**
+  String get mixRolePerc;
+
+  /// No description provided for @mixRoleDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'drums'**
+  String get mixRoleDrums;
+
+  /// No description provided for @mixRoleBass.
+  ///
+  /// In en, this message translates to:
+  /// **'bass'**
+  String get mixRoleBass;
+
+  /// No description provided for @mixRoleKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'keys'**
+  String get mixRoleKeys;
+
+  /// No description provided for @mixRolePad.
+  ///
+  /// In en, this message translates to:
+  /// **'pad'**
+  String get mixRolePad;
+
+  /// No description provided for @mixRoleLead.
+  ///
+  /// In en, this message translates to:
+  /// **'lead'**
+  String get mixRoleLead;
+
+  /// No description provided for @mixRoleVocal.
+  ///
+  /// In en, this message translates to:
+  /// **'vocal'**
+  String get mixRoleVocal;
+
+  /// No description provided for @mixRoleAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'audio'**
+  String get mixRoleAudio;
+
+  /// No description provided for @masterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One-click mastering'**
+  String get masterTitle;
+
+  /// No description provided for @masterStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get masterStyle;
+
+  /// No description provided for @masterTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness'**
+  String get masterTarget;
+
+  /// No description provided for @masterTargetStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming (−14 LUFS)'**
+  String get masterTargetStreaming;
+
+  /// No description provided for @masterTargetLoud.
+  ///
+  /// In en, this message translates to:
+  /// **'Loud (−10 LUFS)'**
+  String get masterTargetLoud;
+
+  /// No description provided for @masterTargetClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Club (−8 LUFS)'**
+  String get masterTargetClub;
+
+  /// No description provided for @masterTargetPodcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcast (−16 LUFS)'**
+  String get masterTargetPodcast;
+
+  /// No description provided for @masterTargetDynamic.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic (−18 LUFS)'**
+  String get masterTargetDynamic;
+
+  /// No description provided for @masterRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Master the song'**
+  String get masterRun;
+
+  /// No description provided for @masterDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastered: {lufs} LUFS, true peak {peak} dBTP.'**
+  String masterDone(String lufs, String peak);
+
+  /// No description provided for @masterNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'The master needs four free effect slots in a row.'**
+  String get masterNoRoom;
+
+  /// No description provided for @masterSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'The song is silent: there is nothing to master.'**
+  String get masterSilent;
+
+  /// No description provided for @mixWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Rendering and measuring…'**
+  String get mixWorking;
+
+  /// No description provided for @histAutoMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-mix'**
+  String get histAutoMix;
+
+  /// No description provided for @histMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastering'**
+  String get histMaster;
+
+  /// No description provided for @autoMixNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to mix yet: no channel has notes and no track has audio.'**
+  String get autoMixNothing;
+
+  /// No description provided for @toolsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio tools…'**
+  String get toolsMenu;
+
+  /// No description provided for @toolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio tools'**
+  String get toolsTitle;
+
+  /// No description provided for @toolsWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get toolsWorking;
+
+  /// No description provided for @toolsAnalyzing.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening for tempo, key and chords…'**
+  String get toolsAnalyzing;
+
+  /// No description provided for @toolsListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing down the notes…'**
+  String get toolsListening;
+
+  /// No description provided for @toolsSeparating.
+  ///
+  /// In en, this message translates to:
+  /// **'Separating…'**
+  String get toolsSeparating;
+
+  /// No description provided for @toolsAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'What is in it'**
+  String get toolsAnalysis;
+
+  /// No description provided for @toolsTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo'**
+  String get toolsTempo;
+
+  /// No description provided for @toolsNoPulse.
+  ///
+  /// In en, this message translates to:
+  /// **'No steady beat'**
+  String get toolsNoPulse;
+
+  /// No description provided for @toolsOrKey.
+  ///
+  /// In en, this message translates to:
+  /// **'or {key}'**
+  String toolsOrKey(String key);
+
+  /// No description provided for @toolsChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get toolsChords;
+
+  /// No description provided for @toolsLoudness.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness'**
+  String get toolsLoudness;
+
+  /// No description provided for @toolsPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'peak'**
+  String get toolsPeak;
+
+  /// No description provided for @toolsTruePeak.
+  ///
+  /// In en, this message translates to:
+  /// **'true peak'**
+  String get toolsTruePeak;
+
+  /// No description provided for @toolsClipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipping'**
+  String get toolsClipping;
+
+  /// No description provided for @toolsNoClipping.
+  ///
+  /// In en, this message translates to:
+  /// **'None found'**
+  String get toolsNoClipping;
+
+  /// No description provided for @toolsClipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{samples} clipped samples in {regions} places'**
+  String toolsClipped(String samples, int regions);
+
+  /// No description provided for @toolsUseTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this tempo for the song'**
+  String get toolsUseTempo;
+
+  /// No description provided for @toolsWriteChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the chords into the chord track'**
+  String get toolsWriteChords;
+
+  /// No description provided for @toolsRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair the clipping'**
+  String get toolsRepair;
+
+  /// No description provided for @toolsTempoSet.
+  ///
+  /// In en, this message translates to:
+  /// **'The song is at {bpm} BPM now.'**
+  String toolsTempoSet(String bpm);
+
+  /// No description provided for @toolsNoChords.
+  ///
+  /// In en, this message translates to:
+  /// **'No chords were heard in the clip.'**
+  String get toolsNoChords;
+
+  /// No description provided for @toolsChordsWritten.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chords written.'**
+  String toolsChordsWritten(int count);
+
+  /// No description provided for @toolsRepaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaired {regions} places; the peak is {peak} dB. The clip plays the repaired copy (undo goes back).'**
+  String toolsRepaired(int regions, String peak);
+
+  /// No description provided for @toolsToMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio to MIDI'**
+  String get toolsToMidi;
+
+  /// No description provided for @toolsMidiMelody.
+  ///
+  /// In en, this message translates to:
+  /// **'Melody (one voice)'**
+  String get toolsMidiMelody;
+
+  /// No description provided for @toolsMidiChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords (several voices)'**
+  String get toolsMidiChords;
+
+  /// No description provided for @toolsMidiDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums'**
+  String get toolsMidiDrums;
+
+  /// No description provided for @toolsNoNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes were heard.'**
+  String get toolsNoNotes;
+
+  /// No description provided for @toolsMidiDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} notes on a new channel and track.'**
+  String toolsMidiDone(int count);
+
+  /// No description provided for @toolsStems.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate into stems'**
+  String get toolsStems;
+
+  /// No description provided for @toolsStemsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Works on this computer without a model, by sound type, register and panning: drums and bass come out well, vocals and instruments roughly. Each stem lands on its own track (solo and mute as usual); the original clip is muted.'**
+  String get toolsStemsNote;
+
+  /// No description provided for @toolsSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate'**
+  String get toolsSeparate;
+
+  /// No description provided for @toolsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get toolsCancel;
+
+  /// No description provided for @toolsStemsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} stems on new tracks.'**
+  String toolsStemsDone(int count);
+
+  /// No description provided for @stemVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals'**
+  String get stemVocals;
+
+  /// No description provided for @stemDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums'**
+  String get stemDrums;
+
+  /// No description provided for @stemBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get stemBass;
+
+  /// No description provided for @stemOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get stemOther;
+
+  /// No description provided for @stemKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Kick'**
+  String get stemKick;
+
+  /// No description provided for @stemSnare.
+  ///
+  /// In en, this message translates to:
+  /// **'Snare'**
+  String get stemSnare;
+
+  /// No description provided for @stemHats.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi-hat'**
+  String get stemHats;
+
+  /// No description provided for @histDetectChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords from audio'**
+  String get histDetectChords;
+
+  /// No description provided for @histAudioToMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio to MIDI'**
+  String get histAudioToMidi;
+
+  /// No description provided for @histSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate stems'**
+  String get histSeparate;
+
+  /// No description provided for @clipCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipping'**
+  String get clipCheckTitle;
+
+  /// No description provided for @clipCheckRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the song'**
+  String get clipCheckRun;
+
+  /// No description provided for @clipCheckRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair the clipped files'**
+  String get clipCheckRepair;
+
+  /// No description provided for @clipCheckNoMix.
+  ///
+  /// In en, this message translates to:
+  /// **'The mix could not be rendered (no audio engine).'**
+  String get clipCheckNoMix;
+
+  /// No description provided for @clipCheckMixClips.
+  ///
+  /// In en, this message translates to:
+  /// **'The mix goes over 0 dB (true peak {peak} dBTP): lower the master or master the song.'**
+  String clipCheckMixClips(String peak);
+
+  /// No description provided for @clipCheckMixOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The mix stays under 0 dB (true peak {peak} dBTP).'**
+  String clipCheckMixOk(String peak);
+
+  /// No description provided for @clipCheckFilesOk.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio file in the song is clipped.'**
+  String get clipCheckFilesOk;
+
+  /// No description provided for @clipCheckFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} clips play clipped audio (clipped samples):'**
+  String clipCheckFiles(int count);
+
+  /// No description provided for @clipCheckRepaired.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files repaired; their clips play the repaired copies.'**
+  String clipCheckRepaired(int count);
+
+  /// No description provided for @histRepairClipping.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair clipping'**
+  String get histRepairClipping;
+
+  /// No description provided for @toolsMenuSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio tools for the selected clip…'**
+  String get toolsMenuSelected;
+
+  /// No description provided for @toolsSelectClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an audio clip in the playlist first.'**
+  String get toolsSelectClip;
+
+  /// No description provided for @aiToolGeneratePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing a part'**
+  String get aiToolGeneratePart;
+
+  /// No description provided for @aiToolMakeSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Making a sample'**
+  String get aiToolMakeSample;
+
+  /// No description provided for @aiToolAutoMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixing the song'**
+  String get aiToolAutoMix;
+
+  /// No description provided for @aiToolMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastering the song'**
+  String get aiToolMaster;
+
+  /// No description provided for @aiToolAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to an audio clip'**
+  String get aiToolAnalyze;
+
+  /// No description provided for @aiToolToMidi.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing notes from audio'**
+  String get aiToolToMidi;
+
+  /// No description provided for @aiToolStems.
+  ///
+  /// In en, this message translates to:
+  /// **'Separating stems'**
+  String get aiToolStems;
+
+  /// No description provided for @aiToolHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking up help'**
+  String get aiToolHelp;
+
+  /// No description provided for @aiBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get aiBuiltin;
+
+  /// No description provided for @aiLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model'**
+  String get aiLocal;
+
+  /// No description provided for @aiBuiltinDoes.
+  ///
+  /// In en, this message translates to:
+  /// **'No model, no internet'**
+  String get aiBuiltinDoes;
+
+  /// No description provided for @aiLocalDoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on this computer'**
+  String get aiLocalDoes;
+
+  /// No description provided for @aiBuiltinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Always available. It understands plain requests in English and Persian, writes parts, makes samples, mixes, masters, analyses audio and answers how the app works, then offers the next step and waits for your yes. Nothing leaves this computer.'**
+  String get aiBuiltinNote;
+
+  /// No description provided for @aiBuiltinOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on'**
+  String get aiBuiltinOn;
+
+  /// No description provided for @aiLocalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The address of an OpenAI-compatible server on this computer, such as Ollama, llama.cpp or LM Studio. The app never installs one or downloads a model by itself; what you write stays on this computer.'**
+  String get aiLocalNote;
+
+  /// No description provided for @aiLocalAddressOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address of {name}'**
+  String aiLocalAddressOf(String name);
+
+  /// No description provided for @aiLocalGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Ollama'**
+  String get aiLocalGet;
+
+  /// No description provided for @aiLocalNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No address'**
+  String get aiLocalNone;
+
+  /// No description provided for @aiBuiltinWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'The built-in assistant answers: it works without a model or the internet and understands short requests. For free conversation, add a local model or a service key.'**
+  String get aiBuiltinWelcome;
+
+  /// No description provided for @aiBuiltinExample1.
+  ///
+  /// In en, this message translates to:
+  /// **'Add drums and a funk bass'**
+  String get aiBuiltinExample1;
+
+  /// No description provided for @aiBuiltinExample2.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix it lo-fi, then master for streaming'**
+  String get aiBuiltinExample2;
+
+  /// No description provided for @aiBuiltinExample3.
+  ///
+  /// In en, this message translates to:
+  /// **'How does comping work?'**
+  String get aiBuiltinExample3;
+
+  /// No description provided for @aiAddModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a model'**
+  String get aiAddModel;
+
+  /// No description provided for @kilnBuiltin.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in amp. Load a .nam model to play a captured amp or pedal.'**
+  String get kilnBuiltin;
+
+  /// No description provided for @kilnLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading {name}…'**
+  String kilnLoading(String name);
+
+  /// No description provided for @kilnModel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {kind} · {rate} kHz'**
+  String kilnModel(String name, String kind, String rate);
+
+  /// No description provided for @kilnResampled.
+  ///
+  /// In en, this message translates to:
+  /// **'converted to the engine rate'**
+  String get kilnResampled;
+
+  /// No description provided for @kilnProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not be loaded: {problem}'**
+  String kilnProblem(String name, String problem);
+
+  /// No description provided for @kilnLoadModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Load model…'**
+  String get kilnLoadModel;
+
+  /// No description provided for @kilnClearModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in amp'**
+  String get kilnClearModel;
+
+  /// No description provided for @kilnFileKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Amp models'**
+  String get kilnFileKind;
+
+  /// No description provided for @kilnTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone'**
+  String get kilnTone;
+
+  /// No description provided for @kilnToneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'clean, warm, tight metal, bright crunch…'**
+  String get kilnToneHint;
+
+  /// No description provided for @kilnToneApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get kilnToneApply;
+
+  /// No description provided for @kilnToneUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No tone words found. Try clean, crunch, metal, warm, bright, dark, tight or fat.'**
+  String get kilnToneUnknown;
+
+  /// No description provided for @kilnToneDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Set from: {words}'**
+  String kilnToneDone(String words);
+
+  /// No description provided for @kilnNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'The amp is set; the insert has no free slot after it for the EQ.'**
+  String get kilnNoRoom;
+
+  /// No description provided for @kilnMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match a reference…'**
+  String get kilnMatch;
+
+  /// No description provided for @kilnMatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to both…'**
+  String get kilnMatching;
+
+  /// No description provided for @kilnMatchDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The EQ after the amp now follows the reference.'**
+  String get kilnMatchDone;
+
+  /// No description provided for @kilnMatchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to compare: the track or the reference is silent.'**
+  String get kilnMatchNothing;
+
+  /// No description provided for @kilnMatchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The match did not work: {problem}'**
+  String kilnMatchFailed(String problem);
+
+  /// No description provided for @histAmpModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amp model'**
+  String get histAmpModel;
+
+  /// No description provided for @histAmpTone.
+  ///
+  /// In en, this message translates to:
+  /// **'Amp tone'**
+  String get histAmpTone;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

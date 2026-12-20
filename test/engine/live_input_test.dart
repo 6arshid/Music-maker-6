@@ -118,4 +118,32 @@ void main() {
     expect(live.recordingCount, 0);
     await finish(tester);
   });
+  testWidgets('several selected channels play and record the same notes', (tester) async {
+    await setUpContainer(tester);
+    final live = c.read(liveInputProvider);
+    c.read(rackViewProvider.notifier).select(1);
+    c.read(rackViewProvider.notifier).select(3, additive: true);
+    expect(c.read(liveTargetsProvider), [1, 3]);
+    expect(engine.midiTarget, 1);
+    c.read(transportProvider.notifier).toggleRecord();
+    await frame(tester, 0);
+    engine.calls.clear();
+    live.noteOn(60, 0.8, NoteSource.mouse);
+    expect(engine.calls, ['noteOn:1:60', 'noteOn:3:60']);
+    // A MIDI note already plays on the engine target; only the others are sent.
+    engine.midiController.add(const MidiEvent(kind: 1, data: 64, value: 0.5));
+    await tester.pump();
+    expect(engine.calls.last, 'noteOn:3:64');
+    await frame(tester, 480);
+    live.noteOff(60, NoteSource.mouse);
+    engine.midiController.add(const MidiEvent(kind: 0, data: 64, value: 0));
+    await tester.pump();
+    final p = c.read(projectProvider).pattern;
+    for (final ch in [1, 3]) {
+      expect(p.notesOf(ch).map((n) => n.key).toSet(), {60, 64}, reason: 'channel $ch');
+    }
+    c.read(projectProvider.notifier).undo();
+    expect(c.read(projectProvider).pattern.notesOf(3), isEmpty, reason: 'one undo step');
+    await finish(tester);
+  });
 }

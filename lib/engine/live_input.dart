@@ -16,12 +16,22 @@ import 'engine_sync.dart';
 /// Channel that live notes (MIDI, computer keyboard, on-screen keys) play
 /// and record into: the selected channel in the rack, else the first one.
 final liveTargetProvider = Provider<int?>((ref) {
+  final all = ref.watch(liveTargetsProvider);
+  return all.isEmpty ? null : all.first;
+});
+
+/// Every channel that live notes play and record into: all the channels
+/// selected in the rack (several are armed together and record the same
+/// performance), else the first one. The first is [liveTargetProvider].
+final liveTargetsProvider = Provider<List<int>>((ref) {
   final channels = ref.watch(projectProvider.select((p) => p.channels));
   final selected = ref.watch(rackViewProvider.select((v) => v.selected));
-  for (final c in channels) {
-    if (selected.contains(c.id)) return c.id;
-  }
-  return channels.isEmpty ? null : channels.first.id;
+  final out = [
+    for (final c in channels)
+      if (selected.contains(c.id)) c.id,
+  ];
+  if (out.isEmpty && channels.isNotEmpty) out.add(channels.first.id);
+  return List.unmodifiable(out);
 });
 
 /// Computer-keyboard piano: two rows of keys = two octaves.
@@ -129,9 +139,12 @@ class LiveInput {
   LiveInput(this.ref) {
     HardwareKeyboard.instance.addHandler(_onKey);
     _midiSub = ref.read(engineApiProvider).midiEvents().listen(_onMidi);
-    _targetSub = ref.listen<int?>(liveTargetProvider, (prev, next) {
-      if (_held.isNotEmpty || _recording.isNotEmpty) _releaseAll(prev);
-      ref.read(engineApiProvider).midiSetTarget(next);
+    _targetSub = ref.listen<List<int>>(liveTargetsProvider, (prev, next) {
+      if (_held.isNotEmpty || _recording.isNotEmpty) _releaseAll(prev ?? const []);
+      final first = next.firstOrNull;
+      if (prev?.firstOrNull != first || prev == null) {
+        ref.read(engineApiProvider).midiSetTarget(first);
+      }
     }, fireImmediately: true);
     _playSub = ref.listen<bool>(enginePlayingProvider, (prev, playing) {
       if (playing && prev != true) {
@@ -145,7 +158,7 @@ class LiveInput {
 
   final Ref ref;
   StreamSubscription<MidiEvent>? _midiSub;
-  ProviderSubscription<int?>? _targetSub;
+  ProviderSubscription<List<int>>? _targetSub;
   ProviderSubscription<bool>? _playSub;
 
   /// key → source that holds it.
@@ -179,11 +192,15 @@ class LiveInput {
   /// Plays [key] on the live target (MIDI notes are already playing in the
   /// engine; pass [sendToEngine] false for those).
   void noteOn(int key, double velocity, NoteSource source, {bool sendToEngine = true}) {
-    final target = ref.read(liveTargetProvider);
+    final targets = ref.read(liveTargetsProvider);
+    final target = targets.firstOrNull;
     if (target == null || key < 0 || key > 127) return;
-    if (sendToEngine) {
-      if (_held.containsKey(key)) ref.read(engineApiProvider).noteOff(target, key);
-      ref.read(engineApiProvider).noteOn(target, key, velocity);
+    final engine = ref.read(engineApiProvider);
+    // The engine plays MIDI into the first target itself; the others are
+    // played from here.
+    for (final t in sendToEngine ? targets : targets.skip(1)) {
+      if (_held.containsKey(key)) engine.noteOff(t, key);
+      engine.noteOn(t, key, velocity);
     }
     _held[key] = source;
     _publish();
@@ -193,11 +210,18 @@ class LiveInput {
   void noteOff(int key, NoteSource source, {bool sendToEngine = true}) {
     if (_held[key] != source) return;
     _held.remove(key);
-    final target = ref.read(liveTargetProvider);
-    if (target != null && sendToEngine) ref.read(engineApiProvider).noteOff(target, key);
+    final targets = ref.read(liveTargetsProvider);
+    final engine = ref.read(engineApiProvider);
+    for (final t in sendToEngine ? targets : targets.skip(1)) {
+      engine.noteOff(t, key);
+    }
     _publish();
     final rec = _recording.remove(key);
-    if (rec != null && target != null) _commit(target, key, rec.$1, rec.$2, _position);
+    if (rec != null) {
+      for (final t in targets) {
+        _commit(t, key, rec.$1, rec.$2, _position);
+      }
+    }
   }
 
   void releaseSource(NoteSource source) {
@@ -207,10 +231,14 @@ class LiveInput {
     if (source == NoteSource.keyboard) _keyboardHeld.clear();
   }
 
-  void _releaseAll(int? channel) {
+  void _releaseAll(List<int> channels) {
     final engine = ref.read(engineApiProvider);
     for (final k in _held.keys) {
-      if (channel != null && _held[k] != NoteSource.midi) engine.noteOff(channel, k);
+      for (final (i, channel) in channels.indexed) {
+        // The engine releases MIDI notes on its own target (the first).
+        if (i == 0 && _held[k] == NoteSource.midi) continue;
+        engine.noteOff(channel, k);
+      }
     }
     _held.clear();
     _keyboardHeld.clear();
@@ -235,9 +263,8 @@ class LiveInput {
   }
 
   void _flushRecording() {
-    final target = ref.read(liveTargetProvider);
     final end = _position;
-    if (target != null) {
+    for (final target in ref.read(liveTargetsProvider)) {
       for (final e in _recording.entries) {
         _commit(target, e.key, e.value.$1, e.value.$2, end);
       }

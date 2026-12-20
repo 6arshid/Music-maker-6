@@ -2,7 +2,7 @@
 //! by hand: change the table and run the script, which also writes the
 //! Dart side (lib/model/fx_specs.g.dart).
 
-pub const NUM_KINDS: usize = 18;
+pub const NUM_KINDS: usize = 19;
 pub const MAX_PARAMS: usize = 64;
 
 /// 0 continuous, 1 integer, 2 toggle, 3 choice (integer index).
@@ -48,6 +48,7 @@ pub mod kind {
     pub const TRACE: u8 = 15;
     pub const FORK: u8 = 16;
     pub const TAME: u8 = 17;
+    pub const KILN: u8 = 18;
 }
 
 /// Names, for diagnostics only (the UI has its own labels).
@@ -70,6 +71,7 @@ pub const NAMES: [&str; NUM_KINDS] = [
     "Trace",
     "Fork",
     "Tame",
+    "Kiln",
 ];
 
 /// Kinds with a sidechain input.
@@ -88,6 +90,7 @@ pub const SIDECHAIN: [bool; NUM_KINDS] = [
     false,
     false,
     true,
+    false,
     false,
     false,
     false,
@@ -113,6 +116,7 @@ pub const VISUAL: [bool; NUM_KINDS] = [
     true,
     true,
     true,
+    false,
     false,
 ];
 
@@ -320,6 +324,16 @@ pub static PARAMS: [&[ParamRange]; NUM_KINDS] = [
         p(0.0, 1.0, 0.0, 3), // mode
         p(0.0, 1.0, 0.0, 2), // listen
     ],
+    &[
+        p(-24.0, 24.0, 0.0, 0), // input
+        p(-100.0, 0.0, -80.0, 0), // gate
+        p(0.0, 1.0, 0.5, 0), // drive
+        p(-12.0, 12.0, 0.0, 0), // bass
+        p(-12.0, 12.0, 0.0, 0), // mid
+        p(-12.0, 12.0, 0.0, 0), // treble
+        p(-24.0, 24.0, 0.0, 0), // output
+        p(0.0, 1.0, 1.0, 0), // mix
+    ],
 ];
 
 pub mod contour {
@@ -501,4 +515,15 @@ pub mod tame {
     pub const RANGE: usize = 2;
     pub const MODE: usize = 3;
     pub const LISTEN: usize = 4;
+}
+
+pub mod kiln {
+    pub const INPUT: usize = 0;
+    pub const GATE: usize = 1;
+    pub const DRIVE: usize = 2;
+    pub const BASS: usize = 3;
+    pub const MID: usize = 4;
+    pub const TREBLE: usize = 5;
+    pub const OUTPUT: usize = 6;
+    pub const MIX: usize = 7;
 }

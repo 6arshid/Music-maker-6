@@ -23,6 +23,7 @@ pub mod fx;
 pub mod input;
 pub mod instruments;
 pub mod midi;
+pub mod mir;
 pub mod mixer;
 pub mod plugins;
 mod frb_generated;

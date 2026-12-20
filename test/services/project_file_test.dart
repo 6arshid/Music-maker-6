@@ -75,6 +75,27 @@ void main() {
     expect(upper.arrangement.clips.single.sampleId, startsWith('FILE:'));
   });
 
+  test('an amp model goes into the project file and comes back with it', () {
+    final model = file('amps/Plexi.nam', utf8.encode('{"version":"0.5.4"}'));
+    final base = Project.initial();
+    final amp = EffectSlot.create(base.nextId, FxKind.kiln).withFile(model);
+    final project = base.copyWith(
+      mixer: base.mixer.update(1, (x) => x.withSlot(0, amp)),
+      nextId: base.nextId + 1,
+    );
+    expect(project.mediaFiles, {model: MediaKind.ampModel});
+    final path = p.join(tmp.path, 'amp.mm6');
+    expect(saveProjectFileSync(path, project, const SongSettings()).embedded, 1);
+    // The model moves away: the project still has it.
+    File(model).deleteSync();
+    final opened = openProjectFileSync(path, mediaDir: media);
+    final back = opened.project.mixer.effect(amp.id)!.file!;
+    expect(back, isNot(model));
+    expect(p.basename(back), 'Plexi.nam');
+    expect(File(back).readAsStringSync(), '{"version":"0.5.4"}');
+    expect(opened.missing, isEmpty);
+  });
+
   test('a saved project opens with its files extracted and the same content', () async {
     final project = sampleProject();
     const song = SongSettings(tempo: 97.5, beatsPerBar: 3, beatUnit: 8, songMode: true);

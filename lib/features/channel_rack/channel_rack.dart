@@ -35,6 +35,7 @@ import '../browser/browser_drop.dart';
 import '../transport/transport_state.dart';
 import '../instruments/channel_window.dart';
 import '../instruments/instrument_editor.dart';
+import '../instruments/preset_menu.dart';
 import '../mixer/mixer_state.dart' show insertName;
 import '../plugins/plugin_menu.dart';
 import '../plugins/plugin_state.dart';
@@ -490,24 +491,19 @@ List<Mm6MenuEntry> _addChannelEntries(BuildContext context, WidgetRef ref, {int?
   return [
     Mm6MenuEntry(
       label: l.instTrio,
-      children: [
-        for (final p in trioPresets)
-          Mm6MenuEntry(
-            label: p.name,
-            onSelected: () => addInstrument(Instrument.trio(p.values, p.name), p.name == 'Init' ? l.instTrio : p.name),
-          ),
-      ],
+      children: presetMenuEntries(
+        context,
+        orbit: false,
+        onPick: (p) => addInstrument(Instrument.trio(p.values, p.name), p.name == 'Init' ? l.instTrio : p.name),
+      ),
     ),
     Mm6MenuEntry(
       label: l.instOrbit,
-      children: [
-        for (final p in orbitPresets)
-          Mm6MenuEntry(
-            label: p.name,
-            onSelected: () =>
-                addInstrument(Instrument.orbit(p.values, p.name), p.name == 'Init' ? l.instOrbit : p.name),
-          ),
-      ],
+      children: presetMenuEntries(
+        context,
+        orbit: true,
+        onPick: (p) => addInstrument(Instrument.orbit(p.values, p.name), p.name == 'Init' ? l.instOrbit : p.name),
+      ),
     ),
     Mm6MenuEntry(label: l.instKit, onSelected: () => addInstrument(Instrument.kit(), l.instKit)),
     Mm6MenuEntry(

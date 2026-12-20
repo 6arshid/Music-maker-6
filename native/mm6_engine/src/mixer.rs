@@ -11,6 +11,7 @@ use crate::dsp::align::Line;
 use crate::dsp::smooth::Smoothed;
 use crate::dsp::{pan_gains, sanitize, volume_to_gain};
 use crate::engine::BLOCK;
+use crate::fx::kiln::ModelRuntime;
 use crate::fx::{FxContext, FxUnit, FX_SLOTS};
 use crate::song::{InsertParams, NUM_INSERTS};
 use crate::telemetry::Telemetry;
@@ -295,6 +296,8 @@ pub struct Mixer {
     meter_frames: usize,
     taps: Option<Box<StemTaps>>,
     compensation: Box<Compensation>,
+    /// An amp modeler is switching models (or has one to hand back).
+    kiln_busy: bool,
 }
 
 impl Mixer {
@@ -323,6 +326,7 @@ impl Mixer {
             meter_frames: 0,
             taps: None,
             compensation: init.compensation,
+            kiln_busy: false,
         };
         for (b, s, unit) in init.units {
             if b < NUM_INSERTS && s < FX_SLOTS {
@@ -477,6 +481,44 @@ impl Mixer {
         } else {
             unit
         }
+    }
+
+    /// Gives the amp modeler `id` in slot (b, s) its model (None: its
+    /// built-in amp). Models that are no longer needed (or that find no
+    /// such effect) go to `sink`; the old model of a crossfade is handed
+    /// over later by `collect_kiln`.
+    pub fn set_kiln_model(&mut self, b: usize, s: usize, id: u32, model: Option<Box<ModelRuntime>>, sink: &mut dyn FnMut(Box<ModelRuntime>)) {
+        match self.slots.get_mut(b).and_then(|x| x.get_mut(s)).and_then(|u| u.as_mut()).filter(|u| u.id == id) {
+            Some(u) => {
+                if u.load_kiln(model, sink) {
+                    self.kiln_busy = true;
+                    self.idle[b] = 0;
+                }
+            }
+            None => {
+                if let Some(m) = model {
+                    sink(m);
+                }
+            }
+        }
+    }
+
+    /// Hands models that amp modelers switched away from to `sink`. Cheap
+    /// when no switch is under way.
+    pub fn collect_kiln(&mut self, sink: &mut dyn FnMut(Box<ModelRuntime>)) {
+        if !self.kiln_busy {
+            return;
+        }
+        let mut busy = false;
+        for u in self.slots.iter_mut().flatten().flatten() {
+            if let Some(k) = u.kiln() {
+                while let Some(m) = k.take_retired() {
+                    sink(m);
+                }
+                busy |= k.busy();
+            }
+        }
+        self.kiln_busy = busy;
     }
 
     /// Reorders the slots of insert `b`: slot i receives old slot `perm[i]`.

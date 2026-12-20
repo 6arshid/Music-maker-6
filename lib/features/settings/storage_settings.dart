@@ -52,6 +52,7 @@ StorageQuery storageQuery(WidgetRef ref) {
     media: dirs.media,
     narration: dirs.narration,
     autosave: dirs.autosave,
+    versions: dirs.versions,
     ownSession: ref.read(autosaveProvider).session,
     used: used,
     keepWithin: [

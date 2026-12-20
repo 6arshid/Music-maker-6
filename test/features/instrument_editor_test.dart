@@ -51,6 +51,9 @@ void main() {
     final id = await pumpEditor(tester, Instrument.trio());
     await tester.tap(find.text('Edited'));
     await tester.pumpAndSettle();
+    // The factory library is in families; Acid Line is a bass.
+    await tester.tap(find.textContaining('Bass  ').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Acid Line').last);
     await tester.pumpAndSettle();
     expect(inst(id).patchName, 'Acid Line');

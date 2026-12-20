@@ -21,6 +21,58 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | MSIX package for the Microsoft Store (asked for by the user) | **done** |
 | Signed app bundle for Google Play (asked for by the user) | **done** |
 | The app in a web browser (asked for by the user) | **done** |
+| Studio features list: generate, mix, master, analyse, offline assistant, amp models (asked for by the user) | **done** (models that need training or large downloads: next stage) |
+
+---
+
+## Studio features list — 2026-12-20
+
+Asked for by the user: a list of 15 feature areas, checked first (exists / partial / missing), then the missing and partial ones added. Everything must stay offline, in both languages and both themes, without changing the look. The user chose **features without downloaded models first**; heavy models (Demucs, MusicGen, RVC, Basic Pitch) are a separate stage that waits for the user's yes.
+
+### Built
+- **Song lanes** (`model/song_lanes.dart`, `playlist/song_lanes_view.dart`): a chord track, a lyrics track and timeline comments above the playlist (Lanes button); chords also come from audio (below).
+- **Sections** (`model/sections.dart`): the stretches between markers are sections, which can be moved, copied or deleted as a whole (clips, automation, chords, lyrics).
+- **Unlimited undo**: the 500-step limit is gone (`History(limit: 0)`).
+- **Version history** (`project/versions.dart`, `version_history_dialog.dart`): a version at every save and every few minutes; listen to one, bring it back (one undo step, later versions stay), or save it as a new project. File › History….
+- **Setlists** (`features/setlist/`): songs in order with notes, exported all at once (mix, stems, MIDI per song). File › Setlists….
+- **DAWproject export** (`services/export/dawproject_writer.dart`): tracks, clips, notes, audio, tempo, markers.
+- **Take lanes and comping** (`model/comping.dart`, `playlist/comp_dialog.dart`): each recording pass over a track is a take; drag across a lane to use that take there.
+- **Several MIDI channels at once**: every selected rack channel plays and records what the keyboard plays.
+- **319 factory presets** (`model/preset_library.dart`): 177 for Trio and 142 for Orbit in 12 families, built from the factory patches with modifiers (Dark, Bright, Wide…); variations that change nothing are left out. The add menu and the editor's preset menu show them by family.
+- **Part generator** (`model/part_maker.dart`, `music_theory.dart`, `part_place.dart`, `generate/`): drums, bass, chords, melody and pad in 58 styles; the key comes from the chord track or the notes, chords from the chord track or a progression; a prompt in English or Persian; Match picks a style for the tempo and what the song has; a range (loop, a section, the song, 4/8/16 bars); a new track or replacing a section of one (another take = another seed); notes, or audio rendered by the engine. Tools › Generate….
+- **Sample maker** (`model/sample_maker.dart`): a one-shot or a loop from a description, in the song's key and tempo, made by the built-in synths and drums; saved as WAV and MIDI under Documents/Music Maker 6/Generated and added to the song.
+- **Auto-mix** (`model/automix.dart`, `mixing/`): 20 styles; each source gets its own insert with EQ and compression, reverb and delay buses, panning and width; levels come from a measured render (BS.1770 loudness, `services/loudness.dart`). One undo step.
+- **Mastering** (`model/mastering.dart`): 6 styles and 5 targets (streaming −14, loud −10, club −8, podcast −16, dynamic −18 LUFS); a chain on the master driven until the measured mix is on target (true peak checked). Tools › Mix and master….
+- **Audio analysis in the engine** (`native/.../mir/`, `api/analysis.rs`): tempo, key (with a second guess), chords, loudness, true peak and clipping of an audio clip; repairing clipped stretches into a new file; audio to MIDI (melody, chords or drums); stems without a model (vocals, drums, bass, other; kick, snare, hi-hat) by signal processing. In the playlist: right-click an audio clip › Audio tools…, or Tools › Audio tools for the selected clip.
+- **Kiln, an amp modeler** (effect kind 18; `fx/kiln/`, `api/fx_models.rs`, `mixer/kiln_editor.dart`): plays `.nam` files (WaveNet, LSTM, linear) at any engine rate (resampled when needed), or a built-in amp without a file. The model file is kept in the project file like samples (`media.dart`), loaded again when a project opens, and swapped with a 20 ms crossfade, without allocating in the audio thread (tested with a counting allocator). **Tone** sets the amp and an EQ after it from words in English or Persian (`model/amp_tone.dart`); **Match a reference** compares the band levels of a recording and of the track (`band_levels` in the engine) and moves that EQ toward it.
+- **Offline assistant** (`assistant/offline_assistant.dart`, `studio_tools.dart`, `app_help.dart`): two new choices besides the cloud services.
+  - *Built-in*: no model and no network, always there. It understands short requests in English and Persian, runs the same tools a model would, tells what came out, offers the next step (drums → bass → chords → melody → pad → mix → master → export) and runs it only after a yes; it answers "how does … work?" from 20 help topics.
+  - *Local model*: any OpenAI-compatible server on the computer (Ollama, llama.cpp, LM Studio); its address is set in Settings › AI. The app installs and downloads nothing.
+  - New tools for every model: generate_part, make_sample, auto_mix, master_song, analyze_audio, audio_to_midi, separate_stems, app_help.
+- Tests: part generator, presets, automix/mastering, loudness, sections, comping, versions, setlist, DAWproject, audio tools, the generate dialog, the built-in assistant (10), amp tone and its edit, amp models in project files and in the engine sync, the Kiln window; 52 new engine tests (analysis, Kiln, band levels).
+
+### How to try
+- Tools › Generate…: write "a busy funk bass, 8 bars" or press Match, then Generate; Another take for a different one.
+- Tools › Mix and master…: pick a style, Auto-mix; then a target and Master.
+- Import a song, right-click its clip › Audio tools…: tempo, key and chords appear; Write chords, Audio to MIDI, Separate.
+- Mixer: put Kiln in a slot, Load model… (a `.nam` file), or type "tight metal" in Tone.
+- Open the assistant (F12) without any key: it is the built-in one. Try "درام و بیس بساز، بعد میکس لوفای کن", then answer "بله" to what it offers.
+
+### Deviations (and why)
+1. **No downloaded models in this stage** (the user's choice). Stems are separated by signal processing, so there are no guitar or piano stems and no Hi-Fi mode, and vocals and "other" are rough; text-to-music and stem generation are pattern-based (notes in 58 styles, played by our synths), not a neural audio model. A model stage (Demucs, MusicGen, Basic Pitch) with consented downloads and a model manager comes next, after the user agrees.
+2. **Voice conversion (RVC) is not built**: it needs a PyTorch model and training on the user's voice, which belongs to the model stage. VoiceStudio has no voice-to-voice conversion to call.
+3. **No `.als` (Ableton) export**: its format is undocumented, and a file that Live rejects could not be checked without Live. DAWproject export covers Cubase, Studio One and Bitwig.
+4. **AU plug-ins on macOS are not added**, and the macOS build could not be tried on this Windows computer; nothing new is Windows-only (the engine code is portable Rust, the Dart code uses no Windows API).
+5. **Online collaboration**: only proposed, as asked (a sync server for the project files already exists under Devices & sync).
+6. Kiln's mono amp: L+R are summed; its latency from rate conversion (40–130 samples) is not yet reported to delay compensation.
+7. The top bar hides its optional parts 40 px earlier, to make room for the Tools menu.
+
+### Verification
+- `flutter analyze`: no issues. `flutter test`: 1100 passed, 1 failed: `mcp_server_test` "what takes long is kept alive and answered in a stream" (or the progress test after it, by turns). It fails the same way on the last commit (checked in a separate worktree) and passes alone; the two MCP tests disturb each other on this computer, so this work did not cause it, and it is left for later.
+- `cargo test`: 344 passed; `cargo clippy --all-targets`: clean. Kiln runs a standard WaveNet 3.4–7× faster than real time on one core; its audio thread allocates nothing (counting allocator, 400 blocks with four model swaps).
+- `flutter build windows --release`: succeeded; the three tests that load the real engine pass with it.
+- Golden images: looked at before they were replaced. The top bar has the Tools menu; the assistant shows the built-in assistant; AI settings have the local model and built-in rows; the playlist toolbar has Lanes. Nothing else moved.
+- Not tried: the macOS build (no Mac here), a real `.nam` file played by ear in the running app (the engine tests use generated models checked against slow reference code), and a local Ollama server (the client is the DeepSeek one, tested against a fake server).
 
 ---
 

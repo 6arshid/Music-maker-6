@@ -29,8 +29,9 @@ class HistoryEntry<T> {
 
 /// Undo/redo stack of [HistoryEntry]s with a size limit and merging.
 class History<T> {
-  History({this.limit = 500, this.mergeWindow = const Duration(milliseconds: 1500)});
+  History({this.limit = 0, this.mergeWindow = const Duration(milliseconds: 1500)});
 
+  /// Most steps kept; 0 keeps every step (undo is unlimited).
   final int limit;
   final Duration mergeWindow;
   final List<HistoryEntry<T>> _undo = [];
@@ -76,7 +77,7 @@ class History<T> {
       }
     }
     _undo.add(HistoryEntry(id: _nextId++, label: label, before: before, after: after, mergeKey: mergeKey, at: t));
-    if (_undo.length > limit) _baseId = _undo.removeAt(0).id;
+    if (limit > 0 && _undo.length > limit) _baseId = _undo.removeAt(0).id;
   }
 
   /// Returns the state to restore, or null if there is nothing to undo.

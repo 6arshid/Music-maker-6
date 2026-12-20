@@ -18,6 +18,7 @@ import '../../model/project.dart';
 import '../../model/project_notifier.dart';
 import '../automation/auto_control.dart';
 import 'fx_displays.dart';
+import 'kiln_editor.dart';
 import 'mixer_state.dart';
 
 /// Parameters that do nothing with the current settings are hidden.
@@ -31,6 +32,9 @@ bool fxParamHidden(EffectSlot fx, int index) {
       final sync = fx.on(SweepP.lfoSync);
       if (index == SweepP.lfoRate) return sync;
       if (index == SweepP.lfoDiv) return !sync;
+    case FxKind.kiln:
+      // Drive shapes the built-in amp only.
+      if (index == KilnP.drive) return fx.file != null;
     case FxKind.tide:
       final tempo = fx.i(TideP.source) == 1;
       if (index == TideP.rate || index == TideP.shape) return !tempo;
@@ -67,6 +71,7 @@ class FxEditor extends ConsumerWidget {
       FxKind.prism => AnalyzerEditor(insert: insert, effectId: effectId),
       FxKind.trace => ScopeEditor(insert: insert, effectId: effectId),
       FxKind.fork => TunerEditor(insert: insert, effectId: effectId),
+      FxKind.kiln => KilnEditor(insert: insert, effectId: effectId),
       _ => GenericFxEditor(effectId: effectId),
     };
     // Effect panels keep the hardware (left-to-right) layout, like synths.

@@ -182,6 +182,7 @@ Map<String, String> aiHeaders(AiService service, String key) => switch (service)
   AiService.claude => {'x-api-key': key, 'anthropic-version': ClaudeClient.version},
   AiService.gemini => {'x-goog-api-key': key},
   AiService.elevenlabs => {'xi-api-key': key},
+  AiService.local || AiService.builtin => {},
   _ => {'authorization': 'Bearer $key'},
 };
 
@@ -195,8 +196,9 @@ AiClient createAiClient(
   Duration retryWait = const Duration(seconds: 2),
 }) {
   final http = AiHttp(
-    base: base ?? Uri.parse(service.api),
-    key: key,
+    base: base ?? Uri.parse(service.address && key.isNotEmpty ? key : service.api),
+    // A server on this computer wants no key; the address is not one.
+    key: service.address ? 'local' : key,
     headers: aiHeaders(service, key),
     httpClient: httpClient,
     firstWait: retryWait,
@@ -205,8 +207,9 @@ AiClient createAiClient(
     AiService.claude => ClaudeClient(http),
     AiService.chatgpt => ResponsesClient(http, isChatModel: ResponsesClient.openAiChatModel),
     AiService.grok => ResponsesClient(http, isChatModel: ResponsesClient.grokChatModel),
-    AiService.deepseek => ChatCompletionsClient(http),
+    AiService.deepseek || AiService.local => ChatCompletionsClient(http),
     AiService.gemini => GeminiClient(http),
     AiService.elevenlabs => ElevenLabsClient(http),
+    AiService.builtin => throw UnsupportedError('The built-in assistant is made by aiClientFactoryProvider.'),
   };
 }

@@ -3,9 +3,11 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/analysis.dart';
 import 'api/audio.dart';
 import 'api/engine.dart';
 import 'api/export.dart';
+import 'api/fx_models.dart';
 import 'api/instruments.dart';
 import 'api/midi.dart';
 import 'api/mixer.dart';
@@ -48,6 +50,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ArrangementSync dco_decode_arrangement_sync(dynamic raw);
+
+  @protected
+  AudioAnalysis dco_decode_audio_analysis(dynamic raw);
 
   @protected
   AudioClipSync dco_decode_audio_clip_sync(dynamic raw);
@@ -122,6 +127,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelSync dco_decode_channel_sync(dynamic raw);
 
   @protected
+  ChordSpan dco_decode_chord_span(dynamic raw);
+
+  @protected
+  ClipRepairReport dco_decode_clip_repair_report(dynamic raw);
+
+  @protected
   EngineInfo dco_decode_engine_info(dynamic raw);
 
   @protected
@@ -167,6 +178,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InstrumentSync dco_decode_instrument_sync(dynamic raw);
 
   @protected
+  KilnModelInfo dco_decode_kiln_model_info(dynamic raw);
+
+  @protected
   KitPadDto dco_decode_kit_pad_dto(dynamic raw);
 
   @protected
@@ -195,6 +209,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChannelSync> dco_decode_list_channel_sync(dynamic raw);
+
+  @protected
+  List<ChordSpan> dco_decode_list_chord_span(dynamic raw);
 
   @protected
   List<ExportFormat> dco_decode_list_export_format(dynamic raw);
@@ -248,6 +265,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginView> dco_decode_list_plugin_view(dynamic raw);
 
   @protected
+  List<double> dco_decode_list_prim_f_32_loose(dynamic raw);
+
+  @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
 
   @protected
@@ -284,7 +304,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Sf2PresetDto> dco_decode_list_sf_2_preset_dto(dynamic raw);
 
   @protected
+  List<StemFile> dco_decode_list_stem_file(dynamic raw);
+
+  @protected
+  List<TimeSpan> dco_decode_list_time_span(dynamic raw);
+
+  @protected
   List<TrackSync> dco_decode_list_track_sync(dynamic raw);
+
+  @protected
+  List<TranscribedNote> dco_decode_list_transcribed_note(dynamic raw);
 
   @protected
   MidiEvent dco_decode_midi_event(dynamic raw);
@@ -407,10 +436,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpectrumDto dco_decode_spectrum_dto(dynamic raw);
 
   @protected
+  StemFile dco_decode_stem_file(dynamic raw);
+
+  @protected
   TelemetryFrame dco_decode_telemetry_frame(dynamic raw);
 
   @protected
+  TimeSpan dco_decode_time_span(dynamic raw);
+
+  @protected
   TrackSync dco_decode_track_sync(dynamic raw);
+
+  @protected
+  TranscribedNote dco_decode_transcribed_note(dynamic raw);
 
   @protected
   TrioDto dco_decode_trio_dto(dynamic raw);
@@ -450,6 +488,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ArrangementSync sse_decode_arrangement_sync(SseDeserializer deserializer);
+
+  @protected
+  AudioAnalysis sse_decode_audio_analysis(SseDeserializer deserializer);
 
   @protected
   AudioClipSync sse_decode_audio_clip_sync(SseDeserializer deserializer);
@@ -524,6 +565,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChannelSync sse_decode_channel_sync(SseDeserializer deserializer);
 
   @protected
+  ChordSpan sse_decode_chord_span(SseDeserializer deserializer);
+
+  @protected
+  ClipRepairReport sse_decode_clip_repair_report(SseDeserializer deserializer);
+
+  @protected
   EngineInfo sse_decode_engine_info(SseDeserializer deserializer);
 
   @protected
@@ -569,6 +616,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   InstrumentSync sse_decode_instrument_sync(SseDeserializer deserializer);
 
   @protected
+  KilnModelInfo sse_decode_kiln_model_info(SseDeserializer deserializer);
+
+  @protected
   KitPadDto sse_decode_kit_pad_dto(SseDeserializer deserializer);
 
   @protected
@@ -597,6 +647,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChannelSync> sse_decode_list_channel_sync(SseDeserializer deserializer);
+
+  @protected
+  List<ChordSpan> sse_decode_list_chord_span(SseDeserializer deserializer);
 
   @protected
   List<ExportFormat> sse_decode_list_export_format(SseDeserializer deserializer);
@@ -650,6 +703,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginView> sse_decode_list_plugin_view(SseDeserializer deserializer);
 
   @protected
+  List<double> sse_decode_list_prim_f_32_loose(SseDeserializer deserializer);
+
+  @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
@@ -686,7 +742,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Sf2PresetDto> sse_decode_list_sf_2_preset_dto(SseDeserializer deserializer);
 
   @protected
+  List<StemFile> sse_decode_list_stem_file(SseDeserializer deserializer);
+
+  @protected
+  List<TimeSpan> sse_decode_list_time_span(SseDeserializer deserializer);
+
+  @protected
   List<TrackSync> sse_decode_list_track_sync(SseDeserializer deserializer);
+
+  @protected
+  List<TranscribedNote> sse_decode_list_transcribed_note(SseDeserializer deserializer);
 
   @protected
   MidiEvent sse_decode_midi_event(SseDeserializer deserializer);
@@ -809,10 +874,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SpectrumDto sse_decode_spectrum_dto(SseDeserializer deserializer);
 
   @protected
+  StemFile sse_decode_stem_file(SseDeserializer deserializer);
+
+  @protected
   TelemetryFrame sse_decode_telemetry_frame(SseDeserializer deserializer);
 
   @protected
+  TimeSpan sse_decode_time_span(SseDeserializer deserializer);
+
+  @protected
   TrackSync sse_decode_track_sync(SseDeserializer deserializer);
+
+  @protected
+  TranscribedNote sse_decode_transcribed_note(SseDeserializer deserializer);
 
   @protected
   TrioDto sse_decode_trio_dto(SseDeserializer deserializer);
@@ -852,6 +926,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_arrangement_sync(ArrangementSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_audio_analysis(AudioAnalysis self, SseSerializer serializer);
 
   @protected
   void sse_encode_audio_clip_sync(AudioClipSync self, SseSerializer serializer);
@@ -926,6 +1003,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_channel_sync(ChannelSync self, SseSerializer serializer);
 
   @protected
+  void sse_encode_chord_span(ChordSpan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_clip_repair_report(ClipRepairReport self, SseSerializer serializer);
+
+  @protected
   void sse_encode_engine_info(EngineInfo self, SseSerializer serializer);
 
   @protected
@@ -971,6 +1054,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_instrument_sync(InstrumentSync self, SseSerializer serializer);
 
   @protected
+  void sse_encode_kiln_model_info(KilnModelInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_kit_pad_dto(KitPadDto self, SseSerializer serializer);
 
   @protected
@@ -999,6 +1085,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_channel_sync(List<ChannelSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_chord_span(List<ChordSpan> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_export_format(List<ExportFormat> self, SseSerializer serializer);
@@ -1052,6 +1141,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_plugin_view(List<PluginView> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_f_32_loose(List<double> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_f_32_strict(Float32List self, SseSerializer serializer);
 
   @protected
@@ -1088,7 +1180,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_sf_2_preset_dto(List<Sf2PresetDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_stem_file(List<StemFile> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_time_span(List<TimeSpan> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_track_sync(List<TrackSync> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_transcribed_note(List<TranscribedNote> self, SseSerializer serializer);
 
   @protected
   void sse_encode_midi_event(MidiEvent self, SseSerializer serializer);
@@ -1211,10 +1312,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_spectrum_dto(SpectrumDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_stem_file(StemFile self, SseSerializer serializer);
+
+  @protected
   void sse_encode_telemetry_frame(TelemetryFrame self, SseSerializer serializer);
 
   @protected
+  void sse_encode_time_span(TimeSpan self, SseSerializer serializer);
+
+  @protected
   void sse_encode_track_sync(TrackSync self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transcribed_note(TranscribedNote self, SseSerializer serializer);
 
   @protected
   void sse_encode_trio_dto(TrioDto self, SseSerializer serializer);

@@ -7,6 +7,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/notice.dart';
+import '../analysis/audio_tools_dialog.dart';
+import '../generate/generate_dialog.dart';
+import '../mixing/mix_dialog.dart';
 import '../../core/os.dart';
 import '../../core/theme/theme.dart';
 import '../../design/icon.dart';
@@ -21,6 +25,9 @@ import '../help/tour.dart';
 import '../narration/narration_prefs.dart';
 import '../piano_roll/piano_roll_state.dart';
 import '../playlist/playlist_state.dart';
+import '../project/version_history_dialog.dart';
+import '../setlist/setlist_dialog.dart';
+import '../setlist/setlist_model.dart';
 import '../project/document.dart';
 import '../project/project_actions.dart';
 import '../project/templates.dart';
@@ -65,6 +72,33 @@ class AppMenu extends ConsumerWidget {
               child: Text(l.menuSaveAsTemplate),
             ),
           ),
+          Consumer(
+            builder: (_, ref, _) => MenuItemButton(
+              onPressed: _idle(ref) ? () => showVersionHistoryDialog(context, ref) : null,
+              child: Text(l.menuVersionHistory),
+            ),
+          ),
+          MenuItemButton(onPressed: () => showSetlistDialog(context), child: Text(l.menuSetlists)),
+          Consumer(
+            builder: (_, ref, _) {
+              final a = ref.watch(activeSetlistProvider);
+              return MenuItemButton(
+                onPressed: a == null || a.index >= a.setlist.items.length - 1
+                    ? null
+                    : () => stepSetlist(context, ref, 1),
+                child: Text(l.menuNextSong),
+              );
+            },
+          ),
+          Consumer(
+            builder: (_, ref, _) {
+              final a = ref.watch(activeSetlistProvider);
+              return MenuItemButton(
+                onPressed: a == null || a.index <= 0 ? null : () => stepSetlist(context, ref, -1),
+                child: Text(l.menuPreviousSong),
+              );
+            },
+          ),
           // A web page keeps projects in the browser: this one is to keep.
           if (onWeb)
             Consumer(
@@ -77,6 +111,12 @@ class AppMenu extends ConsumerWidget {
           _Item(AppCommand.exportAudio, l.menuExportAudio, run),
           _Item(AppCommand.importMidi, l.menuImportMidi, run),
           _Item(AppCommand.exportMidi, l.menuExportMidi, run),
+          Consumer(
+            builder: (_, ref, _) => MenuItemButton(
+              onPressed: _idle(ref) ? () => actions().exportDawProject() : null,
+              child: Text(l.menuExportDawProject),
+            ),
+          ),
           // A web page can neither reach other devices nor close itself.
           if (!onWeb) ...[
             const _MenuDivider(),
@@ -141,6 +181,25 @@ class AppMenu extends ConsumerWidget {
             ),
         ],
         child: Text(l.menuView),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(onPressed: () => showGenerateDialog(context), child: Text(l.genMenu)),
+          MenuItemButton(onPressed: () => showMixDialog(context), child: Text(l.mixMenu)),
+          MenuItemButton(
+            onPressed: () {
+              final sel = ref.read(playlistProvider).selection;
+              final clip = ref.read(projectProvider).arrangement.clips.where((c) => c.isAudio && sel.contains(c.id));
+              if (clip.isEmpty) {
+                ref.read(appNoticeProvider.notifier).show(l.toolsSelectClip);
+              } else {
+                showAudioToolsDialog(context, clip.first.id);
+              }
+            },
+            child: Text(l.toolsMenuSelected),
+          ),
+        ],
+        child: Text(l.menuTools),
       ),
       SubmenuButton(
         menuChildren: [

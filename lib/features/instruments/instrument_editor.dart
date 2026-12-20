@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'preset_menu.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/theme/theme.dart';
 import '../../core/units.dart';
@@ -285,7 +286,6 @@ class _PresetRow extends ConsumerWidget {
     final l = L10n.of(context);
     final inst = ref.watch(projectProvider.select((p) => p.channelById(channelId)?.instrument));
     if (inst == null) return const SizedBox.shrink();
-    final presets = inst.kind == InstrumentKind.orbit ? orbitPresets : trioPresets;
     final current = inst.patchName.isEmpty ? l.instEdited : inst.patchName;
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.x3),
@@ -296,21 +296,19 @@ class _PresetRow extends ConsumerWidget {
           Mm6MenuButton(
             label: current,
             hint: l.instPresetHint,
-            entries: () => [
-              for (final p in presets)
-                Mm6MenuEntry(
-                  label: p.name,
-                  checked: p.name == inst.patchName,
-                  onSelected: () => ref
-                      .read(projectProvider.notifier)
-                      .setInstrument(
-                        channelId,
-                        inst.kind == InstrumentKind.orbit
-                            ? Instrument.orbit(p.values, p.name)
-                            : Instrument.trio(p.values, p.name),
-                      ),
-                ),
-            ],
+            entries: () => presetMenuEntries(
+              context,
+              orbit: inst.kind == InstrumentKind.orbit,
+              current: inst.patchName,
+              onPick: (p) => ref
+                  .read(projectProvider.notifier)
+                  .setInstrument(
+                    channelId,
+                    inst.kind == InstrumentKind.orbit
+                        ? Instrument.orbit(p.values, p.name)
+                        : Instrument.trio(p.values, p.name),
+                  ),
+            ),
           ),
         ],
       ),

@@ -55,7 +55,8 @@ void copyPluginState({required String from, required String to}) =>
     RustLib.instance.api.crateApiPluginsCopyPluginState(from: from, to: to);
 
 /// Another project is opened: every plugin starts anew with the next sync,
-/// and settings remembered for undo are dropped.
+/// and settings remembered for undo are dropped. Amp modelers forget
+/// their models too (effect ids repeat between projects).
 void forgetPluginStates() => RustLib.instance.api.crateApiPluginsForgetPluginStates();
 
 Future<List<PluginParam>> pluginParams({required String key}) =>
