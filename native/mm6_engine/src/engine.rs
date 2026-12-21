@@ -990,11 +990,7 @@ impl Engine {
                 if s < a || s >= b {
                     continue;
                 }
-                let off = frame0 + (s - a) / tpf;
-                let frame = (off - 1e-7).ceil().max(0.0) as usize;
-                if frame >= n {
-                    continue;
-                }
+                let frame = clips::frame_at(frame0 + (s - a) / tpf, n);
                 let ticks = (note.length as f64).min(limit - s);
                 if ticks <= 0.0 {
                     continue;
@@ -1016,25 +1012,23 @@ impl Engine {
             if t >= b {
                 break;
             }
-            let frame = ((frame0 + (t - a) / tpf) - 1e-7).ceil().max(0.0) as usize;
-            if frame < n {
-                let accent = (k as i64).rem_euclid(self.t.numerator.max(1) as i64) == 0;
-                let sample = if accent { self.click_hi.clone() } else { self.click_lo.clone() };
-                let gain = if counting_in { 0.7 } else { 0.55 };
-                if let Some(s) = sample {
-                    let slot = self.clicks.iter().position(|c| !c.active).unwrap_or(0);
-                    let rate = s.sample_rate as f64 / self.sr as f64;
-                    let c = &mut self.clicks[slot];
-                    if let Some(old) = c.sample.replace(s) {
-                        push_garbage(&mut self.garbage, Garbage::Sample(old));
-                    }
-                    c.pos = 0.0;
-                    c.step = rate;
-                    // In step with what comes out of the mixer.
-                    c.delay = frame + self.mixer.latency();
-                    c.gain = gain;
-                    c.active = true;
+            let frame = clips::frame_at(frame0 + (t - a) / tpf, n);
+            let accent = (k as i64).rem_euclid(self.t.numerator.max(1) as i64) == 0;
+            let sample = if accent { self.click_hi.clone() } else { self.click_lo.clone() };
+            let gain = if counting_in { 0.7 } else { 0.55 };
+            if let Some(s) = sample {
+                let slot = self.clicks.iter().position(|c| !c.active).unwrap_or(0);
+                let rate = s.sample_rate as f64 / self.sr as f64;
+                let c = &mut self.clicks[slot];
+                if let Some(old) = c.sample.replace(s) {
+                    push_garbage(&mut self.garbage, Garbage::Sample(old));
                 }
+                c.pos = 0.0;
+                c.step = rate;
+                // In step with what comes out of the mixer.
+                c.delay = frame + self.mixer.latency();
+                c.gain = gain;
+                c.active = true;
             }
             k += 1.0;
         }
@@ -1671,6 +1665,27 @@ mod tests {
         assert!(out[2 * 47000].abs() < 1e-6);
         assert!(out[2 * 48000].abs() > 0.0);
         assert!(out[2 * 47999].abs() < 1e-6);
+    }
+
+    /// A note between the last frame of a block and the next block's first
+    /// one belongs to this block: it must not get lost.
+    #[test]
+    fn notes_on_block_edges_are_not_lost() {
+        let bars = 64;
+        let notes = (0..bars * 4).map(|b| Note::new(b * 960, 120, 60, 1.0)).collect();
+        let mut song = one_channel_song(notes, ChannelParams::default());
+        song.patterns[0].length = bars * 3840;
+        for tempo in [120.0, 121.0, 127.3] {
+            let (mut e, mut tx, _g) = rig(song.clone(), TransportSnapshot { tempo, ..Default::default() });
+            tx.push(Command::Play).ok();
+            let beat = 60.0 / tempo * SR as f64;
+            let out = render(&mut e, (beat * (bars * 4) as f64) as usize);
+            for b in 0..bars * 4 {
+                let at = (b as f64 * beat) as usize * 2;
+                let end = (at + 800).min(out.len());
+                assert!(out[at..end].iter().any(|x| x.abs() > 0.05), "beat {b} at {tempo} BPM is missing");
+            }
+        }
     }
 
     #[test]

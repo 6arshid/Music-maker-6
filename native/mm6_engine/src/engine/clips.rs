@@ -277,10 +277,7 @@ impl Engine {
             if s >= b {
                 break;
             }
-            let frame = ((frame0 + (s - a) / tpf) - 1e-7).ceil().max(0.0) as usize;
-            if frame < n {
-                self.start_clip_voice(i, s, frame, false);
-            }
+            self.start_clip_voice(i, s, frame_at(frame0 + (s - a) / tpf, n), false);
         }
     }
 
@@ -476,9 +473,10 @@ impl Engine {
 }
 
 /// Block frame where fractional frame `f` lands (events at f start on the
-/// first whole frame at or after it).
+/// first whole frame at or after it, but never past the block: an event in
+/// its last fraction of a frame would otherwise belong to no block).
 #[inline]
-fn frame_at(f: f64, n: usize) -> usize {
+pub(super) fn frame_at(f: f64, n: usize) -> usize {
     ((f - 1e-7).ceil().max(0.0) as usize).min(n.saturating_sub(1))
 }
 
