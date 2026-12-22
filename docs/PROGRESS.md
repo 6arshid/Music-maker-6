@@ -26,6 +26,12 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 
 ---
 
+## Version 1.0.2 (code 3) — 2026-12-22
+
+Asked for by the user: a new version with an MSIX and an app bundle. `pubspec.yaml` 1.0.1+2 → 1.0.2+3; nothing else changed.
+- `tool/build_msix.ps1`: `build\msix\EdnerRecords6-1.0.2.0-x64.msix` (21.8 MB), identity `6arshid.MusicMaker6`, version 1.0.2.0, signed with `CN=44315FA5-…`. SHA-256 `96cb561222501ec0547fd146ef61e6a3b091ae46dc294e7e4b67c699d5702d70`.
+- `flutter build appbundle --release`: `build\app\outputs\bundle\release\app-release.aab` (91 MB), versionName 1.0.2, versionCode 3; `jarsigner -verify`: jar verified.
+
 ## New name: Edner records 6 — 2026-12-22
 
 Asked for by the user: the Microsoft Store turned the product (9N06KB39FKXR) down under its earlier name, "Music Maker 6" (policy 10.1.1.1: the name holds another program's title; 10.1.3: "music maker" is another publisher's product title). The app is now **Edner records 6** everywhere; Dart package and program `edner_records_6`; repository `edner-records-6`. Version 1.0.1+2 (MSIX 1.0.1.0).
