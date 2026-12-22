@@ -1,13 +1,13 @@
 import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/features/project/midi_exchange.dart';
-import 'package:music_maker_6/features/project/project_actions.dart' show decodeMidiInBackground;
-import 'package:music_maker_6/features/project/templates.dart';
-import 'package:music_maker_6/l10n/app_localizations.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/song_settings.dart';
-import 'package:music_maker_6/services/midi_file.dart';
+import 'package:edner_records_6/features/project/midi_exchange.dart';
+import 'package:edner_records_6/features/project/project_actions.dart' show decodeMidiInBackground;
+import 'package:edner_records_6/features/project/templates.dart';
+import 'package:edner_records_6/l10n/app_localizations.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/song_settings.dart';
+import 'package:edner_records_6/services/midi_file.dart';
 
 L10n get en => lookupL10n(const Locale('en'));
 

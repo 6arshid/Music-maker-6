@@ -184,7 +184,7 @@ unsafe extern "C" fn callback(effect: *mut Effect, code: i32, index: i32, value:
         master::VENDOR_VERSION => return 1000,
         // SAFETY: the plugin's buffers.
         master::VENDOR => return unsafe { put_text(ptr, c"6arshid") },
-        master::PRODUCT => return unsafe { put_text(ptr, c"Music Maker 6") },
+        master::PRODUCT => return unsafe { put_text(ptr, c"Edner records 6") },
         master::CAN_DO => {
             const ABLE: [&CStr; 7] = [c"sendVstEvents", c"sendVstMidiEvent", c"sendVstTimeInfo", c"sizeWindow", c"startStopProcess", c"shellCategory", c"supplyIdle"];
             // SAFETY: null or text that ends with a zero.

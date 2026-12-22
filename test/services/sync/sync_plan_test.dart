@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/sync/sync_files.dart';
-import 'package:music_maker_6/services/sync/sync_plan.dart';
+import 'package:edner_records_6/services/sync/sync_files.dart';
+import 'package:edner_records_6/services/sync/sync_plan.dart';
 
 String h(String c) => c.codeUnitAt(0).toRadixString(16).padLeft(2, '0') * 32;
 

@@ -33,7 +33,7 @@ class VoiceStudioClient implements NarrationProvider {
     _http
       ..connectionTimeout = connectTimeout
       ..idleTimeout = const Duration(seconds: 15)
-      ..userAgent = 'MusicMaker6';
+      ..userAgent = 'EdnerRecords6';
   }
 
   static const serviceId = 'voicestudio';

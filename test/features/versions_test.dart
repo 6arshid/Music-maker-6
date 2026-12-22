@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/features/project/versions.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/song_settings.dart';
+import 'package:edner_records_6/features/project/versions.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/song_settings.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

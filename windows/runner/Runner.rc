@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "6arshid" "\0"
-            VALUE "FileDescription", "Music Maker 6" "\0"
+            VALUE "FileDescription", "Edner records 6" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "music_maker_6" "\0"
+            VALUE "InternalName", "edner_records_6" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 6arshid. All rights reserved." "\0"
-            VALUE "OriginalFilename", "music_maker_6.exe" "\0"
-            VALUE "ProductName", "Music Maker 6" "\0"
+            VALUE "OriginalFilename", "edner_records_6.exe" "\0"
+            VALUE "ProductName", "Edner records 6" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

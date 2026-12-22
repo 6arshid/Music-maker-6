@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/engine/engine_sync.dart';
-import 'package:music_maker_6/engine/quiet_telemetry.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/engine/engine_sync.dart';
+import 'package:edner_records_6/engine/quiet_telemetry.dart';
 
 TelemetryFrame frame({
   double ticks = 0,

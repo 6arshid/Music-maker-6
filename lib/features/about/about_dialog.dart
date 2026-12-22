@@ -18,8 +18,8 @@ abstract final class AboutInfo {
   static const website = 'www.6arshid.com';
   static final emailUri = Uri.parse('mailto:info@6arshid.com');
   static final websiteUri = Uri.parse('https://www.6arshid.com');
-  static const repository = 'github.com/6arshid/Music-maker-6';
-  static final repositoryUri = Uri.parse('https://github.com/6arshid/Music-maker-6/');
+  static const repository = 'github.com/6arshid/edner-records-6';
+  static final repositoryUri = Uri.parse('https://github.com/6arshid/edner-records-6/');
   static final voiceStudioUri = Uri.parse('https://github.com/debpalash/voicestudio');
 }
 
@@ -74,7 +74,7 @@ class AboutDialogView extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ltr(Text('Music Maker 6', style: t.display.copyWith(fontFamily: Mm6Fonts.latin))),
+                      ltr(Text('Edner records 6', style: t.display.copyWith(fontFamily: Mm6Fonts.latin))),
                       const SizedBox(height: Sp.x1),
                       Text(l.aboutVersion(s.uiDigits(version)), style: t.mono(12).copyWith(color: c.text2)),
                     ],
@@ -114,7 +114,7 @@ class AboutDialogView extends ConsumerWidget {
                 label: l.aboutLicenses,
                 onPressed: () => showLicensePage(
                   context: context,
-                  applicationName: 'Music Maker 6',
+                  applicationName: 'Edner records 6',
                   applicationVersion: version,
                   applicationIcon: const Padding(padding: EdgeInsets.all(Sp.x2), child: Logo6(size: 48)),
                   applicationLegalese: '© 2026 ${AboutInfo.developer}',

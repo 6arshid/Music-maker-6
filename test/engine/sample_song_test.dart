@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/features/project/templates.dart';
-import 'package:music_maker_6/l10n/app_localizations.dart';
-import 'package:music_maker_6/l10n/app_localizations_en.dart';
-import 'package:music_maker_6/l10n/app_localizations_fa.dart';
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/features/project/templates.dart';
+import 'package:edner_records_6/l10n/app_localizations.dart';
+import 'package:edner_records_6/l10n/app_localizations_en.dart';
+import 'package:edner_records_6/l10n/app_localizations_fa.dart';
+import 'package:edner_records_6/model/project.dart';
 
 import '../helpers/real_engine.dart';
 import '../helpers/wav.dart';

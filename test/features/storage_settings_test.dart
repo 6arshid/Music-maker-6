@@ -4,15 +4,15 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/bidi.dart';
-import 'package:music_maker_6/design/buttons.dart';
-import 'package:music_maker_6/features/settings/settings_dialog.dart';
-import 'package:music_maker_6/features/settings/storage_settings.dart';
-import 'package:music_maker_6/features/workspace/hint_bar.dart';
-import 'package:music_maker_6/l10n/app_localizations.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
-import 'package:music_maker_6/services/storage.dart';
+import 'package:edner_records_6/core/bidi.dart';
+import 'package:edner_records_6/design/buttons.dart';
+import 'package:edner_records_6/features/settings/settings_dialog.dart';
+import 'package:edner_records_6/features/settings/storage_settings.dart';
+import 'package:edner_records_6/features/workspace/hint_bar.dart';
+import 'package:edner_records_6/l10n/app_localizations.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
+import 'package:edner_records_6/services/storage.dart';
 
 import '../helpers/test_app.dart';
 

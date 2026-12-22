@@ -1,15 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/design/knob.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/engine/engine_sync.dart';
-import 'package:music_maker_6/engine/live_input.dart';
-import 'package:music_maker_6/features/channel_rack/rack_state.dart';
-import 'package:music_maker_6/features/instruments/instrument_editor.dart';
-import 'package:music_maker_6/features/transport/transport_state.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:edner_records_6/design/knob.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/engine/engine_sync.dart';
+import 'package:edner_records_6/engine/live_input.dart';
+import 'package:edner_records_6/features/channel_rack/rack_state.dart';
+import 'package:edner_records_6/features/instruments/instrument_editor.dart';
+import 'package:edner_records_6/features/transport/transport_state.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
 
 import '../helpers/test_app.dart';
 

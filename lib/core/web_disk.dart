@@ -24,7 +24,7 @@ abstract final class WebDisk {
     } catch (e) {
       // Private windows may refuse storage: the app works, nothing lasts.
       lastError = '$e';
-      web.console.warn('Music Maker 6: no lasting storage: $e'.toJS);
+      web.console.warn('Edner records 6: no lasting storage: $e'.toJS);
       return;
     }
     final mirror = _mirror = DiskMirror(fs, store);
@@ -52,7 +52,7 @@ abstract final class WebDisk {
       lastError = null;
     } catch (e) {
       lastError = '$e';
-      web.console.error('Music Maker 6: storing files failed: $e'.toJS);
+      web.console.error('Edner records 6: storing files failed: $e'.toJS);
     }
   }
 }

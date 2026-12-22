@@ -4,10 +4,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/narration.dart';
-import 'package:music_maker_6/services/narration/narration_provider.dart';
-import 'package:music_maker_6/services/narration/voicestudio_client.dart';
-import 'package:music_maker_6/services/narration/wav.dart';
+import 'package:edner_records_6/model/narration.dart';
+import 'package:edner_records_6/services/narration/narration_provider.dart';
+import 'package:edner_records_6/services/narration/voicestudio_client.dart';
+import 'package:edner_records_6/services/narration/wav.dart';
 
 import '../helpers/fake_voicestudio.dart';
 
@@ -161,7 +161,7 @@ void main() {
         'wav_bits': '24',
       });
       expect(r.headers['content-type'], startsWith('multipart/form-data; boundary='));
-      expect(r.headers['user-agent'], 'MusicMaker6');
+      expect(r.headers['user-agent'], 'EdnerRecords6');
       expect(r.headers.containsKey('authorization'), isFalse);
       expect(audio.seconds, closeTo(1.5, 0.001));
       expect(audio.seed, 4242, reason: 'the seed it used');

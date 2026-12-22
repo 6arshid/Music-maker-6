@@ -6,20 +6,20 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/app/app.dart';
-import 'package:music_maker_6/core/app_dirs.dart';
-import 'package:music_maker_6/core/monotonic.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/about/about_dialog.dart';
-import 'package:music_maker_6/features/project/project_lifecycle.dart';
-import 'package:music_maker_6/features/settings/storage_settings.dart';
-import 'package:music_maker_6/features/shortcuts/app_shortcuts.dart';
-import 'package:music_maker_6/features/transport/system_stats.dart';
-import 'package:music_maker_6/features/workspace/panel_focus.dart';
-import 'package:music_maker_6/features/workspace/workspace_state.dart';
-import 'package:music_maker_6/features/workspace/workspace_view.dart';
-import 'package:music_maker_6/services/storage.dart';
+import 'package:edner_records_6/app/app.dart';
+import 'package:edner_records_6/core/app_dirs.dart';
+import 'package:edner_records_6/core/monotonic.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/about/about_dialog.dart';
+import 'package:edner_records_6/features/project/project_lifecycle.dart';
+import 'package:edner_records_6/features/settings/storage_settings.dart';
+import 'package:edner_records_6/features/shortcuts/app_shortcuts.dart';
+import 'package:edner_records_6/features/transport/system_stats.dart';
+import 'package:edner_records_6/features/workspace/panel_focus.dart';
+import 'package:edner_records_6/features/workspace/workspace_state.dart';
+import 'package:edner_records_6/features/workspace/workspace_view.dart';
+import 'package:edner_records_6/services/storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -105,7 +105,7 @@ Widget testApp(
     memoryUsageProvider.overrideWith((ref) => Stream.value(312 * 1024 * 1024)),
     packageInfoProvider.overrideWith(
       (ref) async =>
-          PackageInfo(appName: 'Music Maker 6', packageName: 'music_maker_6', version: '1.0.0', buildNumber: '1'),
+          PackageInfo(appName: 'Edner records 6', packageName: 'edner_records_6', version: '1.0.0', buildNumber: '1'),
     ),
   ],
   child: home == null ? const Mm6App() : Mm6App(home: home),

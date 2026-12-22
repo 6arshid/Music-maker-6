@@ -29,12 +29,12 @@ LED_OFF = (0x2D, 0x2A, 0x27)
 
 TEXT = {
     'en': {
-        'name': 'Music Maker 6',
+        'name': 'Edner records 6',
         'line': 'Beats, songs, mixing and export',
         'tags': 'WINDOWS  ·  ANDROID  ·  ENGLISH / PERSIAN',
     },
     'fa': {
-        'name': 'Music Maker 6',
+        'name': 'Edner records 6',
         'line': 'بیت بسازید، آهنگ بنویسید، میکس کنید',
         'tags': 'ویندوز  ·  اندروید  ·  فارسی / English',
     },

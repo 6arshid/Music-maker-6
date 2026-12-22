@@ -109,7 +109,7 @@ String newsText(L10n l, AppSettings s, SyncNews n) => switch (n) {
 
 WebShareTexts webTexts(L10n l, String device) => WebShareTexts(
   language: l.localeName,
-  title: 'Music Maker 6',
+  title: 'Edner records 6',
   intro: l.webIntro(ownDirection(device)),
   songs: l.webSongs,
   recordings: l.syncFoRecordings,

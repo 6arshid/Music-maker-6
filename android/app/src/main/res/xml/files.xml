@@ -2,6 +2,10 @@
 <!-- What can be handed to other apps, one file at a time and only when the
      user shares it: the music, not the settings or keys. -->
 <paths>
-    <external-files-path name="music" path="Music Maker 6/" />
-    <files-path name="music_inside" path="Music Maker 6/" />
+    <external-files-path name="music" path="Edner records 6/" />
+    <files-path name="music_inside" path="Edner records 6/" />
+    <!-- The folders of the app's earlier name ("Music Maker 6"): they stay
+         where they were after the move, and paths into them still open. -->
+    <external-files-path name="music_former" path="Music Maker 6/" />
+    <files-path name="music_inside_former" path="Music Maker 6/" />
 </paths>

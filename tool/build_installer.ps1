@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Builds the Windows installer: build\installer\MusicMaker6-<version>-x64-setup.exe
+  Builds the Windows installer: build\installer\EdnerRecords6-<version>-x64-setup.exe
 
 .DESCRIPTION
   1. flutter build windows --release (leave it out with -SkipBuild).
   2. Gathers the program in build\installer\stage, with the Visual C++
      runtime beside it (so nothing else has to be installed).
-  3. Compiles installer\music_maker_6.iss with Inno Setup 7.
+  3. Compiles installer\edner_records_6.iss with Inno Setup 7.
 
   Inno Setup is looked for in build\tools\innosetup and in the usual
   places; -Iscc names another one. With -GetInnoSetup the version below is
@@ -89,7 +89,7 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
   } finally { Pop-Location }
 }
-if (-not (Test-Path (Join-Path $release 'music_maker_6.exe'))) { throw "There is no release build in $release." }
+if (-not (Test-Path (Join-Path $release 'edner_records_6.exe'))) { throw "There is no release build in $release." }
 
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
@@ -101,10 +101,10 @@ foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
   Copy-Item (Join-Path $runtime $dll) $stage
 }
 
-& $compiler /Qp "/DAppVersion=$version" "/DStageDir=$stage" "/DOutputDir=$out" (Join-Path $root 'installer\music_maker_6.iss')
+& $compiler /Qp "/DAppVersion=$version" "/DStageDir=$stage" "/DOutputDir=$out" (Join-Path $root 'installer\edner_records_6.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup reported an error.' }
 
-$setup = Get-Item (Join-Path $out "MusicMaker6-$version-x64-setup.exe")
+$setup = Get-Item (Join-Path $out "EdnerRecords6-$version-x64-setup.exe")
 $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLower()
 Write-Host ''
 Write-Host ("{0}  ({1:N1} MB)" -f $setup.FullName, ($setup.Length / 1MB))

@@ -1,6 +1,6 @@
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/plugins/plugin_library.dart';
-import 'package:music_maker_6/model/plugin.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/plugins/plugin_library.dart';
+import 'package:edner_records_6/model/plugin.dart';
 
 /// Plugins that do not exist, for tests.
 const room = PluginRef(format: 'clap', path: r'C:\Plugins\Room.clap', id: 'test.room');

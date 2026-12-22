@@ -2,10 +2,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/automix.dart';
-import 'package:music_maker_6/model/mastering.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/services/loudness.dart';
+import 'package:edner_records_6/model/automix.dart';
+import 'package:edner_records_6/model/mastering.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/services/loudness.dart';
 
 Float32List sine(double amp, {int sr = 48000, double secs = 3, double hz = 997, int ch = 2}) {
   final out = Float32List((sr * secs).round() * ch);

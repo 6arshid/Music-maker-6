@@ -5,7 +5,7 @@
 //
 //   flutter build windows --release -t tool/perf/main.dart
 //   $env:MM6_PERF_OUT = 'C:\temp\perf.txt'
-//   build\windows\x64\runner\Release\music_maker_6.exe
+//   build\windows\x64\runner\Release\edner_records_6.exe
 //
 // The app closes by itself. Build it again without -t afterwards: both
 // builds share the output folder. Settings, projects and recordings of the
@@ -22,20 +22,20 @@ import 'dart:ui' show FramePhase;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:music_maker_6/app/app.dart';
-import 'package:music_maker_6/core/app_dirs.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/engine/audio_device.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/engine/engine_sync.dart';
-import 'package:music_maker_6/features/channel_rack/rack_state.dart';
-import 'package:music_maker_6/features/piano_roll/piano_roll_state.dart';
-import 'package:music_maker_6/features/playlist/playlist_state.dart';
-import 'package:music_maker_6/features/project/project_lifecycle.dart';
-import 'package:music_maker_6/features/transport/transport_state.dart';
-import 'package:music_maker_6/features/workspace/workspace_state.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:edner_records_6/app/app.dart';
+import 'package:edner_records_6/core/app_dirs.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/engine/audio_device.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/engine/engine_sync.dart';
+import 'package:edner_records_6/features/channel_rack/rack_state.dart';
+import 'package:edner_records_6/features/piano_roll/piano_roll_state.dart';
+import 'package:edner_records_6/features/playlist/playlist_state.dart';
+import 'package:edner_records_6/features/project/project_lifecycle.dart';
+import 'package:edner_records_6/features/transport/transport_state.dart';
+import 'package:edner_records_6/features/workspace/workspace_state.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'stress_project.dart';

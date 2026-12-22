@@ -1,4 +1,4 @@
-// Music Maker 6: makes the page "cross-origin isolated".
+// Edner records 6: makes the page "cross-origin isolated".
 //
 // The engine runs on several threads that share memory (SharedArrayBuffer),
 // and browsers allow that only on an isolated page. The server should send
@@ -53,7 +53,7 @@ if (typeof window === 'undefined') {
         }
       },
       (error) => {
-        console.error('Music Maker 6: service worker:', error);
+        console.error('Edner records 6: service worker:', error);
         window.dispatchEvent(new Event('mm6-isolation-failed'));
       },
     );

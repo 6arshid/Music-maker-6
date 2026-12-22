@@ -25,7 +25,7 @@ class AiHttp {
     _http
       ..connectionTimeout = const Duration(seconds: 15)
       ..idleTimeout = const Duration(seconds: 30)
-      ..userAgent = 'MusicMaker6';
+      ..userAgent = 'EdnerRecords6';
   }
 
   final Uri base;

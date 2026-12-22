@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/narration/http_body.dart';
-import 'package:music_maker_6/services/narration/narration_provider.dart';
+import 'package:edner_records_6/services/narration/http_body.dart';
+import 'package:edner_records_6/services/narration/narration_provider.dart';
 
 void main() {
   late StreamController<List<int>> body;

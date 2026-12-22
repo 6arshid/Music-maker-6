@@ -403,7 +403,7 @@ class OpenAiVoices extends CloudVoices {
     final WebSocket socket;
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15)
-      ..userAgent = 'MusicMaker6';
+      ..userAgent = 'EdnerRecords6';
     try {
       socket = await WebSocket.connect(
         _base

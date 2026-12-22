@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
 
 void main() {
   late Directory dir;
@@ -16,7 +16,7 @@ void main() {
     final old = Directory.current;
     addTearDown(() => Directory.current = old);
     Directory.current = Directory.systemTemp;
-    expect(bundledEngine(executable: path('music_maker_6.exe'), windows: true), path('mm6_engine.dll'));
+    expect(bundledEngine(executable: path('edner_records_6.exe'), windows: true), path('mm6_engine.dll'));
   });
 
   test('without one, the bridge looks in its usual places', () {
@@ -28,12 +28,12 @@ void main() {
     Directory(path('lib')).createSync();
     File(path('lib${sep}libmm6_engine.so')).writeAsStringSync('');
     expect(
-      bundledEngine(executable: path('music_maker_6'), windows: false, linux: true),
+      bundledEngine(executable: path('edner_records_6'), windows: false, linux: true),
       path('lib${sep}libmm6_engine.so'),
     );
   });
 
   test('macOS has its own place for frameworks', () {
-    expect(bundledEngine(executable: path('music_maker_6'), windows: false, linux: false), isNull);
+    expect(bundledEngine(executable: path('edner_records_6'), windows: false, linux: false), isNull);
   });
 }

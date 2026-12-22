@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/features/narration/narration_state.dart';
-import 'package:music_maker_6/services/narration/voicestudio_app.dart';
+import 'package:edner_records_6/features/narration/narration_state.dart';
+import 'package:edner_records_6/services/narration/voicestudio_app.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/fake_voicestudio.dart';
@@ -269,7 +269,7 @@ void main() {
       expect(dir.listSync(), hasLength(1), reason: 'no leftovers');
       expect(await loader.download(release(), dir.path), path);
       expect(web.to('GET', '/$name'), hasLength(1));
-      expect(web.seen.first.headers['user-agent'], 'MusicMaker6');
+      expect(web.seen.first.headers['user-agent'], 'EdnerRecords6');
     });
 
     test('a file that is not the released one is thrown away', () async {

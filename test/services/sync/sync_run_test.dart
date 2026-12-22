@@ -5,11 +5,11 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/sync/sync_client.dart';
-import 'package:music_maker_6/services/sync/sync_files.dart';
-import 'package:music_maker_6/services/sync/sync_identity.dart';
-import 'package:music_maker_6/services/sync/sync_pairing.dart';
-import 'package:music_maker_6/services/sync/sync_run.dart';
+import 'package:edner_records_6/services/sync/sync_client.dart';
+import 'package:edner_records_6/services/sync/sync_files.dart';
+import 'package:edner_records_6/services/sync/sync_identity.dart';
+import 'package:edner_records_6/services/sync/sync_pairing.dart';
+import 'package:edner_records_6/services/sync/sync_run.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/sync_devices.dart';

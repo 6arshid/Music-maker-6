@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/model/project.dart';
 
 /// A project far larger than songs are: 120 tracks with 3000 clips (pattern,
 /// audio and automation), 100 channels and a pattern with more than 10 000

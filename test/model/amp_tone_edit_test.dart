@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/amp_tone.dart';
-import 'package:music_maker_6/model/amp_tone_edit.dart';
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/model/amp_tone.dart';
+import 'package:edner_records_6/model/amp_tone_edit.dart';
+import 'package:edner_records_6/model/project.dart';
 
 int k(EffectSlot fx, String key) => fx.spec.params.indexWhere((x) => x.key == key);
 

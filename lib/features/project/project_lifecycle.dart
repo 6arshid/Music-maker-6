@@ -156,7 +156,7 @@ class _ProjectLifecycleState extends ConsumerState<ProjectLifecycle> {
     final l = L10n.of(context);
     if (_tasks) {
       unawaited(
-        ref.read(nativeTitleProvider).set('${doc.dirty ? '*' : ''}${doc.name ?? l.docUntitled} — Music Maker 6'),
+        ref.read(nativeTitleProvider).set('${doc.dirty ? '*' : ''}${doc.name ?? l.docUntitled} — Edner records 6'),
       );
     }
     return widget.child;

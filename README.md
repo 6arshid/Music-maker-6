@@ -1,4 +1,4 @@
-# Music Maker 6
+# Edner records 6
 
 [فارسی](README.fa.md)
 
@@ -30,26 +30,26 @@ The app needs 64-bit Windows 10 (version 1809 or later) or 11. The phone app nee
 
 ### Windows
 
-1. Open the app's page: <https://github.com/6arshid/Music-maker-6>
-2. In the right-hand column, under **Releases**, click the newest version. (Shortcut: <https://github.com/6arshid/Music-maker-6/releases/latest>)
-3. At the bottom of that release, under **Assets**, click `MusicMaker6-1.0.0-x64-setup.exe` to download it. The version number in the name may be newer. You don't need the "Source code" files.
+1. Open the app's page: <https://github.com/6arshid/edner-records-6>
+2. In the right-hand column, under **Releases**, click the newest version. (Shortcut: <https://github.com/6arshid/edner-records-6/releases/latest>)
+3. At the bottom of that release, under **Assets**, click `EdnerRecords6-1.0.0-x64-setup.exe` to download it. The version number in the name may be newer. You don't need the "Source code" files.
 4. If the browser says the file isn't commonly downloaded, choose **Keep**.
 5. Open the downloaded file. It is not signed, so Windows shows a blue "Windows protected your PC" box: click **More info**, then **Run anyway**.
 6. Choose the language of the installer (English or فارسی).
 7. Choose **Install for me only**. It needs no administrator rights. "Install for all users" asks for the computer's administrator password.
 8. Leave the folder as it is and click **Next**.
 9. Under **Additional tasks** you can add a desktop shortcut and open `.mm6` files with the app. Then click **Next** and **Install**.
-10. On the last page, with **Launch Music Maker 6** ticked, **Finish** starts the app. Later you find it in the Start menu.
+10. On the last page, with **Launch Edner records 6** ticked, **Finish** starts the app. Later you find it in the Start menu.
 
 A tour shows what is where at every start, until **Don't show again** is ticked or it was watched to the end. **Skip tour** ends it, and **Help › Take the tour** brings it back. **Help › Open the sample song** loads a finished song to listen to and take apart.
 
 **A newer version:** download its installer from the same Releases page and run it, with the app closed. Projects and settings stay as they are.
 
-**Uninstall:** in Windows **Settings › Apps › Installed apps**, find Music Maker 6 and click **Uninstall**. Your projects, exports and settings are not deleted.
+**Uninstall:** in Windows **Settings › Apps › Installed apps**, find Edner records 6 and click **Uninstall**. Your projects, exports and settings are not deleted.
 
 ### Android phone
 
-1. On the phone itself, open <https://github.com/6arshid/Music-maker-6/releases/latest> in the browser.
+1. On the phone itself, open <https://github.com/6arshid/edner-records-6/releases/latest> in the browser.
 2. Under **Assets**, tap the file that ends in `.apk`.
 3. When it has downloaded, open it. The first time, Android asks whether this browser may install apps: go to **Settings**, switch on **Allow from this source**, and come back.
 4. Tap **Install**. If Play Protect warns, tap **Install anyway**.
@@ -57,13 +57,13 @@ A tour shows what is where at every start, until **Don't show again** is ticked 
 
 ### In a web browser
 
-The app also runs in a browser on a computer, from any web server: nothing is installed. `tool\build_web.ps1` makes `build\MusicMaker6-<version>-web.zip`; upload what is inside it, and the site serves the studio. Recent Chrome, Edge, Firefox or Safari.
+The app also runs in a browser on a computer, from any web server: nothing is installed. `tool\build_web.ps1` makes `build\EdnerRecords6-<version>-web.zip`; upload what is inside it, and the site serves the studio. Recent Chrome, Edge, Firefox or Safari.
 
 In a browser, files are kept by the browser for that site: **File › Download project** and every export land in your downloads. VST/CLAP plug-ins, recording from an input, folders of your computer, devices & sync, the AI assistant, narration and MP3 export are not in the web version. Hosting (the two headers it needs), building and how it works: [docs/WEB.md](docs/WEB.md).
 
 ## Plug-ins
 
-Music Maker 6 plays 64-bit VST3, VST2 and CLAP plug-ins.
+Edner records 6 plays 64-bit VST3, VST2 and CLAP plug-ins.
 
 - **Install one:** drop its file on the window, or use **Settings › Plug-ins › Install a plug-in…**. That takes `.vst3`, `.dll`, `.clap` and a `.zip` with any of them. A plug-in with an installer of its own (`.exe`, `.msi`) is installed with that.
 - **Find those you have:** **Settings › Plug-ins › Look for plug-ins**. The app looks for them only when you ask. Folders other than the standard ones can be added there.
@@ -123,7 +123,7 @@ The voices are made by AI. Some services ask you to tell your listeners so.
 
 1. On the computer, open **Devices & sync** and switch it on. A QR code appears.
 2. On an Android phone (Android 10 or newer), install the app, open **Devices**, switch it on and scan the code. A second computer finds the first one under **Nearby**; both show the same six digits, and you say yes on both.
-3. Save a song on either side: a few seconds later it is on the other one. Any file put in `Music\Music Maker 6\Shared` goes along too.
+3. Save a song on either side: a few seconds later it is on the other one. Any file put in `Music\Edner records 6\Shared` goes along too.
 
 A file changed on both sides is kept twice. A file deleted on one side stays on the other, unless you want deletions followed. Replaced and deleted files are kept for 30 days under **Older versions**. The song that is open is never replaced under your hands: a bar offers the newer version.
 
@@ -137,9 +137,9 @@ Windows asks once whether the app may use the network. Both devices must be on t
 
 | What | Where |
 |---|---|
-| Projects, exports, recordings, narration | `Music\Music Maker 6` |
-| Autosave, templates, the error log | `%APPDATA%\Music Maker 6` |
-| Sounds unpacked from projects | `%LOCALAPPDATA%\Music Maker 6` |
+| Projects, exports, recordings, narration | `Music\Edner records 6` |
+| Autosave, templates, the error log | `%APPDATA%\Edner records 6` |
+| Sounds unpacked from projects | `%LOCALAPPDATA%\Edner records 6` |
 
 The app sends nothing to anyone, with two exceptions. Devices & sync sends your files to the devices you added yourself, and to no one else. And what you write to the AI assistant, a description of the project, and text to be spoken or made into sound go to the AI service you chose. Without a key, nothing does. A program connected over MCP reads the project too, and may pass it on to its own service. API keys are stored encrypted for your Windows account. The error log stays on your computer; **Settings › Storage** shows where it is.
 
@@ -157,8 +157,8 @@ This is for anyone who wants the newest code or wants to help build the app. To 
 
    ```
    cd C:\src
-   git clone https://github.com/6arshid/Music-maker-6.git
-   cd Music-maker-6
+   git clone https://github.com/6arshid/edner-records-6.git
+   cd edner-records-6
    ```
 
    Without Git: the green **Code** button on the app's page, then **Download ZIP**. But then there is no easy way to get later changes.
@@ -212,4 +212,4 @@ Made by **6arshid** · info@6arshid.com · [6arshid.com](https://www.6arshid.com
 
 The licences of all libraries and fonts are in the app under **Help › About › Open-source licenses**.
 
-VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio, REAPER, Ableton and LMMS are names of their owners. Music Maker 6 is not affiliated with or endorsed by any of them.
+VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio, REAPER, Ableton and LMMS are names of their owners. Edner records 6 is not affiliated with or endorsed by any of them.

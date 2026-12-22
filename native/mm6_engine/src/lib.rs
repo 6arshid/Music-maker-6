@@ -1,4 +1,4 @@
-//! Music Maker 6 native audio engine.
+//! Edner records 6 native audio engine.
 //!
 //! Real-time rule: code that runs inside the audio callback never allocates,
 //! locks, performs I/O or logs. See CLAUDE.md at the repository root.

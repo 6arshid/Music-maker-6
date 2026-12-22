@@ -1,17 +1,17 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/design/buttons.dart';
-import 'package:music_maker_6/design/dialog.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/mixer/kiln_editor.dart';
-import 'package:music_maker_6/features/mixer/mixer_panel.dart';
-import 'package:music_maker_6/features/mixer/mixer_state.dart';
-import 'package:music_maker_6/features/workspace/windows_state.dart';
-import 'package:music_maker_6/l10n/app_localizations.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
-import 'package:music_maker_6/services/file_dialogs.dart';
+import 'package:edner_records_6/design/buttons.dart';
+import 'package:edner_records_6/design/dialog.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/mixer/kiln_editor.dart';
+import 'package:edner_records_6/features/mixer/mixer_panel.dart';
+import 'package:edner_records_6/features/mixer/mixer_state.dart';
+import 'package:edner_records_6/features/workspace/windows_state.dart';
+import 'package:edner_records_6/l10n/app_localizations.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
+import 'package:edner_records_6/services/file_dialogs.dart';
 
 import '../helpers/test_app.dart';
 

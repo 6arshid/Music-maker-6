@@ -77,7 +77,7 @@ DawExportReport writeDawProject(String path, Project project, SongSettings song,
 
   x._b.writeln('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
   x.open('Project', {'version': '1.0'});
-  x.leaf('Application', {'name': 'Music Maker 6', 'version': app.isEmpty ? '1.0' : app});
+  x.leaf('Application', {'name': 'Edner records 6', 'version': app.isEmpty ? '1.0' : app});
   x.open('Transport');
   x.leaf('Tempo', {'unit': 'bpm', 'value': song.tempo, 'min': 20.0, 'max': 999.0, 'id': 'tempo', 'name': 'Tempo'});
   x.leaf('TimeSignature', {'numerator': song.beatsPerBar, 'denominator': song.beatUnit, 'id': 'signature'});
@@ -273,7 +273,7 @@ DawExportReport writeDawProject(String path, Project project, SongSettings song,
   meta._b.writeln('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
   meta.open('MetaData');
   if (title.isNotEmpty) meta.text('Title', title);
-  meta.text('Comment', 'Made with Music Maker 6');
+  meta.text('Comment', 'Made with Edner records 6');
   meta.close('MetaData');
 
   final projectXml = utf8.encode(x.toString());

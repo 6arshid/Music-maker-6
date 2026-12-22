@@ -90,7 +90,7 @@ class _DesignBoardState extends ConsumerState<DesignBoard> {
                   children: [
                     Text(l.boardTitle, style: t.display),
                     Text(
-                      'Music Maker 6 · ${c.isDark ? l.settingsThemeDark : l.settingsThemeLight} · ${lang == 'fa' ? l.langPersian : l.langEnglish}',
+                      'Edner records 6 · ${c.isDark ? l.settingsThemeDark : l.settingsThemeLight} · ${lang == 'fa' ? l.langPersian : l.langEnglish}',
                       style: t.sm.copyWith(color: c.text2),
                     ),
                   ],

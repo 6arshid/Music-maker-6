@@ -46,7 +46,7 @@ def main():
     folder = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'build', 'web')
     os.chdir(folder)
     server = http.server.ThreadingHTTPServer(('127.0.0.1', port), Handler)
-    print(f'Music Maker 6 (web): http://localhost:{port}  ({folder})')
+    print(f'Edner records 6 (web): http://localhost:{port}  ({folder})')
     try:
         server.serve_forever()
     except KeyboardInterrupt:

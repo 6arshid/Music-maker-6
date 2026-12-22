@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/services/plugin_installer.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/services/plugin_installer.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/plugins.dart';

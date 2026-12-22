@@ -35,7 +35,7 @@ class PhoneLink {
   /// What the user calls this device.
   Future<String> deviceName() async {
     final name = await _ask<String>('name') ?? (Os.isIOS ? 'iPhone' : Os.hostname);
-    return name.trim().isEmpty ? 'Music Maker 6' : name;
+    return name.trim().isEmpty ? 'Edner records 6' : name;
   }
 
   /// Lets messages to everybody on the Wi-Fi through, which costs power.

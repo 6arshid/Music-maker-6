@@ -5,7 +5,7 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = music_maker_6
+PRODUCT_NAME = edner_records_6
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = com.sixarshid.musicmaker6

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/history.dart';
+import 'package:edner_records_6/model/history.dart';
 
 void main() {
   test('undo and redo walk the stack', () {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/features/piano_roll/note_tools.dart';
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/features/piano_roll/note_tools.dart';
+import 'package:edner_records_6/model/project.dart';
 
 void main() {
   test('quantize snaps starts (and optionally lengths), with strength', () {

@@ -1,9 +1,9 @@
-# Music Maker 6: architecture and staged plan
+# Edner records 6: architecture and staged plan
 
 ## Context
 The repo is empty (only the spec). The goal: a full DAW at a professional level, per `docs/SPEC.md`, with Flutter + a Rust engine.
 Already done: `docs/SPEC.md` (verbatim copy of the spec) and `CLAUDE.md` (key rules).
-Environment: Flutter 3.47.3 / Dart 3.13 ✓ · VS Build Tools 2022 (E:\VS2022BuildTools) ✓ · ffmpeg ✓ · git remote `6arshid/Music-maker-6` ✓ · **Rust not installed** ✗ (needs your permission).
+Environment: Flutter 3.47.3 / Dart 3.13 ✓ · VS Build Tools 2022 (E:\VS2022BuildTools) ✓ · ffmpeg ✓ · git remote `6arshid/edner-records-6` ✓ · **Rust not installed** ✗ (needs your permission).
 After approval this plan is also saved in the repo as `docs/ARCHITECTURE.md`.
 
 ---
@@ -279,7 +279,7 @@ The runner also swallows `SC_KEYMENU` for Alt and F10 alone. Otherwise one tap w
 ### What the app remembers, and where
 - Settings, shortcuts, panel layout and window place: the app's preferences. Layout and place are written when the app closes (`SavedLayout`). A saved layout that cannot be read is ignored.
 - The API keys (VoiceStudio, the AI services) and the secret of the MCP server: in the preferences too, sealed with the DPAPI of Windows (`SecretStore`). Only this user on this computer can open it. A key an earlier version wrote in plain text is sealed when it is read.
-- Uncaught errors: `%APPDATA%\Music Maker 6\Logs\errors.log` (`ErrorLog`), at most 256 KB and one older file. Nothing is sent.
+- Uncaught errors: `%APPDATA%\Edner records 6\Logs\errors.log` (`ErrorLog`), at most 256 KB and one older file. Nothing is sent.
 
 ---
 
@@ -325,7 +325,7 @@ When in doubt, files stay. Nothing counts as unused while another window of the 
 
 **0: Setup (first step after approval)**
 0. Install Rust (you approved it): rustup-init → `stable-x86_64-pc-windows-msvc` in the default path, then `cargo install flutter_rust_bridge_codegen` (version matching 2.12).
-1. `flutter create --org com.sixarshid --project-name music_maker_6 --platforms windows,macos,linux,android,ios .` (the id becomes `com.sixarshid.musicmaker6`).
+1. `flutter create --org com.sixarshid --project-name edner_records_6 --platforms windows,macos,linux,android,ios .` (the id becomes `com.sixarshid.musicmaker6`).
 2. Rust crate + FRB integrate (`native/mm6_engine`) with a simple `engine_version()` / `ping()` function to check the bridge. *(needs Rust)*
 3. Fonts in `assets/fonts/` + an OFL file for each: Estedad, IBM Plex Sans Condensed, IBM Plex Mono (downloaded once from the official GitHub repos).
 4. `Mm6Colors` tokens (dark/light) + **a WCAG AA contrast-check test** for every text/background pair (adjusted if needed, e.g. text-3 `#6E675F` on dark probably needs a tweak).
@@ -362,4 +362,4 @@ When in doubt, files stay. Nothing counts as unused while another window of the 
 - **Git:** per the spec, each stage's commit goes directly on `main` (the repo is new); push only when you ask.
 
 ## Verification for stage 0
-`flutter analyze` · `flutter test` (contrast, l10n, golden) · `cargo test` in `native/mm6_engine` · `flutter build windows` · run `build\windows\x64\runner\Release\music_maker_6.exe`: switching language/theme at runtime, About links, bridge ping in About (engine version) · Design Board PNGs in `docs/design/`.
+`flutter analyze` · `flutter test` (contrast, l10n, golden) · `cargo test` in `native/mm6_engine` · `flutter build windows` · run `build\windows\x64\runner\Release\edner_records_6.exe`: switching language/theme at runtime, About links, bridge ping in About (engine version) · Design Board PNGs in `docs/design/`.

@@ -1,10 +1,10 @@
-# Music Maker 6 — rules for every session
+# Edner records 6 — rules for every session
 
 Full spec (source of truth, Persian): `docs/SPEC.md`. Progress log: `docs/PROGRESS.md`. Architecture: `docs/ARCHITECTURE.md`.
 
 ## What this is
 A full DAW (FL-Studio-class workflow) in Flutter (Windows first) + a Rust audio engine in `native/mm6_engine` bridged with `flutter_rust_bridge` v2.
-Package `music_maker_6`, app id `com.sixarshid.musicmaker6`. Developer: 6arshid · info@6arshid.com · www.6arshid.com.
+Package `edner_records_6`, app id `com.sixarshid.musicmaker6`. Developer: 6arshid · info@6arshid.com · www.6arshid.com.
 
 ## Legal / identity
 - Never copy names, logos, icons, skins, sounds, samples or plugin names from FL Studio / Image-Line. Workflow inspiration only; all tool names are our own.

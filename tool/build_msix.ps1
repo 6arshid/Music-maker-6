@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Builds the MSIX package for the Microsoft Store:
-  build\msix\MusicMaker6-<version>.0-x64.msix
+  build\msix\EdnerRecords6-<version>.0-x64.msix
 
 .DESCRIPTION
   1. flutter build windows --release (leave it out with -SkipBuild).
@@ -82,7 +82,7 @@ function New-TestCertificate {
   [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
   $plain = [Convert]::ToBase64String($bytes)
   $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
-    -FriendlyName 'Music Maker 6 test signing' -CertStoreLocation 'Cert:\CurrentUser\My' `
+    -FriendlyName 'Edner records 6 test signing' -CertStoreLocation 'Cert:\CurrentUser\My' `
     -KeyExportPolicy Exportable -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 `
     -NotAfter (Get-Date).AddYears(3) `
     -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
@@ -115,7 +115,7 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
   } finally { Pop-Location }
 }
-if (-not (Test-Path (Join-Path $release 'music_maker_6.exe'))) { throw "There is no release build in $release." }
+if (-not (Test-Path (Join-Path $release 'edner_records_6.exe'))) { throw "There is no release build in $release." }
 if (-not (Test-Path (Join-Path $assets 'StoreLogo.scale-100.png'))) { throw 'Run python tool\make_msix_assets.py first.' }
 
 # The layout of the package.
@@ -142,7 +142,7 @@ $config.Save($priConfig)
 & $makepri new /pr $layout /cf $priConfig /mn (Join-Path $layout 'AppxManifest.xml') /of (Join-Path $layout 'resources.pri') /o | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'MakePri failed.' }
 
-$package = Join-Path $out "MusicMaker6-$packageVersion-x64.msix"
+$package = Join-Path $out "EdnerRecords6-$packageVersion-x64.msix"
 & $makeappx pack /d $layout /p $package /o
 if ($LASTEXITCODE -ne 0) { throw 'MakeAppx failed.' }
 

@@ -62,7 +62,7 @@ class McpServer {
   static const current = '2026-07-28';
   static const before = ['2025-11-25', '2025-06-18', '2025-03-26'];
   static const supported = [current, ...before];
-  static const serverName = 'music-maker-6';
+  static const serverName = 'edner-records-6';
 
   /// Larger than any song, small enough to never fill the memory.
   static const maxBody = 4 * 1024 * 1024;
@@ -404,7 +404,7 @@ class McpServer {
   }
 
   static const _capabilities = <String, Object?>{'tools': <String, Object?>{}};
-  Map<String, Object?> get _info => {'name': serverName, 'title': 'Music Maker 6', 'version': version};
+  Map<String, Object?> get _info => {'name': serverName, 'title': 'Edner records 6', 'version': version};
 
   Future<Map<String, Object?>> _new(Object id, String method, Map<String, Object?> params, AiCancel cancel) async {
     const fresh = {'ttlMs': 300000, 'cacheScope': 'public'};

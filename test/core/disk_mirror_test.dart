@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file/memory.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/disk_mirror.dart';
+import 'package:edner_records_6/core/disk_mirror.dart';
 
 /// IndexedDB stand-in: a map, and a log of what was written.
 class _Store implements FileStore {

@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/sync/sync_files.dart';
-import 'package:music_maker_6/services/sync/sync_store.dart';
-import 'package:music_maker_6/services/sync/web_share.dart';
+import 'package:edner_records_6/services/sync/sync_files.dart';
+import 'package:edner_records_6/services/sync/sync_store.dart';
+import 'package:edner_records_6/services/sync/web_share.dart';
 import 'package:path/path.dart' as p;
 
 const _texts = WebShareTexts(
   language: 'en',
-  title: 'Music Maker 6',
+  title: 'Edner records 6',
   intro: 'From </script><b>Desk</b>',
   songs: 'Songs',
   recordings: 'Recordings',

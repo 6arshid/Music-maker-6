@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/song_settings.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/song_settings.dart';
 
 /// The native engine a build left behind, for tests that have to hear
 /// something. `MM6_ENGINE` can name another one.

@@ -1,14 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/sync/sync_client.dart';
-import 'package:music_maker_6/services/sync/sync_files.dart';
-import 'package:music_maker_6/services/sync/sync_identity.dart';
-import 'package:music_maker_6/services/sync/sync_node.dart';
-import 'package:music_maker_6/services/sync/sync_pairing.dart';
-import 'package:music_maker_6/services/sync/sync_run.dart';
-import 'package:music_maker_6/services/sync/sync_server.dart';
-import 'package:music_maker_6/services/sync/sync_store.dart';
+import 'package:edner_records_6/services/sync/sync_client.dart';
+import 'package:edner_records_6/services/sync/sync_files.dart';
+import 'package:edner_records_6/services/sync/sync_identity.dart';
+import 'package:edner_records_6/services/sync/sync_node.dart';
+import 'package:edner_records_6/services/sync/sync_pairing.dart';
+import 'package:edner_records_6/services/sync/sync_run.dart';
+import 'package:edner_records_6/services/sync/sync_server.dart';
+import 'package:edner_records_6/services/sync/sync_store.dart';
 import 'package:path/path.dart' as p;
 
 /// Keys take a moment to make, so the tests share a few.
