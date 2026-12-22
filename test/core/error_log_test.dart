@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/error_log.dart';
+import 'package:edner_records_6/core/error_log.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

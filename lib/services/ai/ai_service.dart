@@ -54,7 +54,7 @@ enum AiService {
   ),
 
   /// Built into the app: understands plain requests without any model.
-  builtin(label: 'Built-in', maker: 'Music Maker 6', api: '', keyPage: '', defaultModel: 'builtin', keyless: true),
+  builtin(label: 'Built-in', maker: 'Edner records 6', api: '', keyPage: '', defaultModel: 'builtin', keyless: true),
 
   /// Speaks, sings and makes sounds, but has no model to talk with.
   elevenlabs(

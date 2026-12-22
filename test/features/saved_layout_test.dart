@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/features/workspace/saved_layout.dart';
-import 'package:music_maker_6/features/workspace/workspace_state.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/features/workspace/saved_layout.dart';
+import 'package:edner_records_6/features/workspace/workspace_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

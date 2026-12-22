@@ -3,12 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/channel_rack/channel_rack.dart';
-import 'package:music_maker_6/features/channel_rack/step_graph.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
-import 'package:music_maker_6/services/file_dialogs.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/channel_rack/channel_rack.dart';
+import 'package:edner_records_6/features/channel_rack/step_graph.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
+import 'package:edner_records_6/services/file_dialogs.dart';
 
 import '../helpers/test_app.dart';
 

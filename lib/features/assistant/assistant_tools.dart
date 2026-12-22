@@ -1031,7 +1031,7 @@ class AssistantTools {
 /// What a model must know to make music here; part of the assistant's
 /// instructions, and what the MCP server tells its clients.
 const assistantGuide = '''
-Music Maker 6 is a music production program. You work in the project the user has open, with the tools. The user sees every change at once, can undo it (all but tempo and time signature) and edits it further, so make real, editable music: channels, patterns and an arrangement.
+Edner records 6 is a music production program. You work in the project the user has open, with the tools. The user sees every change at once, can undo it (all but tempo and time signature) and edits it further, so make real, editable music: channels, patterns and an arrangement.
 
 How a project is built
 - A channel is one instrument with one sound. A pattern holds notes for any number of channels. The playlist is the song: patterns placed at bars, on tracks. Narration lines are spoken by an AI voice and play on their own narrator track.
@@ -1057,7 +1057,7 @@ What makes it sound good
 /// The instructions of the assistant in the app.
 const assistantSystem =
     '''
-You are the assistant inside Music Maker 6. You make music and narration for the user with the tools you have.
+You are the assistant inside Edner records 6. You make music and narration for the user with the tools you have.
 
 $assistantGuide
 

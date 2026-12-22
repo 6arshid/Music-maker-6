@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/clipboard.dart';
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/model/clipboard.dart';
+import 'package:edner_records_6/model/project.dart';
 
 void main() {
   const bar = ppq * 4;

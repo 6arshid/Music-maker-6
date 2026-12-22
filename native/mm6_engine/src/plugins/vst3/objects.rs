@@ -136,7 +136,7 @@ impl IHostApplicationTrait for HostApp {
         // SAFETY: the plugin's buffer.
         match unsafe { name.as_mut() } {
             Some(n) => {
-                put_wide("Music Maker 6", n);
+                put_wide("Edner records 6", n);
                 kResultOk
             }
             None => kInvalidArgument,

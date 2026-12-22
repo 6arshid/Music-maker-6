@@ -17,7 +17,7 @@ class CargoKitExtension {
 
 abstract class CargoKitBuildTask extends DefaultTask {
 
-    // Music Maker 6: Gradle 9 has no Project.exec any more.
+    // Edner records 6: Gradle 9 has no Project.exec any more.
     @Inject
     abstract ExecOperations getExecOperations()
 
@@ -145,7 +145,7 @@ class CargoKitPlugin implements Plugin<Project> {
                 platforms = plugin.getTargetPlatforms().collect()
             }
 
-            // Music Maker 6: only what Flutter asks for. It has no x86 (32-bit)
+            // Edner records 6: only what Flutter asks for. It has no x86 (32-bit)
             // any more, so a library for it would never be used.
 
             // The task name depends on plugin properties, which are not available

@@ -15,7 +15,7 @@
     <!-- No backup to the cloud: the keys of the paired devices belong to
          this phone, and the music is on the other devices. -->
     <application
-        android:label="Music Maker 6"
+        android:label="Edner records 6"
         android:name="${applicationName}"
         android:allowBackup="false"
         android:fullBackupContent="false"

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/key_combo.dart';
+import 'package:edner_records_6/core/key_combo.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

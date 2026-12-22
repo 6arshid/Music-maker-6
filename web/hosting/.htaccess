@@ -1,4 +1,4 @@
-# Music Maker 6 (web) on Apache, also cPanel and most shared hosting.
+# Edner records 6 (web) on Apache, also cPanel and most shared hosting.
 # The engine shares memory between threads; browsers allow that only on a
 # "cross-origin isolated" page, which these headers make it.
 <IfModule mod_headers.c>

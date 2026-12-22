@@ -2,11 +2,11 @@ import 'package:flutter/material.dart' show TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/features/browser/browser_panel.dart';
-import 'package:music_maker_6/features/narration/narration_panel.dart';
-import 'package:music_maker_6/features/transport/transport_state.dart';
-import 'package:music_maker_6/features/workspace/hint_bar.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:edner_records_6/features/browser/browser_panel.dart';
+import 'package:edner_records_6/features/narration/narration_panel.dart';
+import 'package:edner_records_6/features/transport/transport_state.dart';
+import 'package:edner_records_6/features/workspace/hint_bar.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
 
 import '../helpers/fake_narration.dart';
 import '../helpers/test_app.dart';

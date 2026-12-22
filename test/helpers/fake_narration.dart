@@ -4,8 +4,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:music_maker_6/features/narration/narration_state.dart';
-import 'package:music_maker_6/services/narration/voicestudio_app.dart';
+import 'package:edner_records_6/features/narration/narration_state.dart';
+import 'package:edner_records_6/services/narration/voicestudio_app.dart';
 
 import 'fake_voicestudio.dart';
 

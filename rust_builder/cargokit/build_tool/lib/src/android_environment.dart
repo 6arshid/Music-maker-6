@@ -131,7 +131,7 @@ class AndroidEnvironment {
     final rustFlagsKey = 'CARGO_ENCODED_RUSTFLAGS';
     var rustFlagsValue = _libGccWorkaround(targetTempDir, ndkVersionParsed);
 
-    // Music Maker 6: on Windows the wrapper below is a batch file, which hid
+    // Edner records 6: on Windows the wrapper below is a batch file, which hid
     // the errors of the linker: the build went on without the library. Clang
     // itself is an .exe there and only needs to be told the target.
     if (Platform.isWindows) {

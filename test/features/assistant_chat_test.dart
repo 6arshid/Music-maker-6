@@ -5,15 +5,15 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/app_dirs.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/assistant/ai_prefs.dart';
-import 'package:music_maker_6/features/assistant/assistant_chat.dart';
-import 'package:music_maker_6/features/assistant/mcp_state.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
-import 'package:music_maker_6/services/ai/ai_client.dart';
+import 'package:edner_records_6/core/app_dirs.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/assistant/ai_prefs.dart';
+import 'package:edner_records_6/features/assistant/assistant_chat.dart';
+import 'package:edner_records_6/features/assistant/mcp_state.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
+import 'package:edner_records_6/services/ai/ai_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_ai.dart';
@@ -376,11 +376,11 @@ void main() {
       String of(McpClient x) => mcpSetup(x, port: 6406, token: 'T');
       expect(
         of(McpClient.claudeCode),
-        'claude mcp add --transport http music-maker-6 http://127.0.0.1:6406/mcp --header "Authorization: Bearer T"',
+        'claude mcp add --transport http edner-records-6 http://127.0.0.1:6406/mcp --header "Authorization: Bearer T"',
       );
-      expect(of(McpClient.codex), contains('[mcp_servers.music-maker-6]'));
+      expect(of(McpClient.codex), contains('[mcp_servers.edner-records-6]'));
       for (final x in [McpClient.geminiCli, McpClient.other]) {
-        final server = ((jsonDecode(of(x)) as Map)['mcpServers'] as Map)['music-maker-6'] as Map;
+        final server = ((jsonDecode(of(x)) as Map)['mcpServers'] as Map)['edner-records-6'] as Map;
         expect(server['headers'], {'Authorization': 'Bearer T'});
         expect(server.values, contains('http://127.0.0.1:6406/mcp'));
       }

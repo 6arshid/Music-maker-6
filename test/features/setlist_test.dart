@@ -2,11 +2,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/features/setlist/setlist_export.dart';
-import 'package:music_maker_6/features/setlist/setlist_model.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/services/project_file.dart';
-import 'package:music_maker_6/services/wav_tools.dart';
+import 'package:edner_records_6/features/setlist/setlist_export.dart';
+import 'package:edner_records_6/features/setlist/setlist_model.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/services/project_file.dart';
+import 'package:edner_records_6/services/wav_tools.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

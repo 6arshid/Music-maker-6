@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/amp_tone.dart';
+import 'package:edner_records_6/model/amp_tone.dart';
 
 void main() {
   test('words in either language set the amp and the EQ', () {

@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/media.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/services/project_file.dart';
-import 'package:music_maker_6/services/storage.dart';
+import 'package:edner_records_6/model/media.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/services/project_file.dart';
+import 'package:edner_records_6/services/storage.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/music_theory.dart';
-import 'package:music_maker_6/model/part_maker.dart';
-import 'package:music_maker_6/model/part_place.dart';
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/model/music_theory.dart';
+import 'package:edner_records_6/model/part_maker.dart';
+import 'package:edner_records_6/model/part_place.dart';
+import 'package:edner_records_6/model/project.dart';
 
 const bar = ppq * 4;
 const aMinor = (tonic: 9, minor: true);

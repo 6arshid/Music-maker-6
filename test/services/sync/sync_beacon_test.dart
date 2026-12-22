@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/sync/sync_beacon.dart';
-import 'package:music_maker_6/services/sync/sync_pairing.dart';
+import 'package:edner_records_6/services/sync/sync_beacon.dart';
+import 'package:edner_records_6/services/sync/sync_pairing.dart';
 
 import '../../helpers/sync_devices.dart';
 

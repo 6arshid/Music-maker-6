@@ -58,7 +58,7 @@ impl<W: Write + Seek> FlacWriter<W> {
         out.write_all(&[0u8; 34])?;
         // VORBIS_COMMENT (last metadata block).
         let mut vc = Vec::new();
-        let vendor = b"Music Maker 6";
+        let vendor = b"Edner records 6";
         vc.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
         vc.extend_from_slice(vendor);
         vc.extend_from_slice(&(tags.len() as u32).to_le_bytes());

@@ -3,11 +3,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/ai/ai_client.dart';
-import 'package:music_maker_6/services/ai/ai_http.dart';
-import 'package:music_maker_6/services/ai/claude_messages.dart';
-import 'package:music_maker_6/services/ai/gemini_interactions.dart';
-import 'package:music_maker_6/services/ai/openai_responses.dart';
+import 'package:edner_records_6/services/ai/ai_client.dart';
+import 'package:edner_records_6/services/ai/ai_http.dart';
+import 'package:edner_records_6/services/ai/claude_messages.dart';
+import 'package:edner_records_6/services/ai/gemini_interactions.dart';
+import 'package:edner_records_6/services/ai/openai_responses.dart';
 
 import '../helpers/fake_ai.dart';
 import '../helpers/fake_voicestudio.dart' show Reply;

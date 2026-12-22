@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:music_maker_6/services/import/draft.dart';
+import 'package:edner_records_6/services/import/draft.dart';
 
 /// Small project files of other programs, made here for tests.
 

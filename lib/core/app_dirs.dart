@@ -49,48 +49,52 @@ class AppDirs {
   /// What another device has replaced or deleted, for a month.
   String get olderVersions => p.join(documents, 'Older versions');
 
-  static const _app = 'Music Maker 6';
+  /// The name of the app's folders.
+  static const name = 'Edner records 6';
+
+  /// The same, where folder names are lower case (Linux).
+  static const slug = 'edner-records-6';
 
   /// In a browser: folders of the file system the browser keeps for the
   /// page (see `fs.dart`), all under `/mm6`.
-  static const web = AppDirs(support: '/mm6/Support', cache: '/mm6/Cache', documents: '/mm6/$_app');
+  static const web = AppDirs(support: '/mm6/Support', cache: '/mm6/Cache', documents: '/mm6/$name');
 
   /// The places on this device. Apps on phones are told theirs by the
   /// system. On Android the music lies where a computer can see it through a
-  /// cable.
-  static Future<AppDirs> find() async {
-    if (onWeb) return web;
-    if (!Os.isAndroid && !Os.isIOS) return fromEnvironment();
+  /// cable. [app] and [appSlug] name the app's folders; others than [name]
+  /// only to find the folders of the app's earlier name (`former_name.dart`).
+  static Future<AppDirs> find({String app = name, String appSlug = slug}) async {
+    if (onWeb) return app == name ? web : AppDirs(support: web.support, cache: web.cache, documents: '/mm6/$app');
+    if (!Os.isAndroid && !Os.isIOS) return fromEnvironment(null, app, appSlug);
     final support = await getApplicationSupportDirectory();
     final cache = await getApplicationCacheDirectory();
     final open = Os.isAndroid ? await getExternalStorageDirectory() : null;
     final documents = open ?? await getApplicationDocumentsDirectory();
-    return AppDirs(support: support.path, cache: cache.path, documents: p.join(documents.path, _app));
+    return AppDirs(support: support.path, cache: cache.path, documents: p.join(documents.path, app));
   }
 
   /// The usual places for the platform, from the environment.
-  static AppDirs fromEnvironment([Map<String, String>? environment]) {
+  static AppDirs fromEnvironment([Map<String, String>? environment, String app = name, String appSlug = slug]) {
     final env = environment ?? Os.environment;
     String? at(String key) => (env[key]?.isNotEmpty ?? false) ? env[key] : null;
     final home = at('USERPROFILE') ?? at('HOME') ?? fs.systemTempDirectory.path;
-    final music = p.join(home, 'Music', _app);
+    final music = p.join(home, 'Music', app);
     if (Os.isWindows || env.containsKey('APPDATA')) {
       final roaming = at('APPDATA') ?? p.join(home, 'AppData', 'Roaming');
       final local = at('LOCALAPPDATA') ?? p.join(home, 'AppData', 'Local');
-      return AppDirs(support: p.join(roaming, _app), cache: p.join(local, _app), documents: music);
+      return AppDirs(support: p.join(roaming, app), cache: p.join(local, app), documents: music);
     }
     if (Os.isMacOS) {
       final lib = p.join(home, 'Library');
       return AppDirs(
-        support: p.join(lib, 'Application Support', _app),
-        cache: p.join(lib, 'Caches', _app),
+        support: p.join(lib, 'Application Support', app),
+        cache: p.join(lib, 'Caches', app),
         documents: music,
       );
     }
-    const slug = 'music-maker-6';
     return AppDirs(
-      support: p.join(at('XDG_DATA_HOME') ?? p.join(home, '.local', 'share'), slug),
-      cache: p.join(at('XDG_CACHE_HOME') ?? p.join(home, '.cache'), slug),
+      support: p.join(at('XDG_DATA_HOME') ?? p.join(home, '.local', 'share'), appSlug),
+      cache: p.join(at('XDG_CACHE_HOME') ?? p.join(home, '.cache'), appSlug),
       documents: music,
     );
   }

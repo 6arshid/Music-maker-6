@@ -29,7 +29,7 @@ enum ProjectFileError {
   /// Not a zip archive, or a damaged one.
   unreadable,
 
-  /// A zip, but not a Music Maker 6 project.
+  /// A zip, but not a Edner records 6 project.
   notAProject,
 
   /// Saved by a later version with a format this one cannot read.

@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/app_dirs.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/plugins/plugin_library.dart';
+import 'package:edner_records_6/core/app_dirs.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/plugins/plugin_library.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/plugins.dart';

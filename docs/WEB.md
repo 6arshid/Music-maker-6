@@ -1,4 +1,4 @@
-# Music Maker 6 in a web browser
+# Edner records 6 in a web browser
 
 The same app, built for the browser: anyone opens it at an address, nothing is installed. The sound is made by the same Rust engine as on Windows and Android, compiled to WebAssembly, on the visitor's own computer. The server only hands out files.
 
@@ -39,7 +39,7 @@ Then:
 powershell -ExecutionPolicy Bypass -File tool\build_web.ps1
 ```
 
-It builds the engine into `web\pkg`, the app into `build\web`, and zips that into `build\MusicMaker6-<version>-web.zip`. When the engine did not change, `-SkipEngine` saves a minute. For an app that lives in a folder of a site (`https://example.com/studio/`) add `-BaseHref /studio/`.
+It builds the engine into `web\pkg`, the app into `build\web`, and zips that into `build\EdnerRecords6-<version>-web.zip`. When the engine did not change, `-SkipEngine` saves a minute. For an app that lives in a folder of a site (`https://example.com/studio/`) add `-BaseHref /studio/`.
 
 Try it on this computer before uploading:
 

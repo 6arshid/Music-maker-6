@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:music_maker_6/features/phone/phone_library.dart';
-import 'package:music_maker_6/features/sync/sync_state.dart';
-import 'package:music_maker_6/services/sync/sync_beacon.dart';
-import 'package:music_maker_6/services/sync/sync_client.dart';
-import 'package:music_maker_6/services/sync/sync_node.dart';
-import 'package:music_maker_6/services/sync/sync_pairing.dart';
-import 'package:music_maker_6/services/sync/sync_run.dart';
+import 'package:edner_records_6/features/phone/phone_library.dart';
+import 'package:edner_records_6/features/sync/sync_state.dart';
+import 'package:edner_records_6/services/sync/sync_beacon.dart';
+import 'package:edner_records_6/services/sync/sync_client.dart';
+import 'package:edner_records_6/services/sync/sync_node.dart';
+import 'package:edner_records_6/services/sync/sync_pairing.dart';
+import 'package:edner_records_6/services/sync/sync_run.dart';
 
 /// A device that is only a name. [n] is a single digit.
 SyncDevice fakeDevice(int n, String name, [SyncDeviceKind kind = SyncDeviceKind.computer]) =>

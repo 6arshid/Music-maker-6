@@ -15,6 +15,7 @@ import 'core/settings/app_settings.dart';
 import 'engine/audio_device.dart';
 import 'engine/live_input.dart';
 import 'engine/engine_api.dart';
+import 'features/project/former_name.dart';
 import 'features/project/project_lifecycle.dart';
 import 'features/workspace/saved_layout.dart';
 import 'services/file_dialogs.dart';
@@ -24,10 +25,14 @@ Future<void> main(List<String> args) async {
   // In a browser: the files of earlier visits.
   await openFileSystem();
   final dirs = await AppDirs.find();
+  // The first start after the new name: the folders of "Music Maker 6" are
+  // copied before anything reads them (the settings file among them).
+  final moved = carryOverFolders(await formerFolders(dirs));
   final errors = ErrorLog(dirs.logs)..attach();
   registerBundledLicenses();
   final results = await Future.wait([SharedPreferences.getInstance(), RustEngineApi.load()]);
   final prefs = results[0] as SharedPreferences;
+  await finishFormerMove(prefs, dirs, moved);
   await SavedLayout.placeWindow(prefs);
   final container = ProviderContainer(
     overrides: [

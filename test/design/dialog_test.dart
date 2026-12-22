@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart' show DefaultMaterialLocalizations, Theme;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/theme/theme.dart';
-import 'package:music_maker_6/design/dialog.dart';
+import 'package:edner_records_6/core/theme/theme.dart';
+import 'package:edner_records_6/design/dialog.dart';
 
 void main() {
   // A phone on its side, as the studio sees it, with and without a keyboard.

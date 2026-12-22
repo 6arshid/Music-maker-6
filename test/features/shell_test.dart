@@ -3,12 +3,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/design/buttons.dart';
-import 'package:music_maker_6/design/ltr_editor.dart';
-import 'package:music_maker_6/features/workspace/hint_bar.dart';
-import 'package:music_maker_6/features/workspace/workspace_view.dart';
-import 'package:music_maker_6/l10n/app_localizations.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/design/buttons.dart';
+import 'package:edner_records_6/design/ltr_editor.dart';
+import 'package:edner_records_6/features/workspace/hint_bar.dart';
+import 'package:edner_records_6/features/workspace/workspace_view.dart';
+import 'package:edner_records_6/l10n/app_localizations.dart';
 
 import '../helpers/test_app.dart';
 

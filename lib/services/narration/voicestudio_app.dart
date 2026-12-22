@@ -397,7 +397,7 @@ class InstallerException implements Exception {
 class VoiceStudioDownloader {
   VoiceStudioDownloader({HttpClient? client, this.releaseApi = VoiceStudioLinks.latestReleaseApi})
     : _http = client ?? HttpClient() {
-    _http.userAgent = 'MusicMaker6';
+    _http.userAgent = 'EdnerRecords6';
   }
 
   final HttpClient _http;

@@ -1,4 +1,4 @@
-# Graph Report - Music maker 6  (2026-12-17)
+# Graph Report - edner-records-6  (2026-12-17)
 
 ## Corpus Check
 - Large corpus: 427 files · ~551,548 words. Semantic extraction will be expensive (many Claude tokens). Consider running on a subfolder.
@@ -1204,7 +1204,7 @@ Nodes (15): Automation lanes, AutoLane, ValueMap, InsertField, Pan, Volume, Widt
 
 ### Community 210 - "CMake Build"
 Cohesion: 0.14
-Nodes (11): Transient MSB8066 build failures, Windows-first platform plan, iOS launch screen assets, Linux install bundle layout, Linux standard compile settings, Linux flutter_assemble target, Linux music_maker_6 executable, Windows install bundle layout (+3 more)
+Nodes (11): Transient MSB8066 build failures, Windows-first platform plan, iOS launch screen assets, Linux install bundle layout, Linux standard compile settings, Linux flutter_assemble target, Linux edner_records_6 executable, Windows install bundle layout (+3 more)
 
 ### Community 211 - "EQ Response Curve"
 Cohesion: 0.11

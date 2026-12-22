@@ -7,7 +7,7 @@
 //
 //   flutter build windows --debug -t integration_test/app_test.dart
 //   $env:MM6_TEST_OUT = 'C:\temp\result.json'
-//   build\windows\x64\runner\Debug\music_maker_6.exe
+//   build\windows\x64\runner\Debug\edner_records_6.exe
 //
 // Settings and files of the user are not touched, and the master is muted
 // while it plays. The test with plug-ins needs `cargo test` before it.
@@ -22,26 +22,26 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:music_maker_6/app/app.dart';
-import 'package:music_maker_6/core/app_dirs.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/engine/audio_device.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/engine/engine_sync.dart';
-import 'package:music_maker_6/features/channel_rack/channel_rack.dart';
-import 'package:music_maker_6/features/plugins/plugin_install.dart';
-import 'package:music_maker_6/features/plugins/plugin_library.dart';
-import 'package:music_maker_6/features/plugins/plugin_state.dart';
-import 'package:music_maker_6/features/project/document.dart';
-import 'package:music_maker_6/features/project/export_dialog.dart';
-import 'package:music_maker_6/features/project/project_actions.dart';
-import 'package:music_maker_6/features/project/project_lifecycle.dart';
-import 'package:music_maker_6/features/transport/transport_state.dart';
-import 'package:music_maker_6/features/workspace/hint_bar.dart';
-import 'package:music_maker_6/l10n/app_localizations.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
-import 'package:music_maker_6/services/plugin_installer.dart';
+import 'package:edner_records_6/app/app.dart';
+import 'package:edner_records_6/core/app_dirs.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/engine/audio_device.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/engine/engine_sync.dart';
+import 'package:edner_records_6/features/channel_rack/channel_rack.dart';
+import 'package:edner_records_6/features/plugins/plugin_install.dart';
+import 'package:edner_records_6/features/plugins/plugin_library.dart';
+import 'package:edner_records_6/features/plugins/plugin_state.dart';
+import 'package:edner_records_6/features/project/document.dart';
+import 'package:edner_records_6/features/project/export_dialog.dart';
+import 'package:edner_records_6/features/project/project_actions.dart';
+import 'package:edner_records_6/features/project/project_lifecycle.dart';
+import 'package:edner_records_6/features/transport/transport_state.dart';
+import 'package:edner_records_6/features/workspace/hint_bar.dart';
+import 'package:edner_records_6/l10n/app_localizations.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
+import 'package:edner_records_6/services/plugin_installer.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 

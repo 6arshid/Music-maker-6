@@ -48,7 +48,7 @@ class SyncDevice {
 String cleanDeviceName(String name) {
   final s = name.replaceAll(RegExp(r'[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+'), ' ').trim();
   final r = s.runes.take(40).toList();
-  return r.isEmpty ? 'Music Maker 6' : String.fromCharCodes(r).trim();
+  return r.isEmpty ? 'Edner records 6' : String.fromCharCodes(r).trim();
 }
 
 /// What the QR code of a device says: who it is, where it listens, and a

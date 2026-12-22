@@ -1,4 +1,4 @@
-// Music Maker 6: the audio worklet that plays the engine's sound.
+// Edner records 6: the audio worklet that plays the engine's sound.
 //
 // The engine renders on a thread of its own into a ring in its memory (see
 // native/mm6_engine/src/web.rs). This processor copies one render quantum

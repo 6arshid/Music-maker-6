@@ -3,17 +3,17 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/song_settings.dart';
-import 'package:music_maker_6/services/import/ableton.dart';
-import 'package:music_maker_6/services/import/bundle.dart';
-import 'package:music_maker_6/services/import/dawproject.dart';
-import 'package:music_maker_6/services/import/draft.dart';
-import 'package:music_maker_6/services/import/fl_mobile.dart';
-import 'package:music_maker_6/services/import/fl_studio.dart';
-import 'package:music_maker_6/services/import/lmms.dart';
-import 'package:music_maker_6/services/import/reaper.dart';
-import 'package:music_maker_6/services/import/samples.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/song_settings.dart';
+import 'package:edner_records_6/services/import/ableton.dart';
+import 'package:edner_records_6/services/import/bundle.dart';
+import 'package:edner_records_6/services/import/dawproject.dart';
+import 'package:edner_records_6/services/import/draft.dart';
+import 'package:edner_records_6/services/import/fl_mobile.dart';
+import 'package:edner_records_6/services/import/fl_studio.dart';
+import 'package:edner_records_6/services/import/lmms.dart';
+import 'package:edner_records_6/services/import/reaper.dart';
+import 'package:edner_records_6/services/import/samples.dart';
 import 'package:path/path.dart' as p;
 
 import '../../helpers/foreign_files.dart';

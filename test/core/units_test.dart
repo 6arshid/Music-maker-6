@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/units.dart';
+import 'package:edner_records_6/core/units.dart';
 
 void main() {
   int threeDigits(double size) => size < 10 ? 2 : (size < 100 ? 1 : 0);

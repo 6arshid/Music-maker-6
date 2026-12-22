@@ -75,7 +75,7 @@ pub fn inputs() -> anyhow::Result<Vec<PortInfo>> {
 
 #[cfg(not(target_family = "wasm"))]
 pub fn inputs() -> anyhow::Result<Vec<PortInfo>> {
-    let midi = MidiInput::new("Music Maker 6")?;
+    let midi = MidiInput::new("Edner records 6")?;
     Ok(midi.ports().iter().map(|p| PortInfo { id: p.id(), name: midi.port_name(p).unwrap_or_else(|_| p.id()) }).collect())
 }
 
@@ -148,7 +148,7 @@ pub fn open(port_id: &str) -> anyhow::Result<String> {
 #[cfg(not(target_family = "wasm"))]
 pub fn open(port_id: &str) -> anyhow::Result<String> {
     close();
-    let mut midi = MidiInput::new("Music Maker 6")?;
+    let mut midi = MidiInput::new("Edner records 6")?;
     midi.ignore(Ignore::All);
     let port = midi.find_port_by_id(port_id).ok_or_else(|| anyhow::anyhow!("MIDI input not found"))?;
     let name = midi.port_name(&port).unwrap_or_else(|_| port_id.to_owned());

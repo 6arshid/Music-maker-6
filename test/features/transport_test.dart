@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/transport/transport_state.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/transport/transport_state.dart';
 
 void main() {
   group('TapTempo', () {

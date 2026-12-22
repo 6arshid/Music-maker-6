@@ -23,7 +23,7 @@ class Mm6App extends ConsumerWidget {
     final library = ref.watch(libraryViewProvider);
     ThemeData theme(Mm6Colors colors) => buildTheme(colors, s.locale);
     return MaterialApp(
-      title: 'Music Maker 6',
+      title: 'Edner records 6',
       debugShowCheckedModeBanner: false,
       locale: s.locale,
       supportedLocales: L10n.supportedLocales,

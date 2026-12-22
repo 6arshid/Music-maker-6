@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the browser version: build\web, and build\MusicMaker6-<version>-web.zip
+  Builds the browser version: build\web, and build\EdnerRecords6-<version>-web.zip
   to upload to a web server.
 
 .DESCRIPTION
@@ -88,7 +88,7 @@ foreach ($f in '.htaccess', '_headers', 'web.config') {
 Remove-Item (Join-Path $out 'hosting') -Recurse -ErrorAction SilentlyContinue
 
 $version = (Select-String -Path (Join-Path $root 'pubspec.yaml') -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
-$zip = Join-Path $root "build\MusicMaker6-$version-web.zip"
+$zip = Join-Path $root "build\EdnerRecords6-$version-web.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 # Compress-Archive leaves out files whose names start with a dot.
 Add-Type -AssemblyName System.IO.Compression.FileSystem

@@ -512,7 +512,7 @@ impl ClapInstance {
         let host = Box::new(clap_host {
             clap_version: CLAP_VERSION,
             host_data: Arc::as_ptr(&shared).cast_mut().cast(),
-            name: c"Music Maker 6".as_ptr(),
+            name: c"Edner records 6".as_ptr(),
             vendor: c"6arshid".as_ptr(),
             url: c"https://www.6arshid.com".as_ptr(),
             version: c"1.0.0".as_ptr(),

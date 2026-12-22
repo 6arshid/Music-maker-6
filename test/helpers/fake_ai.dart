@@ -4,9 +4,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:music_maker_6/features/assistant/ai_prefs.dart';
-import 'package:music_maker_6/services/ai/ai_client.dart';
-import 'package:music_maker_6/services/ai/elevenlabs.dart';
+import 'package:edner_records_6/features/assistant/ai_prefs.dart';
+import 'package:edner_records_6/services/ai/ai_client.dart';
+import 'package:edner_records_6/services/ai/elevenlabs.dart';
 
 import 'fake_voicestudio.dart' show Reply, SeenRequest;
 

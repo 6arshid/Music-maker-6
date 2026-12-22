@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/instrument.dart';
-import 'package:music_maker_6/model/preset_library.dart';
+import 'package:edner_records_6/model/instrument.dart';
+import 'package:edner_records_6/model/preset_library.dart';
 
 void main() {
   test('the factory library holds more than 200 distinct, valid patches', () {

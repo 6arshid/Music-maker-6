@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/engine/engine_api.dart';
-import 'package:music_maker_6/features/piano_roll/note_tools.dart';
-import 'package:music_maker_6/features/piano_roll/piano_roll.dart';
-import 'package:music_maker_6/features/piano_roll/piano_roll_state.dart';
-import 'package:music_maker_6/features/workspace/workspace_state.dart';
-import 'package:music_maker_6/model/project.dart';
-import 'package:music_maker_6/model/project_notifier.dart';
+import 'package:edner_records_6/engine/engine_api.dart';
+import 'package:edner_records_6/features/piano_roll/note_tools.dart';
+import 'package:edner_records_6/features/piano_roll/piano_roll.dart';
+import 'package:edner_records_6/features/piano_roll/piano_roll_state.dart';
+import 'package:edner_records_6/features/workspace/workspace_state.dart';
+import 'package:edner_records_6/model/project.dart';
+import 'package:edner_records_6/model/project_notifier.dart';
 
 import '../helpers/test_app.dart';
 

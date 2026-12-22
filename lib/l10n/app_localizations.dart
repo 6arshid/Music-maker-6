@@ -95,7 +95,7 @@ abstract class L10n {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Music Maker 6'**
+  /// **'Edner records 6'**
   String get appTitle;
 
   /// No description provided for @menuFile.
@@ -137,7 +137,7 @@ abstract class L10n {
   /// No description provided for @menuAbout.
   ///
   /// In en, this message translates to:
-  /// **'About Music Maker 6'**
+  /// **'About Edner records 6'**
   String get menuAbout;
 
   /// No description provided for @menuDesignBoard.
@@ -377,7 +377,7 @@ abstract class L10n {
   /// No description provided for @transportMemoryHint.
   ///
   /// In en, this message translates to:
-  /// **'Memory used by Music Maker 6.'**
+  /// **'Memory used by Edner records 6.'**
   String get transportMemoryHint;
 
   /// No description provided for @transportThemeHint.
@@ -569,13 +569,13 @@ abstract class L10n {
   /// No description provided for @aboutContribute.
   ///
   /// In en, this message translates to:
-  /// **'Music Maker 6 is open source. If you would like to help develop it, you are welcome to work with us in this repository:'**
+  /// **'Edner records 6 is open source. If you would like to help develop it, you are welcome to work with us in this repository:'**
   String get aboutContribute;
 
   /// No description provided for @aboutVoiceStudioCredit.
   ///
   /// In en, this message translates to:
-  /// **'Narration can use VoiceStudio, a separate open-source project by its own authors. Music Maker 6 is not affiliated with or endorsed by it.'**
+  /// **'Narration can use VoiceStudio, a separate open-source project by its own authors. Edner records 6 is not affiliated with or endorsed by it.'**
   String get aboutVoiceStudioCredit;
 
   /// No description provided for @aboutVoiceStudioLink.
@@ -3737,7 +3737,7 @@ abstract class L10n {
   /// No description provided for @fileKindProject.
   ///
   /// In en, this message translates to:
-  /// **'Music Maker 6 project'**
+  /// **'Edner records 6 project'**
   String get fileKindProject;
 
   /// No description provided for @fileKindMidi.
@@ -3923,19 +3923,19 @@ abstract class L10n {
   /// No description provided for @docErrUnreadable.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” is damaged or is not a Music Maker 6 project.'**
+  /// **'“{name}” is damaged or is not a Edner records 6 project.'**
   String docErrUnreadable(String name);
 
   /// No description provided for @docErrNotAProject.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” is not a Music Maker 6 project.'**
+  /// **'“{name}” is not a Edner records 6 project.'**
   String docErrNotAProject(String name);
 
   /// No description provided for @docErrNewer.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” was saved by a newer version of Music Maker 6. Update the app to open it.'**
+  /// **'“{name}” was saved by a newer version of Edner records 6. Update the app to open it.'**
   String docErrNewer(String name);
 
   /// No description provided for @docErrWrite.
@@ -4013,7 +4013,7 @@ abstract class L10n {
   /// No description provided for @recoverMessage.
   ///
   /// In en, this message translates to:
-  /// **'Music Maker 6 did not close normally. Unsaved changes to “{name}” from {time} can be recovered.'**
+  /// **'Edner records 6 did not close normally. Unsaved changes to “{name}” from {time} can be recovered.'**
   String recoverMessage(String name, String time);
 
   /// No description provided for @recoverRecover.
@@ -5153,7 +5153,7 @@ abstract class L10n {
   /// No description provided for @narrAboutService.
   ///
   /// In en, this message translates to:
-  /// **'VoiceStudio is a separate program with its own license (AGPL-3.0). Music Maker 6 contains none of it and only talks to it over HTTP.'**
+  /// **'VoiceStudio is a separate program with its own license (AGPL-3.0). Edner records 6 contains none of it and only talks to it over HTTP.'**
   String get narrAboutService;
 
   /// No description provided for @narrCatalogInfo.
@@ -5327,7 +5327,7 @@ abstract class L10n {
   /// No description provided for @narrInstScriptAdmin.
   ///
   /// In en, this message translates to:
-  /// **'Music Maker 6 is running as administrator. Open it normally to run the script.'**
+  /// **'Edner records 6 is running as administrator. Open it normally to run the script.'**
   String get narrInstScriptAdmin;
 
   /// No description provided for @narrInstMethodStore.
@@ -7667,7 +7667,7 @@ abstract class L10n {
   /// No description provided for @setStorageOther.
   ///
   /// In en, this message translates to:
-  /// **'Another window of Music Maker 6 is open. Close it to free space.'**
+  /// **'Another window of Edner records 6 is open. Close it to free space.'**
   String get setStorageOther;
 
   /// No description provided for @setStorageUnreadable.
@@ -7685,7 +7685,7 @@ abstract class L10n {
   /// No description provided for @setStorageTakesMessage.
   ///
   /// In en, this message translates to:
-  /// **'{count} takes ({size}) are in no project that Music Maker 6 knows: not in the open one, its undo steps, the recent ones or the projects folder. They cannot be brought back.'**
+  /// **'{count} takes ({size}) are in no project that Edner records 6 knows: not in the open one, its undo steps, the recent ones or the projects folder. They cannot be brought back.'**
   String setStorageTakesMessage(String count, String size);
 
   /// No description provided for @setStorageDelete.
@@ -8099,7 +8099,7 @@ abstract class L10n {
   /// No description provided for @importIntro.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” is now a new Music Maker 6 project; save it to keep it. The original file was not changed. These things are different from the original:'**
+  /// **'“{name}” is now a new Edner records 6 project; save it to keep it. The original file was not changed. These things are different from the original:'**
   String importIntro(String name);
 
   /// No description provided for @importMissingPlugin.
@@ -8225,7 +8225,7 @@ abstract class L10n {
   /// No description provided for @aboutTrademarks.
   ///
   /// In en, this message translates to:
-  /// **'VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio, REAPER, Ableton and LMMS are names of their owners. Music Maker 6 is not affiliated with or endorsed by any of them.'**
+  /// **'VST is a registered trademark of Steinberg Media Technologies GmbH. FL Studio, REAPER, Ableton and LMMS are names of their owners. Edner records 6 is not affiliated with or endorsed by any of them.'**
   String get aboutTrademarks;
 
   /// No description provided for @importSilent.
@@ -8891,7 +8891,7 @@ abstract class L10n {
   /// No description provided for @importErrEmptyZip.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” holds no project of another program and no plug-in. If there is a Music Maker 6 project in it, unpack the ZIP file first.'**
+  /// **'“{name}” holds no project of another program and no plug-in. If there is a Edner records 6 project in it, unpack the ZIP file first.'**
   String importErrEmptyZip(String name);
 
   /// No description provided for @browserAddPreset.
@@ -9191,7 +9191,7 @@ abstract class L10n {
   /// No description provided for @tourWelcome.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Music Maker 6'**
+  /// **'Welcome to Edner records 6'**
   String get tourWelcome;
 
   /// No description provided for @tourWelcomeText.
@@ -10085,7 +10085,7 @@ abstract class L10n {
   /// No description provided for @scanOther.
   ///
   /// In en, this message translates to:
-  /// **'This is not a code from Music Maker 6.'**
+  /// **'This is not a code from Edner records 6.'**
   String get scanOther;
 
   /// No description provided for @scanNoCamera.
@@ -10805,7 +10805,7 @@ abstract class L10n {
   /// No description provided for @dawNoteInstruments.
   ///
   /// In en, this message translates to:
-  /// **'The instruments of Music Maker 6 stay here: the tracks arrive with their notes, and you choose instruments in the other program. Export audio stems as well to keep the sound.'**
+  /// **'The instruments of Edner records 6 stay here: the tracks arrive with their notes, and you choose instruments in the other program. Export audio stems as well to keep the sound.'**
   String get dawNoteInstruments;
 
   /// No description provided for @dawNoteEffects.

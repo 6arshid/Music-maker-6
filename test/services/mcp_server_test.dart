@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/ai/ai_client.dart';
-import 'package:music_maker_6/services/mcp/mcp_server.dart';
+import 'package:edner_records_6/services/ai/ai_client.dart';
+import 'package:edner_records_6/services/mcp/mcp_server.dart';
 
 typedef Answer = ({int status, Map<String, String> headers, String text});
 
@@ -255,7 +255,7 @@ void main() {
         }),
       );
       expect(result(a)['protocolVersion'], '2025-06-18');
-      expect(result(a)['serverInfo'], containsPair('name', 'music-maker-6'));
+      expect(result(a)['serverInfo'], containsPair('name', 'edner-records-6'));
       expect(result(a)['instructions'], 'Make music.');
       expect(clients, ['OldClient'], reason: 'nothing that plays with the line it is shown in');
 

@@ -4,11 +4,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/narration.dart';
-import 'package:music_maker_6/services/ai/ai_client.dart';
-import 'package:music_maker_6/services/ai/elevenlabs.dart';
-import 'package:music_maker_6/services/narration/cloud_voices.dart';
-import 'package:music_maker_6/services/narration/narration_provider.dart';
+import 'package:edner_records_6/model/narration.dart';
+import 'package:edner_records_6/services/ai/ai_client.dart';
+import 'package:edner_records_6/services/ai/elevenlabs.dart';
+import 'package:edner_records_6/services/narration/cloud_voices.dart';
+import 'package:edner_records_6/services/narration/narration_provider.dart';
 
 import '../helpers/fake_ai.dart';
 import '../helpers/fake_voicestudio.dart' show Reply, testWav;

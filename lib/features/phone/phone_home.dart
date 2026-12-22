@@ -364,7 +364,7 @@ class _Top extends ConsumerWidget {
           Expanded(
             child: ExcludeSemantics(
               child: Text(
-                'Music Maker 6',
+                'Edner records 6',
                 textDirection: TextDirection.ltr,
                 overflow: TextOverflow.ellipsis,
                 textAlign: context.type.isPersian ? TextAlign.right : TextAlign.left,

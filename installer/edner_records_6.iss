@@ -1,4 +1,4 @@
-; The Windows installer of Music Maker 6 (Inno Setup 7).
+; The Windows installer of Edner records 6 (Inno Setup 7).
 ; Built by tool/build_installer.ps1, which gathers the files and passes
 ; AppVersion, StageDir and OutputDir.
 
@@ -6,8 +6,8 @@
   #error Run tool/build_installer.ps1
 #endif
 
-#define AppName "Music Maker 6"
-#define AppExe "music_maker_6.exe"
+#define AppName "Edner records 6"
+#define AppExe "edner_records_6.exe"
 #define ProgId "MusicMaker6.Project"
 
 [Setup]
@@ -45,7 +45,7 @@ ChangesAssociations=yes
 
 SourceDir={#StageDir}
 OutputDir={#OutputDir}
-OutputBaseFilename=MusicMaker6-{#AppVersion}-x64-setup
+OutputBaseFilename=EdnerRecords6-{#AppVersion}-x64-setup
 Compression=lzma2/max
 SolidCompression=yes
 
@@ -62,8 +62,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "fa"; MessagesFile: "compiler:Default.isl,{#SourcePath}\Persian.isl"
 
 [CustomMessages]
-en.ProjectFile=Music Maker 6 project
-fa.ProjectFile=پروژهٔ Music Maker 6
+en.ProjectFile=Edner records 6 project
+fa.ProjectFile=پروژهٔ Edner records 6
 en.ProjectFiles=Project files:
 fa.ProjectFiles=فایل‌های پروژه:
 
@@ -74,6 +74,12 @@ Name: "associate"; Description: "{cm:AssocFileExtension,{#AppName},.mm6}"; Group
 [InstallDelete]
 ; What an older version had and this one has no more.
 Type: filesandordirs; Name: "{app}\data"
+; Up to 1.0.x the app was called "Music Maker 6": its program and shortcuts
+; go, so that no shortcut starts the old version. An update keeps the folder
+; it was installed in.
+Type: files; Name: "{app}\music_maker_6.exe"
+Type: files; Name: "{autoprograms}\Music Maker 6.lnk"
+Type: files; Name: "{autodesktop}\Music Maker 6.lnk"
 
 [Files]
 Source: "*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

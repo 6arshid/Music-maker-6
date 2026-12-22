@@ -1,4 +1,4 @@
-; Persian messages of the Music Maker 6 installer (our own translation).
+; Persian messages of the Edner records 6 installer (our own translation).
 ; Used on top of compiler:Default.isl: what is not here stays English.
 
 [LangOptions]

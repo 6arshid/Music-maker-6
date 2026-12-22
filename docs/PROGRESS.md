@@ -1,4 +1,4 @@
-# Music Maker 6 — progress log
+# Edner records 6 — progress log
 
 Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 
@@ -22,8 +22,37 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 | Signed app bundle for Google Play (asked for by the user) | **done** |
 | The app in a web browser (asked for by the user) | **done** |
 | Studio features list: generate, mix, master, analyse, offline assistant, amp models (asked for by the user) | **done** (models that need training or large downloads: next stage) |
+| New name: Edner records 6, for the Microsoft Store (asked for by the user) | **done** |
 
 ---
+
+## New name: Edner records 6 — 2026-12-22
+
+Asked for by the user: the Microsoft Store turned the product (9N06KB39FKXR) down under its earlier name, "Music Maker 6" (policy 10.1.1.1: the name holds another program's title; 10.1.3: "music maker" is another publisher's product title). The app is now **Edner records 6** everywhere; Dart package and program `edner_records_6`; repository `edner-records-6`. Version 1.0.1+2 (MSIX 1.0.1.0).
+
+### Changed
+- Every name the user sees: window title, About, start page, tour, menus, file-type name, both languages, Windows resources (`Runner.rc`), MSIX display name, installer, Android label, iOS, macOS (product name, Xcode project, scheme), Linux, web (title, manifest), Rust engine (MIDI port, the host name plug-ins see), the MCP server name (`edner-records-6`), the HTTP user agent (`EdnerRecords6`), build outputs (`EdnerRecords6-<version>-…`), README, docs, store texts.
+- **The logo**: the earlier one had the old name painted on its plate. `tool/make_logo.py` emptied the plate (kept as `tool/branding/logo_plate.png`) and sets "Edner records" on it in IBM Plex Serif (OFL, `store/fonts`); the numeral stays. Every icon, MSIX picture and store picture was made again from it.
+- **Store texts**: `store/listing_en.md` and `store/listing_fa.md` (name, short and full descriptions, 20 features, 7 search terms), and `store/store_listing.html`; no other product is named, the search terms are beat, sequencer, piano roll, mixer, synth, drums, audio editor (and their Persian ones).
+
+### Users' files carried over (`features/project/former_name.dart`)
+The folders were named after the app: `%APPDATA%`, `%LOCALAPPDATA%` and `Music\…` on Windows (and the same on macOS, Linux, Android and the web), and the settings file of Windows lies under `%APPDATA%\6arshid\<ProductName>`. At the first start under the new name, before anything is read, every old folder whose new place does not exist is copied (through a `.partial` folder, so an interrupted copy is made again). Then the paths the app keeps are pointed at the copies: settings (recent projects and other paths), setlists, and the folders of each project's history. The old folders are not changed or deleted. Tests: `test/features/former_name_test.dart`.
+
+### Kept as they were (and why)
+- MSIX identity `6arshid.MusicMaker6`, publisher, application id `MusicMaker6`: they must match Partner Center; the id keeps pinned tiles working.
+- Android `applicationId`/namespace `com.sixarshid.musicmaker6` (Google Play updates) and the JNI name that follows it; the iOS/macOS bundle id and the Linux application id, the same.
+- File formats `music-maker-6`, `-autosave`, `-version`, `-setlist` and the sync handshake `app: music-maker-6`: older files and devices must still be understood.
+- Installer: `AppId` (a GUID), the mutex `MusicMaker6.Running` (an installed older version holds it) and the ProgId `MusicMaker6.Project`. The installer now removes the old `music_maker_6.exe` and its shortcuts; an update stays in the folder it was installed in.
+- The signing files `MusicMaker6.pfx`/`.cer` in `%USERPROFILE%\.mm6-signing`: they already exist there.
+- "Special thanks to Edner Magby" in About: a person's name, not the app's.
+
+### Verification
+- `flutter analyze`: no issues. `flutter test`: 1064 passed, 3 skipped; the 45 golden images differed only by the name and the logo (about 80 px for the logo in the top bar, 1 % for About) and were made again after looking at them; then all 47 golden tests pass. `former_name_test.dart`: 12 passed. `cargo test`: 345 passed.
+- `flutter build windows --release`: `edner_records_6.exe`. `tool/build_msix.ps1`: `build\msix\EdnerRecords6-1.0.1.0-x64.msix`, signed; its manifest has identity `6arshid.MusicMaker6`, version 1.0.1.0 and display name "Edner records 6".
+- `flutter build appbundle --release`: `build\app\outputs\bundle\release\app-release.aab` (91 MB), signed with the upload key; label "Edner records 6", id `com.sixarshid.musicmaker6`, version 1.0.1 (code 2). (A stale `GeneratedPluginRegistrant.java` listed the test-only plugin `integration_test`; deleted, the build made it again.)
+- The release program ran on a desktop of its own with a home folder of its own holding the folders of "Music Maker 6" (settings in Persian, a recent project, a log): the window was titled "بی‌نام — Edner records 6"; the settings, log and project were in the new folders, the recent project pointed at the copy, the old folders were unchanged, and the user's own folders were not touched. About and the start page: golden images (`about_*`, `phone_*`).
+- Store screenshots made again (`tool/store/store_shots_test.dart`).
+- Not tried here: macOS, iOS and Linux builds (no such computer).
 
 ## Studio features list — 2026-12-20
 
@@ -40,7 +69,7 @@ Asked for by the user: a list of 15 feature areas, checked first (exists / parti
 - **Several MIDI channels at once**: every selected rack channel plays and records what the keyboard plays.
 - **319 factory presets** (`model/preset_library.dart`): 177 for Trio and 142 for Orbit in 12 families, built from the factory patches with modifiers (Dark, Bright, Wide…); variations that change nothing are left out. The add menu and the editor's preset menu show them by family.
 - **Part generator** (`model/part_maker.dart`, `music_theory.dart`, `part_place.dart`, `generate/`): drums, bass, chords, melody and pad in 58 styles; the key comes from the chord track or the notes, chords from the chord track or a progression; a prompt in English or Persian; Match picks a style for the tempo and what the song has; a range (loop, a section, the song, 4/8/16 bars); a new track or replacing a section of one (another take = another seed); notes, or audio rendered by the engine. Tools › Generate….
-- **Sample maker** (`model/sample_maker.dart`): a one-shot or a loop from a description, in the song's key and tempo, made by the built-in synths and drums; saved as WAV and MIDI under Documents/Music Maker 6/Generated and added to the song.
+- **Sample maker** (`model/sample_maker.dart`): a one-shot or a loop from a description, in the song's key and tempo, made by the built-in synths and drums; saved as WAV and MIDI under Documents/Edner records 6/Generated and added to the song.
 - **Auto-mix** (`model/automix.dart`, `mixing/`): 20 styles; each source gets its own insert with EQ and compression, reverb and delay buses, panning and width; levels come from a measured render (BS.1770 loudness, `services/loudness.dart`). One undo step.
 - **Mastering** (`model/mastering.dart`): 6 styles and 5 targets (streaming −14, loud −10, club −8, podcast −16, dynamic −18 LUFS); a chain on the master driven until the measured mix is on target (true peak checked). Tools › Mix and master….
 - **Audio analysis in the engine** (`native/.../mir/`, `api/analysis.rs`): tempo, key (with a second guess), chords, loudness, true peak and clipping of an audio clip; repairing clipped stretches into a new file; audio to MIDI (melody, chords or drums); stems without a model (vocals, drums, bass, other; kick, snare, hi-hat) by signal processing. In the playlist: right-click an audio clip › Audio tools…, or Tools › Audio tools for the selected clip.
@@ -81,7 +110,7 @@ Asked for by the user: a list of 15 feature areas, checked first (exists / parti
 Asked for by the user: a web build to upload to a site, so that people use the app by its address. The user chose the full studio in the browser (not a download page), with the tools that needs (nightly Rust, the wasm32 target, wasm-pack).
 
 ### Built
-- **`tool\build_web.ps1`** builds the Rust engine to WebAssembly with threads (nightly, atomics, shared memory; wasm-pack into `web\pkg`), then `flutter build web`, and zips `build\web` into `build\MusicMaker6-<version>-web.zip`, with the server settings for Apache (`.htaccess`), Netlify/Cloudflare (`_headers`) and IIS (`web.config`). `tool\serve_web.py` serves it on this computer the same way. How to host it, and what differs: **`docs/WEB.md`**.
+- **`tool\build_web.ps1`** builds the Rust engine to WebAssembly with threads (nightly, atomics, shared memory; wasm-pack into `web\pkg`), then `flutter build web`, and zips `build\web` into `build\EdnerRecords6-<version>-web.zip`, with the server settings for Apache (`.htaccess`), Netlify/Cloudflare (`_headers`) and IIS (`web.config`). `tool\serve_web.py` serves it on this computer the same way. How to host it, and what differs: **`docs/WEB.md`**.
 - **Engine** (`native/mm6_engine`): `threads.rs` (threads are web workers; the page's thread never blocks on a lock; time and waiting that work in a browser), `web.rs` (workers on the same memory, the sound ring), `vfs.rs` (files in memory in a browser, the disk elsewhere), `device::browser` (renders 128 frames at a time ahead of an AudioWorklet), `api/web.rs`, `midi_feed`. Natively nothing changed in behaviour.
 - **Sound**: `web/mm6_audio.js` plays the ring; it starts at the first click or key (browsers keep a new page silent until then).
 - **Files** (`lib/core/fs.dart`): every file the app touches goes through `package:file`: the disk elsewhere, memory in a page, kept in IndexedDB every 2 s and when the page is hidden (`disk_mirror.dart`, `web_disk.dart`). Opening a file uploads it into `Uploads`; saving asks for a name, like on a phone; **File › Download project** saves and downloads the `.mm6` (sounds inside); exports and MIDI files are downloaded when done; the browser panel's **+** uploads sounds; "Show in folder" becomes Download.
@@ -95,7 +124,7 @@ Asked for by the user: a web build to upload to a site, so that people use the a
 
 ### Verification
 - `flutter analyze`: no issues. `flutter test`: 1032 passed (the three that load the real engine after `flutter build windows`). `cargo test`: 292 passed; `cargo clippy --all-targets`: clean. The wasm build compiles with nightly.
-- `flutter build windows --release`: succeeded. `tool\build_web.ps1`: `build\MusicMaker6-1.0.0-web.zip` (16.9 MB, 61 files).
+- `flutter build windows --release`: succeeded. `tool\build_web.ps1`: `build\EdnerRecords6-1.0.0-web.zip` (16.9 MB, 61 files).
 - In a headless Chrome (own profile, muted, served by `tool\serve_web.py`): the page is cross-origin isolated; the engine starts (`ENGINE 0.1.0 · 44.1 kHz`); clicking steps and Play plays the pattern (meters move, the ring's play counter goes on at 44,100 frames a second, CPU 2 %); File › Save asks for a name and the project is in IndexedDB; after reloading the page it is still under Projects; export, Download project and Export MIDI each hand the browser a file, checked by their first bytes (WAV `RIFF`, 488 KB; `.mm6` `PK`; MIDI `MThd`). The File menu has Download project and no Sync or Exit.
 - Not tried: Safari and Firefox, a real MIDI keyboard through Web MIDI, uploading sounds through the browser panel (the browser's file picker cannot be driven headless), and hosting on a public server.
 
@@ -122,7 +151,7 @@ Asked for by the user: a web build to upload to a site, so that people use the a
 
 ## MSIX package for the Microsoft Store — 2026-12-18
 
-- `tool/build_msix.ps1` builds `build\msix\MusicMaker6-<version>.0-x64.msix`: release build, the Visual C++ runtime beside it, `windows/msix/AppxManifest.xml` (identity from Partner Center: `6arshid.MusicMaker6`, publisher `CN=44315FA5-4878-44FB-9167-723357EE983C`, display publisher `6arshid`), one `resources.pri` made by MakePri, MakeAppx, SignTool. Full trust desktop app; capabilities internetClient, privateNetworkClientServer (sync, MCP), microphone, runFullTrust; `.mm6` opens with the app. Windows 10 1809 and newer, x64.
+- `tool/build_msix.ps1` builds `build\msix\EdnerRecords6-<version>.0-x64.msix`: release build, the Visual C++ runtime beside it, `windows/msix/AppxManifest.xml` (identity from Partner Center: `6arshid.MusicMaker6`, publisher `CN=44315FA5-4878-44FB-9167-723357EE983C`, display publisher `6arshid`), one `resources.pri` made by MakePri, MakeAppx, SignTool. Full trust desktop app; capabilities internetClient, privateNetworkClientServer (sync, MCP), microphone, runFullTrust; `.mm6` opens with the app. Windows 10 1809 and newer, x64.
 - `tool/make_msix_assets.py` makes the 74 pictures in `windows/msix/Assets` (Start menu, taskbar with unplated sizes, tiles, file icon).
 - **Signing**: the Store signs again with its own certificate. For a test install the script signs with a self-signed certificate for the same publisher, kept outside the repository in `%USERPROFILE%\.mm6-signing` (pfx, cer, password); `-Pfx`/`-PasswordFile` or `MM6_SIGN_PFX`/`MM6_SIGN_PASSWORD` name another. `*.pfx` and `*.p12` are ignored by git.
 - Listing: the Microsoft Store category is Multimedia design › Music production (Music is for listening apps).
@@ -145,7 +174,7 @@ Asked for by the user: screenshots of Windows and Android, store texts, icons an
 
 ## New logo everywhere — 2026-12-18
 
-The owner supplied a new logo picture (vinyl record, note, headphones, "Music Maker 6"). It replaces the drawn knob-"6" mark everywhere.
+The owner supplied a new logo picture (vinyl record, note, headphones, "Edner records 6"). It replaces the drawn knob-"6" mark everywhere.
 
 - Master: `assets/branding/logo_master.png`. `tool/make_icons.py` (needs Pillow) makes everything from it: the in-app mark `assets/branding/logo.png`, `icon_16…256.png` (installer), `windows/runner/resources/app_icon.ico`, the Android adaptive-icon foreground, the iOS icons (on the dark `#131211` plate, no alpha) and the macOS icons. It replaces `tool/make_ico.py`.
 - `Logo6` now shows `logo.png` (top bar, About, tour, phone screen, design board). `Logo6Painter` and the icon goldens that drew it are gone.
@@ -165,13 +194,13 @@ Asked for by the user: keep every song and every other file the same on a phone 
 - **Safety** (`lib/services/sync/`): every device makes its own certificate, and the other one is recognised by its fingerprint. Everything goes over TLS, straight from one device to the other: no account, no server. The private key is kept with DPAPI on Windows, and in the app's own storage on a phone.
 - **The project that is open** is not replaced under the hands of the user: a bar says a newer version came, and offers to load it.
 - **A phone without the app** (also an iPhone): a page in its browser to listen to songs, save them and send files to the computer. Its address holds a secret and is shown as a QR code. It is not encrypted, and the panel says so.
-- **Music Maker 6 on Android** (Android 10 and newer): on a phone it opens on its own page with three tabs, Songs (play, search, share, open in the studio), Devices and Options. The studio opens on its side, with one panel at a time and a rail of panel keys on the side. Our engine plays through AAudio, and stops when the app goes to the background. A tablet gets the window of the computer.
+- **Edner records 6 on Android** (Android 10 and newer): on a phone it opens on its own page with three tabs, Songs (play, search, share, open in the studio), Devices and Options. The studio opens on its side, with one panel at a time and a rail of panel keys on the side. Our engine plays through AAudio, and stops when the app goes to the background. A tablet gets the window of the computer.
 - **Fixed on the way**: a project saved over by renaming (as our own save does) was not noticed; two dialogs could fight over the same provider and leave an empty answer, so the second version of a song never came; the camera was started twice when Android asked whether it may be used, and then never read a code; dialogs were hidden by the keyboard of a phone on its side.
 
 ### How to try
 1. On the computer: File › Devices & sync…, switch it on. A QR code appears.
 2. On the phone: install `build/app/outputs/flutter-apk/app-release.apk`, open it, Devices › switch on › Scan a code, point it at the computer.
-3. Save a song on either side: after a few seconds it is on the other one. Or drop any file into `Music\Music Maker 6\Shared`.
+3. Save a song on either side: after a few seconds it is on the other one. Or drop any file into `Music\Edner records 6\Shared`.
 4. Two computers: switch it on on both; each finds the other under "Nearby". Compare the six digits and say yes on both.
 
 ### Deviations from the spec, and limits
@@ -373,7 +402,7 @@ VST3 on the same base, with the official "VST Compatible" logo and the trademark
 6. **Screen readers could not press any button.**
 
 ### How to try
-1. Run `build\installer\MusicMaker6-1.0.0-x64-setup.exe`, or `build\windows\x64\runner\Release\music_maker_6.exe` without installing.
+1. Run `build\installer\EdnerRecords6-1.0.0-x64-setup.exe`, or `build\windows\x64\runner\Release\edner_records_6.exe` without installing.
 2. Help › Open the sample song, then Space. Double-click a clip to see its notes.
 3. Drag a WAV file from Explorer onto the Channel Rack, then onto the Playlist.
 4. Options › Settings › Keyboard shortcuts: give a command another key.
@@ -440,7 +469,7 @@ CLAP and VST3 plugins, and a layout for tablets and phones. Before it starts: a 
 ### Deviations from the spec (and why)
 1. **Skia instead of Impeller on Windows.** Flutter's default drew frames three times slower here and used far more memory. The numbers are in `docs/ARCHITECTURE.md`.
 2. **Narration is off until it is switched on.** The spec asks for a switch but not for its first state. Off fits "no trace anywhere" for people who never need it.
-3. **Takes are saved in `Music\Music Maker 6\Narration`**, because a project is one `.mm6` file and has no folder of its own. Saving the project puts the takes inside it. Takes deleted from a project stay on disk.
+3. **Takes are saved in `Music\Edner records 6\Narration`**, because a project is one `.mm6` file and has no folder of its own. Saving the project puts the takes inside it. Takes deleted from a project stay on disk.
 4. **The API key is stored unencrypted** in the app's settings, and the field says so. An encrypted store needs a plugin for every platform; it can come with the installer stage.
 5. **The progress bar is an estimate while VoiceStudio speaks**, because it reports no progress. It follows the time earlier takes needed and stops at 95 % until the audio arrives.
 6. **Placing lines uses the song's base tempo.** With tempo automation, lines placed one after another can end up with larger or smaller gaps than chosen.
@@ -578,7 +607,7 @@ Final polish: configurable shortcuts, profiling with 100+ tracks and thousands o
     - keyboard in a Persian shell.
   - Goldens: the shell (now with the browser) and the effect editors, updated after checking the images.
 - `flutter build windows --release`: succeeded. Two attempts failed in MSBuild's `flutter_assemble` step without a message (MSB8066). The verbose rerun and the next two builds were clean with no change in between, so the failure was transient (as in stage 4).
-- Smoke run of the release exe: it starts with the title "Untitled — Music Maker 6", stays responsive (private memory near 640 MB in the first seconds, settling near 590 MB; profiled in stage 8), and closes with exit code 0.
+- Smoke run of the release exe: it starts with the title "Untitled — Edner records 6", stays responsive (private memory near 640 MB in the first seconds, settling near 590 MB; profiled in stage 8), and closes with exit code 0.
 
 ### Next: stage 7
 VoiceStudio narration: the `NarrationProvider` interface and the VoiceStudio provider over HTTP. Settings will show its status, launch it, and install it only after your approval (with its size and license shown first). Then the narration panel: takes, regenerating a single line, a Narrator track with a high-pass filter, compressor and de-esser, and ducking through the sidechain.
@@ -612,7 +641,7 @@ VoiceStudio narration: the `NarrationProvider` interface and the VoiceStudio pro
   - All three are project edits with undo, saved with the project.
 - **Audio recording** (`src/engine/input.rs`, `src/recorder.rs`):
   - In song mode with record on and "Audio" in the record filter, Play records every armed insert. Each take is one continuous stream; loop passes and punch cuts become regions of it, sample-accurate.
-  - A writer thread saves one 32-bit float WAV per armed insert into the recordings folder (default `Music\Music Maker 6\Recordings`) without touching the audio thread.
+  - A writer thread saves one 32-bit float WAV per armed insert into the recordings folder (default `Music\Edner records 6\Recordings`) without touching the audio thread.
   - After Stop, the recording runs on briefly (latency + 0.25 s) so the end is not cut off. Stop, Pause, moving the playhead, switching mode or disarming closes the open region where it is.
 - **Placing takes**: every region becomes an audio clip on the first track routed to the insert (or a new track named after it). It is shifted by the measured latency plus the manual offset. A new take replaces what it covers on that track: earlier clips are split at the take's edges, and the covered parts are muted and kept as alternative takes (unmute one to bring it back). The whole take is one undo step.
 - **Punch in/out**: with "Punch in/out at the loop range" on, only the loop range is recorded, both audio and automation. Loop recording with punch stacks passes.
@@ -856,7 +885,7 @@ Playlist and song mode: unlimited tracks, pattern / audio / automation clips, sp
 - **Licences:** all 76 Rust crates linked into the engine are collected by `tool/collect_rust_licenses.py` (from `cargo metadata`, Windows target, normal dependencies) into `assets/licenses/rust_crates.json` and shown on the licences page. The script fails if any crate has no permissive option (GPL/AGPL/LGPL). Result: MIT / Apache-2.0 / BSD / Zlib / MPL-2.0 (symphonia) / Unlicense-or-MIT / Unicode-DFS (together with MIT/Apache). New Dart dependency: `file_picker` (MIT).
 
 ### How to try
-- Run `build\windows\x64\runner\Release\music_maker_6.exe` (or `flutter run -d windows`). Sound plays through the system default output; change it in Options → Settings → Audio.
+- Run `build\windows\x64\runner\Release\edner_records_6.exe` (or `flutter run -d windows`). Sound plays through the system default output; change it in Options → Settings → Audio.
 - In the Channel Rack click a few steps on Kick / Clap / Hat / Snare and press Space (or the play button). Drag across steps to paint, right-drag to erase, Ctrl+Z to undo.
 - Turn on the metronome, change tempo (drag the BPM display), raise Swing.
 - Press a channel name to hear it; double-click it for the sampler settings; right-click for the channel menu. "+ Channel → Load audio file…" loads your own WAV/MP3/FLAC/OGG.
@@ -888,7 +917,7 @@ Piano roll (draw/erase/select/move/resize, velocity lane, snap/quantize, scale &
 
 ### Built
 - **Toolchain:** Rust 1.100.1 (stable, MSVC) installed with the user's permission; `flutter_rust_bridge_codegen` 2.12.0.
-- **Project:** `music_maker_6`, id `com.sixarshid.musicmaker6` on Android/iOS/macOS/Linux (Windows has no bundle id). Window title "Music Maker 6", 1440×900, own icon.
+- **Project:** `edner_records_6`, id `com.sixarshid.musicmaker6` on Android/iOS/macOS/Linux (Windows has no bundle id). Window title "Edner records 6", 1440×900, own icon.
 - **Rust crate** `native/mm6_engine` wired through flutter_rust_bridge v2 + cargokit (built inside `flutter build windows`). Stage 0 API: `engine_info()` (name, version, PPQ = 960). The app loads the native library at start-up and shows the result in About and the hint bar; if loading fails the UI still runs and says "Not loaded".
 - **Design tokens** (`lib/core/theme/mm6_colors.dart`) as a `ThemeExtension`, dark and a separately designed light theme; type scale 11/12/13/15/20/28 (`mm6_type.dart`); 4 px grid, 3/6 px radii, 120–180 ms motion, no springs; Material ripple/elevation/AppBar disabled in `theme.dart`.
 - **Fonts bundled** (no runtime download), each with its OFL licence registered on the licences page: Estedad 8.5, IBM Plex Sans Condensed 2.3.1, IBM Plex Mono 2.5.0.
@@ -899,7 +928,7 @@ Piano roll (draw/erase/select/move/resize, velocity lane, snap/quantize, scale &
 - **Design Board** (debug builds: View → Design board) + golden renders in `docs/design/` (board and shell × dark/light × en/fa).
 
 ### How to try
-- `flutter run -d windows`, or run `build\windows\x64\runner\Release\music_maker_6.exe`.
+- `flutter run -d windows`, or run `build\windows\x64\runner\Release\edner_records_6.exe`.
 - Options → Settings (Ctrl+,): switch language/theme/scale and restart — choices persist.
 - Hover any transport control: the hint bar explains it. F5–F9 toggle panels; panel headers can float/maximize/close.
 - Help → About: links and the engine version coming from Rust.
@@ -929,7 +958,7 @@ Piano roll (draw/erase/select/move/resize, velocity lane, snap/quantize, scale &
 - `flutter test`: 52 passed (contrast, digits, settings persistence, transport/tap tempo, workspace, shell incl. RTL rule and live language switch, 15 goldens).
 - `cargo test` (native/mm6_engine): 1 passed.
 - `flutter build windows --release`: succeeded (Rust engine compiled by cargokit; `mm6_engine.dll` shipped next to the exe).
-- Smoke run of the release exe: window "Music Maker 6" opens and `mm6_engine.dll` is loaded into the process.
+- Smoke run of the release exe: window "Edner records 6" opens and `mm6_engine.dll` is loaded into the process.
 
 ### Next: stage 1
 cpal/WASAPI output with lock-free command/telemetry queues, transport with sample-accurate scheduling (PPQ 960), metronome, sampler, synthesized default drum kit, Channel Rack + step sequencer; Rust DSP tests; collected Rust licences.

@@ -10,7 +10,7 @@ class L10nFa extends L10n {
   L10nFa([String locale = 'fa']) : super(locale);
 
   @override
-  String get appTitle => 'Music Maker 6';
+  String get appTitle => 'Edner records 6';
 
   @override
   String get menuFile => 'فایل';
@@ -31,7 +31,7 @@ class L10nFa extends L10n {
   String get menuSettings => 'تنظیمات…';
 
   @override
-  String get menuAbout => 'درباره Music Maker 6';
+  String get menuAbout => 'درباره Edner records 6';
 
   @override
   String get menuDesignBoard => 'تابلوی طراحی (دیباگ)';
@@ -154,7 +154,7 @@ class L10nFa extends L10n {
   String get transportMemory => 'حافظه';
 
   @override
-  String get transportMemoryHint => 'حافظه‌ای که Music Maker 6 مصرف می‌کند.';
+  String get transportMemoryHint => 'حافظه‌ای که Edner records 6 مصرف می‌کند.';
 
   @override
   String get transportThemeHint => 'جابه‌جایی بین تم تیره و روشن.';
@@ -255,11 +255,11 @@ class L10nFa extends L10n {
 
   @override
   String get aboutContribute =>
-      'Music Maker 6 متن‌باز است. اگر دوست دارید در توسعهٔ آن سهیم باشید، می‌توانید در این مخزن با ما همکاری کنید:';
+      'Edner records 6 متن‌باز است. اگر دوست دارید در توسعهٔ آن سهیم باشید، می‌توانید در این مخزن با ما همکاری کنید:';
 
   @override
   String get aboutVoiceStudioCredit =>
-      'بخش صدای گوینده می‌تواند از VoiceStudio استفاده کند؛ پروژه‌ای متن‌باز و مستقل از سازندگان خودش. Music Maker 6 هیچ وابستگی یا تأییدیه‌ای از آن ندارد.';
+      'بخش صدای گوینده می‌تواند از VoiceStudio استفاده کند؛ پروژه‌ای متن‌باز و مستقل از سازندگان خودش. Edner records 6 هیچ وابستگی یا تأییدیه‌ای از آن ندارد.';
 
   @override
   String get aboutVoiceStudioLink => 'VoiceStudio در GitHub';
@@ -1949,7 +1949,7 @@ class L10nFa extends L10n {
   String get fileKindSoundFont => 'ساندفونت';
 
   @override
-  String get fileKindProject => 'پروژهٔ Music Maker 6';
+  String get fileKindProject => 'پروژهٔ Edner records 6';
 
   @override
   String get fileKindMidi => 'فایل MIDI';
@@ -2057,17 +2057,17 @@ class L10nFa extends L10n {
 
   @override
   String docErrUnreadable(String name) {
-    return '«$name» خراب است یا پروژهٔ Music Maker 6 نیست.';
+    return '«$name» خراب است یا پروژهٔ Edner records 6 نیست.';
   }
 
   @override
   String docErrNotAProject(String name) {
-    return '«$name» پروژهٔ Music Maker 6 نیست.';
+    return '«$name» پروژهٔ Edner records 6 نیست.';
   }
 
   @override
   String docErrNewer(String name) {
-    return '«$name» با نسخهٔ جدیدتری از Music Maker 6 ذخیره شده است. برای باز کردنش برنامه را به‌روز کنید.';
+    return '«$name» با نسخهٔ جدیدتری از Edner records 6 ذخیره شده است. برای باز کردنش برنامه را به‌روز کنید.';
   }
 
   @override
@@ -2114,7 +2114,7 @@ class L10nFa extends L10n {
 
   @override
   String recoverMessage(String name, String time) {
-    return 'Music Maker 6 به‌طور عادی بسته نشد. تغییرات ذخیره‌نشدهٔ «$name» از $time قابل بازیابی است.';
+    return 'Edner records 6 به‌طور عادی بسته نشد. تغییرات ذخیره‌نشدهٔ «$name» از $time قابل بازیابی است.';
   }
 
   @override
@@ -2774,7 +2774,7 @@ class L10nFa extends L10n {
 
   @override
   String get narrAboutService =>
-      'VoiceStudio برنامه‌ای جداست با مجوز خودش (AGPL-3.0). هیچ بخشی از آن داخل Music Maker 6 نیست و ارتباط فقط از راه HTTP است.';
+      'VoiceStudio برنامه‌ای جداست با مجوز خودش (AGPL-3.0). هیچ بخشی از آن داخل Edner records 6 نیست و ارتباط فقط از راه HTTP است.';
 
   @override
   String narrCatalogInfo(String voices, String presets) {
@@ -2880,7 +2880,7 @@ class L10nFa extends L10n {
 
   @override
   String get narrInstScriptAdmin =>
-      'Music Maker 6 با دسترسی مدیر باز شده است. برای اجرای اسکریپت آن را معمولی باز کنید.';
+      'Edner records 6 با دسترسی مدیر باز شده است. برای اجرای اسکریپت آن را معمولی باز کنید.';
 
   @override
   String get narrInstMethodStore => 'فروشگاه مایکروسافت';
@@ -4180,7 +4180,7 @@ class L10nFa extends L10n {
   }
 
   @override
-  String get setStorageOther => 'یک پنجرهٔ دیگر Music Maker 6 باز است. برای آزاد کردن فضا آن را ببندید.';
+  String get setStorageOther => 'یک پنجرهٔ دیگر Edner records 6 باز است. برای آزاد کردن فضا آن را ببندید.';
 
   @override
   String setStorageUnreadable(String name) {
@@ -4192,7 +4192,7 @@ class L10nFa extends L10n {
 
   @override
   String setStorageTakesMessage(String count, String size) {
-    return '$count برداشت ($size) در هیچ پروژه‌ای که Music Maker 6 می‌شناسد نیست: نه در پروژهٔ باز و گام‌های واگرد آن، نه در پروژه‌های اخیر و نه در پوشهٔ پروژه‌ها. بعد از پاک شدن برنمی‌گردند.';
+    return '$count برداشت ($size) در هیچ پروژه‌ای که Edner records 6 می‌شناسد نیست: نه در پروژهٔ باز و گام‌های واگرد آن، نه در پروژه‌های اخیر و نه در پوشهٔ پروژه‌ها. بعد از پاک شدن برنمی‌گردند.';
   }
 
   @override
@@ -4446,7 +4446,7 @@ class L10nFa extends L10n {
 
   @override
   String importIntro(String name) {
-    return '«$name» حالا یک پروژهٔ تازهٔ Music Maker 6 است؛ برای نگه داشتنش آن را ذخیره کنید. فایل اصلی دست نخورده است. تفاوت‌ها با نسخهٔ اصلی:';
+    return '«$name» حالا یک پروژهٔ تازهٔ Edner records 6 است؛ برای نگه داشتنش آن را ذخیره کنید. فایل اصلی دست نخورده است. تفاوت‌ها با نسخهٔ اصلی:';
   }
 
   @override
@@ -4521,7 +4521,7 @@ class L10nFa extends L10n {
 
   @override
   String get aboutTrademarks =>
-      'VST نشان تجاری ثبت‌شدهٔ Steinberg Media Technologies GmbH است. FL Studio، REAPER، Ableton و LMMS نام‌های متعلق به صاحبان خودشان هستند. Music Maker 6 هیچ وابستگی یا تأییدیه‌ای از هیچ‌کدام ندارد.';
+      'VST نشان تجاری ثبت‌شدهٔ Steinberg Media Technologies GmbH است. FL Studio، REAPER، Ableton و LMMS نام‌های متعلق به صاحبان خودشان هستند. Edner records 6 هیچ وابستگی یا تأییدیه‌ای از هیچ‌کدام ندارد.';
 
   @override
   String get importSilent => 'ترک‌های بدون ساز';
@@ -4925,7 +4925,7 @@ class L10nFa extends L10n {
 
   @override
   String importErrEmptyZip(String name) {
-    return 'در «$name» نه پروژه‌ای از برنامه‌های دیگر هست و نه افزونه‌ای. اگر پروژهٔ Music Maker 6 در آن است، اول فایل ZIP را باز کنید.';
+    return 'در «$name» نه پروژه‌ای از برنامه‌های دیگر هست و نه افزونه‌ای. اگر پروژهٔ Edner records 6 در آن است، اول فایل ZIP را باز کنید.';
   }
 
   @override
@@ -5102,7 +5102,7 @@ class L10nFa extends L10n {
   }
 
   @override
-  String get tourWelcome => 'به Music Maker 6 خوش آمدید';
+  String get tourWelcome => 'به Edner records 6 خوش آمدید';
 
   @override
   String get tourWelcomeText =>
@@ -5616,7 +5616,7 @@ class L10nFa extends L10n {
   String get scanText => 'دوربین را رو به کد روی صفحهٔ دیگر بگیرید.';
 
   @override
-  String get scanOther => 'این کد از Music Maker 6 نیست.';
+  String get scanOther => 'این کد از Edner records 6 نیست.';
 
   @override
   String get scanNoCamera => 'دوربین باز نشد. در تنظیمات گوشی اجازه بدهید، یا از «نزدیک» وصل شوید.';
@@ -6016,7 +6016,7 @@ class L10nFa extends L10n {
 
   @override
   String get dawNoteInstruments =>
-      'سازهای Music Maker 6 همین‌جا می‌مانند: ترک‌ها با نت‌هایشان می‌رسند و ساز را در برنامهٔ دیگر انتخاب می‌کنید. برای حفظ صدا، Stems هم خروجی بگیرید.';
+      'سازهای Edner records 6 همین‌جا می‌مانند: ترک‌ها با نت‌هایشان می‌رسند و ساز را در برنامهٔ دیگر انتخاب می‌کنید. برای حفظ صدا، Stems هم خروجی بگیرید.';
 
   @override
   String get dawNoteEffects => 'افکت‌های میکسر در فایل نیستند.';

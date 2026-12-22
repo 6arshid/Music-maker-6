@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/settings/app_settings.dart';
-import 'package:music_maker_6/core/typed_value.dart';
-import 'package:music_maker_6/features/channel_rack/channel_rack.dart';
-import 'package:music_maker_6/features/channel_rack/channel_settings.dart' as sampler;
-import 'package:music_maker_6/features/mixer/mixer_state.dart';
+import 'package:edner_records_6/core/settings/app_settings.dart';
+import 'package:edner_records_6/core/typed_value.dart';
+import 'package:edner_records_6/features/channel_rack/channel_rack.dart';
+import 'package:edner_records_6/features/channel_rack/channel_settings.dart' as sampler;
+import 'package:edner_records_6/features/mixer/mixer_state.dart';
 
 void main() {
   const en = AppSettings(languageCode: 'en');

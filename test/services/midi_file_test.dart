@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/services/midi_file.dart';
+import 'package:edner_records_6/services/midi_file.dart';
 
 /// Bytes of a track chunk around [body].
 List<int> track(List<int> body) => [

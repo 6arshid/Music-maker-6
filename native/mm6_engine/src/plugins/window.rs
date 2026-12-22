@@ -60,7 +60,7 @@ mod win {
 
     /// The icon of the app's program file (`windows/runner/resource.h`).
     const APP_ICON: usize = 101;
-    const CLASS: &str = "MusicMaker6Plugin";
+    const CLASS: &str = "EdnerRecords6Plugin";
     const TIMER: usize = 1;
 
     /// Class of the app's window (`windows/runner/win32_window.cpp`).

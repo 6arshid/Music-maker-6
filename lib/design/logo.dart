@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// The Music Maker 6 mark, drawn from assets/branding/logo.png. The same
+/// The Edner records 6 mark, drawn from assets/branding/logo.png. The same
 /// picture makes every application icon (tool/make_icons.py).
 class Logo6 extends StatelessWidget {
   const Logo6({super.key, this.size = 28});
@@ -13,7 +13,7 @@ class Logo6 extends StatelessWidget {
   Widget build(BuildContext context) {
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     return Semantics(
-      label: 'Music Maker 6',
+      label: 'Edner records 6',
       image: true,
       child: Image.asset(
         asset,

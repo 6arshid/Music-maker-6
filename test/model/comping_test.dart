@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/model/comping.dart';
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/model/comping.dart';
+import 'package:edner_records_6/model/project.dart';
 
 const bar = ppq * 4;
 const tempo = 120.0;

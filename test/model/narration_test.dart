@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_maker_6/core/bidi.dart';
-import 'package:music_maker_6/model/media.dart';
-import 'package:music_maker_6/model/narration_mix.dart';
-import 'package:music_maker_6/model/project.dart';
+import 'package:edner_records_6/core/bidi.dart';
+import 'package:edner_records_6/model/media.dart';
+import 'package:edner_records_6/model/narration_mix.dart';
+import 'package:edner_records_6/model/project.dart';
 
 /// Round-trips through real JSON text, as a saved project does.
 Object? viaText(Object? j) => jsonDecode(jsonEncode(j));

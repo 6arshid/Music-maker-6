@@ -1,4 +1,4 @@
-# Music Maker 6 (web) on Netlify and Cloudflare Pages: the page must be
+# Edner records 6 (web) on Netlify and Cloudflare Pages: the page must be
 # cross-origin isolated (the engine shares memory between threads).
 /*
   Cross-Origin-Opener-Policy: same-origin

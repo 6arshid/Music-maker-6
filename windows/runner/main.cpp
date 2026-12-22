@@ -55,8 +55,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   }
 
   // Tells the installer that the app is running (AppMutex in
-  // installer/music_maker_6.iss): it asks to close it instead of replacing
-  // files in use. Held until the process ends.
+  // installer/edner_records_6.iss): it asks to close it instead of replacing
+  // files in use. Held until the process ends. The name is from the app's
+  // earlier name and stays: versions installed before hold the same one.
   ::CreateMutexW(nullptr, FALSE, L"MusicMaker6.Running");
 
   // Initialize COM, so that it is available for use in the library and/or
@@ -79,7 +80,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1440, 900);
-  if (!window.Create(L"Music Maker 6", origin, size)) {
+  if (!window.Create(L"Edner records 6", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

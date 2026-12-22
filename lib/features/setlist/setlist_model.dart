@@ -14,7 +14,7 @@ import '../../services/zip_streams.dart';
 
 /// Setlists: several songs (projects) in an order, for rehearsing or a
 /// show, exported in one go. A setlist is a small JSON file
-/// (`*.mm6set`) in `Music Maker 6/Setlists`; it refers to the projects by
+/// (`*.mm6set`) in `Edner records 6/Setlists`; it refers to the projects by
 /// their path.
 
 const String setlistExtension = 'mm6set';
