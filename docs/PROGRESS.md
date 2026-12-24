@@ -26,6 +26,11 @@ Spec: `docs/SPEC.md` · Architecture & stage plan: `docs/ARCHITECTURE.md`
 
 ---
 
+## Version 1.0.3 (code 4) — 2026-12-24
+
+Asked for by the user: Google Play had already used version code 3. `pubspec.yaml` 1.0.2+3 → 1.0.3+4; nothing else changed.
+- `flutter build appbundle --release`: `build\store\EdnerRecords6-1.0.3-code4.aab` (91 MB), versionName 1.0.3, versionCode 4, signed with the upload key; `jarsigner -verify`: jar verified. Tests were not run again and no MSIX was made for this version.
+
 ## Version 1.0.2 (code 3) — 2026-12-22
 
 Asked for by the user: a new version with an MSIX and an app bundle. `pubspec.yaml` 1.0.1+2 → 1.0.2+3; nothing else changed.
